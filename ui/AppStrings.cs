@@ -120,6 +120,8 @@ namespace Pickles_Playlist_Editor
         public static string ProgAiScoring(int done, int total) => string.Format(_r.GetString("Prog_AiScoring"), done, total);
         public static string Prog_ComputingStats => _r.GetString("Prog_ComputingStats");
         public static string ProgComputingStats(int done, int total) => string.Format(_r.GetString("Prog_ComputingStatsCount"), done, total);
+        public static string ProgSortAnalysing(int done, int total) => string.Format(_r.GetString("Prog_SortAnalysingCount"), done, total);
+        public static string SortSongsNotAnalysed(int count) => string.Format(_r.GetString("Sort_SongsNotAnalysed"), count);
         public static string Prog_StatsWaitingToApply => _r.GetString("Prog_StatsWaitingToApply");
         public static string StatsAnalyseFailed(string song) => string.Format(_r.GetString("Stats_AnalyseFailed"), song);
         public static string Summary_ComputeStats => _r.GetString("Summary_ComputeStats");

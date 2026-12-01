@@ -550,6 +550,7 @@ namespace Pickles_Playlist_Editor
             _busyOverlayVisible = visible;
             BusyOverlay.Visibility = visible ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
             MainContentGrid.IsHitTestVisible = !visible;
+            MainCommandBar.IsEnabled = !visible; // hit-testing stops the mouse, not keyboard focus left on a button
 
             if (visible)
             {
