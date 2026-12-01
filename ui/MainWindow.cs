@@ -795,11 +795,16 @@ namespace Pickles_Playlist_Editor
         // handlers, so an escaping exception is an unhandled crash — swallow it here (already
         // reported, and nothing was written) and reload so the in-memory order can't drift from
         // what's actually on disk.
-        private void RunPlaylistReorder(Action<Playlist> reorder)
+        private void RunPlaylistReorder(Action<Playlist> reorder) => RunPlaylistReorder(SelectedPlaylistNames(), reorder);
+
+        private List<string> SelectedPlaylistNames() =>
+            SelectedNodes().Where(n => n.Level == 1 && Playlists.ContainsKey(n.Name)).Select(n => n.Name).ToList();
+
+        private void RunPlaylistReorder(IReadOnlyList<string> names, Action<Playlist> reorder)
         {
-            foreach (var item in SelectedNodes())
+            foreach (var name in names)
             {
-                if (item.Level != 1 || !Playlists.TryGetValue(item.Name, out var pl)) continue;
+                if (!Playlists.TryGetValue(name, out var pl)) continue;
                 try
                 {
                     reorder(pl);
@@ -817,6 +822,7 @@ namespace Pickles_Playlist_Editor
 
         private void ShuffleButton_Click(object sender, RoutedEventArgs e)
         {
+            if (_sortAnalysisRunning) return;
             RunPlaylistReorder(pl => pl.Shuffle());
         }
 
@@ -899,11 +905,12 @@ namespace Pickles_Playlist_Editor
 
         private void SortByBPM_Click(object sender, RoutedEventArgs e)
         {
+            if (_sortAnalysisRunning) return;
             var direction = _currentSortDirection == SortDirection.Ascending
                 ? SortDirection.Descending
                 : SortDirection.Ascending;
-            RunPlaylistReorder(pl => pl.Sort(direction));
             _currentSortDirection = direction;
+            _ = SortWithAnalysisAsync(SortStat.Bpm, pl => pl.Sort(direction));
         }
 
         // Kept separate from _currentSortDirection so toggling the zig-zag's starting end doesn't
@@ -912,26 +919,100 @@ namespace Pickles_Playlist_Editor
 
         private void SortByBPMZigZag_Click(object sender, RoutedEventArgs e)
         {
+            if (_sortAnalysisRunning) return;
             // First click opens on the fastest song; clicking again opens on the slowest.
             var direction = _zigZagSortDirection == SortDirection.Ascending
                 ? SortDirection.Descending
                 : SortDirection.Ascending;
-            RunPlaylistReorder(pl => pl.SortByBpmZigZag(direction));
             _zigZagSortDirection = direction;
+            _ = SortWithAnalysisAsync(SortStat.Bpm, pl => pl.SortByBpmZigZag(direction));
         }
 
         private void SortByName_Click(object sender, RoutedEventArgs e)
         {
+            if (_sortAnalysisRunning) return;
             RunPlaylistReorder(pl => pl.SortByName());
         }
 
         private void SortByCamelot_Click(object sender, RoutedEventArgs e)
         {
+            if (_sortAnalysisRunning) return;
             var direction = _currentSortDirection == SortDirection.Ascending
                 ? SortDirection.Descending
                 : SortDirection.Ascending;
-            RunPlaylistReorder(pl => pl.SortByCamelot(direction));
             _currentSortDirection = direction;
+            _ = SortWithAnalysisAsync(SortStat.Key, pl => pl.SortByCamelot(direction));
+        }
+
+        private bool _sortAnalysisRunning; // UI thread only
+        private readonly LibraryReadGate _sortReadGate = new(); // not Shared: the AI pass and tag scan hold that
+        private readonly SortFailureMemory _sortFailures = new(); // UI thread only
+
+        /// <summary>
+        /// Analyses the songs a BPM/key sort needs that aren't cached yet, off the UI thread behind the busy
+        /// overlay, then sorts from the caches. Songs that fail are remembered so later sorts don't wait on them.
+        /// </summary>
+        private async Task SortWithAnalysisAsync(SortStat stat, Action<Playlist> reorder)
+        {
+            try
+            {
+                var names = SelectedPlaylistNames();
+                if (_closingCts.IsCancellationRequested) // an aborted exit leaves it cancelled
+                {
+                    Utils.Logger.LogInfo("Sort: exit pending; sorting from cache only");
+                    RunPlaylistReorder(names, reorder);
+                    return;
+                }
+
+                string modKey = ModKey();
+                var targets = names.Select(n => Playlists.TryGetValue(n, out var p) ? p : null).OfType<Playlist>().ToList();
+                var toDetect = SortAnalysis.UncachedRels(targets, Playlist.GetScdPath,
+                    rel => SortAnalysis.IsCached(stat, rel) || _sortFailures.Contains(modKey, stat, rel));
+                if (toDetect.Count == 0) { RunPlaylistReorder(names, reorder); return; }
+
+                _sortAnalysisRunning = true;
+                Utils.Logger.LogInfo("Sort: analysing {Count} song(s) first", toDetect.Count);
+                List<string> failed;
+                int skipped = 0;
+                try
+                {
+                    SetProgressBarText(AppStrings.ProgSortAnalysing(0, toDetect.Count));
+                    // Awaited on the UI context: progress and what follows touch the UI.
+                    failed = await StatsDetectLoop.RunAsync(toDetect, SortAnalysis.Detector(stat), () => true, _ => Task.CompletedTask,
+                        _sortReadGate, _closingCts.Token,
+                        (done, total) =>
+                        {
+                            SetProgressBarText(AppStrings.ProgSortAnalysing(done, total));
+                            SetProgressBarPercent(Math.Min(99, done * 100 / Math.Max(1, total))); // 100 would clear the overlay
+                        },
+                        SortAnalysis.Limits,
+                        new StatsDetectHooks(Note: (rel, elapsed, kind) => Utils.Logger.LogWarn("Sort: {Rel} {Kind} after {Seconds} s", rel, kind, (int)elapsed.TotalSeconds),
+                            Stopped: stop => skipped = stop.Skipped));
+                }
+                catch (OperationCanceledException) { return; }
+                finally
+                {
+                    _sortAnalysisRunning = false;
+                    try { ClearProgressDisplay(); }
+                    catch (Exception ex) { Utils.Logger.LogWarn("Sort: clearing progress failed: {Error}", ex.Message); }
+                }
+                if (_closingCts.IsCancellationRequested) return;
+
+                var tried = SortAnalysis.TriedFailures(failed, skipped);
+                var added = _sortFailures.Remember(modKey, stat, tried);
+                if (added.Count > 0)
+                    Utils.Logger.LogWarn("Sort: {Count} song(s) could not be read or timed out; skipped by later sorts this session: {Rels}",
+                        added.Count, string.Join(", ", added.Take(10)));
+                if (skipped > 0)
+                    Utils.Logger.LogWarn("Sort: stopped after a timeout; {Skipped} song(s) not tried, the next sort tries them", skipped);
+
+                RunPlaylistReorder(names, reorder);
+                if (tried.Count > 0) ShowStatusNotice(AppStrings.SortSongsNotAnalysed(tried.Count));
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogError("Sort failed: {Error}", ex);
+            }
         }
 
         private void ShowOperationSummary(string title, int successCount, int totalCount, System.Collections.Generic.List<string> errors)

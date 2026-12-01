@@ -430,6 +430,8 @@
   <data name="SongTip_Artist" xml:space="preserve"><value>艺术家：{0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>专辑：{0}</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>正在计算 BPM 和调性 {0}/{1}...</value></data>
+  <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>正在分析歌曲以便排序 {0}/{1}...</value></data>
+  <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} 首歌曲无法读取，已按未知排序。</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>统计已完成，等待更新歌曲名称...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>“计算统计”已在后台运行。请在底部进度条完成后重试。</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}：无法分析音频</value></data>

@@ -430,6 +430,8 @@ Do you want to proceed?</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artist: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Computing BPM and key {0}/{1}...</value></data>
+  <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analysing songs for sorting {0}/{1}...</value></data>
+  <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} song(s) could not be read and were sorted as unknown.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Stats ready, waiting to update song names...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Compute Stats is already running in the background. Try again when the progress bar at the bottom has finished.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: audio could not be analysed</value></data>

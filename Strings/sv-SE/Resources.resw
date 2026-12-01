@@ -430,6 +430,8 @@ Vill du fortsätta?</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artist: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Beräknar BPM och tonart {0}/{1}...</value></data>
+  <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analyserar låtar för sortering {0}/{1}...</value></data>
+  <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} låt(ar) kunde inte läsas och sorterades som okända.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistiken är klar, väntar på att uppdatera låtnamnen...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Beräkna statistik körs redan i bakgrunden. Försök igen när förloppsindikatorn längst ned är klar.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: ljudet kunde inte analyseras</value></data>
