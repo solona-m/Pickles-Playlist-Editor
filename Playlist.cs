@@ -365,8 +365,12 @@ namespace Pickles_Playlist_Editor
         private static string GetDefaultPlaylistDirectoryName(string playlistName)
         {
             string dir = SanitizeFileName(playlistName);
-            return string.IsNullOrWhiteSpace(dir) ? "playlist" : dir;
+            return string.IsNullOrWhiteSpace(dir) ? "playlist" : AvoidDeviceName(dir);
         }
+
+        // "nul" would resolve to the NUL device, not a folder: "nul_", "nul_.mix".
+        private static string AvoidDeviceName(string dir) =>
+            ModPath.IsReservedDeviceName(dir) ? dir.Insert(ModPath.DeviceStem(dir).Length, "_") : dir;
 
         internal static string NormalizeRelativeModPath(string? path) =>
             (path ?? string.Empty)

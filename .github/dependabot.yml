@@ -29,6 +29,9 @@ updates:
       # The Velopack library must match the vpk CLI the release workflows install (VPK_VERSION), which
       # Dependabot cannot see: bump both together by hand.
       - dependency-name: "Velopack"
+      # CI never checks the WinUI payload (.pri, xbf, RestartAgent): bump the Windows App SDK by hand, then
+      # build, run devtools/CheckBuildOutput.ps1 and start the app.
+      - dependency-name: "Microsoft.WindowsAppSDK*"
     groups:
       nuget-minor-patch:
         update-types: [ minor, patch ]

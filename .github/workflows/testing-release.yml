@@ -8,10 +8,12 @@ name: Testing Release
 #     a prerelease, so the README's stable download link keeps pointing at the last real
 #     release.
 #   * Only users who opted in see it. The shipped updater passes prerelease:true to
-#     GithubSource (ui/MainWindowCore.cs) only when Settings.FollowTestingReleases is on —
+#     PagedGithubSource (Utils/AppUpdater.cs) only when Settings.FollowTestingReleases is on —
 #     i.e. the user picked "Test releases" under Updates in Settings, or is already running
 #     a testing build. Everyone else ignores prereleases entirely, and --pre is what puts a
 #     test build in that ignored bucket.
+#   * After the stable release that ships the paged updater, don't publish 10+ testing/aiscan
+#     releases for a while: older stable installs only read the newest 10.
 
 on:
   push:
