@@ -235,8 +235,10 @@ public sealed class UpdateFeedPagingTests : IDisposable
     public async Task LaterPageMalformedRelease_UsesPagesReadAndWarnsOnce()
     {
         var page1 = Enumerable.Range(1, 99).Select(n => Testing(n, T0.AddDays(1).AddHours(n))).Append(new Rel("v3.0.6", "3.0.6", false, T0)).ToArray();
-        var fake = Fake(page1, new[] { new Rel("v3.0.9", "3.0.9", false, T0.AddDays(5)) });
-        fake.Strings[Api + "2"] = fake.Strings[Api + "2"].Replace("\"prerelease\":false", "\"prerelease\":\"oops\"");
+        var fake = Fake(page1, new[] { new Rel("v3.0.9", "3.0.9", false, T0.AddDays(5)), new Rel("v3.0.8", "3.0.8", false, T0.AddDays(4)) });
+        string good = "\"tag_name\":\"v3.0.8\",\"draft\":false,\"prerelease\":false";
+        Assert.Contains(good, fake.Strings[Api + "2"]);
+        fake.Strings[Api + "2"] = fake.Strings[Api + "2"].Replace(good, good.Replace("\"prerelease\":false", "\"prerelease\":\"oops\""));
         var calls = new List<int>();
         Assert.Equal("3.0.6", Offered(await Check(fake, false, "3.0.4", (p, _, _) => calls.Add(p))));
         Assert.Equal(new[] { 2 }, calls);
