@@ -291,6 +291,8 @@ public class SortAnalysisWiringTests
         int clear = At(m, "ClearProgressDisplay()", fin);
         int sort = At(m, "RunPlaylistReorder(names, reorder);", clear);
         Assert.True(flag < text && text < loop && loop < fin && fin < clear && clear < sort);
+        Assert.True(flag < At(m, "await ")); // set synchronously, so a second click is refused
+        Assert.True(At(m, "try", At(m, "if (toDetect.Count == 0)")) < flag); // inside the try its finally resets
         Assert.Contains("Math.Min(99,", m);
         Assert.Contains("SortAnalysis.Detector(stat)", m);
         Assert.Equal(1, Count(m, "SelectedPlaylistNames()"));
@@ -393,6 +395,7 @@ public class SortAnalysisWiringTests
         string cached = Method(src, "public static bool IsCached(SortStat stat, string rel)");
         Assert.Contains("TryGetCachedBpm(rel).HasValue", cached);
         Assert.Contains("TryGetCachedKey(rel) != null", cached);
+        Assert.Contains("return IsCached(stat, rel);", analyse); // false when nothing was cached: feeds the notice and the memory
     }
 
     [Fact] // [AC-gh-19-sort-analysis-1]

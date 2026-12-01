@@ -970,12 +970,12 @@ namespace Pickles_Playlist_Editor
                     rel => SortAnalysis.IsCached(stat, rel) || _sortFailures.Contains(modKey, stat, rel));
                 if (toDetect.Count == 0) { RunPlaylistReorder(names, reorder); return; }
 
-                _sortAnalysisRunning = true;
-                Utils.Logger.LogInfo("Sort: analysing {Count} song(s) first", toDetect.Count);
                 List<string> failed;
                 int skipped = 0;
                 try
                 {
+                    _sortAnalysisRunning = true;
+                    Utils.Logger.LogInfo("Sort: analysing {Count} song(s) first", toDetect.Count);
                     SetProgressBarText(AppStrings.ProgSortAnalysing(0, toDetect.Count));
                     // Awaited on the UI context: progress and what follows touch the UI.
                     failed = await StatsDetectLoop.RunAsync(toDetect, SortAnalysis.Detector(stat), () => true, _ => Task.CompletedTask,
