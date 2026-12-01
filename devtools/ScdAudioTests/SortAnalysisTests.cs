@@ -398,6 +398,14 @@ public class SortAnalysisWiringTests
         Assert.Contains("return IsCached(stat, rel);", analyse); // false when nothing was cached: feeds the notice and the memory
     }
 
+    [Fact] // [AC-gh-19-sort-analysis-5] [EDGE-gh-19-sort-analysis-6]
+    public void BusyOverlay_DisablesCommandBar_ForKeyboard()
+    {
+        Assert.Contains("<CommandBar x:Name=\"MainCommandBar\"", Src("ui/MainWindow.xaml"));
+        string set = Method(Src("ui/MainWindowCore.cs"), "private void SetBusyOverlayVisible(bool visible)");
+        Assert.Contains("MainCommandBar.IsEnabled = !visible;", set);
+    }
+
     [Fact] // [AC-gh-19-sort-analysis-1]
     public void StatsFile_HasNoSortOrOverlayCalls()
     {
