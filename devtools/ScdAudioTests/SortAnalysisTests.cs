@@ -404,6 +404,8 @@ public class SortAnalysisWiringTests
         Assert.Contains("<CommandBar x:Name=\"MainCommandBar\"", Src("ui/MainWindow.xaml"));
         string set = Method(Src("ui/MainWindowCore.cs"), "private void SetBusyOverlayVisible(bool visible)");
         Assert.Contains("MainCommandBar.IsEnabled = !visible;", set);
+        string revert = Method(Src("ui/MainWindow.ModFolderNotices.cs"), "private async void RevertUndoButton_Click");
+        Assert.True(At(revert, "_busyOverlayVisible) return;") < At(revert, "_pendingRevert = null;"));
     }
 
     [Fact] // [AC-gh-19-sort-analysis-1]

@@ -101,7 +101,7 @@ namespace Pickles_Playlist_Editor
         private async void RevertUndoButton_Click(object sender, RoutedEventArgs e)
         {
             var change = _pendingRevert;
-            if (change == null) return;
+            if (change == null || _busyOverlayVisible) return; // keyboard can reach it under the overlay; a sort could save over the restore
 
             // One-shot. Consumed before any awaiting, so a second click cannot start a second
             // restore against a folder the first one is still writing.
