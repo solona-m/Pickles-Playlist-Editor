@@ -22,10 +22,10 @@ namespace Pickles_Playlist_Editor.Utils
             PropertyNameCaseInsensitive = true,
         };
 
-        private readonly Action<int, int>? _onPageUnavailable;
+        private readonly Action<int, int, string>? _onPageUnavailable;
 
         public PagedGithubSource(string repoUrl, string? accessToken, bool prerelease, IFileDownloader? downloader = null,
-            Action<int, int>? onPageUnavailable = null)
+            Action<int, int, string>? onPageUnavailable = null)
             : base(repoUrl, accessToken, prerelease, downloader)
         {
             _onPageUnavailable = onPageUnavailable;
@@ -37,28 +37,29 @@ namespace Pickles_Playlist_Editor.Utils
             for (int page = 1; page <= MaxPages; page++)
             {
                 JsonElement[] raw;
+                var parsed = new List<GithubRelease>();
                 try
                 {
                     var url = new Uri(GetApiBaseUrl(RepoUri), $"repos{RepoUri.AbsolutePath}/releases?per_page={PerPage}&page={page}");
                     string body = await Downloader.DownloadString(url.ToString(), GetRequestHeaders("application/vnd.github.v3+json"), 30)
                         .ConfigureAwait(false);
                     raw = JsonSerializer.Deserialize<JsonElement[]>(body) ?? throw new JsonException("not a release list");
+                    foreach (var e in raw)
+                    {
+                        if (e.ValueKind != JsonValueKind.Object) continue;
+                        // Anonymous calls never see drafts, but a draft must never be offered.
+                        if (e.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
+                        var r = e.Deserialize<GithubRelease>(Json);
+                        if (r != null) parsed.Add(r);
+                    }
                 }
-                catch (Exception) when (page > 1)
+                catch (Exception ex) when (page > 1)
                 {
                     // Page 1 failing still fails the check (and is logged); later pages only narrow it.
-                    _onPageUnavailable?.Invoke(page, releases.Count);
+                    _onPageUnavailable?.Invoke(page, releases.Count, ex.Message);
                     break;
                 }
-
-                foreach (var e in raw)
-                {
-                    if (e.ValueKind != JsonValueKind.Object) continue;
-                    // Anonymous calls never see drafts, but a draft must never be offered.
-                    if (e.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) continue;
-                    var r = e.Deserialize<GithubRelease>(Json);
-                    if (r != null) releases.Add(r);
-                }
+                releases.AddRange(parsed); // whole pages only
                 if (raw.Length < PerPage) break; // raw length: a page thinned by filtering is not the last
             }
 

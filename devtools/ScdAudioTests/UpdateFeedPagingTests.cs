@@ -99,10 +99,10 @@ public sealed class UpdateFeedPagingTests : IDisposable
         return f;
     }
 
-    private Task<UpdateInfo?> Check(FakeDownloader fake, bool testing, string installed, Action<int, int>? onPageUnavailable = null)
+    private Task<UpdateInfo?> Check(FakeDownloader fake, bool testing, string installed, Action<int, int, string>? onPageUnavailable = null)
     {
         var locator = new TestVelopackLocator(AppId, installed, _packages, new NullVelopackLogger());
-        return AppUpdater.CreateManager(testing, fake, locator, onPageUnavailable ?? ((_, _) => { })).CheckForUpdatesAsync();
+        return AppUpdater.CreateManager(testing, fake, locator, onPageUnavailable ?? ((_, _, _) => { })).CheckForUpdatesAsync();
     }
 
     private static string? Offered(UpdateInfo? u) => u?.TargetFullRelease.Version.ToString();
@@ -222,11 +222,48 @@ public sealed class UpdateFeedPagingTests : IDisposable
         var page1 = Enumerable.Range(1, 99).Select(n => Testing(n, T0.AddDays(1).AddHours(n))).Append(new Rel("v3.0.6", "3.0.6", false, T0)).ToArray();
         var fake = Fake(page1);
         fake.Throw.Add(Api + "2");
-        var calls = new List<(int Page, int Count)>();
-        Assert.Equal("3.0.6", Offered(await Check(fake, false, "3.0.4", (p, c) => calls.Add((p, c)))));
-        Assert.Equal(new[] { (2, 100) }, calls);
+        var calls = new List<(int Page, int Count, string Why)>();
+        Assert.Equal("3.0.6", Offered(await Check(fake, false, "3.0.4", (p, c, w) => calls.Add((p, c, w)))));
+        Assert.Single(calls);
+        Assert.Equal((2, 100), (calls[0].Page, calls[0].Count));
+        Assert.Contains("fake failure", calls[0].Why);
         string updater = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "AppUpdater.cs"));
-        Assert.Contains("Logger.LogWarn(\"Update feed: page {Page} unavailable, using {Count} releases\"", updater);
+        Assert.Contains("Logger.LogWarn(\"Update feed: page {Page} unavailable, using {Count} releases: {Error}\"", updater);
+    }
+
+    [Fact] // [EDGE-gh-18-29-17-known-issues-5]
+    public async Task LaterPageMalformedRelease_UsesPagesReadAndWarnsOnce()
+    {
+        var page1 = Enumerable.Range(1, 99).Select(n => Testing(n, T0.AddDays(1).AddHours(n))).Append(new Rel("v3.0.6", "3.0.6", false, T0)).ToArray();
+        var fake = Fake(page1, new[] { new Rel("v3.0.9", "3.0.9", false, T0.AddDays(5)) });
+        fake.Strings[Api + "2"] = fake.Strings[Api + "2"].Replace("\"prerelease\":false", "\"prerelease\":\"oops\"");
+        var calls = new List<int>();
+        Assert.Equal("3.0.6", Offered(await Check(fake, false, "3.0.4", (p, _, _) => calls.Add(p))));
+        Assert.Equal(new[] { 2 }, calls);
+        Assert.DoesNotContain(FeedUrl("v3.0.9"), fake.Requested); // a half-read page is dropped whole
+    }
+
+    [Fact] // [AC-gh-18-29-17-known-issues-1] [EDGE-gh-18-29-17-known-issues-6]
+    public async Task FeedNameFilter_OnlyReleasesDotJson_CaseInsensitive_SkipsNonObjects()
+    {
+        var page = Enumerable.Range(1, 12).Select(n => new Rel($"aiscan-v{n}", null, false, T0.AddDays(n), Feed: false)).ToList();
+        page.Add(new Rel("v3.0.6", "3.0.6", false, T0));
+        var fake = Fake(page.ToArray());
+        string list = fake.Strings[Api + "1"].Replace("model.onnx", "manifest.json"); // a .json that isn't a Velopack feed
+        list = list.Replace("\"name\":\"releases.win.json\"", "\"name\":\"RELEASES.WIN.JSON\"");
+        fake.Strings[Api + "1"] = "[1,null," + list.TrimStart('[');
+        Assert.Equal("3.0.6", Offered(await Check(fake, false, "3.0.4")));
+        Assert.DoesNotContain(fake.Requested, u => u.Contains("aiscan", StringComparison.Ordinal));
+        Assert.Contains(FeedUrl("v3.0.6"), fake.Requested);
+    }
+
+    [Fact] // [AC-gh-18-29-17-known-issues-1]
+    public async Task OtherChannelFeedOnly_DoesNotFailCheck()
+    {
+        var fake = Fake(new[] { new Rel("v3.0.9", "3.0.9", false, T0.AddDays(2)), new Rel("v3.0.6", "3.0.6", false, T0) });
+        fake.Strings[Api + "1"] = fake.Strings[Api + "1"].Replace("\"name\":\"releases.win.json\",\"browser_download_url\":\"" + FeedUrl("v3.0.9"),
+            "\"name\":\"releases.beta.json\",\"browser_download_url\":\"" + FeedUrl("v3.0.9").Replace("releases.win.json", "releases.beta.json"));
+        Assert.Equal("3.0.6", Offered(await Check(fake, false, "3.0.4")));
     }
 
     [Fact] // [EDGE-gh-18-29-17-known-issues-7]
