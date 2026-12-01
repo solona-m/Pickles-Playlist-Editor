@@ -311,8 +311,20 @@ namespace Pickles_Playlist_Editor
         private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             var filter = SearchTextBox.Text?.Trim() ?? string.Empty;
-            LoadPlaylists(filter);
+            _searchExpansion.OnFilterChanged(filter, _playlistExpandedStates, Playlists.Keys);
+            // Rebuild once typing pauses: back-to-back rebuilds leave the TreeView's matches collapsed.
+            if (_searchDebounce == null)
+            {
+                _searchDebounce = _uiDispatcherQueue.CreateTimer();
+                _searchDebounce.Interval = TimeSpan.FromMilliseconds(200);
+                _searchDebounce.IsRepeating = false;
+                _searchDebounce.Tick += (_, _) => LoadPlaylists(SearchTextBox.Text?.Trim() ?? string.Empty);
+            }
+            _searchDebounce.Stop();
+            _searchDebounce.Start();
         }
+
+        private DispatcherQueueTimer? _searchDebounce;
 
         private void AddSongsButton_Click(object sender, RoutedEventArgs e)
         {
@@ -473,7 +485,7 @@ namespace Pickles_Playlist_Editor
 
             try
             {
-                playlist.Rename(newName);
+                if (playlist.Rename(newName)) _searchExpansion.OnRenamed(currentName, newName);
                 var renamed = IsFilterActive ? null : RenamePlaylistNode(currentName, newName, playlist);
                 if (renamed == null)
                 {
