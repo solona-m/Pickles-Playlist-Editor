@@ -1,9 +1,9 @@
 name: Dependabot auto-merge
 
 # Builds and tests every Dependabot PR into test, then merges it if the update is a minor or patch
-# version. Majors stay open for a person (Velopack is not proposed at all — see dependabot.yml). Nothing
-# here releases anything: the release workflows run on tags only, and the merge itself, made with the
-# workflow token, starts no other workflow.
+# version. Majors stay open for a person (Velopack and the Windows App SDK are not proposed at all — see
+# dependabot.yml). Nothing here releases anything: the release workflows run on tags only, and the merge
+# itself, made with the workflow token, starts no other workflow.
 #
 # pull_request, not pull_request_target, and every job gated on the PR's author being Dependabot. Only the
 # merge job can write, and it runs no action at all — just gh from the runner image. That matters because
