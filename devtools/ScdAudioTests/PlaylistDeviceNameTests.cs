@@ -162,7 +162,7 @@ public sealed class PlaylistDeviceNameTests : IDisposable
     {
         Assert.Equal(name, Dir(name));
         Assert.False(ModPath.IsReservedDeviceName(name));
-        Assert.Equal(Path.Combine(_mod, name), ModPath.ResolveInside(_mod, name));
+        AssertRealFolderInsideMod(name); // a real folder, not a device, on this Windows
     }
 
     [Fact] // [EDGE-gh-18-29-17-known-issues-18]
