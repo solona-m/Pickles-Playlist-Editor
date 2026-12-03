@@ -298,6 +298,7 @@ namespace Pickles_Playlist_Editor
 
         private void SortByAi_Click(object sender, RoutedEventArgs e)
         {
+            if (_sortAnalysisRunning) return;
             var direction = _aiSortDirection == SortDirection.Ascending ? SortDirection.Descending : SortDirection.Ascending;
             RunPlaylistReorder(pl => pl.SortByAiLikelihood(direction));
             _aiSortDirection = direction;

@@ -15,6 +15,24 @@ namespace Pickles_Playlist_Editor.Utils
         private static readonly char[] InvalidChars = Path.GetInvalidPathChars();
         private static readonly char[] InvalidNameChars = Path.GetInvalidFileNameChars();
 
+        // Windows maps these (and "NUL.x" etc.) to devices, not files. Includes the Windows 10-only ones.
+        private static readonly HashSet<string> ReservedDeviceNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
+            "COM0", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM\u00B9", "COM\u00B2", "COM\u00B3",
+            "LPT0", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9", "LPT\u00B9", "LPT\u00B2", "LPT\u00B3",
+        };
+
+        /// <summary>True when the segment's stem (before the first '.', trailing spaces trimmed) is a DOS device name.</summary>
+        public static bool IsReservedDeviceName(string? segment) =>
+            !string.IsNullOrEmpty(segment) && ReservedDeviceNames.Contains(DeviceStem(segment));
+
+        internal static string DeviceStem(string segment)
+        {
+            int dot = segment.IndexOf('.');
+            return (dot < 0 ? segment : segment[..dot]).TrimEnd(' ');
+        }
+
         /// <summary>
         /// The in-mod relative path a value names, with <c>.</c> and <c>..</c> folded away, or null when it
         /// is rooted, holds a ':', an invalid character, a trailing-dot/space segment, or climbs out.

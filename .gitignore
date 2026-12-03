@@ -364,3 +364,5 @@ FodyWeavers.xsd
 
 # Locally packaged builds for hand-distribution (Setup.exe zips, ~140MB each)
 dist/
+
+.qa-evidence/

@@ -11,7 +11,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Velopack;
-using Velopack.Sources;
 
 namespace Pickles_Playlist_Editor
 {
@@ -550,6 +549,7 @@ namespace Pickles_Playlist_Editor
             _busyOverlayVisible = visible;
             BusyOverlay.Visibility = visible ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
             MainContentGrid.IsHitTestVisible = !visible;
+            MainCommandBar.IsEnabled = !visible; // hit-testing stops the mouse, not keyboard focus left on a button
 
             if (visible)
             {
@@ -692,8 +692,7 @@ namespace Pickles_Playlist_Editor
                 // older one: a test build can already have written playlist and SCD data in a
                 // shape the older build does not understand, and installing over it would corrupt
                 // the mod. Waiting is slower; rolling back is destructive.
-                var mgr = new UpdateManager(new GithubSource(
-                    "https://github.com/solona-m/Pickles-Playlist-Editor", null, followPrereleases));
+                var mgr = AppUpdater.CreateManager(followPrereleases);
 
                 var update = await mgr.CheckForUpdatesAsync();
                 if (update == null) return;

@@ -365,8 +365,12 @@ namespace Pickles_Playlist_Editor
         private static string GetDefaultPlaylistDirectoryName(string playlistName)
         {
             string dir = SanitizeFileName(playlistName);
-            return string.IsNullOrWhiteSpace(dir) ? "playlist" : dir;
+            return string.IsNullOrWhiteSpace(dir) ? "playlist" : AvoidDeviceName(dir);
         }
+
+        // "nul" would resolve to the NUL device, not a folder: "nul_", "nul_.mix".
+        private static string AvoidDeviceName(string dir) =>
+            ModPath.IsReservedDeviceName(dir) ? dir.Insert(ModPath.DeviceStem(dir).Length, "_") : dir;
 
         internal static string NormalizeRelativeModPath(string? path) =>
             (path ?? string.Empty)
@@ -1811,14 +1815,23 @@ namespace Pickles_Playlist_Editor
             return Rejoin(off, shuffled);
         });
 
+        // Sorts read the caches only; the window analyses uncached songs first (off the UI thread).
         internal void Sort(SortDirection direction) => ReorderOptions(options =>
         {
             var (off, songs) = SplitOff(options);
-            songs = direction == SortDirection.Ascending
-                ? songs.OrderBy(o => BPMDetector.GetBPMFromSCD(GetScdPath(o))).ToList()
-                : songs.OrderByDescending(o => BPMDetector.GetBPMFromSCD(GetScdPath(o))).ToList();
-            return Rejoin(off, songs);
+            return Rejoin(off, OrderByBpm(songs, CachedBpm, direction));
         });
+
+        internal void SortByBpmZigZag(SortDirection direction) => ReorderOptions(options =>
+        {
+            var (off, songs) = SplitOff(options);
+            return Rejoin(off, OrderByBpmZigZag(songs, CachedBpm, direction));
+        });
+
+        private static int CachedBpm(Option o) => BPMDetector.TryGetCachedBpm(GetScdPath(o)) ?? 0;
+
+        internal static List<Option> OrderByBpm(IEnumerable<Option> songs, Func<Option, int> bpm, SortDirection direction) =>
+            (direction == SortDirection.Ascending ? songs.OrderBy(bpm) : songs.OrderByDescending(bpm)).ToList();
 
         /// <summary>
         /// Alternates fast and slow songs instead of running monotonically up or down: fastest,
@@ -1829,23 +1842,21 @@ namespace Pickles_Playlist_Editor
         /// fastest song, Ascending starts on the slowest. Songs whose BPM could not be detected
         /// are parked at the end rather than interleaved.
         /// </summary>
-        internal void SortByBpmZigZag(SortDirection direction) => ReorderOptions(options =>
+        internal static List<Option> OrderByBpmZigZag(IEnumerable<Option> songs, Func<Option, int> bpm, SortDirection direction)
         {
-            var (off, songs) = SplitOff(options);
-
             // Pair each song with its BPM up front so the unknown check and the ordering below
             // share one lookup.
             var scored = songs
-                .Select(o => (Option: o, Bpm: BPMDetector.GetBPMFromSCD(GetScdPath(o))))
+                .Select(o => (Option: o, Bpm: bpm(o)))
                 .ToList();
 
-            // GetBPMFromSCD returns 0 when detection fails. Those songs are unknowns, not slow
+            // A BPM of 0 means detection failed. Those songs are unknowns, not slow
             // songs — interleaving them would drop one into the second slot as the set's opening
             // breather. They keep their relative order and go after the zig-zag instead.
             var byBpm = scored.Where(x => x.Bpm > 0).OrderBy(x => x.Bpm).ToList();
             var undetected = scored.Where(x => x.Bpm <= 0).Select(x => x.Option);
 
-            var zigzag = new List<Option>(songs.Count);
+            var zigzag = new List<Option>(scored.Count);
             int low = 0, high = byBpm.Count - 1;
             bool takeHigh = direction == SortDirection.Descending;
             while (low <= high)
@@ -1854,9 +1865,8 @@ namespace Pickles_Playlist_Editor
                 takeHigh = !takeHigh;
             }
             zigzag.AddRange(undetected);
-
-            return Rejoin(off, zigzag);
-        });
+            return zigzag;
+        }
 
         /// <summary>By cached AI score only (sorting never scores). Unscored and no-score songs stay last, in order.</summary>
         internal void SortByAiLikelihood(SortDirection direction) => ReorderOptions(options =>
@@ -1878,17 +1888,21 @@ namespace Pickles_Playlist_Editor
             return ordered;
         }
 
+        internal void SortByCamelot(SortDirection direction) => ReorderOptions(options =>
+        {
+            var (off, songs) = SplitOff(options);
+            return Rejoin(off, OrderByCamelot(songs, o => KeyDetector.TryGetCachedKey(GetScdPath(o)), direction));
+        });
+
         /// <summary>
         /// Orders songs so the set walks the Camelot wheel — every neighbouring pair is a valid
         /// harmonic move. Sorting on the key string instead would only be alphabetical, which puts
         /// Am next to A# and makes the order musically meaningless. Undetected keys go last.
         /// </summary>
-        internal void SortByCamelot(SortDirection direction) => ReorderOptions(options =>
+        internal static List<Option> OrderByCamelot(IEnumerable<Option> songs, Func<Option, string?> key, SortDirection direction)
         {
-            var (off, songs) = SplitOff(options);
-
             var scored = songs
-                .Select(o => (Option: o, Index: Camelot.SortIndex(KeyDetector.GetKeyFromSCD(GetScdPath(o)))))
+                .Select(o => (Option: o, Index: Camelot.SortIndex(key(o))))
                 .ToList();
 
             // Undetected keys are unknowns, not a 25th position — reversing the order must not
@@ -1900,9 +1914,8 @@ namespace Pickles_Playlist_Editor
                 ? known.OrderBy(x => x.Index)
                 : known.OrderByDescending(x => x.Index)).Select(x => x.Option).ToList();
             ordered.AddRange(unknown);
-
-            return Rejoin(off, ordered);
-        });
+            return ordered;
+        }
 
         internal void SortByName() => ReorderOptions(options =>
         {
