@@ -9,9 +9,7 @@ BACKUP YOUR DJ MOD BEFORE USING THIS EDITOR!  I AM NOT RESPONSIBLE FOR ANY CORRU
 Tired of hearing ads and talking over the music at your venues? Become a mare dj! This program gives you drag and drop addition of new songs to your dj mod. It automatically encodes from mp3, ogg, flac and m4a to scd, imports to your mod and refreshes it. Or you can import from youtube directly. The program will optionally automatically normalize volume, saving you a step in audacity. You can shuffle, sort and organize your songs, with aid of automatic song length and beats per minute detection. Playback your scd files directly in the program without booting the game. You can also put your own pictures on the DJ table and the laptop.
 
 
-You'll need a dj mod first. Here are the two publically available ones. The original dj mod by pickles is available to friends upon request:
-* https://www.xivmodarchive.com/modid/128697
-* https://www.glamourdresser.com/mods/thunderdome-exe
+You'll need a dj mod first. There are a few publicaly available ones. The original dj mod by pickles is available in this discord server: https://discord.gg/7BhHanDqd8
 
 This program makes it easy to drag and drop your favorite songs into your mod of choice.
 
@@ -76,6 +74,9 @@ Sort by BPM (Beats per minute) will shift all the songs between either highest t
 Alternate Fast/Slow does the opposite: instead of running straight up or down, it interleaves the two ends of the BPM range — fastest, slowest, second fastest, second slowest, and so on — so the set keeps swinging between peaks and breathers rather than climbing once and staying there.  A playlist of 85, 95, 105, 120, 128, 140, 150 BPM comes out as 150, 85, 140, 95, 128, 105, 120.  Clicking it again flips which end it opens on, giving you 85, 150, 95, 140, 105, 128, 120.  Any song whose BPM could not be detected is placed at the end rather than mixed in.
 
 Sort by Key orders the songs by their detected musical key, which helps you avoid clashing transitions between back to back songs.  Like Sort by BPM, clicking it again reverses the order.
+
+Search filters
+Click in the search box to open the filter panel below it; press Esc or click somewhere else (the playlists, for example) to close it. Drag the BPM range slider (or type Min and Max) to show only songs in that tempo range; tick "Include half/double time" to also catch songs at half or double the tempo (a 65 BPM song matches 120–130). Click a key on the Camelot wheel to show songs in that key and its compatible keys (its neighbours on the wheel and its relative major/minor); click the same key again to clear it. Filters work together with the search text, and playlists with matching songs open automatically. Songs whose BPM or key hasn't been worked out yet are hidden while a filter is on, unless you tick "Show songs with no BPM/key yet". While the panel is closed, the active filters show as chips beside the search box; click a chip to remove it. Filters reset when the app restarts, and songs imported while a filter is on only appear if they match it.
 
 Table Pictures
 

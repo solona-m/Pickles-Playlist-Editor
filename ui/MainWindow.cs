@@ -41,6 +41,7 @@ namespace Pickles_Playlist_Editor
             _statsGate = new StatsPassGate(_closingCts.Token);
             this.InitializeComponent();
             _uiDispatcherQueue = DispatcherQueue;
+            InitSearchFilters();
             InitializePlaybackTimer();
 
             // Apply system dark/light theme — WinUI 3 doesn't do this automatically
@@ -308,10 +309,12 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Utils.Logger.LogError("First-run setup failed: {Error}", ex); }
         }
 
-        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) => ScheduleSearchRefresh();
+
+        // Text box and filter panel both land here.
+        private void ScheduleSearchRefresh()
         {
-            var filter = SearchTextBox.Text?.Trim() ?? string.Empty;
-            _searchExpansion.OnFilterChanged(filter, _playlistExpandedStates, Playlists.Keys);
+            _searchExpansion.OnFilterChanged(IsFilterActive, _playlistExpandedStates, Playlists.Keys);
             // Rebuild once typing pauses: back-to-back rebuilds leave the TreeView's matches collapsed.
             if (_searchDebounce == null)
             {
@@ -878,7 +881,7 @@ namespace Pickles_Playlist_Editor
                         _nowPlayingPlaylistName = targetName;
                 }
 
-                if (IsFilterActive) LoadPlaylists(SearchTextBox.Text);
+                if (IsFilterActive) LoadPlaylists(SearchText);
                 else SyncPlaylistNode(target);
 
                 ClearSelection();

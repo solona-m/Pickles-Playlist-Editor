@@ -70,15 +70,56 @@
             </CommandBar.SecondaryCommands>
         </CommandBar>
 
-        <!-- Search bar -->
-        <Grid Grid.Row="1" Margin="4,4,4,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="SearchLabel" x:Uid="SearchLabel" Grid.Column="0" Text="Search" VerticalAlignment="Center" Margin="4,0,8,0"/>
-            <TextBox Grid.Column="1" x:Name="SearchTextBox" TextChanged="SearchTextBox_TextChanged"/>
-        </Grid>
+        <!-- Clicking in the search box opens the BPM/key filter panel; it closes when focus leaves this area or on Esc. -->
+        <StackPanel x:Name="SearchArea" Grid.Row="1" Margin="4,4,4,0" Spacing="4"
+                    LostFocus="SearchArea_LostFocus">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="SearchLabel" x:Uid="SearchLabel" Grid.Column="0" Text="Search" VerticalAlignment="Center" Margin="4,0,8,0"/>
+                <TextBox Grid.Column="1" x:Name="SearchTextBox" MinWidth="160" TextChanged="SearchTextBox_TextChanged" GotFocus="SearchTextBox_GotFocus"/>
+                <ScrollViewer Grid.Column="2" x:Name="FilterChipsScroller" MaxWidth="420" Margin="4,0,0,0" Visibility="Collapsed"
+                              HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="FilterChipsPanel" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center"/>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- Inline, so it pushes the tree down. -->
+            <Border x:Name="FilterPanel" Visibility="Collapsed" Padding="8" CornerRadius="4"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid ColumnSpacing="24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="420"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock x:Uid="FilterBpmHeader" Text="BPM" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                        <Border x:Name="BpmRangeHost"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <NumberBox x:Name="FilterBpmMinBox" x:Uid="FilterBpmMinBox" Header="Min" Minimum="40" Maximum="170" Width="110"
+                                       SpinButtonPlacementMode="Compact" ValueChanged="FilterBpmMinBox_ValueChanged"/>
+                            <NumberBox x:Name="FilterBpmMaxBox" x:Uid="FilterBpmMaxBox" Header="Max" Minimum="40" Maximum="170" Width="110"
+                                       SpinButtonPlacementMode="Compact" ValueChanged="FilterBpmMaxBox_ValueChanged"/>
+                        </StackPanel>
+                        <CheckBox x:Name="FilterHalfDoubleCheckBox" x:Uid="FilterHalfDoubleCheckBox" Content="Include half/double time"
+                                  Click="FilterHalfDoubleCheckBox_Click"/>
+                        <CheckBox x:Name="FilterIncludeUnanalysedCheckBox" x:Uid="FilterIncludeUnanalysedCheckBox" Content="Show songs with no BPM/key yet"
+                                  Click="FilterIncludeUnanalysedCheckBox_Click"/>
+                        <Button x:Name="FilterResetButton" x:Uid="FilterResetButton" Content="Reset" Click="FilterResetButton_Click"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6">
+                        <TextBlock x:Uid="FilterKeyHeader" Text="Key" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                        <Border x:Name="KeyWheelHost"/>
+                        <Button x:Name="FilterKeyClearButton" x:Uid="FilterKeyClearButton" Content="Clear" Click="FilterKeyClearButton_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <!-- Mod folder notices. Two bars, not one: a paused reload and a folder that lost content
              are independent and can be true at the same time, and a shared bar would let the

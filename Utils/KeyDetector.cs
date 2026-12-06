@@ -82,13 +82,19 @@ namespace Pickles_Playlist_Editor.Utils
         {
             try
             {
-                string path = Path.Combine(Settings.PenumbraLocation, Settings.ModName, scdFile);
-                return keyCache.ContainsKey(path) ? keyCache[path] : null;
+                return TryGetCachedKeyAt(Path.Combine(Settings.PenumbraLocation, Settings.ModName, scdFile));
             }
             catch
             {
                 return null;
             }
+        }
+
+        /// <summary>Cache-only, by full path: no Settings reads, for per-song loops.</summary>
+        internal static string? TryGetCachedKeyAt(string fullPath)
+        {
+            try { return keyCache.ContainsKey(fullPath) ? keyCache[fullPath] : null; }
+            catch { return null; }
         }
 
         internal static void UpdateCacheForSCD(string oldFullPath, string newFullPath)

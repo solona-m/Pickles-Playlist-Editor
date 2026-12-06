@@ -82,6 +82,56 @@ namespace Pickles_Playlist_Editor.Utils
         internal static string? Code(string? key)
             => TryParse(key, out int number, out bool minor) ? $"{number}{(minor ? 'A' : 'B')}" : null;
 
+        internal static string CodeOf(int number, bool minor) => $"{number}{(minor ? 'A' : 'B')}";
+
+        /// <summary>"8A" -> 8, minor. Accepts 1A..12B only.</summary>
+        internal static bool TryParseCode(string? code, out int number, out bool minor)
+        {
+            number = 0;
+            minor = false;
+            if (string.IsNullOrWhiteSpace(code)) return false;
+            string c = code.Trim();
+            char ring = char.ToUpperInvariant(c[^1]);
+            if (ring != 'A' && ring != 'B') return false;
+            if (!int.TryParse(c[..^1], System.Globalization.NumberStyles.None, null, out number) || number < 1 || number > 12)
+            {
+                number = 0;
+                return false;
+            }
+            minor = ring == 'A';
+            return true;
+        }
+
+        /// <summary>All 24 codes: 1A, 1B, 2A, 2B, ... 12B.</summary>
+        internal static readonly IReadOnlyList<string> AllCodes = BuildAllCodes();
+
+        private static List<string> BuildAllCodes()
+        {
+            var all = new List<string>(24);
+            for (int n = 1; n <= 12; n++) { all.Add(CodeOf(n, true)); all.Add(CodeOf(n, false)); }
+            return all;
+        }
+
+        /// <summary>The code, its neighbours on the same ring, then its relative major/minor. Empty for a bad code.</summary>
+        internal static IReadOnlyList<string> Compatible(string code)
+        {
+            if (!TryParseCode(code, out int n, out bool minor)) return Array.Empty<string>();
+            int down = n == 1 ? 12 : n - 1, up = n == 12 ? 1 : n + 1;
+            return new[] { CodeOf(n, minor), CodeOf(down, minor), CodeOf(up, minor), CodeOf(n, !minor) };
+        }
+
+        /// <summary>"8A" -> "Am", "8B" -> "C". Null for a bad code.</summary>
+        internal static string? KeyName(string code)
+        {
+            if (!TryParseCode(code, out int n, out bool minor)) return null;
+            for (int p = 0; p < 12; p++)
+            {
+                int number = minor ? MajorNumbers[(p + 3) % 12] : MajorNumbers[p];
+                if (number == n) return NoteNames[p] + (minor ? "m" : "");
+            }
+            return null;
+        }
+
         /// <summary>
         /// Position in a zig-zag walk of the wheel: 1A, 1B, 2B, 2A, 3A, 3B, 4B, 4A, ... Every
         /// consecutive pair is a valid move (relative major/minor, or one step with the letter
@@ -99,8 +149,12 @@ namespace Pickles_Playlist_Editor.Utils
         /// standard wheel. The minor ring is the same hue, paler. Light enough for black text.
         /// </summary>
         internal static Windows.UI.Color? Background(string? key)
+            => TryParse(key, out int number, out bool minor) ? Background(number, minor) : null;
+
+        /// <summary>Wheel colour by position; null outside 1..12.</summary>
+        internal static Windows.UI.Color? Background(int number, bool minor)
         {
-            if (!TryParse(key, out int number, out bool minor)) return null;
+            if (number < 1 || number > 12) return null;
 
             double hue = (180.0 - number * 30.0 + 360.0) % 360.0;
             return minor ? FromHsl(hue, 0.55, 0.78) : FromHsl(hue, 0.85, 0.70);

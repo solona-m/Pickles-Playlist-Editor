@@ -252,6 +252,14 @@ namespace Pickles_Playlist_Editor
         public static string ErrorFileDrop(string msg) => string.Format(_r.GetString("Dlg_ErrorFileDrop"), msg);
         public static string ErrorDragDrop(string msg) => string.Format(_r.GetString("Dlg_ErrorDragDrop"), msg);
         public static string ErrorMoveSongs(string msg) => string.Format(_r.GetString("Dlg_ErrorMoveSongs"), msg);
+        public static string Filter_WheelTooltip => _r.GetString("Filter_WheelTooltip");
+        public static string FilterChipKey(string code) => string.Format(_r.GetString("Filter_ChipKey"), code);
+        public static string Filter_Wheel => _r.GetString("Filter_Wheel");
+        public static string FilterChipBpm(int min, int max, bool halfDouble) =>
+            string.Format(_r.GetString(halfDouble ? "Filter_ChipBpmHalfDouble" : "Filter_ChipBpm"), min, max);
+        public static string FilterChipRemove(string what) => string.Format(_r.GetString("Filter_ChipRemove"), what);
+        public static string FilterMinThumb(int value) => string.Format(_r.GetString("Filter_MinThumb"), value);
+        public static string FilterMaxThumb(int value) => string.Format(_r.GetString("Filter_MaxThumb"), value);
         public static string MovedHiddenBySearch(int count, string playlist) => string.Format(_r.GetString("Status_MovedHiddenBySearch"), count, playlist);
         public static string PostProcessingFile(string file) => string.Format(_r.GetString("Prog_PostProcessingFile"), file);
         public static string YTDownloadFailed(string msg) => string.Format(_r.GetString("Dlg_YTDownloadFailed"), msg);
