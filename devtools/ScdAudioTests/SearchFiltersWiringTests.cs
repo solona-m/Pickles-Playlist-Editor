@@ -140,6 +140,16 @@ public class SearchFiltersWiringTests
         Assert.Contains("e.Handled = true;", esc);
     }
 
+    [Fact] // [AC-bpm-key-search-filters-8]
+    public void Refreshes_UseTrimmedSearchText()
+    {
+        string core = Src("ui/MainWindowCore.cs");
+        Assert.Contains("private string SearchText => SearchTextBox?.Text?.Trim() ?? string.Empty;", core);
+        Assert.Contains("public void LoadPlaylistsAndExpand(string playlistName) => LoadPlaylists(SearchText, playlistName);", core);
+        foreach (var src in new[] { core, Src("ui/MainWindow.cs") })
+            Assert.DoesNotContain("LoadPlaylists(SearchTextBox.Text)", src); // a lone space would filter as text
+    }
+
     [Fact] // [EDGE-bpm-key-search-filters-20]
     public void PanelOpenClose_NoRebuild()
     {
@@ -437,7 +447,7 @@ public class SearchFiltersWiringTests
     public void NewPlaylist_ForcedVisible()
     {
         string body = Method(Src("ui/MainWindowCore.cs"), "private void AddNewPlaylistNode");
-        Assert.Contains("if (IsFilterActive) { LoadPlaylists(SearchTextBox.Text?.Trim() ?? string.Empty, playlist.Name); return; }", body);
+        Assert.Contains("if (IsFilterActive) { LoadPlaylists(SearchText, playlist.Name); return; }", body);
         Assert.Contains("AddNewPlaylistNode(", Src("ui/MainWindow.YouTube.cs"));
     }
 

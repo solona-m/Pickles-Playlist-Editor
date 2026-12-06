@@ -38,7 +38,10 @@ namespace Pickles_Playlist_Editor
 
         public void LoadPlaylists() => LoadPlaylists(string.Empty);
 
-        public void LoadPlaylistsAndExpand(string playlistName) => LoadPlaylists(string.Empty, playlistName);
+        // Keeps the search text, so a rename or create doesn't drop half of an active filter.
+        public void LoadPlaylistsAndExpand(string playlistName) => LoadPlaylists(SearchText, playlistName);
+
+        private string SearchText => SearchTextBox?.Text?.Trim() ?? string.Empty;
 
         public void LoadPlaylists(string filter) => LoadPlaylists(filter, null);
 
@@ -258,7 +261,7 @@ namespace Pickles_Playlist_Editor
         // Repopulate a single playlist's song nodes and refresh its label, in place.
         private void SyncPlaylistNode(Playlist playlist)
         {
-            if (IsFilterActive) { LoadPlaylists(SearchTextBox.Text); return; }
+            if (IsFilterActive) { LoadPlaylists(SearchText); return; }
             var node = FindPlaylistNode(playlist.Name);
             if (node == null) { LoadPlaylists(); return; }
 
@@ -278,7 +281,7 @@ namespace Pickles_Playlist_Editor
         // Append a newly created playlist's node (new playlists sort last by Priority).
         private void AddNewPlaylistNode(Playlist playlist)
         {
-            if (IsFilterActive) { LoadPlaylists(SearchTextBox.Text?.Trim() ?? string.Empty, playlist.Name); return; } // forced: a new playlist never vanishes
+            if (IsFilterActive) { LoadPlaylists(SearchText, playlist.Name); return; } // forced: a new playlist never vanishes
             if (RootPlaylistItems.Count == 0 || playlist.IsVFXGroup()) { LoadPlaylistsAndExpand(playlist.Name); return; }
             var node = CreatePlaylistNode(playlist, expanded: true);
             RootPlaylistItems[0].AddChild(node);
@@ -626,7 +629,7 @@ namespace Pickles_Playlist_Editor
 
                 ClearSelection();
                 UpdateSelectionCommands();
-                if (IsFilterActive) LoadPlaylists(SearchTextBox.Text);
+                if (IsFilterActive) LoadPlaylists(SearchText);
             }
             catch (Exception ex)
             {

@@ -881,7 +881,7 @@ namespace Pickles_Playlist_Editor
                         _nowPlayingPlaylistName = targetName;
                 }
 
-                if (IsFilterActive) LoadPlaylists(SearchTextBox.Text);
+                if (IsFilterActive) LoadPlaylists(SearchText);
                 else SyncPlaylistNode(target);
 
                 ClearSelection();
