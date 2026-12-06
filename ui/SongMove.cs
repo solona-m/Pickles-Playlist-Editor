@@ -85,6 +85,11 @@ namespace Pickles_Playlist_Editor
 
         /// <summary>How many moved songs the active search no longer shows (same rule as the tree filter).</summary>
         internal static int CountHiddenBySearch(string filter, string targetName, IEnumerable<Option> songs, Func<Option, SongTags?> tags) =>
-            songs.Count(s => !SongSearch.Matches(filter, targetName, s.Name, () => tags(s)));
+            CountHiddenBySearch(filter, targetName, songs, tags, _ => true);
+
+        /// <summary>As above, also counting songs the BPM/key panel hides.</summary>
+        internal static int CountHiddenBySearch(string filter, string targetName, IEnumerable<Option> songs, Func<Option, SongTags?> tags,
+            Func<Option, bool> passesPanel) =>
+            songs.Count(s => !passesPanel(s) || !SongSearch.Matches(filter, targetName, s.Name, () => tags(s)));
     }
 }

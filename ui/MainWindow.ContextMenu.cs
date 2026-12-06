@@ -136,7 +136,8 @@ namespace Pickles_Playlist_Editor
             {
                 string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
                 int hidden = SongMove.CountHiddenBySearch(SearchTextBox.Text.Trim(), target.Name, batch.Moved,
-                    song => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? "", modRoot));
+                    song => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? "", modRoot),
+                    song => PassesSearchFilter(song, Playlist.GetScdPath(song), modRoot));
                 if (hidden > 0) ShowStatusNotice(AppStrings.MovedHiddenBySearch(hidden, target.Name));
             }
 
