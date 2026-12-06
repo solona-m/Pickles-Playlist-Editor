@@ -92,6 +92,18 @@ public class SearchFiltersWiringTests
         Assert.DoesNotContain("SearchTextBox_LostFocus", Panel);
     }
 
+    [Fact] // [EDGE-bpm-key-search-filters-35]
+    public void WheelClick_KeepsPanelOpen()
+    {
+        string close = Method(Panel, "private void CloseFilterPanelIfFocusLeft()");
+        Assert.True(At(close, "if (SearchFocus.IsWithin((DependencyObject)SearchArea, focused, FocusParent)) return;") < At(close, "SetFilterPanelOpen(false);"));
+        Assert.Contains("SearchArea.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(SearchArea_PointerReleasedAlways), true);",
+            Method(Panel, "private void InitSearchFilters()"));
+        string up = Method(Panel, "private void SearchArea_PointerReleasedAlways");
+        Assert.True(At(up, "_uiDispatcherQueue.TryEnqueue(") < At(up, "SearchTextBox.Focus(FocusState.Programmatic)"));
+        Assert.Contains("if (!SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent))", up);
+    }
+
     [Fact] // [EDGE-bpm-key-search-filters-33]
     public void Close_WaitsForPointerRelease()
     {
@@ -175,7 +187,7 @@ public class SearchFiltersWiringTests
             Assert.DoesNotContain("LoadPlaylists(", body);
         }
         foreach (var sig in new[] { "private void SearchTextBox_GotFocus", "private void SearchTextBox_PointerPressedAlways",
-                     "private void SearchArea_LostFocus", "private void SearchArea_KeyDown" })
+                     "private void SearchArea_LostFocus", "private void SearchArea_KeyDown", "private void SearchArea_PointerReleasedAlways" })
         {
             string body = Method(Panel, sig);
             Assert.StartsWith("if (!_filtersReady", body[(body.IndexOf('{') + 1)..].TrimStart());

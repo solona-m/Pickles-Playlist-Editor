@@ -35,6 +35,7 @@ namespace Pickles_Playlist_Editor
             // A click in a box that already has focus raises no GotFocus (e.g. reopening after Esc).
             SearchTextBox.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(SearchTextBox_PointerPressedAlways), true);
             SearchArea.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(SearchArea_KeyDown), true); // NumberBox may handle Esc
+            SearchArea.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(SearchArea_PointerReleasedAlways), true);
             if (Content is UIElement root)
             {
                 // Closing mid-click would shift the tree under the cursor, so a close waits for the release.
@@ -109,12 +110,26 @@ namespace Pickles_Playlist_Editor
         // Template popups chain back through their Popup via the logical parent.
         private static DependencyObject? FocusParent(DependencyObject d) => VisualTreeHelper.GetParent(d) ?? (d as FrameworkElement)?.Parent;
 
+        // A click on a non-focusable part (wheel, panel background) can hand focus to the window's root
+        // container; pull it back to the search box so Esc and Tab keep working.
+        private void SearchArea_PointerReleasedAlways(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_filtersReady) return;
+            _uiDispatcherQueue.TryEnqueue(() =>
+            {
+                if (FilterPanel.Visibility != Visibility.Visible || SearchArea.XamlRoot == null) return;
+                var focused = FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
+                if (!SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent)) SearchTextBox.Focus(FocusState.Programmatic);
+            });
+        }
+
         private void CloseFilterPanelIfFocusLeft()
         {
             _closeFilterPanelPending = false;
             if (SearchArea.XamlRoot == null || FilterPanel.Visibility != Visibility.Visible) return;
             var focused = FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
             if (focused == null || SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent) || InOpenNonDialogPopup(focused)) return;
+            if (SearchFocus.IsWithin((DependencyObject)SearchArea, focused, FocusParent)) return; // a container around the search area, not a real target
             if (_pointersDown.Count > 0) { _closeFilterPanelPending = true; return; }
             SetFilterPanelOpen(false);
         }
