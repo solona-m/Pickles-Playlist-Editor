@@ -18,8 +18,13 @@ namespace Pickles_Playlist_Editor
         private CamelotWheel? _keyWheel;
         private bool _filtersReady;
         private bool _syncingFilterUi;
-        private readonly System.Collections.Generic.HashSet<uint> _pointersDown = new(); // ids, so a missed release can't stick
+        // By id: a missed mouse release clears on the next click; a keyboard focus move closes regardless.
+        private readonly System.Collections.Generic.HashSet<uint> _pointersDown = new();
         private bool _closeFilterPanelPending;
+        private Microsoft.UI.Dispatching.DispatcherQueueTimer? _collapseTimer;
+
+        private static readonly Func<DependencyObject, DependencyObject?> s_parent =
+            SearchFocus.WithLogicalFallback<DependencyObject>(VisualTreeHelper.GetParent, d => (d as FrameworkElement)?.Parent);
 
         private void InitSearchFilters()
         {
@@ -36,10 +41,15 @@ namespace Pickles_Playlist_Editor
             SearchTextBox.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(SearchTextBox_PointerPressedAlways), true);
             SearchArea.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(SearchArea_KeyDown), true); // NumberBox may handle Esc
             SearchArea.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(SearchArea_PointerReleasedAlways), true);
+            // A pending close runs 500 ms after the last release, so both clicks of a double-click land first.
+            _collapseTimer = _uiDispatcherQueue.CreateTimer();
+            _collapseTimer.Interval = TimeSpan.FromMilliseconds(500);
+            _collapseTimer.IsRepeating = false;
+            _collapseTimer.Tick += (_, _) => { _closeFilterPanelPending = false; CloseFilterPanelIfFocusLeft(); };
             if (Content is UIElement root)
             {
                 // Closing mid-click would shift the tree under the cursor, so a close waits for the release.
-                root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => _pointersDown.Add(e.Pointer.PointerId)), true);
+                root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => { _pointersDown.Add(e.Pointer.PointerId); _collapseTimer.Stop(); }), true);
                 root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => OnRootPointerUp(e.Pointer.PointerId)), true);
                 root.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, e) => OnRootPointerUp(e.Pointer.PointerId)), true);
             }
@@ -104,11 +114,8 @@ namespace Pickles_Playlist_Editor
         private void OnRootPointerUp(uint pointerId)
         {
             _pointersDown.Remove(pointerId);
-            if (_pointersDown.Count == 0 && _closeFilterPanelPending) CloseFilterPanelIfFocusLeft();
+            if (_pointersDown.Count == 0 && _closeFilterPanelPending) { _collapseTimer?.Stop(); _collapseTimer?.Start(); }
         }
-
-        // Template popups chain back through their Popup via the logical parent.
-        private static DependencyObject? FocusParent(DependencyObject d) => VisualTreeHelper.GetParent(d) ?? (d as FrameworkElement)?.Parent;
 
         // A click on a non-focusable part (wheel, panel background) can hand focus to the window's root
         // container; pull it back to the search box so Esc and Tab keep working.
@@ -119,7 +126,8 @@ namespace Pickles_Playlist_Editor
             {
                 if (FilterPanel.Visibility != Visibility.Visible || SearchArea.XamlRoot == null) return;
                 var focused = FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
-                if (!SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent)) SearchTextBox.Focus(FocusState.Programmatic);
+                if (!SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, s_parent) && !(focused != null && InOpenNonDialogPopup(focused)))
+                    SearchTextBox.Focus(FocusState.Programmatic);
             });
         }
 
@@ -128,19 +136,24 @@ namespace Pickles_Playlist_Editor
             _closeFilterPanelPending = false;
             if (SearchArea.XamlRoot == null || FilterPanel.Visibility != Visibility.Visible) return;
             var focused = FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
-            if (focused == null || SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent) || InOpenNonDialogPopup(focused)) return;
-            if (SearchFocus.IsWithin((DependencyObject)SearchArea, focused, FocusParent)) return; // a container around the search area, not a real target
-            if (_pointersDown.Count > 0) { _closeFilterPanelPending = true; return; }
-            SetFilterPanelOpen(false);
+            var area = (DependencyObject)SearchArea;
+            // A container around the search area (the window root after a wheel click) counts as inside.
+            bool insideArea = focused != null && (SearchFocus.IsWithin(focused, area, s_parent) || SearchFocus.IsWithin(area, focused, s_parent));
+            bool insidePopup = focused != null && InOpenNonDialogPopup(focused);
+            bool keyboardFocus = (focused as Control)?.FocusState == FocusState.Keyboard;
+            switch (SearchFocus.Decide(focused != null, insideArea, insidePopup, _pointersDown.Count > 0, keyboardFocus))
+            {
+                case PanelCloseDecision.Defer: _closeFilterPanelPending = true; break;
+                case PanelCloseDecision.Close: _closeFilterPanelPending = false; SetFilterPanelOpen(false); break;
+                default: _closeFilterPanelPending = false; break;
+            }
         }
 
         // E.g. the text box's right-click menu: focus is there only for a moment.
         private bool InOpenNonDialogPopup(DependencyObject focused)
         {
-            var top = focused;
-            for (var p = FocusParent(top); p != null; p = FocusParent(p)) top = p;
             foreach (var popup in OpenPopups())
-                if ((ReferenceEquals(popup, top) || ReferenceEquals(popup.Child, top)) && popup.Child is not ContentDialog) return true;
+                if (popup.Child is { } child and not ContentDialog && SearchFocus.IsWithin(focused, (DependencyObject)child, s_parent)) return true;
             return false;
         }
 
@@ -149,7 +162,7 @@ namespace Pickles_Playlist_Editor
             if (!_filtersReady || e.Key != VirtualKey.Escape || FilterPanel.Visibility != Visibility.Visible) return;
             var focused = SearchArea.XamlRoot == null ? null : FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
             // Focus the box before collapsing, so WinUI doesn't move focus out of the collapsing panel itself.
-            if (SearchFocus.IsWithin(focused, (DependencyObject)FilterPanel, FocusParent)) SearchTextBox.Focus(FocusState.Programmatic);
+            if (SearchFocus.IsWithin(focused, (DependencyObject)FilterPanel, s_parent)) SearchTextBox.Focus(FocusState.Programmatic);
             SetFilterPanelOpen(false);
             e.Handled = true;
         }

@@ -68,7 +68,7 @@ public class SearchFiltersWiringTests
         Assert.Contains("x:Name=\"StatusBarGrid\" Grid.Row=\"4\"", Xaml);
     }
 
-    [Fact] // [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-32] [EDGE-bpm-key-search-filters-33] [EDGE-bpm-key-search-filters-35] [EDGE-bpm-key-search-filters-36]
+    [Fact] // [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-32] [EDGE-bpm-key-search-filters-33] [EDGE-bpm-key-search-filters-35] [EDGE-bpm-key-search-filters-36] [EDGE-bpm-key-search-filters-41] [EDGE-bpm-key-search-filters-42]
     public void Focus_OpensAndClosesPanel()
     {
         string got = Method(Panel, "private void SearchTextBox_GotFocus");
@@ -84,11 +84,18 @@ public class SearchFiltersWiringTests
 
         string close = Method(Panel, "private void CloseFilterPanelIfFocusLeft()");
         int read = At(close, "FocusManager.GetFocusedElement(SearchArea.XamlRoot)");
-        int keep = At(close, "focused == null || SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent) || InOpenNonDialogPopup(focused)");
-        int wait = At(close, "if (_pointersDown.Count > 0) { _closeFilterPanelPending = true; return; }");
-        Assert.True(read < keep && keep < wait && wait < At(close, "SetFilterPanelOpen(false);"));
-        Assert.Contains("VisualTreeHelper.GetParent(d) ?? (d as FrameworkElement)?.Parent", Panel);
-        Assert.Contains("popup.Child is not ContentDialog", Method(Panel, "private bool InOpenNonDialogPopup"));
+        int inside = At(close, "SearchFocus.IsWithin(focused, area, s_parent)");
+        int decide = At(close, "SearchFocus.Decide(focused != null, insideArea, insidePopup, _pointersDown.Count > 0, keyboardFocus)");
+        Assert.True(read < inside && inside < decide);
+        Assert.Contains("bool keyboardFocus = (focused as Control)?.FocusState == FocusState.Keyboard;", close);
+        Assert.Contains("case PanelCloseDecision.Defer: _closeFilterPanelPending = true; break;", close);
+        Assert.Contains("case PanelCloseDecision.Close: _closeFilterPanelPending = false; SetFilterPanelOpen(false); break;", close);
+        Assert.Equal(1, Count(close, "SetFilterPanelOpen(false)"));
+        Assert.Contains("SearchFocus.WithLogicalFallback<DependencyObject>(VisualTreeHelper.GetParent, d => (d as FrameworkElement)?.Parent)", Panel);
+        string popup = Method(Panel, "private bool InOpenNonDialogPopup");
+        Assert.Contains("OpenPopups()", popup);
+        Assert.Contains("popup.Child is { } child and not ContentDialog && SearchFocus.IsWithin(focused, (DependencyObject)child, s_parent)", popup);
+        Assert.DoesNotContain("_suppressSearchFocusOpen", Panel);
         Assert.DoesNotContain("SearchTextBox_LostFocus", Panel);
     }
 
@@ -96,24 +103,27 @@ public class SearchFiltersWiringTests
     public void WheelClick_KeepsPanelOpen()
     {
         string close = Method(Panel, "private void CloseFilterPanelIfFocusLeft()");
-        Assert.True(At(close, "if (SearchFocus.IsWithin((DependencyObject)SearchArea, focused, FocusParent)) return;") < At(close, "SetFilterPanelOpen(false);"));
+        Assert.True(At(close, "SearchFocus.IsWithin(area, focused, s_parent)") < At(close, "SearchFocus.Decide("));
         Assert.Contains("SearchArea.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(SearchArea_PointerReleasedAlways), true);",
             Method(Panel, "private void InitSearchFilters()"));
         string up = Method(Panel, "private void SearchArea_PointerReleasedAlways");
         Assert.True(At(up, "_uiDispatcherQueue.TryEnqueue(") < At(up, "SearchTextBox.Focus(FocusState.Programmatic)"));
-        Assert.Contains("if (!SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent))", up);
+        Assert.Contains("if (!SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, s_parent) && !(focused != null && InOpenNonDialogPopup(focused)))", up);
     }
 
-    [Fact] // [EDGE-bpm-key-search-filters-33]
+    [Fact] // [EDGE-bpm-key-search-filters-33] [EDGE-bpm-key-search-filters-40] [EDGE-bpm-key-search-filters-43]
     public void Close_WaitsForPointerRelease()
     {
         string init = Method(Panel, "private void InitSearchFilters()");
-        Assert.Contains("root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => _pointersDown.Add(e.Pointer.PointerId)), true);", init);
+        Assert.Contains("root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => { _pointersDown.Add(e.Pointer.PointerId); _collapseTimer.Stop(); }), true);", init);
+        Assert.Contains("_collapseTimer.Interval = TimeSpan.FromMilliseconds(500);", init);
+        Assert.Contains("_collapseTimer.IsRepeating = false;", init);
+        Assert.Contains("_collapseTimer.Tick += (_, _) => { _closeFilterPanelPending = false; CloseFilterPanelIfFocusLeft(); };", init);
         Assert.Contains("root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => OnRootPointerUp(e.Pointer.PointerId)), true);", init);
         Assert.DoesNotContain("PointerCaptureLostEvent", init); // a tree drag start loses capture with the button still down
         string up = Method(Panel, "private void OnRootPointerUp(uint pointerId)");
-        Assert.True(At(up, "_pointersDown.Remove(pointerId);") < At(up, "if (_pointersDown.Count == 0 && _closeFilterPanelPending) CloseFilterPanelIfFocusLeft();"));
-        Assert.Contains("_closeFilterPanelPending = false;", Method(Panel, "private void CloseFilterPanelIfFocusLeft()"));
+        Assert.True(At(up, "_pointersDown.Remove(pointerId);") < At(up, "if (_pointersDown.Count == 0 && _closeFilterPanelPending) { _collapseTimer?.Stop(); _collapseTimer?.Start(); }"));
+        Assert.DoesNotContain("CloseFilterPanelIfFocusLeft", up); // the timer runs it, after a double-click's second click
     }
 
     [Fact] // [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-34] [EDGE-bpm-key-search-filters-39]
@@ -125,7 +135,7 @@ public class SearchFiltersWiringTests
         string esc = Method(Panel, "private void SearchArea_KeyDown");
         Assert.Contains("if (!_filtersReady || e.Key != VirtualKey.Escape || FilterPanel.Visibility != Visibility.Visible) return;", esc);
         int focus = At(esc, "SearchTextBox.Focus(FocusState.Programmatic)");
-        Assert.True(At(esc, "SearchFocus.IsWithin(focused, (DependencyObject)FilterPanel, FocusParent)") < focus);
+        Assert.True(At(esc, "SearchFocus.IsWithin(focused, (DependencyObject)FilterPanel, s_parent)") < focus);
         Assert.True(focus < At(esc, "SetFilterPanelOpen(false);")); // focus first, then collapse
         Assert.Contains("e.Handled = true;", esc);
     }
@@ -137,7 +147,8 @@ public class SearchFiltersWiringTests
         Assert.True(At(set, "if (FilterPanel.Visibility == visibility) return;") < At(set, "FilterPanel.Visibility = visibility;"));
         Assert.Contains("RenderFilterIndicators();", set);
         foreach (var sig in new[] { "private void SetFilterPanelOpen(bool open)", "private void CloseFilterPanelIfFocusLeft()",
-                     "private void SearchTextBox_GotFocus", "private void SearchArea_KeyDown" })
+                     "private void SearchTextBox_GotFocus", "private void SearchArea_KeyDown",
+                     "private void OnRootPointerUp(uint pointerId)", "private void SearchArea_PointerReleasedAlways" })
         {
             Assert.DoesNotContain("LoadPlaylists(", Method(Panel, sig));
             Assert.DoesNotContain("ScheduleSearchRefresh(", Method(Panel, sig));

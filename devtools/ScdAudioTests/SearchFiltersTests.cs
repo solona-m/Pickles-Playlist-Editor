@@ -454,11 +454,30 @@ public class SearchFiltersTests
         Assert.False(SearchFocus.IsWithin(null, "area", Parent));
         Assert.False(SearchFocus.IsWithin("orphan", "area", Parent));
 
-        // Popup content: no visual parent, the logical parent chains back.
-        var visual = new Dictionary<string, string?> { ["item"] = "popupRoot", ["popupRoot"] = null, ["popup"] = "box" };
-        var logical = new Dictionary<string, string?> { ["popupRoot"] = "popup" };
-        string? Chain(string n) => (visual.TryGetValue(n, out var v) ? v : null) ?? (logical.TryGetValue(n, out var l) ? l : null) ?? Parent(n);
-        Assert.True(SearchFocus.IsWithin("item", "area", Chain));
-        Assert.False(SearchFocus.IsWithin("item", "area", n => visual.TryGetValue(n, out var v) ? v : null));
+    }
+
+    [Fact] // [EDGE-bpm-key-search-filters-42]
+    public void SearchFocus_LogicalFallback()
+    {
+        // Popup content: popupRoot has no visual parent; its logical parent is the Popup inside the area.
+        var visual = new Dictionary<string, string?> { ["item"] = "popupRoot", ["popup"] = "box", ["box"] = "area", ["x"] = "area" };
+        var logical = new Dictionary<string, string?> { ["popupRoot"] = "popup", ["x"] = "elsewhere" };
+        string? V(string n) => visual.TryGetValue(n, out var v) ? v : null;
+        string? L(string n) => logical.TryGetValue(n, out var l) ? l : null;
+        var chain = SearchFocus.WithLogicalFallback<string>(V, L);
+        Assert.True(SearchFocus.IsWithin("item", "area", chain));
+        Assert.False(SearchFocus.IsWithin("item", "area", V));
+        Assert.Equal("area", chain("x")); // the visual parent wins when there is one
+    }
+
+    [Fact] // [EDGE-bpm-key-search-filters-33] [EDGE-bpm-key-search-filters-40] [EDGE-bpm-key-search-filters-42] [EDGE-bpm-key-search-filters-43]
+    public void SearchFocus_Decide()
+    {
+        Assert.Equal(PanelCloseDecision.Stay, SearchFocus.Decide(false, false, false, true, false));
+        Assert.Equal(PanelCloseDecision.Stay, SearchFocus.Decide(true, true, false, false, false));
+        Assert.Equal(PanelCloseDecision.Stay, SearchFocus.Decide(true, false, true, true, true));
+        Assert.Equal(PanelCloseDecision.Close, SearchFocus.Decide(true, false, false, false, false));
+        Assert.Equal(PanelCloseDecision.Defer, SearchFocus.Decide(true, false, false, true, false));
+        Assert.Equal(PanelCloseDecision.Close, SearchFocus.Decide(true, false, false, true, true));
     }
 }
