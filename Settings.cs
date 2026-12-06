@@ -226,6 +226,13 @@ namespace Pickles_Playlist_Editor
             set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("AiScoreIntroAnswered", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
         }
 
+        /// <summary>The search box's BPM/key filter panel was left open. The filters themselves aren't saved.</summary>
+        public static bool SearchFilterPanelOpen
+        {
+            get { try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("SearchFilterPanelOpen"), false); } catch { return false; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("SearchFilterPanelOpen", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
         /// <summary>AiScoreEnabled has ever been written: only turning the score on or off does that. Unreadable counts as chosen.</summary>
         public static bool AiScoreChosenBefore
         {

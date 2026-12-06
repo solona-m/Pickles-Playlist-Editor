@@ -462,4 +462,20 @@ Voulez-vous continuer ?</value></data>
   <data name="Backfill_TagsFileUnavailable" xml:space="preserve"><value>Vos tags de chansons enregistrés n'ont pas pu être ouverts, rien n'a donc été modifié. Réessayez plus tard.</value></data>
   <data name="Backfill_AlreadyRunning" xml:space="preserve"><value>Compléter les tags depuis un dossier est déjà en cours en arrière-plan. Réessayez quand la barre de progression en bas sera terminée.</value></data>
   <data name="Backfill_NothingToFill" xml:space="preserve"><value>Ces chansons ont déjà des tags.</value></data>
+  <data name="FilterBpmHeader.Text" xml:space="preserve"><value>BPM</value></data>
+  <data name="FilterBpmMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterBpmMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterHalfDoubleCheckBox.Content" xml:space="preserve"><value>Inclure le demi/double tempo</value></data>
+  <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Tonalité</value></data>
+  <data name="FilterCompatibleComboBox.PlaceholderText" xml:space="preserve"><value>Compatible avec…</value></data>
+  <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Effacer</value></data>
+  <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Afficher les morceaux sans BPM/tonalité</value></data>
+  <data name="FilterResetButton.Content" xml:space="preserve"><value>Réinitialiser</value></data>
+  <data name="Filter_ToggleTooltip" xml:space="preserve"><value>Filtrer par BPM et tonalité</value></data>
+  <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
+  <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
+  <data name="Filter_ChipRemove" xml:space="preserve"><value>Retirer le filtre {0}</value></data>
+  <data name="Filter_MinThumb" xml:space="preserve"><value>BPM minimum : {0}</value></data>
+  <data name="Filter_MaxThumb" xml:space="preserve"><value>BPM maximum : {0}</value></data>
+  <data name="Filter_Wheel" xml:space="preserve"><value>Roue des tonalités Camelot</value></data>
 </root>

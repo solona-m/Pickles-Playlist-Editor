@@ -29,11 +29,13 @@ public class SearchExpansionWiringTests
 
     private static int Count(string s, string needle) => Regex.Matches(s, Regex.Escape(needle)).Count;
 
-    [Fact] // [AC-search-expand-restore-1] [AC-search-expand-restore-2]
+    [Fact] // [AC-search-expand-restore-1] [AC-search-expand-restore-2] [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-9]
     public void TextChanged_CallsMemoryNow_LoadsAfterDebounce()
     {
-        string body = Method(Src("ui/MainWindow.cs"), "private void SearchTextBox_TextChanged");
-        Assert.True(At(body, "_searchExpansion.OnFilterChanged(filter, _playlistExpandedStates, Playlists.Keys);")
+        string src = Src("ui/MainWindow.cs");
+        Assert.Contains("private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) => ScheduleSearchRefresh();", src);
+        string body = Method(src, "private void ScheduleSearchRefresh()");
+        Assert.True(At(body, "_searchExpansion.OnFilterChanged(IsFilterActive, _playlistExpandedStates, Playlists.Keys);")
             < At(body, "_searchDebounce.Start();"));
         Assert.True(At(body, "_searchDebounce.Stop();") < At(body, "_searchDebounce.Start();"));
         Assert.Equal(1, Count(body, "LoadPlaylists("));
@@ -45,7 +47,8 @@ public class SearchExpansionWiringTests
     {
         string src = Src("ui/MainWindow.cs");
         Assert.Contains("private DispatcherQueueTimer? _searchDebounce;", src);
-        string body = Method(src, "private void SearchTextBox_TextChanged");
+        Assert.Contains("TextChangedEventArgs e) => ScheduleSearchRefresh();", src);
+        string body = Method(src, "private void ScheduleSearchRefresh()");
         Assert.True(At(body, "_searchDebounce = _uiDispatcherQueue.CreateTimer();") < At(body, "_searchDebounce.Stop();"));
         Assert.Contains("_searchDebounce.IsRepeating = false;", body);
         Assert.Contains("_searchDebounce.Tick += (_, _) => LoadPlaylists(SearchTextBox.Text?.Trim() ?? string.Empty);", body);

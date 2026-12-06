@@ -14,8 +14,12 @@ namespace Pickles_Playlist_Editor
 
         /// <summary>Call before LoadPlaylists(filter). Empty or whitespace filter = no search.</summary>
         internal void OnFilterChanged(string? filter, Dictionary<string, bool> states, IEnumerable<string> existing)
+            => OnFilterChanged(!string.IsNullOrWhiteSpace(filter), states, existing);
+
+        /// <summary>Call before LoadPlaylists; active = any filter (text or panel) is on.</summary>
+        internal void OnFilterChanged(bool active, Dictionary<string, bool> states, IEnumerable<string> existing)
         {
-            if (!string.IsNullOrWhiteSpace(filter))
+            if (active)
             {
                 if (_snapshot != null) return;
                 _snapshot = new Dictionary<string, bool>(states, StringComparer.Ordinal);

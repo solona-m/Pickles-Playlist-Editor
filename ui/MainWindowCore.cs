@@ -69,6 +69,7 @@ namespace Pickles_Playlist_Editor
                 };
 
                 RootPlaylistItems.Add(rootContent);
+                bool anyFilter = filter.Length > 0 || _searchFilter.IsActive;
 
                 foreach (var playlist in Playlists.Values)
                 {
@@ -96,27 +97,24 @@ namespace Pickles_Playlist_Editor
                         if (song == null) continue;
                         try
                         {
-                            if (!string.IsNullOrEmpty(Playlist.GetScdPath(song)))
+                            string? scd = Playlist.GetScdPath(song);
+                            if (!string.IsNullOrEmpty(scd))
                             {
-                                TimeSpan cachedTime = BPMDetector.TryGetCachedDuration(Playlist.GetScdPath(song)) ?? TimeSpan.Zero;
+                                TimeSpan cachedTime = BPMDetector.TryGetCachedDuration(scd) ?? TimeSpan.Zero;
                                 playlistTime = playlistTime.Add(cachedTime);
                             }
 
-                            var songContent = CreateSongNode(song, modRoot);
-
-                            if (!string.IsNullOrEmpty(filter))
+                            // Filter before building the node, so hidden songs cost no node.
+                            if (anyFilter)
                             {
-                                if (SongSearch.Matches(filter, playlist.Name, song.Name,
+                                if (!PassesSearchFilter(song, scd, modRoot)) continue;
+                                if (filter.Length > 0 && !SongSearch.Matches(filter, playlist.Name, song.Name,
                                     () => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? "", modRoot)))
-                                {
-                                    matchFound = true;
-                                    playlistContent.AddChild(songContent);
-                                }
+                                    continue;
+                                matchFound = true;
                             }
-                            else
-                            {
-                                playlistContent.AddChild(songContent);
-                            }
+
+                            playlistContent.AddChild(CreateSongNode(song, modRoot));
                         }
                         catch (Exception ex)
                         {
@@ -124,7 +122,10 @@ namespace Pickles_Playlist_Editor
                         }
                     }
 
-                    if (filter.Length > 0 && playlistContent.Children.Count == 0)
+                    bool forced = !string.IsNullOrWhiteSpace(forceExpandedPlaylistName) &&
+                        string.Equals(playlist.Name, forceExpandedPlaylistName, StringComparison.OrdinalIgnoreCase);
+
+                    if (anyFilter && playlistContent.Children.Count == 0 && !forced)
                         continue;
 
                     // Update display text with duration
@@ -133,11 +134,8 @@ namespace Pickles_Playlist_Editor
                     if (matchFound)
                         playlistContent.IsExpanded = true;
 
-                    if (!string.IsNullOrWhiteSpace(forceExpandedPlaylistName) &&
-                        string.Equals(playlist.Name, forceExpandedPlaylistName, StringComparison.OrdinalIgnoreCase))
-                    {
+                    if (forced)
                         playlistContent.IsExpanded = true;
-                    }
 
                     _playlistExpandedStates[playlistContent.Name] = playlistContent.IsExpanded;
 
@@ -190,7 +188,7 @@ namespace Pickles_Playlist_Editor
         // rebuilt (RootPlaylistItems.Clear()) on every insert/reorder/etc. When a search
         // filter is active the tree is a filtered subset, so incremental paths fall back
         // to a filtered rebuild instead.
-        private bool IsFilterActive => !string.IsNullOrWhiteSpace(SearchTextBox?.Text);
+        private bool IsFilterActive => !string.IsNullOrWhiteSpace(SearchTextBox?.Text) || _searchFilter.IsActive;
 
         private static PlaylistNodeContent CreateSongNode(Option song, string? modRoot = null)
         {
@@ -280,7 +278,7 @@ namespace Pickles_Playlist_Editor
         // Append a newly created playlist's node (new playlists sort last by Priority).
         private void AddNewPlaylistNode(Playlist playlist)
         {
-            if (IsFilterActive) { LoadPlaylists(SearchTextBox.Text); return; }
+            if (IsFilterActive) { LoadPlaylists(SearchTextBox.Text?.Trim() ?? string.Empty, playlist.Name); return; } // forced: a new playlist never vanishes
             if (RootPlaylistItems.Count == 0 || playlist.IsVFXGroup()) { LoadPlaylistsAndExpand(playlist.Name); return; }
             var node = CreatePlaylistNode(playlist, expanded: true);
             RootPlaylistItems[0].AddChild(node);

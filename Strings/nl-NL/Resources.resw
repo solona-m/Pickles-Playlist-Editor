@@ -462,4 +462,20 @@ Wil je doorgaan?</value></data>
   <data name="Backfill_TagsFileUnavailable" xml:space="preserve"><value>Je opgeslagen songtags konden niet worden geopend, dus er is niets gewijzigd. Probeer het later opnieuw.</value></data>
   <data name="Backfill_AlreadyRunning" xml:space="preserve"><value>Tags aanvullen uit map loopt al op de achtergrond. Probeer het opnieuw als de voortgangsbalk onderaan klaar is.</value></data>
   <data name="Backfill_NothingToFill" xml:space="preserve"><value>Deze nummers hebben al tags.</value></data>
+  <data name="FilterBpmHeader.Text" xml:space="preserve"><value>BPM</value></data>
+  <data name="FilterBpmMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterBpmMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterHalfDoubleCheckBox.Content" xml:space="preserve"><value>Half/dubbel tempo meenemen</value></data>
+  <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Toonsoort</value></data>
+  <data name="FilterCompatibleComboBox.PlaceholderText" xml:space="preserve"><value>Compatibel met…</value></data>
+  <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Wissen</value></data>
+  <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Nummers zonder BPM/toonsoort tonen</value></data>
+  <data name="FilterResetButton.Content" xml:space="preserve"><value>Herstellen</value></data>
+  <data name="Filter_ToggleTooltip" xml:space="preserve"><value>Filteren op BPM en toonsoort</value></data>
+  <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
+  <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
+  <data name="Filter_ChipRemove" xml:space="preserve"><value>Filter {0} verwijderen</value></data>
+  <data name="Filter_MinThumb" xml:space="preserve"><value>Minimale BPM: {0}</value></data>
+  <data name="Filter_MaxThumb" xml:space="preserve"><value>Maximale BPM: {0}</value></data>
+  <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-toonsoortwiel</value></data>
 </root>

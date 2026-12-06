@@ -75,6 +75,9 @@ Alternate Fast/Slow does the opposite: instead of running straight up or down, i
 
 Sort by Key orders the songs by their detected musical key, which helps you avoid clashing transitions between back to back songs.  Like Sort by BPM, clicking it again reverses the order.
 
+Search filters
+Click the funnel button at the end of the search box to open the filter panel. Drag the BPM range slider (or type Min and Max) to show only songs in that tempo range; tick "Include half/double time" to also catch songs at half or double the tempo (a 65 BPM song matches 120–130). Click segments of the Camelot wheel to show only songs in those keys, or pick a key under "Compatible with" to select it, its neighbours on the wheel and its relative major/minor in one go. Filters work together with the search text, and playlists with matching songs open automatically. Songs whose BPM or key hasn't been worked out yet are hidden while a filter is on, unless you tick "Show songs with no BPM/key yet". Close the panel and the active filters stay as chips beside the search box; click a chip to remove it. Filters reset when the app restarts, and songs imported while a filter is on only appear if they match it.
+
 Table Pictures
 
 Click PICTURES to put your own artwork on the DJ table. There are three spots:
