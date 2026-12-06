@@ -38,27 +38,27 @@ public class SearchFiltersWiringTests
     private static string Row1()
     {
         string x = Xaml;
-        int start = At(x, "<!-- Search bar -->");
+        int start = At(x, "<StackPanel x:Name=\"SearchArea\"");
         return x[start..At(x, "<!-- Mod folder notices.", start)];
     }
 
     [Fact] // [AC-bpm-key-search-filters-1]
-    public void Xaml_FunnelAtRightOfSearchBox_PanelInline()
+    public void Xaml_SearchAreaAndInlinePanel()
     {
         string row = Row1();
-        Assert.Contains("<StackPanel Grid.Row=\"1\"", row);
+        Assert.Matches("<StackPanel x:Name=\"SearchArea\" Grid.Row=\"1\"[^>]*LostFocus=\"SearchArea_LostFocus\"", row);
+        Assert.Matches("x:Name=\"SearchTextBox\"[^>]*GotFocus=\"SearchTextBox_GotFocus\"", row);
         int box = At(row, "x:Name=\"SearchTextBox\"");
-        int funnel = At(row, "x:Name=\"FilterToggleButton\"");
         int chips = At(row, "x:Name=\"FilterChipsScroller\"");
         int panel = At(row, "x:Name=\"FilterPanel\"");
-        Assert.True(box < funnel && funnel < chips && chips < panel);
-        Assert.Contains("<ToggleButton Grid.Column=\"2\" x:Name=\"FilterToggleButton\"", row);
-        Assert.Contains("Glyph=\"&#xE71C;\"", row);
-        Assert.Matches("x:Name=\"FilterActiveDot\"[^>]*Visibility=\"Collapsed\"", row);
+        Assert.True(box < chips && chips < panel);
         Assert.Matches("x:Name=\"FilterChipsScroller\"[^>]*Visibility=\"Collapsed\"", row);
         Assert.Matches("x:Name=\"FilterPanel\"[^>]*Visibility=\"Collapsed\"", row);
+        foreach (var gone in new[] { "FilterToggleButton", "FilterActiveDot", "FilterCompatibleComboBox" })
+            Assert.DoesNotContain(gone, Xaml);
         foreach (var overlay in new[] { "Popup", "Flyout", "Canvas.ZIndex", "TeachingTip" })
             Assert.DoesNotContain(overlay, row);
+        Assert.True(At(row, "x:Name=\"KeyWheelHost\"") < At(row, "x:Name=\"FilterKeyClearButton\""));
 
         XNamespace ns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -68,35 +68,81 @@ public class SearchFiltersWiringTests
         Assert.Contains("x:Name=\"StatusBarGrid\" Grid.Row=\"4\"", Xaml);
     }
 
-    [Fact] // [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-20]
-    public void Toggle_PanelFromIsChecked_PersistsState_NoReload()
+    [Fact] // [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-32] [EDGE-bpm-key-search-filters-33] [EDGE-bpm-key-search-filters-35] [EDGE-bpm-key-search-filters-36]
+    public void Focus_OpensAndClosesPanel()
     {
-        string body = Method(Panel, "private void FilterToggleButton_Click");
-        Assert.True(At(body, "if (!_filtersReady) return;") < At(body, "bool open = FilterToggleButton.IsChecked == true;"));
-        Assert.Contains("FilterPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;", body);
-        Assert.Contains("Settings.SearchFilterPanelOpen = open;", body);
-        Assert.Contains("RenderFilterIndicators();", body);
-        Assert.DoesNotContain("LoadPlaylists(", body);
-        Assert.DoesNotContain("ScheduleSearchRefresh(", body);
+        string got = Method(Panel, "private void SearchTextBox_GotFocus");
+        Assert.True(At(got, "if (!_filtersReady) return;") < At(got, "SetFilterPanelOpen(true)"));
+        Assert.Contains("SearchTextBox.FocusState is FocusState.Pointer or FocusState.Keyboard", got); // not Programmatic restores
+        string init = Method(Panel, "private void InitSearchFilters()");
+        Assert.Contains("SearchTextBox.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(SearchTextBox_PointerPressedAlways), true);", init);
+        Assert.Contains("SetFilterPanelOpen(true);", Method(Panel, "private void SearchTextBox_PointerPressedAlways"));
+
+        string lost = Method(Panel, "private void SearchArea_LostFocus");
+        Assert.Contains("_uiDispatcherQueue.TryEnqueue(CloseFilterPanelIfFocusLeft);", lost);
+        Assert.DoesNotContain("SetFilterPanelOpen", lost);
+
+        string close = Method(Panel, "private void CloseFilterPanelIfFocusLeft()");
+        int read = At(close, "FocusManager.GetFocusedElement(SearchArea.XamlRoot)");
+        int keep = At(close, "focused == null || SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent) || InOpenNonDialogPopup(focused)");
+        int wait = At(close, "if (_pointersDown.Count > 0) { _closeFilterPanelPending = true; return; }");
+        Assert.True(read < keep && keep < wait && wait < At(close, "SetFilterPanelOpen(false);"));
+        Assert.Contains("VisualTreeHelper.GetParent(d) ?? (d as FrameworkElement)?.Parent", Panel);
+        Assert.Contains("popup.Child is not ContentDialog", Method(Panel, "private bool InOpenNonDialogPopup"));
+        Assert.DoesNotContain("SearchTextBox_LostFocus", Panel);
+    }
+
+    [Fact] // [EDGE-bpm-key-search-filters-33]
+    public void Close_WaitsForPointerRelease()
+    {
+        string init = Method(Panel, "private void InitSearchFilters()");
+        Assert.Contains("root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => _pointersDown.Add(e.Pointer.PointerId)), true);", init);
+        Assert.Contains("root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => OnRootPointerUp(e.Pointer.PointerId)), true);", init);
+        Assert.DoesNotContain("PointerCaptureLostEvent", init); // a tree drag start loses capture with the button still down
+        string up = Method(Panel, "private void OnRootPointerUp(uint pointerId)");
+        Assert.True(At(up, "_pointersDown.Remove(pointerId);") < At(up, "if (_pointersDown.Count == 0 && _closeFilterPanelPending) CloseFilterPanelIfFocusLeft();"));
+        Assert.Contains("_closeFilterPanelPending = false;", Method(Panel, "private void CloseFilterPanelIfFocusLeft()"));
+    }
+
+    [Fact] // [AC-bpm-key-search-filters-1] [EDGE-bpm-key-search-filters-34] [EDGE-bpm-key-search-filters-39]
+    public void Escape_ClosesPanel()
+    {
+        Assert.Contains("SearchArea.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(SearchArea_KeyDown), true);",
+            Method(Panel, "private void InitSearchFilters()"));
+        Assert.DoesNotContain("KeyDown=", Row1());
+        string esc = Method(Panel, "private void SearchArea_KeyDown");
+        Assert.Contains("if (!_filtersReady || e.Key != VirtualKey.Escape || FilterPanel.Visibility != Visibility.Visible) return;", esc);
+        int focus = At(esc, "SearchTextBox.Focus(FocusState.Programmatic)");
+        Assert.True(At(esc, "SearchFocus.IsWithin(focused, (DependencyObject)FilterPanel, FocusParent)") < focus);
+        Assert.True(focus < At(esc, "SetFilterPanelOpen(false);")); // focus first, then collapse
+        Assert.Contains("e.Handled = true;", esc);
+    }
+
+    [Fact] // [EDGE-bpm-key-search-filters-20]
+    public void PanelOpenClose_NoRebuild()
+    {
+        string set = Method(Panel, "private void SetFilterPanelOpen(bool open)");
+        Assert.True(At(set, "if (FilterPanel.Visibility == visibility) return;") < At(set, "FilterPanel.Visibility = visibility;"));
+        Assert.Contains("RenderFilterIndicators();", set);
+        foreach (var sig in new[] { "private void SetFilterPanelOpen(bool open)", "private void CloseFilterPanelIfFocusLeft()",
+                     "private void SearchTextBox_GotFocus", "private void SearchArea_KeyDown" })
+        {
+            Assert.DoesNotContain("LoadPlaylists(", Method(Panel, sig));
+            Assert.DoesNotContain("ScheduleSearchRefresh(", Method(Panel, sig));
+        }
     }
 
     [Fact] // [AC-bpm-key-search-filters-9] [EDGE-bpm-key-search-filters-16]
-    public void PanelState_PersistedOnly_FiltersPerSession()
+    public void PanelState_NotPersisted_FiltersPerSession()
     {
         string settings = Src("Settings.cs");
-        string prop = Method(settings, "public static bool SearchFilterPanelOpen");
-        Assert.Contains("ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue(\"SearchFilterPanelOpen\"), false)", prop);
-        Assert.Contains("catch { return false; }", prop);
-        Assert.Contains("RegistryValueKind.DWord); } catch { }", prop);
-        foreach (var name in new[] { "FilterBpm", "FilterKey", "HalfDouble", "IncludeUnanalysed" })
+        foreach (var name in new[] { "SearchFilterPanelOpen", "FilterBpm", "FilterKey", "HalfDouble", "IncludeUnanalysed" })
             Assert.DoesNotContain(name, settings);
-
-        string init = Method(Panel, "private void InitSearchFilters()");
-        Assert.True(At(init, "FilterToggleButton.IsChecked = Settings.SearchFilterPanelOpen;") < At(init, "FilterPanel.Visibility ="));
+        Assert.DoesNotContain("Settings.", Panel);
         string ctor = Method(Src("ui/MainWindow.cs"), "public MainWindow()");
         Assert.True(At(ctor, "this.InitializeComponent();") < At(ctor, "InitSearchFilters();"));
         Assert.Contains("private readonly SearchFilterState _searchFilter = new();", Panel);
-        Assert.Equal(Count(Panel, "Settings."), Count(Panel, "Settings.SearchFilterPanelOpen"));
+        Assert.Matches("x:Name=\"FilterPanel\"[^>]*Visibility=\"Collapsed\"", Row1());
     }
 
     [Fact] // [EDGE-bpm-key-search-filters-27]
@@ -104,7 +150,7 @@ public class SearchFiltersWiringTests
     {
         string init = Method(Panel, "private void InitSearchFilters()");
         int ready = At(init, "_filtersReady = true;");
-        foreach (var before in new[] { "BpmRangeHost.Child =", "KeyWheelHost.Child =", "SyncFilterUi();", "RenderFilterIndicators();" })
+        foreach (var before in new[] { "BpmRangeHost.Child =", "KeyWheelHost.Child =", "SearchTextBox.AddHandler(", "SyncFilterUi();", "RenderFilterIndicators();" })
             Assert.True(At(init, before) < ready, before);
         Assert.Equal("_filtersReady = true;", init[..init.LastIndexOf('}')].TrimEnd().Split('\n')[^1].Trim());
     }
@@ -113,8 +159,7 @@ public class SearchFiltersWiringTests
     {
         "private void FilterBpmMinBox_ValueChanged", "private void FilterBpmMaxBox_ValueChanged",
         "private void OnBpmRangeChanging", "private void OnBpmRangeChanged",
-        "private void FilterHalfDoubleCheckBox_Click", "private void OnWheelKeyToggled",
-        "private void FilterCompatibleComboBox_DropDownClosed", "private void FilterCompatibleComboBox_LostFocus",
+        "private void FilterHalfDoubleCheckBox_Click", "private void OnWheelKeyClicked",
         "private void FilterKeyClearButton_Click", "private void FilterIncludeUnanalysedCheckBox_Click",
         "private void FilterResetButton_Click", "private void OnFilterChipClick",
     };
@@ -128,6 +173,12 @@ public class SearchFiltersWiringTests
             string first = body[(body.IndexOf('{') + 1)..].TrimStart();
             Assert.StartsWith("if (!_filtersReady || _syncingFilterUi) return;", first);
             Assert.DoesNotContain("LoadPlaylists(", body);
+        }
+        foreach (var sig in new[] { "private void SearchTextBox_GotFocus", "private void SearchTextBox_PointerPressedAlways",
+                     "private void SearchArea_LostFocus", "private void SearchArea_KeyDown" })
+        {
+            string body = Method(Panel, sig);
+            Assert.StartsWith("if (!_filtersReady", body[(body.IndexOf('{') + 1)..].TrimStart());
         }
         string sync = Method(Panel, "private void SyncFilterUi()");
         Assert.True(At(sync, "_syncingFilterUi = true;") < At(sync, "try"));
@@ -231,7 +282,7 @@ public class SearchFiltersWiringTests
         Assert.Contains("AutomationProperties.SetName(_lowerThumb, lowerName);", Src("ui/RangeSlider.cs"));
     }
 
-    [Fact] // [AC-bpm-key-search-filters-3] [EDGE-bpm-key-search-filters-13] [EDGE-bpm-key-search-filters-28]
+    [Fact] // [AC-bpm-key-search-filters-3] [EDGE-bpm-key-search-filters-13] [EDGE-bpm-key-search-filters-26] [EDGE-bpm-key-search-filters-28]
     public void Wheel_Wired()
     {
         Assert.Contains("KeyWheelHost.Child = _keyWheel;", Method(Panel, "private void InitSearchFilters()"));
@@ -239,43 +290,35 @@ public class SearchFiltersWiringTests
         Assert.Contains("private const double Size = CamelotWheelGeometry.Size;", wheel);
         Assert.Contains("Width = Size;", wheel);
         Assert.Contains("Height = Size;", wheel);
-        Assert.Contains("CamelotWheelGeometry.HitTest(p.X, p.Y, CamelotWheelGeometry.Size)", Method(wheel, "private void Toggle("));
-        Assert.Contains("Tapped += (_, e) => Toggle(e.GetPosition(this));", wheel);
-        Assert.Contains("DoubleTapped += (_, e) => Toggle(e.GetPosition(this));", wheel);
+        Assert.Contains("internal sealed partial class CamelotWheel : Grid", wheel);
+        Assert.DoesNotContain("IsTabStop = true", wheel);
+        string click = Method(wheel, "private void Click(");
+        Assert.Contains("CamelotWheelGeometry.HitTest(p.X, p.Y, CamelotWheelGeometry.Size)", click);
+        Assert.Contains("KeyClicked?.Invoke(code);", click);
+        Assert.Contains("Tapped += (_, e) => Click(e.GetPosition(this));", wheel);
+        Assert.Contains("DoubleTapped += (_, e) => Click(e.GetPosition(this));", wheel);
+        Assert.Contains("segment.StrokeThickness = !stroke ? 0 : code == picked ? 3 : 2;", wheel);
+        Assert.Contains("ToolTipService.SetToolTip(this, AppStrings.Filter_WheelTooltip);", wheel);
         Assert.Contains("Camelot.Background(", wheel);
         Assert.Contains("IsHitTestVisible = false", wheel);
         Assert.Contains("CamelotWheelGeometry.SegmentStyle(", Method(wheel, "internal void SetSelection("));
-        Assert.Contains("ActualThemeChanged += (_, _) => { LoadBrushes(); SetSelection(_selection); };", wheel);
-        Assert.Contains("_searchFilter.ToggleKey(", Method(Panel, "private void OnWheelKeyToggled"));
+        Assert.Contains("ActualThemeChanged += (_, _) => { LoadBrushes(); SetSelection(_selection, _picked); };", wheel);
         string clear = Method(Panel, "private void FilterKeyClearButton_Click");
         Assert.True(At(clear, "_searchFilter.ClearKeys();") < At(clear, "OnSearchFilterChanged();"));
     }
 
-    [Fact] // [AC-bpm-key-search-filters-4] [EDGE-bpm-key-search-filters-12] [EDGE-bpm-key-search-filters-26]
-    public void Compatible_CommitOnly()
+    [Fact] // [AC-bpm-key-search-filters-3] [AC-bpm-key-search-filters-4] [EDGE-bpm-key-search-filters-12] [EDGE-bpm-key-search-filters-38]
+    public void Wheel_PickReplacesOrClears()
     {
-        var combo = Regex.Match(Row1(), "<ComboBox[^>]*/>").Value;
-        Assert.Contains("DropDownClosed=\"FilterCompatibleComboBox_DropDownClosed\"", combo);
-        Assert.Contains("LostFocus=\"FilterCompatibleComboBox_LostFocus\"", combo);
-        Assert.DoesNotContain("SelectionChanged=", combo);
-        Assert.DoesNotContain("KeyDown=", combo);
-        Assert.Contains("foreach (var code in Camelot.AllCodes)", Method(Panel, "private void InitSearchFilters()"));
-
-        Assert.Contains("if (FilterCompatibleComboBox.SelectedIndex >= 0) ApplyCompatiblePick();",
-            Method(Panel, "private void FilterCompatibleComboBox_DropDownClosed"));
-        string lost = Method(Panel, "private void FilterCompatibleComboBox_LostFocus");
-        Assert.True(At(lost, "FilterCompatibleComboBox.IsDropDownOpen") < At(lost, "SelectedIndex = -1"));
-        Assert.True(At(lost, "!ReferenceEquals(e.OriginalSource, FilterCompatibleComboBox)") < At(lost, "SelectedIndex = -1"));
-        Assert.True(At(lost, "_syncingFilterUi = true;") < At(lost, "SelectedIndex = -1"));
-        Assert.DoesNotContain("ApplyCompatiblePick", lost);
-        Assert.DoesNotContain("FilterCompatibleComboBox_KeyDown", Panel);
-
-        string apply = Method(Panel, "private void ApplyCompatiblePick()");
-        Assert.True(At(apply, "_searchFilter.SetKeys(Camelot.Compatible(") < At(apply, "OnSearchFilterChanged();"));
-        int enqueue = At(apply, "_uiDispatcherQueue.TryEnqueue(");
-        Assert.True(enqueue < At(apply, "SelectedIndex = -1"));
-        Assert.Equal(1, Count(apply, "SelectedIndex = -1"));
-        Assert.True(enqueue < At(apply, "_syncingFilterUi = true;"));
+        string click = Method(Panel, "private void OnWheelKeyClicked");
+        Assert.True(At(click, "_searchFilter.PickKey(code);") < At(click, "OnSearchFilterChanged();"));
+        Assert.Contains("_keyWheel.KeyClicked += OnWheelKeyClicked;", Panel);
+        foreach (var src in new[] { Panel, Src("ui/SearchFilterState.cs") })
+        {
+            Assert.DoesNotContain("ToggleKey", src);
+            Assert.DoesNotContain("SetKeys(", src);
+        }
+        Assert.Contains("_keyWheel?.SetSelection(_searchFilter.Keys, _searchFilter.PickedKey);", Method(Panel, "private void SyncFilterUi()"));
     }
 
     [Fact] // [AC-bpm-key-search-filters-5]
@@ -293,17 +336,22 @@ public class SearchFiltersWiringTests
         Assert.True(At(body, "_searchFilter.Reset();") < At(body, "OnSearchFilterChanged();"));
     }
 
-    [Fact] // [AC-bpm-key-search-filters-7] [EDGE-bpm-key-search-filters-17] [EDGE-bpm-key-search-filters-18]
-    public void Indicators_ChipsAndDot()
+    [Fact] // [AC-bpm-key-search-filters-7] [EDGE-bpm-key-search-filters-17] [EDGE-bpm-key-search-filters-18] [EDGE-bpm-key-search-filters-37]
+    public void Indicators_Chips()
     {
         string body = Method(Panel, "private void RenderFilterIndicators()");
-        Assert.Contains("bool show = _searchFilter.IsActive && FilterToggleButton.IsChecked != true;", body);
+        Assert.Contains("bool show = _searchFilter.IsActive && FilterPanel.Visibility != Visibility.Visible;", body);
         Assert.Contains("FilterChipsScroller.Visibility = show", body);
-        Assert.Contains("FilterActiveDot.Visibility = show", body);
         Assert.Contains("_searchFilter.Chips()", body);
+        Assert.Contains("AppStrings.FilterChipKey(chip.Code!)", body);
         Assert.Contains("Camelot.Background(", body);
+        Assert.Contains("AllowFocusOnInteraction = false", body);
         string click = Method(Panel, "private void OnFilterChipClick");
         Assert.True(At(click, "_searchFilter.Remove(") < At(click, "OnSearchFilterChanged();"));
+        Assert.True(At(click, "button.FocusState != FocusState.Unfocused") < At(click, "_searchFilter.Remove("));
+        Assert.Contains("PlaylistTreeView.Focus(FocusState.Programmatic)", click);
+        Assert.DoesNotContain("SetFilterPanelOpen", click);
+        Assert.DoesNotContain("SearchTextBox.Focus", click);
         Assert.Matches("x:Name=\"FilterChipsScroller\" MaxWidth=\"420\"[^>]*HorizontalScrollMode=\"Enabled\"", Row1());
         Assert.Contains("x:Name=\"SearchTextBox\" MinWidth=\"160\"", Row1());
     }
@@ -395,17 +443,17 @@ public class SearchFiltersWiringTests
         ["FilterBpmMaxBox.Header"] = "Max",
         ["FilterHalfDoubleCheckBox.Content"] = "Include half/double time",
         ["FilterKeyHeader.Text"] = "Key",
-        ["FilterCompatibleComboBox.PlaceholderText"] = "Compatible with…",
         ["FilterKeyClearButton.Content"] = "Clear",
         ["FilterIncludeUnanalysedCheckBox.Content"] = "Show songs with no BPM/key yet",
         ["FilterResetButton.Content"] = "Reset",
-        ["Filter_ToggleTooltip"] = "Filter by BPM and key",
         ["Filter_ChipBpm"] = "BPM {0}–{1}",
         ["Filter_ChipBpmHalfDouble"] = "BPM {0}–{1} (½×/2×)",
+        ["Filter_ChipKey"] = "{0} ±",
         ["Filter_ChipRemove"] = "Remove filter {0}",
         ["Filter_MinThumb"] = "Minimum BPM: {0}",
         ["Filter_MaxThumb"] = "Maximum BPM: {0}",
         ["Filter_Wheel"] = "Camelot key wheel",
+        ["Filter_WheelTooltip"] = "Click a key to show it and its compatible keys. Click it again to clear.",
     };
 
     private static Dictionary<string, string> Resw(string lang) =>
@@ -419,6 +467,9 @@ public class SearchFiltersWiringTests
     {
         var en = Resw("en-US");
         foreach (var (k, v) in EnUs) Assert.Equal(v, en[k]);
+        foreach (var gone in new[] { "FilterCompatibleComboBox.PlaceholderText", "Filter_ToggleTooltip" })
+            foreach (var lang in new[] { "en-US", "de-DE", "es-ES", "fr-FR", "nl-NL", "sv-SE", "zh-Hans" })
+                Assert.DoesNotContain(gone, Resw(lang).Keys);
         foreach (var lang in new[] { "de-DE", "es-ES", "fr-FR", "nl-NL", "sv-SE", "zh-Hans" })
         {
             var r = Resw(lang);
@@ -441,7 +492,7 @@ public class SearchFiltersWiringTests
     public void Readme_DescribesSearchFilters()
     {
         string readme = Src("README.md");
-        foreach (var phrase in new[] { "Search filters", "BPM range", "half/double time", "Camelot wheel", "Compatible with", "imported while a filter is on" })
+        foreach (var phrase in new[] { "Search filters", "Click in the search box", "Esc", "BPM range", "half/double time", "Camelot wheel", "click the same key again", "imported while a filter is on" })
             Assert.Contains(phrase, readme);
     }
 }

@@ -88,7 +88,7 @@ public class SearchFiltersTests
         Assert.True(s.Passes("x", 0, null));
 
         var k = new SearchFilterState();
-        k.ToggleKey("8A");
+        k.PickKey("8A");
         Assert.False(k.Passes("x", null, ""));
         Assert.False(k.Passes("x", null, "H#zz"));
         k.IncludeUnanalysed = true;
@@ -106,32 +106,59 @@ public class SearchFiltersTests
     }
 
     [Fact] // [AC-bpm-key-search-filters-3]
-    public void Keys_MatchByCamelotCode()
+    public void PickKey_SelectsCompatibleSet()
     {
         var s = new SearchFilterState();
-        Assert.True(s.ToggleKey("8A"));
-        Assert.True(s.Passes("x", null, "Am"));
-        Assert.True(s.Passes("x", null, "A Minor"));
-        Assert.False(s.Passes("x", null, "C"));
-        Assert.False(s.ToggleKey("8A"));
-        Assert.False(s.KeyActive);
+        Assert.True(s.PickKey("8A"));
+        Assert.Equal("8A", s.PickedKey);
+        Assert.Equal(new[] { "7A", "8A", "8B", "9A" }, s.Keys.OrderBy(k => k));
+        foreach (var key in new[] { "Am", "Em", "Dm", "C", "A Minor" })
+            Assert.True(s.Passes("x", null, key), key);
+        Assert.False(s.Passes("x", null, "D"));
+        Assert.False(s.Passes("x", null, "F#m"));
         foreach (var bad in new[] { "13A", "8C", "", null! })
-            s.ToggleKey(bad);
+            Assert.False(s.PickKey(bad));
+        Assert.Equal("8A", s.PickedKey);
+    }
+
+    [Fact] // [AC-bpm-key-search-filters-4] [EDGE-bpm-key-search-filters-38]
+    public void PickKey_SameKeyClears()
+    {
+        var s = new SearchFilterState();
+        s.PickKey("8A");
+        Assert.False(s.PickKey("8A"));
+        Assert.Null(s.PickedKey);
+        Assert.Empty(s.Keys);
         Assert.False(s.KeyActive);
+        Assert.DoesNotContain(s.Chips(), c => c.Kind == FilterChipKind.Key);
+        Assert.True(s.PickKey("8a"));
+        Assert.Equal("8A", s.PickedKey);
+    }
+
+    [Fact] // [AC-bpm-key-search-filters-4] [EDGE-bpm-key-search-filters-12]
+    public void PickKey_OtherSegmentRepicks()
+    {
+        var s = new SearchFilterState();
+        s.PickKey("8A");
+        Assert.True(s.PickKey("9A"));
+        Assert.Equal("9A", s.PickedKey);
+        Assert.Equal(new[] { "10A", "8A", "9A", "9B" }, s.Keys.OrderBy(k => k));
+        s.PickKey("3B");
+        Assert.Equal(Camelot.Compatible("3B").OrderBy(k => k), s.Keys.OrderBy(k => k));
     }
 
     [Fact] // [AC-bpm-key-search-filters-3]
     public void ClearKeys_EmptiesSelection()
     {
         var s = new SearchFilterState();
-        s.ToggleKey("1A");
-        s.ToggleKey("5B");
+        s.PickKey("5B");
         s.ClearKeys();
+        Assert.Null(s.PickedKey);
         Assert.False(s.KeyActive);
         Assert.Empty(s.Keys);
     }
 
-    [Fact] // [AC-bpm-key-search-filters-4] [EDGE-bpm-key-search-filters-11]
+    [Fact] // [AC-bpm-key-search-filters-3] [EDGE-bpm-key-search-filters-11]
     public void Compatible_Table()
     {
         Assert.Equal(new[] { "8A", "7A", "9A", "8B" }, Camelot.Compatible("8A"));
@@ -144,20 +171,9 @@ public class SearchFiltersTests
             Assert.Equal(code, c[0]);
             Assert.All(c, x => Assert.True(Camelot.TryParseCode(x, out _, out _)));
         }
+        Assert.Equal(24, Camelot.AllCodes.Select(c => string.Join(",", Camelot.Compatible(c).OrderBy(x => x))).Distinct().Count());
     }
 
-    [Fact] // [AC-bpm-key-search-filters-4] [EDGE-bpm-key-search-filters-12]
-    public void SetKeys_ReplacesSelection_Idempotent()
-    {
-        var s = new SearchFilterState();
-        s.ToggleKey("3B");
-        s.SetKeys(Camelot.Compatible("8A"));
-        Assert.Equal(new[] { "7A", "8A", "8B", "9A" }, s.Keys.OrderBy(k => k));
-        s.SetKeys(Camelot.Compatible("8A"));
-        Assert.Equal(4, s.Keys.Count);
-        s.ToggleKey("9A");
-        Assert.Equal(3, s.Keys.Count);
-    }
 
     [Fact] // [AC-bpm-key-search-filters-5] [EDGE-bpm-key-search-filters-6]
     public void Unanalysed_HiddenUnlessIncluded()
@@ -168,7 +184,7 @@ public class SearchFiltersTests
         Assert.True(s.Passes("x", null, "Am"));
 
         var both = Bpm(100, 120);
-        both.ToggleKey("8A");
+        both.PickKey("8A");
         Assert.False(both.Passes("x", 110, null));
         both.IncludeUnanalysed = true;
         Assert.True(both.Passes("x", 110, null));
@@ -191,7 +207,7 @@ public class SearchFiltersTests
     public void NullInputs_AreUnanalysed()
     {
         var s = new SearchFilterState();
-        s.ToggleKey("8A");
+        s.PickKey("8A");
         Assert.False(s.Passes("x", null, null));
         s.IncludeUnanalysed = true;
         Assert.True(s.Passes("x", null, null));
@@ -202,33 +218,32 @@ public class SearchFiltersTests
     {
         var s = Bpm(90, 100, hd: true);
         s.IncludeUnanalysed = true;
-        s.ToggleKey("4B");
+        s.PickKey("4B");
         s.Reset();
         Assert.Equal(40, s.BpmMin);
         Assert.Equal(170, s.BpmMax);
         Assert.False(s.HalfDoubleTime);
         Assert.False(s.IncludeUnanalysed);
         Assert.Empty(s.Keys);
+        Assert.Null(s.PickedKey);
         Assert.False(s.IsActive);
     }
 
     [Fact] // [AC-bpm-key-search-filters-7] [EDGE-bpm-key-search-filters-17]
-    public void Chips_OrderAndRemoval()
+    public void Chips_BpmThenSinglePickedKey()
     {
         var s = Bpm(90, 100, hd: true);
-        s.ToggleKey("2A");
-        s.ToggleKey("1B");
-        s.ToggleKey("1A");
-        var chips = s.Chips();
-        Assert.Equal(FilterChipKind.Bpm, chips[0].Kind);
-        Assert.Equal(new[] { "1A", "1B", "2A" }, chips.Skip(1).Select(c => c.Code));
+        s.PickKey("8A");
+        Assert.Equal(new[] { new FilterChip(FilterChipKind.Bpm, null), new FilterChip(FilterChipKind.Key, "8A") }, s.Chips());
 
-        s.Remove(chips[0]);
+        s.Remove(new FilterChip(FilterChipKind.Key, "8A"));
+        Assert.Null(s.PickedKey);
+        Assert.True(s.BpmActive);
+        s.PickKey("8A");
+        s.Remove(s.Chips()[0]);
         Assert.False(s.BpmActive);
         Assert.True(s.HalfDoubleTime);
-        s.Remove(new FilterChip(FilterChipKind.Key, "1B"));
-        Assert.Equal(new[] { "1A", "2A" }, s.Chips().Select(c => c.Code));
-        foreach (var c in s.Chips()) s.Remove(c);
+        s.Remove(s.Chips()[0]);
         Assert.False(s.IsActive);
         Assert.Empty(s.Chips());
     }
@@ -252,8 +267,8 @@ public class SearchFiltersTests
         Assert.Null(Camelot.Background(13, true));
 
         var s = new SearchFilterState();
-        s.SetKeys(new[] { " 8a " });
-        Assert.Equal(new[] { "8A" }, s.Keys);
+        s.PickKey(" 8a ");
+        Assert.Equal("8A", s.PickedKey);
         Assert.True(s.Passes("x", null, "Am"));
     }
 
@@ -422,5 +437,28 @@ public class SearchFiltersTests
     {
         foreach (var rel in new[] { "sound/bpmloop/a.scd", @"sound\bpmloop\a.scd" })
             Assert.Equal(Path.Combine(@"C:\Penumbra", "My Mod", rel), Path.Combine(Path.Combine(@"C:\Penumbra", "My Mod"), rel));
+    }
+
+    private static readonly Dictionary<string, string?> Tree = new()
+    {
+        ["root"] = null, ["area"] = "root", ["panel"] = "area", ["box"] = "panel", ["tree"] = "root",
+    };
+
+    [Fact] // [EDGE-bpm-key-search-filters-33] [EDGE-bpm-key-search-filters-35]
+    public void SearchFocus_IsWithin()
+    {
+        string? Parent(string n) => Tree.TryGetValue(n, out var p) ? p : null;
+        Assert.True(SearchFocus.IsWithin("box", "area", Parent));
+        Assert.True(SearchFocus.IsWithin("area", "area", Parent));
+        Assert.False(SearchFocus.IsWithin("tree", "area", Parent));
+        Assert.False(SearchFocus.IsWithin(null, "area", Parent));
+        Assert.False(SearchFocus.IsWithin("orphan", "area", Parent));
+
+        // Popup content: no visual parent, the logical parent chains back.
+        var visual = new Dictionary<string, string?> { ["item"] = "popupRoot", ["popupRoot"] = null, ["popup"] = "box" };
+        var logical = new Dictionary<string, string?> { ["popupRoot"] = "popup" };
+        string? Chain(string n) => (visual.TryGetValue(n, out var v) ? v : null) ?? (logical.TryGetValue(n, out var l) ? l : null) ?? Parent(n);
+        Assert.True(SearchFocus.IsWithin("item", "area", Chain));
+        Assert.False(SearchFocus.IsWithin("item", "area", n => visual.TryGetValue(n, out var v) ? v : null));
     }
 }

@@ -1,14 +1,16 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Pickles_Playlist_Editor.Utils;
 using System;
 using System.IO;
+using Windows.System;
 
 namespace Pickles_Playlist_Editor
 {
-    // The search box's BPM/key filter panel. State is per session; only the panel's open state is saved.
+    // The search box's BPM/key filter panel. Session only; nothing is saved.
     public sealed partial class MainWindow
     {
         private readonly SearchFilterState _searchFilter = new();
@@ -16,6 +18,8 @@ namespace Pickles_Playlist_Editor
         private CamelotWheel? _keyWheel;
         private bool _filtersReady;
         private bool _syncingFilterUi;
+        private readonly System.Collections.Generic.HashSet<uint> _pointersDown = new(); // ids, so a missed release can't stick
+        private bool _closeFilterPanelPending;
 
         private void InitSearchFilters()
         {
@@ -25,17 +29,19 @@ namespace Pickles_Playlist_Editor
             BpmRangeHost.Child = _bpmRange;
 
             _keyWheel = new CamelotWheel();
-            _keyWheel.KeyToggled += OnWheelKeyToggled;
+            _keyWheel.KeyClicked += OnWheelKeyClicked;
             KeyWheelHost.Child = _keyWheel;
 
-            foreach (var code in Camelot.AllCodes)
-                FilterCompatibleComboBox.Items.Add($"{code} ({Camelot.KeyName(code)})");
-
-            ToolTipService.SetToolTip(FilterToggleButton, AppStrings.Filter_ToggleTooltip);
-            AutomationProperties.SetName(FilterToggleButton, AppStrings.Filter_ToggleTooltip);
-
-            FilterToggleButton.IsChecked = Settings.SearchFilterPanelOpen;
-            FilterPanel.Visibility = FilterToggleButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            // A click in a box that already has focus raises no GotFocus (e.g. reopening after Esc).
+            SearchTextBox.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(SearchTextBox_PointerPressedAlways), true);
+            SearchArea.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(SearchArea_KeyDown), true); // NumberBox may handle Esc
+            if (Content is UIElement root)
+            {
+                // Closing mid-click would shift the tree under the cursor, so a close waits for the release.
+                root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler((_, e) => _pointersDown.Add(e.Pointer.PointerId)), true);
+                root.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, e) => OnRootPointerUp(e.Pointer.PointerId)), true);
+                root.AddHandler(UIElement.PointerCanceledEvent, new PointerEventHandler((_, e) => OnRootPointerUp(e.Pointer.PointerId)), true);
+            }
 
             SyncFilterUi();
             RenderFilterIndicators();
@@ -60,18 +66,77 @@ namespace Pickles_Playlist_Editor
                 FilterBpmMaxBox.Value = _searchFilter.BpmMax;
                 FilterHalfDoubleCheckBox.IsChecked = _searchFilter.HalfDoubleTime;
                 FilterIncludeUnanalysedCheckBox.IsChecked = _searchFilter.IncludeUnanalysed;
-                _keyWheel?.SetSelection(_searchFilter.Keys);
+                _keyWheel?.SetSelection(_searchFilter.Keys, _searchFilter.PickedKey);
             }
             finally { _syncingFilterUi = false; }
         }
 
-        private void FilterToggleButton_Click(object sender, RoutedEventArgs e)
+        // Opening or closing never rebuilds the tree.
+        private void SetFilterPanelOpen(bool open)
+        {
+            var visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            if (FilterPanel.Visibility == visibility) return;
+            FilterPanel.Visibility = visibility;
+            RenderFilterIndicators();
+        }
+
+        // Programmatic focus (dialog/flyout restore, Esc) doesn't open it; a click or Tab does.
+        private void SearchTextBox_GotFocus(object sender, RoutedEventArgs e)
         {
             if (!_filtersReady) return;
-            bool open = FilterToggleButton.IsChecked == true;
-            FilterPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            Settings.SearchFilterPanelOpen = open;
-            RenderFilterIndicators();
+            if (SearchTextBox.FocusState is FocusState.Pointer or FocusState.Keyboard) SetFilterPanelOpen(true);
+        }
+
+        private void SearchTextBox_PointerPressedAlways(object sender, PointerRoutedEventArgs e)
+        {
+            if (!_filtersReady) return;
+            SetFilterPanelOpen(true);
+        }
+
+        // Checked after the focus move lands. No focused element (a click on the wheel or track) keeps it open.
+        private void SearchArea_LostFocus(object sender, RoutedEventArgs e)
+        {
+            if (!_filtersReady) return;
+            _uiDispatcherQueue.TryEnqueue(CloseFilterPanelIfFocusLeft);
+        }
+
+        private void OnRootPointerUp(uint pointerId)
+        {
+            _pointersDown.Remove(pointerId);
+            if (_pointersDown.Count == 0 && _closeFilterPanelPending) CloseFilterPanelIfFocusLeft();
+        }
+
+        // Template popups chain back through their Popup via the logical parent.
+        private static DependencyObject? FocusParent(DependencyObject d) => VisualTreeHelper.GetParent(d) ?? (d as FrameworkElement)?.Parent;
+
+        private void CloseFilterPanelIfFocusLeft()
+        {
+            _closeFilterPanelPending = false;
+            if (SearchArea.XamlRoot == null || FilterPanel.Visibility != Visibility.Visible) return;
+            var focused = FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
+            if (focused == null || SearchFocus.IsWithin(focused, (DependencyObject)SearchArea, FocusParent) || InOpenNonDialogPopup(focused)) return;
+            if (_pointersDown.Count > 0) { _closeFilterPanelPending = true; return; }
+            SetFilterPanelOpen(false);
+        }
+
+        // E.g. the text box's right-click menu: focus is there only for a moment.
+        private bool InOpenNonDialogPopup(DependencyObject focused)
+        {
+            var top = focused;
+            for (var p = FocusParent(top); p != null; p = FocusParent(p)) top = p;
+            foreach (var popup in OpenPopups())
+                if ((ReferenceEquals(popup, top) || ReferenceEquals(popup.Child, top)) && popup.Child is not ContentDialog) return true;
+            return false;
+        }
+
+        private void SearchArea_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (!_filtersReady || e.Key != VirtualKey.Escape || FilterPanel.Visibility != Visibility.Visible) return;
+            var focused = SearchArea.XamlRoot == null ? null : FocusManager.GetFocusedElement(SearchArea.XamlRoot) as DependencyObject;
+            // Focus the box before collapsing, so WinUI doesn't move focus out of the collapsing panel itself.
+            if (SearchFocus.IsWithin(focused, (DependencyObject)FilterPanel, FocusParent)) SearchTextBox.Focus(FocusState.Programmatic);
+            SetFilterPanelOpen(false);
+            e.Handled = true;
         }
 
         // Live during a drag: only the boxes and thumb names follow; the filter commits on release.
@@ -126,41 +191,12 @@ namespace Pickles_Playlist_Editor
             OnSearchFilterChanged();
         }
 
-        private void OnWheelKeyToggled(string code)
+        // A click picks the key and its compatible keys; the picked key again clears.
+        private void OnWheelKeyClicked(string code)
         {
             if (!_filtersReady || _syncingFilterUi) return;
-            _searchFilter.ToggleKey(code);
+            _searchFilter.PickKey(code);
             OnSearchFilterChanged();
-        }
-
-        // Applies on commit only: arrow keys on the closed combo just change the shown item.
-        private void FilterCompatibleComboBox_DropDownClosed(object sender, object e)
-        {
-            if (!_filtersReady || _syncingFilterUi) return;
-            if (FilterCompatibleComboBox.SelectedIndex >= 0) ApplyCompatiblePick();
-        }
-
-        private void FilterCompatibleComboBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (!_filtersReady || _syncingFilterUi) return;
-            if (FilterCompatibleComboBox.IsDropDownOpen || !ReferenceEquals(e.OriginalSource, FilterCompatibleComboBox)) return;
-            _syncingFilterUi = true;
-            try { FilterCompatibleComboBox.SelectedIndex = -1; }
-            finally { _syncingFilterUi = false; }
-        }
-
-        private void ApplyCompatiblePick()
-        {
-            int i = FilterCompatibleComboBox.SelectedIndex;
-            if (i < 0 || i >= Camelot.AllCodes.Count) return;
-            _searchFilter.SetKeys(Camelot.Compatible(Camelot.AllCodes[i]));
-            OnSearchFilterChanged();
-            _uiDispatcherQueue.TryEnqueue(() =>
-            {
-                _syncingFilterUi = true;
-                try { FilterCompatibleComboBox.SelectedIndex = -1; }
-                finally { _syncingFilterUi = false; }
-            });
         }
 
         private void FilterKeyClearButton_Click(object sender, RoutedEventArgs e)
@@ -177,12 +213,11 @@ namespace Pickles_Playlist_Editor
             OnSearchFilterChanged();
         }
 
-        // Chips and the dot show only while the panel is closed.
+        // Chips show only while the panel is closed.
         private void RenderFilterIndicators()
         {
-            bool show = _searchFilter.IsActive && FilterToggleButton.IsChecked != true;
+            bool show = _searchFilter.IsActive && FilterPanel.Visibility != Visibility.Visible;
             FilterChipsScroller.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            FilterActiveDot.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
             FilterChipsPanel.Children.Clear();
             if (!show) return;
 
@@ -190,11 +225,12 @@ namespace Pickles_Playlist_Editor
             {
                 string text = chip.Kind == FilterChipKind.Bpm
                     ? AppStrings.FilterChipBpm(_searchFilter.BpmMin, _searchFilter.BpmMax, _searchFilter.HalfDoubleTime)
-                    : chip.Code!;
+                    : AppStrings.FilterChipKey(chip.Code!);
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
                 content.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 10, VerticalAlignment = VerticalAlignment.Center });
-                var button = new Button { Content = content, Tag = chip, Padding = new Thickness(8, 2, 8, 2) };
+                // No focus on click, so removing a chip doesn't pull focus or reopen the panel.
+                var button = new Button { Content = content, Tag = chip, Padding = new Thickness(8, 2, 8, 2), AllowFocusOnInteraction = false };
                 if (chip.Kind == FilterChipKind.Key && Camelot.TryParseCode(chip.Code, out int n, out bool minor)
                     && Camelot.Background(n, minor) is { } colour)
                 {
@@ -212,8 +248,17 @@ namespace Pickles_Playlist_Editor
         private void OnFilterChipClick(object sender, RoutedEventArgs e)
         {
             if (!_filtersReady || _syncingFilterUi) return;
-            if (sender is Button { Tag: FilterChip chip }) _searchFilter.Remove(chip);
+            if (sender is not Button { Tag: FilterChip chip } button) return;
+            int index = FilterChipsPanel.Children.IndexOf(button);
+            bool hadFocus = button.FocusState != FocusState.Unfocused;
+            _searchFilter.Remove(chip);
             OnSearchFilterChanged();
+            if (!hadFocus) return;
+            // Keyboard removal: focus the next chip, else the tree (the search box would reopen the panel).
+            if (FilterChipsPanel.Children.Count > 0 && FilterChipsPanel.Children[Math.Min(index, FilterChipsPanel.Children.Count - 1)] is Control next)
+                next.Focus(FocusState.Programmatic);
+            else
+                PlaylistTreeView.Focus(FocusState.Programmatic);
         }
 
         /// <summary>Cache-only and cheap: no lookups at all while no panel filter is on.</summary>

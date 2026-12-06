@@ -467,15 +467,15 @@ Vill du fortsätta?</value></data>
   <data name="FilterBpmMaxBox.Header" xml:space="preserve"><value>Max</value></data>
   <data name="FilterHalfDoubleCheckBox.Content" xml:space="preserve"><value>Inkludera halvt/dubbelt tempo</value></data>
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Tonart</value></data>
-  <data name="FilterCompatibleComboBox.PlaceholderText" xml:space="preserve"><value>Kompatibel med…</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Rensa</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Visa låtar utan BPM/tonart än</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Återställ</value></data>
-  <data name="Filter_ToggleTooltip" xml:space="preserve"><value>Filtrera efter BPM och tonart</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Ta bort filtret {0}</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>Lägsta BPM: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>Högsta BPM: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-tonartshjul</value></data>
+  <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
+  <data name="Filter_WheelTooltip" xml:space="preserve"><value>Klicka på en tonart för att visa den och dess kompatibla tonarter. Klicka igen för att rensa.</value></data>
 </root>

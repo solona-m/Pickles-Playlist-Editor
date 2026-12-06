@@ -11,17 +11,18 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace Pickles_Playlist_Editor
 {
-    /// <summary>Clickable Camelot wheel: 12 numbers, inner A (minor) ring, outer B (major) ring.</summary>
+    /// <summary>Clickable Camelot wheel: 12 numbers, inner A (minor) ring, outer B (major) ring. Not focusable.</summary>
     internal sealed partial class CamelotWheel : Grid
     {
         private const double Size = CamelotWheelGeometry.Size;
 
         private readonly Dictionary<string, (Path Segment, TextBlock Label)> _parts = new(StringComparer.Ordinal);
         private IReadOnlyCollection<string> _selection = Array.Empty<string>();
+        private string? _picked;
         private Brush? _strokeBrush, _dimLabelBrush;
         private readonly Brush _darkLabel = new SolidColorBrush(Microsoft.UI.Colors.Black);
 
-        internal event Action<string>? KeyToggled;
+        internal event Action<string>? KeyClicked;
 
         internal CamelotWheel()
         {
@@ -29,6 +30,7 @@ namespace Pickles_Playlist_Editor
             Height = Size;
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); // hit-testable
             AutomationProperties.SetName(this, AppStrings.Filter_Wheel);
+            ToolTipService.SetToolTip(this, AppStrings.Filter_WheelTooltip);
 
             var canvas = new Canvas { Width = Size, Height = Size, IsHitTestVisible = false };
             foreach (var code in Camelot.AllCodes)
@@ -51,11 +53,11 @@ namespace Pickles_Playlist_Editor
             }
             Children.Add(canvas);
 
-            Tapped += (_, e) => Toggle(e.GetPosition(this));
-            DoubleTapped += (_, e) => Toggle(e.GetPosition(this)); // the second click of a fast pair
-            ActualThemeChanged += (_, _) => { LoadBrushes(); SetSelection(_selection); };
+            Tapped += (_, e) => Click(e.GetPosition(this));
+            DoubleTapped += (_, e) => Click(e.GetPosition(this)); // the second click of a fast pair
+            ActualThemeChanged += (_, _) => { LoadBrushes(); SetSelection(_selection, _picked); };
             LoadBrushes();
-            SetSelection(_selection);
+            SetSelection(_selection, _picked);
         }
 
         private void LoadBrushes()
@@ -82,15 +84,17 @@ namespace Pickles_Playlist_Editor
             return geo;
         }
 
-        private void Toggle(Point p)
+        private void Click(Point p)
         {
             if (CamelotWheelGeometry.HitTest(p.X, p.Y, CamelotWheelGeometry.Size) is string code)
-                KeyToggled?.Invoke(code);
+                KeyClicked?.Invoke(code);
         }
 
-        internal void SetSelection(IReadOnlyCollection<string> codes)
+        /// <summary>The picked key gets a thicker outline: clicking it again clears.</summary>
+        internal void SetSelection(IReadOnlyCollection<string> codes, string? picked)
         {
             _selection = codes;
+            _picked = picked;
             bool any = codes.Count > 0;
             foreach (var (code, (segment, label)) in _parts)
             {
@@ -99,7 +103,7 @@ namespace Pickles_Playlist_Editor
                 var (opacity, darkLabel, stroke) = CamelotWheelGeometry.SegmentStyle(any, selected);
                 segment.Opacity = opacity;
                 segment.Stroke = stroke ? _strokeBrush : null;
-                segment.StrokeThickness = stroke ? 2 : 0;
+                segment.StrokeThickness = !stroke ? 0 : code == picked ? 3 : 2;
                 label.Foreground = darkLabel ? _darkLabel : _dimLabelBrush;
             }
         }

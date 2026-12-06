@@ -252,7 +252,8 @@ namespace Pickles_Playlist_Editor
         public static string ErrorFileDrop(string msg) => string.Format(_r.GetString("Dlg_ErrorFileDrop"), msg);
         public static string ErrorDragDrop(string msg) => string.Format(_r.GetString("Dlg_ErrorDragDrop"), msg);
         public static string ErrorMoveSongs(string msg) => string.Format(_r.GetString("Dlg_ErrorMoveSongs"), msg);
-        public static string Filter_ToggleTooltip => _r.GetString("Filter_ToggleTooltip");
+        public static string Filter_WheelTooltip => _r.GetString("Filter_WheelTooltip");
+        public static string FilterChipKey(string code) => string.Format(_r.GetString("Filter_ChipKey"), code);
         public static string Filter_Wheel => _r.GetString("Filter_Wheel");
         public static string FilterChipBpm(int min, int max, bool halfDouble) =>
             string.Format(_r.GetString(halfDouble ? "Filter_ChipBpmHalfDouble" : "Filter_ChipBpm"), min, max);

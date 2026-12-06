@@ -1,7 +1,6 @@
 using Pickles_Playlist_Editor.Utils;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Pickles_Playlist_Editor
 {
@@ -14,16 +13,18 @@ namespace Pickles_Playlist_Editor
     {
         internal const int BpmFloor = OggAnalysis.MinBpm, BpmCeiling = OggAnalysis.MaxBpm;
 
-        private readonly HashSet<string> _keys = new(StringComparer.Ordinal);
+        private HashSet<string> _keys = new(StringComparer.Ordinal);
 
         internal int BpmMin { get; private set; } = BpmFloor;
         internal int BpmMax { get; private set; } = BpmCeiling;
         internal bool HalfDoubleTime { get; set; }
         internal bool IncludeUnanalysed { get; set; }
+        /// <summary>The clicked wheel key; the filter shows it and its compatible keys.</summary>
+        internal string? PickedKey { get; private set; }
         internal IReadOnlyCollection<string> Keys => _keys;
 
         internal bool BpmActive => BpmMin > BpmFloor || BpmMax < BpmCeiling;
-        internal bool KeyActive => _keys.Count > 0;
+        internal bool KeyActive => PickedKey != null;
         internal bool IsActive => BpmActive || KeyActive;
 
         internal void SetBpmMin(int value) => BpmMin = Math.Clamp(value, BpmFloor, BpmMax);
@@ -31,31 +32,29 @@ namespace Pickles_Playlist_Editor
 
         internal void ResetBpm() { BpmMin = BpmFloor; BpmMax = BpmCeiling; }
 
-        /// <summary>Flips a key; invalid codes are ignored. Returns whether it is now selected.</summary>
-        internal bool ToggleKey(string code)
+        /// <summary>Picks a key and its compatible set; the picked key again clears. Invalid codes are ignored. True when picked.</summary>
+        internal bool PickKey(string code)
         {
             if (!Camelot.TryParseCode(code, out int n, out bool minor)) return false;
             string c = Camelot.CodeOf(n, minor);
-            if (_keys.Remove(c)) return false;
-            _keys.Add(c);
+            if (c == PickedKey) { ClearKeys(); return false; }
+            PickedKey = c;
+            _keys = new HashSet<string>(Camelot.Compatible(c), StringComparer.Ordinal);
             return true;
         }
 
-        internal void SetKeys(IEnumerable<string> codes)
+        internal void ClearKeys()
         {
-            _keys.Clear();
-            foreach (var code in codes)
-                if (Camelot.TryParseCode(code, out int n, out bool minor)) _keys.Add(Camelot.CodeOf(n, minor));
+            PickedKey = null;
+            _keys = new HashSet<string>(StringComparer.Ordinal);
         }
-
-        internal void ClearKeys() => _keys.Clear();
 
         internal void Reset()
         {
             ResetBpm();
             HalfDoubleTime = false;
             IncludeUnanalysed = false;
-            _keys.Clear();
+            ClearKeys();
         }
 
         /// <summary>The active filters against one song. Missing BPM/key passes only with IncludeUnanalysed.</summary>
@@ -92,20 +91,19 @@ namespace Pickles_Playlist_Editor
             return Matches(bpm, key);
         }
 
-        /// <summary>BPM chip first, then keys in wheel order.</summary>
+        /// <summary>BPM chip first, then one chip for the picked key.</summary>
         internal IReadOnlyList<FilterChip> Chips()
         {
             var chips = new List<FilterChip>();
             if (BpmActive) chips.Add(new FilterChip(FilterChipKind.Bpm, null));
-            foreach (var code in Camelot.AllCodes.Where(_keys.Contains))
-                chips.Add(new FilterChip(FilterChipKind.Key, code));
+            if (PickedKey != null) chips.Add(new FilterChip(FilterChipKind.Key, PickedKey));
             return chips;
         }
 
         internal void Remove(FilterChip chip)
         {
             if (chip.Kind == FilterChipKind.Bpm) ResetBpm();
-            else if (chip.Code != null) _keys.Remove(chip.Code);
+            else ClearKeys();
         }
     }
 }
