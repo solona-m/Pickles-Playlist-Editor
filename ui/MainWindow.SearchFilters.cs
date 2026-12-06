@@ -193,7 +193,7 @@ namespace Pickles_Playlist_Editor
                     : chip.Code!;
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-                content.Children.Add(new FontIcon { Glyph = "", FontSize = 10, VerticalAlignment = VerticalAlignment.Center });
+                content.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 10, VerticalAlignment = VerticalAlignment.Center });
                 var button = new Button { Content = content, Tag = chip, Padding = new Thickness(8, 2, 8, 2) };
                 if (chip.Kind == FilterChipKind.Key && Camelot.TryParseCode(chip.Code, out int n, out bool minor)
                     && Camelot.Background(n, minor) is { } colour)

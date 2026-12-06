@@ -113,7 +113,9 @@ namespace Pickles_Playlist_Editor
 
         private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            double x = e.GetCurrentPoint(this).Position.X;
+            var point = e.GetCurrentPoint(this);
+            if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed) return;
+            double x = point.Position.X;
             int value = ValueAtX(x);
             _dragThumb = RangeSliderMath.PickThumb(value, Lower, Upper, _min, _max);
             _pressX = x;
@@ -132,6 +134,7 @@ namespace Pickles_Playlist_Editor
         private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
         {
             if (!_dragging) return;
+            if (!e.Pointer.IsInContact) { EndDrag(); return; } // released outside without capture
             double x = e.GetCurrentPoint(this).Position.X;
             if (_dragThumb == ThumbPick.Undecided)
             {

@@ -246,6 +246,15 @@ public class SearchFiltersTests
         Assert.Equal("F#m", Camelot.KeyName("11A"));
         foreach (var bad in new[] { "0A", "13B", "8C", "", "A", "-1A", "+1A" })
             Assert.False(Camelot.TryParseCode(bad, out _, out _));
+        Assert.Empty(Camelot.Compatible("13A"));
+        Assert.Null(Camelot.KeyName("8C"));
+        Assert.Null(Camelot.Background(0, false));
+        Assert.Null(Camelot.Background(13, true));
+
+        var s = new SearchFilterState();
+        s.SetKeys(new[] { " 8a " });
+        Assert.Equal(new[] { "8A" }, s.Keys);
+        Assert.True(s.Passes("x", null, "Am"));
     }
 
     [Fact] // [AC-bpm-key-search-filters-3]
@@ -365,6 +374,9 @@ public class SearchFiltersTests
         Assert.Equal(ThumbPick.Upper, RangeSliderMath.TopThumb(40, 40, 40, 170));
 
         Assert.Equal(ThumbPick.Undecided, RangeSliderMath.PickThumb(100, 100, 100, 40, 170));
+        Assert.Equal(ThumbPick.Lower, RangeSliderMath.PickThumb(90, 100, 100, 40, 170));
+        Assert.Equal(ThumbPick.Upper, RangeSliderMath.PickThumb(110, 100, 100, 40, 170));
+        Assert.Equal(ThumbPick.Undecided, RangeSliderMath.PickThumb(105, 90, 120, 40, 170));
         Assert.Equal(ThumbPick.Lower, RangeSliderMath.ResolveByDirection(-3));
         Assert.Equal(ThumbPick.Upper, RangeSliderMath.ResolveByDirection(3));
         Assert.Equal(ThumbPick.Undecided, RangeSliderMath.ResolveByDirection(0));
