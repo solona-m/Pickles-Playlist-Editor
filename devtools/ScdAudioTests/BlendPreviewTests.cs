@@ -1,0 +1,64 @@
+using Pickles_Playlist_Editor.Utils.Blend;
+using Xunit;
+
+namespace ScdAudioTests;
+
+public class BlendPreviewTests
+{
+    [Fact] // [AC-dj-blend-2]
+    public void BlendPreview_DefaultName_FirstFree_BaseName()
+    {
+        Assert.Equal("Blend 1", BlendPreview.DefaultName(Array.Empty<string>()));
+        Assert.Equal("Blend 3", BlendPreview.DefaultName(new[] { "Blend 1", "blend 2 (128 BPM) [E7]" }));
+    }
+
+    [Theory] // [AC-dj-blend-2] [EDGE-dj-blend-3]
+    [InlineData("", "Empty")]
+    [InlineData("   ", "Empty")]
+    [InlineData("a/b", "Invalid")]
+    [InlineData("a:b", "Invalid")]
+    [InlineData("Mix.", "TrailingDot")]
+    [InlineData("Mix ", "TrailingDot")]
+    [InlineData("Friday mix", "None")]
+    public void BlendPreview_Validate_Cases(string name, string expected)
+    {
+        Assert.Equal(expected, BlendPreview.Validate(name, Array.Empty<string>()).ToString());
+    }
+
+    [Fact] // [EDGE-dj-blend-3]
+    public void BlendPreview_Validate_Length()
+    {
+        Assert.Equal(BlendNameError.None, BlendPreview.Validate(new string('a', BlendPreview.MaxNameLength), Array.Empty<string>()));
+        Assert.Equal(BlendNameError.TooLong, BlendPreview.Validate(new string('a', BlendPreview.MaxNameLength + 1), Array.Empty<string>()));
+    }
+
+    [Fact] // [EDGE-dj-blend-4]
+    public void BlendPreview_Validate_Taken_IgnoresStatsEnergyCase()
+    {
+        var names = new[] { "Friday Mix (128 BPM) (00:05:00) [E7]" };
+        Assert.Equal(BlendNameError.Taken, BlendPreview.Validate("friday mix", names));
+        Assert.Equal(BlendNameError.None, BlendPreview.Validate("Friday Mix 2", names));
+    }
+
+    [Fact] // [AC-dj-blend-3]
+    public void BlendPreview_EstimateLength()
+    {
+        var d = new TimeSpan?[] { TimeSpan.FromSeconds(65), TimeSpan.FromSeconds(65) };
+        // 2 × (65 − 5 s padding) − 16 bars at 120 BPM (32 s)
+        Assert.Equal(TimeSpan.FromSeconds(88), BlendPreview.EstimateLength(d, new int?[] { 120, 120 }, new BlendOptions()));
+        Assert.Equal(TimeSpan.FromSeconds(112), BlendPreview.EstimateLength(d, new int?[] { 120, 120 }, new BlendOptions(BeatMatch: false)));
+        Assert.Equal(TimeSpan.FromSeconds(112), BlendPreview.EstimateLength(d, new int?[] { 100, 128 }, new BlendOptions()));
+        Assert.Equal(TimeSpan.FromSeconds(112), BlendPreview.EstimateLength(d, new int?[] { null, 120 }, new BlendOptions()));
+        Assert.Null(BlendPreview.EstimateLength(new TimeSpan?[] { TimeSpan.FromSeconds(65), null }, new int?[] { 120, 120 }, new BlendOptions()));
+    }
+
+    [Fact] // [AC-dj-blend-3] [EDGE-dj-blend-29]
+    public void BlendPreview_OverOneHour_Flagged()
+    {
+        var d = new TimeSpan?[] { TimeSpan.FromMinutes(40), TimeSpan.FromMinutes(40) };
+        var e = BlendPreview.EstimateLength(d, new int?[] { 120, 120 }, new BlendOptions());
+        Assert.True(BlendPreview.IsTooLong(e));
+        Assert.False(BlendPreview.IsTooLong(TimeSpan.FromMinutes(59)));
+        Assert.False(BlendPreview.IsTooLong(null));
+    }
+}

@@ -173,3 +173,7 @@ internal static class BlendWav
         return onsets;
     }
 }
+
+/// <summary>Tests that call BlendRenderer read its static splice/pad records, so they never run in parallel.</summary>
+[Xunit.CollectionDefinition(Name)]
+public sealed class BlendRenderCollection { public const string Name = "BlendRender"; }

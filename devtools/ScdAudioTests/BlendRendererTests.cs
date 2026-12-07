@@ -4,6 +4,7 @@ using Xunit.Abstractions;
 
 namespace ScdAudioTests;
 
+[Collection(BlendRenderCollection.Name)]
 public sealed class BlendRendererTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "scd-audio-tests", "render-" + Guid.NewGuid().ToString("N"));
@@ -57,5 +58,179 @@ public sealed class BlendRendererTests : IDisposable
         var soloB = BlendWav.ToneOnsets(Slice(mix, bSolo, 44100 * 8), 44100, 3000);
         var gapsB = soloB.Zip(soloB.Skip(1), (x, y) => y - x).ToList();
         Assert.InRange(gapsB.Average(), 60 / 128.0 - 0.002, 60 / 128.0 + 0.002);
+    }
+
+    private static double RmsDb(ReadOnlySpan<float> s)
+    {
+        double sum = 0;
+        foreach (var x in s) sum += x * x;
+        return 10 * Math.Log10(sum / Math.Max(1, s.Length) + 1e-30);
+    }
+
+    private static float[] LowPass(float[] stereo, double fc = 150)
+    {
+        double w0 = 2 * Math.PI * fc / 44100, al = Math.Sin(w0) / Math.Sqrt(2), c = Math.Cos(w0), a0 = 1 + al;
+        double b0 = (1 - c) / 2 / a0, b1 = (1 - c) / a0, b2 = b0, a1 = -2 * c / a0, a2 = (1 - al) / a0;
+        var y = new float[stereo.Length];
+        for (int ch = 0; ch < 2; ch++)
+        {
+            double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+            for (int i = ch; i < stereo.Length; i += 2)
+            {
+                double x = stereo[i], o = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+                x2 = x1; x1 = x; y2 = y1; y1 = o; y[i] = (float)o;
+            }
+        }
+        return y;
+    }
+
+    private string NoiseWav(int seed, double seconds, double amp = 0.1)
+    {
+        var rng = new Random(seed);
+        int n = (int)(seconds * 44100);
+        string path = Path.Combine(_dir, $"noise-{seed}.wav");
+        using var w = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(44100, 16, 2));
+        var buf = new float[n * 2];
+        for (int i = 0; i < buf.Length; i++) buf[i] = (float)(amp * (rng.NextDouble() * 2 - 1));
+        w.WriteSamples(buf, 0, buf.Length);
+        return path;
+    }
+
+    [Fact] // [AC-dj-blend-6]
+    public void BlendRenderer_BassSwap_LowHandOver()
+    {
+        var a = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 1000 };
+        var b = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 3000 };
+        var swap = Render(new BlendOptions(Bars: 4, BassSwap: true), a, b);
+        Assert.All(BlendRenderer.LastPadEvents, n => Assert.Equal(0, n));
+        var plain = Render(new BlendOptions(Bars: 4, BassSwap: false), a, b);
+        var t = swap.Plan.Transitions[0];
+        Assert.Equal(8, t.BassSwapBeat);
+        Assert.Null(plain.Plan.Transitions[0].BassSwapBeat);
+        // Each half (skipping the swap beat itself) carries one bassline with the swap, both without it.
+        long q = t.OutFrames / 4;
+        foreach (long from in new[] { t.OutStart + q / 2, t.OutStart + 2 * q + q })
+        {
+            double withSwap = RmsDb(Slice(LowPass(swap.Mix), from, q / 2));
+            double without = RmsDb(Slice(LowPass(plain.Mix), from, q / 2));
+            Assert.True(without - withSwap >= 1.0, $"at {from}: swap {withSwap:0.0} dB vs plain {without:0.0} dB");
+        }
+    }
+
+    [Fact] // [AC-dj-blend-6]
+    public void BlendRenderer_NoBassSwap_EqualPower()
+    {
+        // Uncorrelated noise through an equal-power fade holds its level.
+        string na = NoiseWav(1, 40), nb = NoiseWav(2, 40);
+        var an = new[] { na, nb }.Select((p, i) => TrackAnalyzer.Analyze(p, "n" + i, 44100, null, null, 16, CancellationToken.None)).ToList();
+        var plan = BlendPlanner.Plan(an, new BlendOptions(BassSwap: false), 44100);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.Crossfade, t.Mode);
+        string wav = Path.Combine(_dir, "noise-mix.wav");
+        BlendRenderer.Render(plan, new[] { na, nb }, wav, _ => { }, CancellationToken.None);
+        var (mix, _, _) = BlendWav.Read(wav);
+        double solo = RmsDb(Slice(mix, t.OutStart - 44100 * 3, 44100 * 2));
+        for (long f = t.OutStart; f + 22050 <= t.OutStart + t.OutFrames; f += 22050)
+            Assert.InRange(RmsDb(Slice(mix, f, 22050)) - solo, -1.5, 1.5);
+
+        // Correlated kicks (aligned downbeats) sum to about +3 dB in the low band mid-transition: documented, accepted.
+        var a = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 1000 };
+        var b = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 3000 };
+        var r = Render(new BlendOptions(Bars: 4, BassSwap: false), a, b);
+        var bt = r.Plan.Transitions[0];
+        var low = LowPass(r.Mix);
+        double mid = RmsDb(Slice(low, bt.OutStart + bt.OutFrames * 3 / 8, bt.OutFrames / 4));
+        double soloLow = RmsDb(Slice(low, bt.OutStart - 44100 * 6, 44100 * 4));
+        Assert.InRange(mid - soloLow, 1.5, 4.5);
+    }
+
+    [Fact] // [AC-dj-blend-8] [EDGE-dj-blend-16]
+    public void BlendRenderer_NoDeadAir()
+    {
+        var a = new BlendTrack { Bpm = 128, Seconds = 40, LeadSilenceSec = 3, TailSilenceSec = 4 };
+        var b = new BlendTrack { Bpm = 128, Seconds = 40, LeadSilenceSec = 5, TailSilenceSec = 3, TickHz = 3000 };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: 4), a, b);
+        Assert.Equal(plan.TotalFrames, mix.Length / 2);
+        int win = 44100 / 2;
+        for (long f = 0; f + win <= mix.Length / 2; f += win)
+        {
+            float peak = 0;
+            foreach (var v in Slice(mix, f, win)) peak = Math.Max(peak, Math.Abs(v));
+            Assert.True(20 * Math.Log10(peak + 1e-12) > -50, $"silent window at {f / 44100.0:0.0} s");
+        }
+    }
+
+    [Fact] // [EDGE-dj-blend-27]
+    public void BlendRenderer_HotTracks_NoClip()
+    {
+        var a = new BlendTrack { Bpm = 126, Seconds = 40, PeakDb = 0 };
+        var b = new BlendTrack { Bpm = 126, Seconds = 40, PeakDb = 0, TickHz = 3000 };
+        var (_, mix, _, _) = Render(new BlendOptions(Bars: 4, BassSwap: false), a, b);
+        Assert.All(mix, v => Assert.True(Math.Abs(v) <= 0.8913f + 2f / 32767, v.ToString()));
+    }
+
+    [Fact] // [EDGE-dj-blend-26]
+    public void BlendRenderer_MixedRatesAndMono()
+    {
+        var a = new BlendTrack { Bpm = 124, Seconds = 45, Rate = 48000, Mono = true, TickHz = 1000 };
+        var b = new BlendTrack { Bpm = 126, Seconds = 45, Rate = 22050, TickHz = 3000 };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: 4), a, b);
+        Assert.Equal(plan.TotalFrames, mix.Length / 2);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        var seg = Slice(mix, t.OutStart + t.OutFrames / 5, t.OutFrames * 3 / 5);
+        var ta = BlendWav.ToneOnsets(seg, 44100, 1000);
+        var tb = BlendWav.ToneOnsets(seg, 44100, 3000);
+        Assert.True(ta.Count >= 4 && tb.Count >= 4);
+        Assert.True(ta.Select(x => tb.Min(y => Math.Abs(x - y))).Max() <= 0.012);
+    }
+
+    [Fact] // [EDGE-dj-blend-18]
+    public void BlendRenderer_HalfTime_Aligns()
+    {
+        var a = new BlendTrack { Bpm = 128, Seconds = 45, TickHz = 1000 };
+        var b = new BlendTrack { Bpm = 64, Seconds = 70, TickHz = 3000 };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: 4), a, b);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(2.0, t.BTempoMultiplier);
+        var seg = Slice(mix, t.OutStart + t.OutFrames / 5, t.OutFrames * 3 / 5);
+        var ta = BlendWav.ToneOnsets(seg, 44100, 1000);
+        var tb = BlendWav.ToneOnsets(seg, 44100, 3000);
+        Assert.True(tb.Count >= 3);
+        // Every half-time beat lands on a beat of A.
+        Assert.True(tb.Select(y => ta.Min(x => Math.Abs(x - y))).Max() <= 0.010);
+    }
+
+    [Fact] // [EDGE-dj-blend-35]
+    public void BlendRenderer_SpliceAvoidsKick_NoDoubledTransient()
+    {
+        var a = new BlendTrack { Bpm = 125, Seconds = 45, TickHz = 1000, AccentDownbeat = false };
+        var b = new BlendTrack { Bpm = 125, Seconds = 45, TickHz = 3000, AccentDownbeat = false };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: 4), a, b);
+        var splices = BlendRenderer.LastSplices.ToList();
+        Assert.Equal(2, splices.Count);
+        double beat = 60 / 125.0;
+        var onA = BlendWav.ToneOnsets(mix, 44100, 1000);
+        var onB = BlendWav.ToneOnsets(mix, 44100, 3000);
+        foreach (long sp in splices)
+        {
+            double s = sp / 44100.0;
+            var near = onA.Concat(onB).Where(o => Math.Abs(o - s) <= 0.6).ToList();
+            Assert.True(near.Min(o => Math.Abs(o - s)) >= 0.15 * beat, $"splice at {s:0.000} s sits on a beat");
+            Assert.True(onA.Count(o => Math.Abs(o - s) <= 0.1) <= 1 && onB.Count(o => Math.Abs(o - s) <= 0.1) <= 1, "doubled transient");
+        }
+        // Tick level around each splice matches the ticks a few beats away (±1 dB).
+        foreach (long sp in splices)
+        {
+            var (hz, ons) = sp < plan.Transitions[0].OutStart + plan.Transitions[0].OutFrames / 2 ? (1000.0, onA) : (3000.0, onB);
+            double s = sp / 44100.0;
+            var closest = ons.MinBy(o => Math.Abs(o - s));
+            var far = ons.Where(o => Math.Abs(o - s) > 3 * beat && Math.Abs(o - s) < 6 * beat).ToList();
+            double Peak(double at) { var seg = Slice(mix, (long)(at * 44100), 441); return seg.Max(v => Math.Abs(v)); }
+            if (far.Count == 0) continue;
+            double refDb = 20 * Math.Log10(far.Select(Peak).OrderBy(x => x).ElementAt(far.Count / 2));
+            Assert.InRange(20 * Math.Log10(Peak(closest)) - refDb, -1.5, 1.5);
+        }
     }
 }

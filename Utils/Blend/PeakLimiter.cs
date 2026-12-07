@@ -19,7 +19,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         private long _n;
         private double _boxSum, _gain = 1;
 
-        public PeakLimiter(int rate, float ceilingDb = -1f, double lookaheadMs = 5, double releaseMs = 200)
+        public PeakLimiter(int rate, float ceilingDb = -1f, double lookaheadMs = 5, double releaseMs = 60)
         {
             _ceiling = (float)Math.Pow(10, ceilingDb / 20);
             _l = Math.Max(1, (int)(rate * lookaheadMs / 1000));
