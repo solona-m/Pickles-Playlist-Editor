@@ -485,7 +485,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>No hay canciones que importar. La lista está vacía (o es privada).</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Leyendo la página de Spotify…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>Buscando «{0}» en YouTube ({1}/{2})</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Deteniendo después de la canción actual…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Deteniendo…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Lista de Spotify</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>Importar CSV de lista...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Abrir Exportify</value></data>
@@ -502,7 +502,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Omitidas:</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>sin duración</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>solo se importan las primeras {0} canciones</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>detenido antes de esta canción</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>detenida antes de importarse</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>Ninguna canción tenía una subida de YouTube coincidente, así que no se importó nada.</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Ninguna canción tenía una duración utilizable, así que no se pudo emparejar nada. Revisa la columna Duration del archivo.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La búsqueda en YouTube no funcionó para ninguna canción. Comprueba tu conexión e inténtalo de nuevo.</value></data>

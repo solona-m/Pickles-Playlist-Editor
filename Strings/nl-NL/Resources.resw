@@ -485,7 +485,7 @@ Wil je doorgaan?</value></data>
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Geen nummers om te importeren. De playlist is leeg (of privé).</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Spotify-pagina wordt gelezen…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>"{0}" zoeken op YouTube ({1}/{2})</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Stoppen na het huidige nummer…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Bezig met stoppen…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-playlist</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>Playlist-CSV importeren...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Exportify openen</value></data>
@@ -502,7 +502,7 @@ Wil je doorgaan?</value></data>
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Weggelaten:</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>geen lengte opgegeven</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>alleen de eerste {0} nummers worden geïmporteerd</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>gestopt vóór dit nummer</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>gestopt voordat het werd geïmporteerd</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>Geen van de nummers had een passende YouTube-upload, dus er is niets geïmporteerd.</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Geen van de nummers had een bruikbare lengte, dus er kon niets worden gekoppeld. Controleer de kolom Duration van het bestand.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>De YouTube-zoekopdracht werkte voor geen enkel nummer. Controleer je verbinding en probeer het opnieuw.</value></data>

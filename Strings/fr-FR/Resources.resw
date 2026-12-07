@@ -485,7 +485,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Aucun titre à importer. La playlist est vide (ou privée).</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Lecture de la page Spotify…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>Recherche de « {0} » sur YouTube ({1}/{2})</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Arrêt après le titre en cours…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Arrêt en cours…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Playlist Spotify</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>Importer un CSV de playlist...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Ouvrir Exportify</value></data>
@@ -502,7 +502,7 @@ Voulez-vous continuer ?</value></data>
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Omis :</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>aucune durée indiquée</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>seuls les {0} premiers titres sont importés</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>arrêté avant ce titre</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>arrêté avant d'être importé</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>Aucun titre n'avait de vidéo YouTube correspondante, rien n'a donc été importé.</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Aucun titre n'avait de durée utilisable, rien n'a donc pu être associé. Vérifiez la colonne Duration du fichier.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La recherche YouTube n'a fonctionné pour aucun titre. Vérifiez votre connexion et réessayez.</value></data>

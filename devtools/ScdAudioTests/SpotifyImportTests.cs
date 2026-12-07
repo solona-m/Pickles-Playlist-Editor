@@ -228,6 +228,16 @@ public class SpotifyImportTests
         }
     }
 
+    // Hangs until the caller's token is cancelled.
+    private sealed class HangingHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return new HttpResponseMessage(HttpStatusCode.OK);
+        }
+    }
+
     private static SpotifyLink Link() { SpotifyLinkParser.TryParse("https://open.spotify.com/playlist/" + Id, out var l); return l!; }
 
     [Fact] // [AC-spotify-import-9] [EDGE-spotify-import-24]
@@ -259,6 +269,14 @@ public class SpotifyImportTests
     {
         using var client = new SpotifyEmbedClient(new FakeHandler(_ => new HttpResponseMessage((HttpStatusCode)code)));
         Assert.Equal(expected, (await client.FetchAsync(Link())).Status);
+    }
+
+    [Fact] // [AC-stop-now-5] [EDGE-stop-now-12]
+    public async Task Client_UserCancelPropagates()
+    {
+        using var client = new SpotifyEmbedClient(new HangingHandler());
+        using var cts = new CancellationTokenSource(100);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.FetchAsync(Link(), cts.Token).WaitAsync(TimeSpan.FromSeconds(10)));
     }
 
     [Fact] // [EDGE-spotify-import-5]

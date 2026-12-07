@@ -68,7 +68,7 @@ namespace Pickles_Playlist_Editor
         public static string Spotify_DefaultPlaylist => _r.GetString("Spotify_DefaultPlaylist");
         public static string Dlg_SpotifyUnsupportedLink => _r.GetString("Dlg_SpotifyUnsupportedLink");
         public static string Prog_ReadingSpotify => _r.GetString("Prog_ReadingSpotify");
-        public static string Prog_StoppingAfterCurrent => _r.GetString("Prog_StoppingAfterCurrent");
+        public static string Prog_Stopping => _r.GetString("Prog_Stopping");
         public static string TrackListSearching(string title, int current, int total) =>
             string.Format(_r.GetString("Prog_TrackListSearching"), title, current, total);
         public static string CsvSelected(string file, int count) => string.Format(_r.GetString("Csv_Selected"), file, count);
