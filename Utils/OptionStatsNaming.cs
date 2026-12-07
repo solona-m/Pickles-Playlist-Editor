@@ -43,7 +43,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>An energy tag anywhere in <paramref name="text"/> (hand-placed ones included).</summary>
         internal static bool HasEnergy(string? text) => text != null && EnergyTagAnywhere.IsMatch(text);
 
-        /// <summary>The number in the last energy tag in the name (the one Re-rank rewrites and Cue-cumber reads), or null; agrees with HasEnergy.</summary>
+        /// <summary>The number in the last energy tag in the name (the trailing one when there is one, which Re-rank rewrites and Cue-cumber reads), or null; agrees with HasEnergy.</summary>
         internal static int? EnergyOf(string? text)
         {
             if (text == null) return null;
