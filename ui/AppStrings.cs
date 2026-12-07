@@ -299,6 +299,11 @@ namespace Pickles_Playlist_Editor
         public static string Filter_Wheel => _r.GetString("Filter_Wheel");
         public static string FilterChipBpm(int min, int max, bool halfDouble) =>
             string.Format(_r.GetString(halfDouble ? "Filter_ChipBpmHalfDouble" : "Filter_ChipBpm"), min, max);
+        public static string FilterChipEnergy(int min, int max) => string.Format(_r.GetString("Filter_ChipEnergy"), min, max);
+        public static string Filter_BpmMinName => _r.GetString("Filter_BpmMinName");
+        public static string Filter_BpmMaxName => _r.GetString("Filter_BpmMaxName");
+        public static string Filter_EnergyMinName => _r.GetString("Filter_EnergyMinName");
+        public static string Filter_EnergyMaxName => _r.GetString("Filter_EnergyMaxName");
         public static string FilterChipRemove(string what) => string.Format(_r.GetString("Filter_ChipRemove"), what);
         public static string FilterMinThumb(int value) => string.Format(_r.GetString("Filter_MinThumb"), value);
         public static string FilterMaxThumb(int value) => string.Format(_r.GetString("Filter_MaxThumb"), value);

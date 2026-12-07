@@ -474,6 +474,15 @@ Vill du fortsätta?</value></data>
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Tonart</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Rensa</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Visa låtar utan BPM/tonart än</value></data>
+  <data name="FilterEnergyHeader.Text" xml:space="preserve"><value>Energi</value></data>
+  <data name="FilterEnergyMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterEnergyMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterIncludeNoEnergyCheckBox.Content" xml:space="preserve"><value>Visa låtar utan energi än</value></data>
+  <data name="Filter_ChipEnergy" xml:space="preserve"><value>Energi {0}–{1}</value></data>
+  <data name="Filter_BpmMinName" xml:space="preserve"><value>Min BPM</value></data>
+  <data name="Filter_BpmMaxName" xml:space="preserve"><value>Max BPM</value></data>
+  <data name="Filter_EnergyMinName" xml:space="preserve"><value>Min energi</value></data>
+  <data name="Filter_EnergyMaxName" xml:space="preserve"><value>Max energi</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Återställ</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>

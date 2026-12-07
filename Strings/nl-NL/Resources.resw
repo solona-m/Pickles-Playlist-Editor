@@ -474,6 +474,15 @@ Wil je doorgaan?</value></data>
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Toonsoort</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Wissen</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Nummers zonder BPM/toonsoort tonen</value></data>
+  <data name="FilterEnergyHeader.Text" xml:space="preserve"><value>Energie</value></data>
+  <data name="FilterEnergyMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterEnergyMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterIncludeNoEnergyCheckBox.Content" xml:space="preserve"><value>Nummers zonder energie tonen</value></data>
+  <data name="Filter_ChipEnergy" xml:space="preserve"><value>Energie {0}–{1}</value></data>
+  <data name="Filter_BpmMinName" xml:space="preserve"><value>Min BPM</value></data>
+  <data name="Filter_BpmMaxName" xml:space="preserve"><value>Max BPM</value></data>
+  <data name="Filter_EnergyMinName" xml:space="preserve"><value>Min energie</value></data>
+  <data name="Filter_EnergyMaxName" xml:space="preserve"><value>Max energie</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Herstellen</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>

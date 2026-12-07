@@ -9,7 +9,7 @@ namespace Pickles_Playlist_Editor.Utils
         private static readonly Regex DurationSuffixPattern = new(@" \(\d{2}:\d{2}:\d{2}\)$");
         // A trailing energy tag ("[E7]") is never a key.
         private static readonly Regex KeySuffixPattern = new(@" \[(?![Ee](?:10|[1-9])\])[^\[\]]+\]$");
-        private static readonly Regex EnergyTagAnywhere = new(@"\[[Ee](?:10|[1-9])\]");
+        private static readonly Regex EnergyTagAnywhere = new(@"\[[Ee](10|[1-9])\]");
         private static readonly Regex TrailingEnergyTag = new(@" \[[Ee](?:10|[1-9])\]$");
         private static readonly Regex BpmSuffixPattern = new(@" \(\d+ BPM\)$");
 
@@ -41,6 +41,10 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>An energy tag anywhere in <paramref name="text"/> (hand-placed ones included).</summary>
         internal static bool HasEnergy(string? text) => text != null && EnergyTagAnywhere.IsMatch(text);
+
+        /// <summary>The number in the first energy tag anywhere in the name, or null; agrees with HasEnergy.</summary>
+        internal static int? EnergyOf(string? text) =>
+            text != null && EnergyTagAnywhere.Match(text) is { Success: true } m ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
 
         /// <summary>
         /// Which parts of the stats a name carries. Each getter on Settings opens the registry, so

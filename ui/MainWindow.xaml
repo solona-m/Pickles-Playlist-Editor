@@ -110,6 +110,15 @@
                                   Click="FilterHalfDoubleCheckBox_Click"/>
                         <CheckBox x:Name="FilterIncludeUnanalysedCheckBox" x:Uid="FilterIncludeUnanalysedCheckBox" Content="Show songs with no BPM/key yet"
                                   Click="FilterIncludeUnanalysedCheckBox_Click"/>
+                        <TextBlock x:Uid="FilterEnergyHeader" Text="Energy" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <NumberBox x:Name="FilterEnergyMinBox" x:Uid="FilterEnergyMinBox" Header="Min" Minimum="1" Maximum="10" Width="110"
+                                       SpinButtonPlacementMode="Compact" ValueChanged="FilterEnergyMinBox_ValueChanged"/>
+                            <NumberBox x:Name="FilterEnergyMaxBox" x:Uid="FilterEnergyMaxBox" Header="Max" Minimum="1" Maximum="10" Width="110"
+                                       SpinButtonPlacementMode="Compact" ValueChanged="FilterEnergyMaxBox_ValueChanged"/>
+                        </StackPanel>
+                        <CheckBox x:Name="FilterIncludeNoEnergyCheckBox" x:Uid="FilterIncludeNoEnergyCheckBox" Content="Show songs with no energy yet"
+                                  Click="FilterIncludeNoEnergyCheckBox_Click"/>
                         <Button x:Name="FilterResetButton" x:Uid="FilterResetButton" Content="Reset" Click="FilterResetButton_Click"/>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Spacing="6">

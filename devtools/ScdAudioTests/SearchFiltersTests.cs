@@ -480,4 +480,216 @@ public class SearchFiltersTests
         Assert.Equal(PanelCloseDecision.Defer, SearchFocus.Decide(true, false, false, true, false));
         Assert.Equal(PanelCloseDecision.Close, SearchFocus.Decide(true, false, false, true, true));
     }
+
+    // ---- Energy range ----
+
+    private static SearchFilterState Energy(int min, int max, bool includeNone = false)
+    {
+        var s = new SearchFilterState();
+        s.SetEnergyMin(min);
+        s.SetEnergyMax(max);
+        s.IncludeNoEnergy = includeNone;
+        return s;
+    }
+
+    [Fact] // [AC-energy-filter-1] [EDGE-energy-filter-4]
+    public void Energy_InclusiveRange()
+    {
+        var s = Energy(5, 8);
+        Assert.True(s.Passes("S [E5]", null, null));
+        Assert.True(s.Passes("S [E8]", null, null));
+        Assert.False(s.Passes("S [E4]", null, null));
+        Assert.False(s.Passes("S [E9]", null, null));
+        Assert.True(s.EnergyActive);
+        Assert.True(s.IsActive);
+    }
+
+    [Fact] // [AC-energy-filter-1] [EDGE-energy-filter-11]
+    public void Energy_CombinesWithBpmAndKey()
+    {
+        var s = Energy(5, 8);
+        s.SetBpmMin(100);
+        s.SetBpmMax(120);
+        Assert.True(s.Passes("S [E6]", 110, null));
+        Assert.False(s.Passes("S [E6]", 130, null));
+        Assert.False(s.Passes("S [E9]", 110, null));
+        Assert.True(s.PickKey("8A"));
+        Assert.True(s.Passes("S [E6]", 110, "Am"));
+        Assert.False(s.Passes("S [E6]", 110, "F#"));
+    }
+
+    [Fact] // [AC-energy-filter-2]
+    public void Energy_NoTag_HiddenUnlessIncluded()
+    {
+        var s = Energy(5, 8);
+        Assert.False(s.Passes("Song (128 BPM)", 128, "Am"));
+        s.IncludeNoEnergy = true;
+        Assert.True(s.Passes("Song (128 BPM)", 128, "Am"));
+        Assert.False(s.Passes("S [E9]", 128, "Am"));
+    }
+
+    [Fact] // [AC-energy-filter-3] [EDGE-energy-filter-9]
+    public void Energy_FullRangeIsOff()
+    {
+        var s = new SearchFilterState();
+        Assert.Equal(1, s.EnergyMin);
+        Assert.Equal(10, s.EnergyMax);
+        Assert.False(s.EnergyActive);
+        Assert.Empty(s.Chips());
+        s.IncludeNoEnergy = true;
+        Assert.False(s.IsActive);
+        Assert.Empty(s.Chips());
+        Assert.True(s.Passes("Song", null, null));
+        var full = Energy(1, 10);
+        Assert.False(full.EnergyActive);
+        Assert.False(full.IsActive);
+    }
+
+    [Fact] // [AC-energy-filter-4] [EDGE-energy-filter-14]
+    public void Chips_BpmEnergyKeyOrder_RemoveEnergy()
+    {
+        var s = Energy(3, 6, includeNone: true);
+        s.SetBpmMin(100);
+        s.PickKey("8A");
+        Assert.Equal(new[] { FilterChipKind.Bpm, FilterChipKind.Energy, FilterChipKind.Key }, s.Chips().Select(c => c.Kind));
+        s.Remove(s.Chips()[1]);
+        Assert.Equal((1, 10), (s.EnergyMin, s.EnergyMax));
+        Assert.True(s.IncludeNoEnergy);
+        Assert.True(s.BpmActive && s.KeyActive);
+
+        var t = Energy(3, 6);
+        t.SetBpmMin(100);
+        t.PickKey("8A");
+        t.Remove(new FilterChip(FilterChipKind.Bpm, null));
+        t.Remove(t.Chips().Single(c => c.Kind == FilterChipKind.Key));
+        Assert.Equal((3, 6), (t.EnergyMin, t.EnergyMax));
+        Assert.Equal(FilterChipKind.Energy, Assert.Single(t.Chips()).Kind);
+    }
+
+    [Fact] // [AC-energy-filter-5]
+    public void Reset_ClearsEnergy()
+    {
+        var s = Energy(3, 4, includeNone: true);
+        s.SetBpmMin(100);
+        s.PickKey("8A");
+        s.Reset();
+        Assert.Equal((1, 10), (s.EnergyMin, s.EnergyMax));
+        Assert.False(s.IncludeNoEnergy);
+        Assert.False(s.IsActive);
+    }
+
+    [Theory] // [EDGE-energy-filter-1]
+    [InlineData("S [E1]", 1)]
+    [InlineData("S [E10]", 10)]
+    [InlineData("S [e7]", 7)]
+    [InlineData("S [E0]", null)]
+    [InlineData("S [E11]", null)]
+    [InlineData("S [E 7]", null)]
+    [InlineData("S E7", null)]
+    [InlineData("S [Ex]", null)]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void EnergyOf_TagForms(string? name, int? expected)
+    {
+        Assert.Equal(expected, OptionStatsNaming.EnergyOf(name));
+        Assert.Equal(OptionStatsNaming.HasEnergy(name), OptionStatsNaming.EnergyOf(name).HasValue);
+    }
+
+    [Fact] // [EDGE-energy-filter-2]
+    public void EnergyOf_AnyPlacement()
+    {
+        var s = Energy(3, 7);
+        foreach (var (name, e) in new[] { ("[E3] Song", 3), ("Song [E7] (128 BPM) [8A Am]", 7), ("Song (128 BPM) [E7]", 7) })
+        {
+            Assert.Equal(e, OptionStatsNaming.EnergyOf(name));
+            Assert.True(s.Passes(name, null, null), name);
+        }
+    }
+
+    [Fact] // [EDGE-energy-filter-3]
+    public void EnergyOf_FirstTagWins()
+    {
+        Assert.Equal(3, OptionStatsNaming.EnergyOf("[E3] Song [E7]"));
+        Assert.False(Energy(7, 7).Passes("[E3] Song [E7]", null, null));
+        Assert.True(Energy(3, 3).Passes("[E3] Song [E7]", null, null));
+    }
+
+    [Fact] // [EDGE-energy-filter-5]
+    public void Energy_SingleValueRange()
+    {
+        var s = Energy(7, 7);
+        Assert.True(s.Passes("S [E7]", null, null));
+        Assert.False(s.Passes("S [E6]", null, null));
+        Assert.False(s.Passes("S [E8]", null, null));
+    }
+
+    [Fact] // [EDGE-energy-filter-6]
+    public void SetEnergy_Clamps()
+    {
+        var s = new SearchFilterState();
+        s.SetEnergyMax(5);
+        s.SetEnergyMin(8);
+        Assert.Equal(5, s.EnergyMin);
+        var t = new SearchFilterState();
+        t.SetEnergyMin(6);
+        t.SetEnergyMax(2);
+        Assert.Equal(6, t.EnergyMax);
+        var u = new SearchFilterState();
+        u.SetEnergyMin(0);
+        Assert.Equal(1, u.EnergyMin);
+        u.SetEnergyMax(99);
+        Assert.Equal(10, u.EnergyMax);
+        u.SetEnergyMin(-3);
+        Assert.Equal(1, u.EnergyMin);
+    }
+
+    [Fact] // [EDGE-energy-filter-10]
+    public void Energy_IndependentOfBpmKeyUnanalysed()
+    {
+        var e = Energy(5, 8);
+        Assert.True(e.Passes("S [E6]", null, null));
+        e.IncludeUnanalysed = true;
+        Assert.False(e.Passes("S", 120, "Am"));
+
+        var b = Bpm(100, 120);
+        Assert.True(b.Passes("S", 110, null));
+        b.IncludeNoEnergy = true;
+        Assert.False(b.Passes("S", null, null));
+    }
+
+    [Fact] // [EDGE-energy-filter-12]
+    public void Energy_HalfDoubleNoEffect()
+    {
+        var s = Energy(5, 8);
+        s.HalfDoubleTime = true;
+        Assert.False(s.Passes("S [E4]", null, null));
+        Assert.False(s.Passes("S [E10]", null, null));
+    }
+
+    [Fact] // [EDGE-energy-filter-13]
+    public void Energy_OffPlaceholderHidden()
+    {
+        Assert.False(Energy(5, 8, includeNone: true).Passes("Off", null, null));
+    }
+
+    [Fact] // [EDGE-energy-filter-15]
+    public void Energy_OnlyMakesFilterActive()
+    {
+        var s = Energy(5, 8);
+        Assert.True(s.IsActive);
+        var songs = new[] { Song("a [E6]"), Song("b [E2]"), Song("c") };
+        Assert.Equal(2, SongMove.CountHiddenBySearch("", "T", songs, _ => null, o => s.Passes(o.Name, null, null)));
+    }
+
+    [Fact] // [EDGE-energy-filter-17] [EDGE-energy-filter-18]
+    public void Energy_TagOnly_NoCacheFallback()
+    {
+        var s = Energy(5, 8);
+        Assert.False(s.Passes("Song", 120, "Am"));
+        Assert.False(s.Passes("Song", null, null));
+        s.IncludeNoEnergy = true;
+        Assert.True(s.Passes("Song", 120, "Am"));
+        var passes = typeof(SearchFilterState).GetMethod("Passes", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+        Assert.Equal(new[] { typeof(string), typeof(int?), typeof(string) }, passes.GetParameters().Select(p => p.ParameterType));
+    }
 }
