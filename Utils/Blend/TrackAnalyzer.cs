@@ -96,7 +96,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         internal static (double Start, double End) PhraseWindow(IReadOnlyList<double> sub, double lufs, double contentStart, double contentEnd)
         {
             if (sub.Count < 2 || double.IsNegativeInfinity(lufs)) return (contentStart, contentEnd);
-            double thr = lufs - PhraseBelowLu, quiet = thr - 10;
+            double thr = lufs - PhraseBelowLu, quiet = thr; // an ambient intro under the threshold is outside the phrase
             int run = (int)Math.Round(QuietRunSec / 0.1);
 
             int j = -1;

@@ -233,24 +233,10 @@ public sealed class ScdOggExtractorTests : IDisposable
         Assert.Equal(2, Probe(ogg).Channels);
     }
 
-    private static ScdAudioEntry UndecodableEntry(AdpcmScdFixture fx)
-    {
-        var (fmt, data) = fx.MakeAdpcm(2, 44100);
-        var (_, old) = AdpcmScdFixture.LoadDefault();
-        return AdpcmScdFixture.AdpcmEntry(old, fmt, data, 2, 44100, waveHeaderOverride: UndecodableHeader(fmt));
-    }
-
-    private static byte[] UndecodableHeader(byte[] fmt)
-    {
-        byte[] bad = (byte[])fmt.Clone();
-        bad[0] = 0xFF; bad[1] = 0xFF; // format tag 0xFFFF: ffmpeg has no decoder for it
-        return bad;
-    }
-
     [Fact]
     public void ExtractOgg_UndecodableAdpcm_FailsCleanly() // [EDGE-adpcm-songs-4]
     {
-        var entry = UndecodableEntry(fx);
+        var entry = AdpcmScdFixture.UndecodableEntry(fx);
         string ogg = fx.PathFor("bad.ogg");
 
         var ex = Assert.Throws<InvalidOperationException>(() => ScdOggExtractor.WriteEntryAsOgg(entry, ogg));
@@ -264,7 +250,7 @@ public sealed class ScdOggExtractorTests : IDisposable
     {
         string scd = fx.MakeAdpcmScd();
         var (fmt, data) = fx.MakeAdpcm(2, 44100);
-        string badScd = fx.WriteAdpcmScd(fmt, data, 2, 44100, waveHeaderOverride: UndecodableHeader(fmt));
+        string badScd = fx.WriteAdpcmScd(fmt, data, 2, 44100, waveHeaderOverride: AdpcmScdFixture.UndecodableHeader(fmt));
         var wavBefore = TempFiles("pickles-adpcm-*.wav");
         var scdBefore = TempFiles("pickles-scd-*.scd");
 

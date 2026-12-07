@@ -88,6 +88,10 @@ public class BlendDspTests
         // Gating: 5 s of appended silence is gated out (only the blocks straddling the edge count, as in BS.1770).
         var withGap = Sine(1000, 5, Math.Pow(10, -20 / 20.0)).Concat(new float[Rate * 2 * 5]).ToArray();
         Assert.InRange(Measure(withGap) - a, -0.3, 0.01);
+        // K-weighting: 3 kHz reads about 3 dB above 1 kHz, 50 Hz below it.
+        double k3 = Measure(Sine(3000, 5, Math.Pow(10, -20 / 20.0))), k50 = Measure(Sine(50, 5, Math.Pow(10, -20 / 20.0)));
+        Assert.InRange(k3 - a, 2.5, 4);
+        Assert.True(k50 < a - 0.5, $"50 Hz {k50:0.0} vs 1 kHz {a:0.0}");
         var peakMeter = new LoudnessMeter(Rate);
         peakMeter.Add(Sine(1000, 1, 0.5));
         Assert.Equal(-6.02, peakMeter.SamplePeakDb, 1);

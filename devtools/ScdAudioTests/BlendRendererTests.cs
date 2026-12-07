@@ -99,22 +99,30 @@ public sealed class BlendRendererTests : IDisposable
     [Fact] // [AC-dj-blend-6]
     public void BlendRenderer_BassSwap_LowHandOver()
     {
+        // Same tick on both, so loudness matching leaves their kicks at the same level.
         var a = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 1000 };
-        var b = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 3000 };
+        var b = new BlendTrack { Bpm = 126, Seconds = 50, TickHz = 1000 };
         var swap = Render(new BlendOptions(Bars: 4, BassSwap: true), a, b);
         Assert.All(BlendRenderer.LastPadEvents, n => Assert.Equal(0, n));
         var plain = Render(new BlendOptions(Bars: 4, BassSwap: false), a, b);
         var t = swap.Plan.Transitions[0];
         Assert.Equal(8, t.BassSwapBeat);
         Assert.Null(plain.Plan.Transitions[0].BassSwapBeat);
-        // Each half (skipping the swap beat itself) carries one bassline with the swap, both without it.
-        long q = t.OutFrames / 4;
-        foreach (long from in new[] { t.OutStart + q / 2, t.OutStart + 2 * q + q })
-        {
-            double withSwap = RmsDb(Slice(LowPass(swap.Mix), from, q / 2));
-            double without = RmsDb(Slice(LowPass(plain.Mix), from, q / 2));
-            Assert.True(without - withSwap >= 1.0, $"at {from}: swap {withSwap:0.0} dB vs plain {without:0.0} dB");
-        }
+
+        // With the swap each downbeat carries exactly one kick at its crossfade weight: A's before the swap beat,
+        // B's after it. Without it, the other kick is there too.
+        var lowS = LowPass(swap.Mix);
+        var lowP = LowPass(plain.Mix);
+        double Beat(float[] low, int k) => RmsDb(Slice(low, t.OutStart + t.BeatOutOffsets[k], t.BeatOutOffsets[k + 1] - t.BeatOutOffsets[k]));
+        double solo = Beat(lowS, 0);   // x = 0: A alone at full weight
+        double X(int k) => t.BeatOutOffsets[k] / (double)t.OutFrames;
+        double expect4 = solo + 20 * Math.Log10(Math.Cos(Math.PI / 2 * X(4)));
+        double expect12 = solo + 20 * Math.Log10(Math.Sin(Math.PI / 2 * X(12)));
+        _out.WriteLine($"beat 4: swap {Beat(lowS, 4):0.0} (expect {expect4:0.0}) plain {Beat(lowP, 4):0.0}; beat 12: swap {Beat(lowS, 12):0.0} (expect {expect12:0.0}) plain {Beat(lowP, 12):0.0}");
+        Assert.InRange(Beat(lowS, 4) - expect4, -0.75, 0.75);
+        Assert.InRange(Beat(lowS, 12) - expect12, -0.75, 0.75);
+        Assert.True(Beat(lowP, 4) - Beat(lowS, 4) >= 0.75);
+        Assert.True(Beat(lowP, 12) - Beat(lowS, 12) >= 0.75);
     }
 
     [Fact] // [AC-dj-blend-6]
@@ -139,9 +147,14 @@ public sealed class BlendRendererTests : IDisposable
         var r = Render(new BlendOptions(Bars: 4, BassSwap: false), a, b);
         var bt = r.Plan.Transitions[0];
         var low = LowPass(r.Mix);
-        double mid = RmsDb(Slice(low, bt.OutStart + bt.OutFrames * 3 / 8, bt.OutFrames / 4));
-        double soloLow = RmsDb(Slice(low, bt.OutStart - 44100 * 6, 44100 * 4));
-        Assert.InRange(mid - soloLow, 1.5, 4.5);
+        long bar = (long)Math.Round(4 * 60 / 126.0 * 44100);   // whole bars, so each window holds the same number of kicks
+        double mid = RmsDb(Slice(low, bt.OutStart + bt.BeatOutOffsets[6], bar));
+        double soloA = RmsDb(Slice(low, bt.OutStart - 5 * bar, 4 * bar));
+        double soloB = RmsDb(Slice(low, bt.OutStart + bt.OutFrames + bar, 4 * bar));
+        // Loudness matching can leave the two kicks at different levels; compare with their mean power.
+        double meanPower = 10 * Math.Log10((Math.Pow(10, soloA / 10) + Math.Pow(10, soloB / 10)) / 2);
+        _out.WriteLine($"mid {mid:0.0} dB, solo A {soloA:0.0}, solo B {soloB:0.0}");
+        Assert.InRange(mid - meanPower, 1.5, 4.5);
     }
 
     [Fact] // [AC-dj-blend-8] [EDGE-dj-blend-16]
