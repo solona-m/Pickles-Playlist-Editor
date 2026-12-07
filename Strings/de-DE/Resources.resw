@@ -577,4 +577,8 @@ Möchtest du fortfahren?</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>schnelle Überblendung (kein klarer Beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>schnelle Überblendung</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>schnelle Überblendung (Song zu kurz)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>die Datei liegt außerhalb des Mod-Ordners</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>der Song ist stumm</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>„{0}“ ist zu kurz zum Mischen. Lass ihn weg und versuche es erneut.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; Taktphase unsicher</value></data>
 </root>

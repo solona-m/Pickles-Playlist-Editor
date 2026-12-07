@@ -32,7 +32,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             for (int i = 0; i < pairs.Length; i++) pairs[i] = Decide(tracks[i], tracks[i + 1], o);
 
             // Shorten until every track's head overlap ends before its tail overlap starts.
-            for (int guard = 0; guard < 64; guard++)
+            // Each pass shortens one pair by one step, so the bound scales with the list.
+            for (int guard = 0; guard < 16 * pairs.Length + 16; guard++)
             {
                 int bad = FirstMisfit(tracks, pairs, sampleRate);
                 if (bad < 0) break;
@@ -54,6 +55,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 else break;
             }
+
+            if (FirstMisfit(tracks, pairs, sampleRate) is int misfit and >= 0)
+                throw new BlendTrackTooShortException(tracks[misfit].Name);
 
             var transitions = new List<TransitionPlan>();
             var spans = new List<TrackSpan>();

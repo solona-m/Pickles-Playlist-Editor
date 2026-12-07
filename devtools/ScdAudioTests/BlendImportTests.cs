@@ -63,8 +63,16 @@ public sealed class BlendImportTests : IDisposable
         double input = new NAudio.Wave.WaveFileReader(wav).Using(r => r.TotalTime.TotalSeconds);
         string ogg = fx.PathFor("out.ogg");
         FFMpeg.ConvertToOgg(wav, ogg, normalize: true, allowTrimSilence: false);
-        using var vr = new VorbisReader(ogg);
-        Assert.InRange(vr.TotalTime.TotalSeconds, input + 5 - 0.15, input + 5 + 0.15);
+        using (var vr = new VorbisReader(ogg))
+            Assert.InRange(vr.TotalTime.TotalSeconds, input + 5 - 0.15, input + 5 + 0.15);
+        // Not vacuous: with the user's Trim Silence on, the same call allowing a trim drops the 2 s lead.
+        if (Settings.TrimSilence)
+        {
+            string trimmed = fx.PathFor("trimmed.ogg");
+            FFMpeg.ConvertToOgg(wav, trimmed, normalize: true, allowTrimSilence: true);
+            using var tr = new VorbisReader(trimmed);
+            Assert.True(tr.TotalTime.TotalSeconds < input + 5 - 1.5, $"{tr.TotalTime.TotalSeconds:0.00} s");
+        }
     }
 
     [Fact] // [EDGE-dj-blend-5]

@@ -577,4 +577,8 @@ Voulez-vous continuer ?</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>fondu rapide (pas de beat net)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>fondu rapide</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>fondu rapide (morceau trop court)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>le fichier est hors du dossier du mod</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>le morceau est silencieux</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>« {0} » est trop court pour être mixé. Retirez-le et réessayez.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0} ; phase de mesure incertaine</value></data>
 </root>

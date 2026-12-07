@@ -484,7 +484,19 @@ namespace Pickles_Playlist_Editor
         public static string Blend_NotEnoughSongs => _r.GetString("Blend_NotEnoughSongs");
         public static string BlendNoDiskSpace(string needed) => string.Format(_r.GetString("Blend_NoDiskSpace"), needed);
         public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");
-        public static string BlendReason(Utils.Blend.TransitionReason reason, int bars) => reason switch
+        public static string Blend_SkipOutsideMod => _r.GetString("Blend_SkipOutsideMod");
+        public static string Blend_SkipSilent => _r.GetString("Blend_SkipSilent");
+        public static string BlendTrackTooShort(string song) => string.Format(_r.GetString("Blend_TrackTooShort"), song);
+
+        /// <summary>The transition's wording, with the bar-phase note added when another reason took the slot.</summary>
+        public static string BlendReason(Utils.Blend.TransitionReason reason, int bars, bool barPhaseUncertain = false)
+        {
+            string text = BlendReasonText(reason, bars);
+            return barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain
+                ? string.Format(_r.GetString("Blend_BarPhaseNote"), text) : text;
+        }
+
+        private static string BlendReasonText(Utils.Blend.TransitionReason reason, int bars) => reason switch
         {
             Utils.Blend.TransitionReason.Matched => string.Format(_r.GetString("Blend_Reason_Matched"), bars),
             Utils.Blend.TransitionReason.KeyClashShortened => string.Format(_r.GetString("Blend_Reason_KeyClash"), bars),

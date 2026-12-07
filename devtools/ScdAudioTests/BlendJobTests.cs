@@ -96,7 +96,7 @@ public sealed class BlendJobTests : IDisposable
             Assert.True(p.Reports[i].Percent >= p.Reports[i - 1].Percent);
             Assert.True(p.Reports[i].Phase >= p.Reports[i - 1].Phase);
         }
-        Assert.All(p.Reports, r => { Assert.InRange(r.Percent, 0, 99); Assert.True(r.CanCancel); Assert.NotEqual(BlendPhase.Saving, r.Phase); });
+        Assert.All(p.Reports, r => { Assert.InRange(r.Percent, 0, 99); Assert.True(r.CanCancel); Assert.NotEqual(BlendPhase.Saving, r.Phase); Assert.False(r.Waiting); });
         Assert.Contains(p.Reports, r => r.Phase == BlendPhase.Rendering);
     }
 
@@ -146,6 +146,7 @@ public sealed class BlendJobTests : IDisposable
         await Task.Delay(500);
         Assert.False(job.IsCompleted);
         Assert.DoesNotContain(p.Reports, r => r.Phase != BlendPhase.Preparing);
+        Assert.Contains(p.Reports, r => r.Waiting);   // the overlay says it is waiting for the library scan
         gate.Exit();
         using var render = await job;
         Assert.True(deleted);
@@ -162,7 +163,8 @@ public sealed class BlendJobTests : IDisposable
         var b = Song("b", new BlendTrack { Bpm = 128, Seconds = 35 });
         using var render = Run(new[] { a, bad, quiet, b });
         Assert.Equal(new[] { "bad", "quiet" }, render.Skipped.Select(s => s.Name));
-        Assert.Equal("The song is silent.", render.Skipped[1].Error);
+        Assert.Equal(BlendSkipReason.Silent, render.Skipped[1].Reason);
+        Assert.Equal(BlendSkipReason.Unreadable, render.Skipped[0].Reason);
         Assert.False(string.IsNullOrWhiteSpace(render.Skipped[0].Error));
         var (from, to, _) = Assert.Single(render.Transitions);
         Assert.Equal(("a", "b"), (from, to));
@@ -177,6 +179,7 @@ public sealed class BlendJobTests : IDisposable
         var dirs = JobDirs();
         var ex = Assert.Throws<BlendNotEnoughSongsException>(() => Run(new[] { a, bad, outside }));
         Assert.Equal(new[] { "bad", "outside" }, ex.Skipped.Select(s => s.Name).OrderBy(n => n));
+        Assert.Equal(BlendSkipReason.OutsideMod, ex.Skipped.Single(s => s.Name == "outside").Reason);
         Assert.True(JobDirs().IsSubsetOf(dirs));
     }
 

@@ -11,7 +11,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed class BlendRender : IDisposable
     {
         public BlendRender(string jobDir, string wav, IReadOnlyList<(string From, string To, TransitionPlan T)> transitions,
-            IReadOnlyList<(string Name, string Error)> skipped, BlendPlan plan)
+            IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped, BlendPlan plan)
         {
             JobDir = jobDir; Wav = wav; Transitions = transitions; Skipped = skipped; Plan = plan;
         }
@@ -19,7 +19,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public string JobDir { get; }
         public string Wav { get; }
         public IReadOnlyList<(string From, string To, TransitionPlan T)> Transitions { get; }
-        public IReadOnlyList<(string Name, string Error)> Skipped { get; }
+        public IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> Skipped { get; }
         public BlendPlan Plan { get; }
 
         public void Dispose() => BlendJob.DeleteDir(JobDir);
@@ -49,17 +49,18 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             Directory.CreateDirectory(jobDir);
             try
             {
-                var skipped = new List<(string Name, string Error)>();
+                var skipped = new List<(string Name, BlendSkipReason Reason, string Error)>();
                 var prepared = new List<(BlendSource Src, string Path, int? Bpm, string? Camelot)>();
                 for (int i = 0; i < resolved.Count; i++)
                 {
                     ct.ThrowIfCancellationRequested();
                     var (src, full) = resolved[i];
                     p.Report(new BlendProgress(BlendPhase.Preparing, i, total, i * 10 / Math.Max(1, total), true));
-                    if (full == null) { skipped.Add((src.DisplayName, "The song's file is outside the mod folder.")); continue; }
+                    if (full == null) { skipped.Add((src.DisplayName, BlendSkipReason.OutsideMod, "")); continue; }
                     try
                     {
                         string path;
+                        if (!gate.IsFree) p.Report(new BlendProgress(BlendPhase.Preparing, i, total, i * 10 / Math.Max(1, total), true, Waiting: true));
                         gate.Enter(ct, "blend");
                         try { path = ScdOggExtractor.ExtractForDecode(full, Path.Combine(jobDir, $"src-{i:00}")); }
                         finally { gate.Exit(); }
@@ -67,7 +68,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                         prepared.Add((src, path, BPMDetector.TryGetCachedBpmAt(cacheKey), Camelot.Code(KeyDetector.TryGetCachedKeyAt(cacheKey))));
                     }
                     catch (OperationCanceledException) { throw; }
-                    catch (Exception ex) { skipped.Add((src.DisplayName, ex.Message)); }
+                    catch (Exception ex) { skipped.Add((src.DisplayName, BlendSkipReason.Unreadable, ex.Message)); }
                 }
                 if (prepared.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
@@ -84,7 +85,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                         analysed.Add((x.Src, x.Path, a));
                     }
                     catch (OperationCanceledException) { throw; }
-                    catch (Exception ex) { skipped.Add((x.Src.DisplayName, ex.Message == "no audio" ? "The song is silent." : ex.Message)); }
+                    catch (Exception ex) { skipped.Add(ex.Message == "no audio" ? (x.Src.DisplayName, BlendSkipReason.Silent, "") : (x.Src.DisplayName, BlendSkipReason.Unreadable, ex.Message)); }
                 }
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 

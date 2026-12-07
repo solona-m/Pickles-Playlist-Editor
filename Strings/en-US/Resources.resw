@@ -577,4 +577,8 @@ Do you want to proceed?</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>quick fade (no clear beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>quick fade</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>quick fade (song too short)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>the file is outside the mod folder</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>the song is silent</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>"{0}" is too short to blend. Leave it out and try again.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; bar phase uncertain</value></data>
 </root>

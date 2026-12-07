@@ -215,6 +215,32 @@ public sealed class BlendRendererTests : IDisposable
         Assert.True(tb.Select(y => ta.Min(x => Math.Abs(x - y))).Max() <= 0.010);
     }
 
+    [Fact] // [AC-dj-blend-5]
+    public void BlendRenderer_ThreeTracks_SecondTransitionAligns()
+    {
+        // The middle track has a head and a tail transition: its raw lag and consumed frames carry into the second one.
+        var a = new BlendTrack { Bpm = 124, Seconds = 45, TickHz = 1000 };
+        var b = new BlendTrack { Bpm = 126, Seconds = 45, TickHz = 3000 };
+        var c = new BlendTrack { Bpm = 128, Seconds = 45, TickHz = 1000 };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: 4), a, b, c);
+        Assert.Equal(plan.TotalFrames, mix.Length / 2);
+        Assert.Equal(2, plan.Transitions.Count);
+        Assert.All(BlendRenderer.LastPadEvents, n => Assert.Equal(0, n));
+        var t = plan.Transitions[1];
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        var seg = Slice(mix, t.OutStart + t.OutFrames / 5, t.OutFrames * 3 / 5);
+        var tb = BlendWav.ToneOnsets(seg, 44100, 3000);
+        var tc = BlendWav.ToneOnsets(seg, 44100, 1000);
+        Assert.True(tb.Count >= 6 && tc.Count >= 6, $"{tb.Count} / {tc.Count}");
+        var diffs = tb.Select(x => tc.Min(y => Math.Abs(x - y))).ToList();
+        _out.WriteLine("diffs ms: " + string.Join(", ", diffs.Select(d => (d * 1000).ToString("0.0"))));
+        Assert.True(diffs.Max() <= 0.010, $"max {diffs.Max() * 1000:0.0} ms");
+        // B's solo span between the transitions plays at its own tempo.
+        var t0 = plan.Transitions[0];
+        var solo = BlendWav.ToneOnsets(Slice(mix, t0.OutStart + t0.OutFrames + 44100, 44100 * 6), 44100, 3000);
+        Assert.InRange(solo.Zip(solo.Skip(1), (x, y) => y - x).Average(), 60 / 126.0 - 0.002, 60 / 126.0 + 0.002);
+    }
+
     [Fact] // [EDGE-dj-blend-35]
     public void BlendRenderer_SpliceAvoidsKick_NoDoubledTransient()
     {

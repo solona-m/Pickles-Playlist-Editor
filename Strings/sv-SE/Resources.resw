@@ -577,4 +577,8 @@ Vill du fortsätta?</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>snabb övertoning (ingen tydlig beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>snabb övertoning</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>snabb övertoning (låten är för kort)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>filen ligger utanför moddens mapp</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>låten är tyst</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>”{0}” är för kort för att mixas. Ta bort den och försök igen.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; taktfasen osäker</value></data>
 </root>

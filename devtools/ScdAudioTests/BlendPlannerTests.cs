@@ -142,6 +142,25 @@ public class BlendPlannerTests
         AssertNoHeadTailOverlap(shortPlan);
     }
 
+    [Fact] // [EDGE-dj-blend-24]
+    public void BlendPlanner_ManyShortTracks_AllFit()
+    {
+        // 40 songs of 30 s at 32 bars need ~3 shortening steps per pair: far past a fixed small bound.
+        var tracks = Enumerable.Range(0, 40).Select(_ => Track(128, 30)).ToList();
+        var plan = BlendPlanner.Plan(tracks, new BlendOptions(Bars: 32), Rate);
+        Assert.Equal(39, plan.Transitions.Count);
+        AssertNoHeadTailOverlap(plan);
+        Assert.Equal(plan.TotalFrames, plan.Tracks.Sum(s => s.SoloSrcEnd - s.SoloSrcStart) + plan.Transitions.Sum(t => t.OutFrames));
+    }
+
+    [Fact] // [EDGE-dj-blend-24]
+    public void BlendPlanner_UnfittableTrack_Throws()
+    {
+        var ex = Assert.Throws<BlendTrackTooShortException>(() =>
+            BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 0.1) with { Name = "tiny" }, Track(128, 120) }, new BlendOptions(), Rate));
+        Assert.Equal("tiny", ex.Track);
+    }
+
     [Fact] // [AC-dj-blend-3] [EDGE-dj-blend-29]
     public void BlendPlanner_ExceedsMaxLength_Throws()
     {

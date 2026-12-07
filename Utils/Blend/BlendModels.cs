@@ -39,7 +39,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
     internal enum BlendPhase { Preparing, Analysing, Rendering, Saving }
 
-    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel);
+    /// <summary>Waiting: blocked on the library read gate (another pass holds it).</summary>
+    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false);
+
+    /// <summary>Why a song was left out; the UI words the first two, Unreadable shows the error.</summary>
+    internal enum BlendSkipReason { Unreadable, OutsideMod, Silent }
 
     internal enum BlendNameError { None, Empty, Invalid, TrailingDot, TooLong, Taken }
 
@@ -51,9 +55,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
     internal sealed class BlendNotEnoughSongsException : InvalidOperationException
     {
-        public IReadOnlyList<(string Name, string Error)> Skipped { get; }
-        public BlendNotEnoughSongsException(IReadOnlyList<(string Name, string Error)> skipped)
+        public IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> Skipped { get; }
+        public BlendNotEnoughSongsException(IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped)
             : base("Fewer than 2 of the selected songs could be read.") => Skipped = skipped;
+    }
+
+    internal sealed class BlendTrackTooShortException : InvalidOperationException
+    {
+        public string Track { get; }
+        public BlendTrackTooShortException(string track) : base($"'{track}' is too short to blend.") => Track = track;
     }
 
     internal sealed class BlendNoDiskSpaceException : System.IO.IOException

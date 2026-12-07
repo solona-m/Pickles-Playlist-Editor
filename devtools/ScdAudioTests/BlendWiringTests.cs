@@ -136,6 +136,7 @@ public class BlendWiringTests
         "Blend_Complete", "Blend_TransitionLine", "Blend_SkippedHeader", "Blend_Cancelled", "Blend_WaitSaving", "Blend_SavedHidden", "Error_Blend",
         "Blend_NotEnoughSongs", "Blend_NoDiskSpace", "Blend_BlendsNotPlaylist", "Blend_Reason_Matched", "Blend_Reason_KeyClash", "Blend_Reason_BarPhase",
         "Blend_Reason_TempoFar", "Blend_Reason_BeatUnclear", "Blend_Reason_BeatMatchOff", "Blend_Reason_TooShort",
+        "Blend_SkipOutsideMod", "Blend_SkipSilent", "Blend_TrackTooShort", "Blend_BarPhaseNote",
     };
 
     private static Dictionary<string, string> Resw(string lang) =>
@@ -236,6 +237,8 @@ public class BlendWiringTests
         Assert.Contains("new BlendProgress(BlendPhase.Saving, 0, 1, 85, false)", go);
         Assert.True(At(go, "_blendSaving = true;") < At(go, "new BlendProgress(BlendPhase.Saving"));
         Assert.Contains("SetBusyCancelEnabled(p.CanCancel);", go);
+        Assert.Contains("p.Waiting ? AppStrings.Prog_WaitingForLibraryScan", go);
+        Assert.Contains("if (!gate.IsFree) p.Report(new BlendProgress(BlendPhase.Preparing", Src("Utils/Blend/BlendJob.cs"));
         string job = Src("Utils/Blend/BlendJob.cs");
         Assert.DoesNotMatch(@"new BlendProgress\([^)]*,\s*false\)", job);
     }
@@ -248,8 +251,15 @@ public class BlendWiringTests
         int guard = At(main, "if (_blendSaving) { args.Cancel = true; ShowStatusNotice(AppStrings.Blend_WaitSaving); return; }", closing);
         Assert.True(guard < At(main, "Playlist.FlushPenumbraMod();", closing));
         Assert.Matches(@"FlushPenumbraMod\(\);\s*DisposeAiScore\(\);\s*PrepareForExit\(\);", main);
-        string fin = DoBlend()[At(DoBlend(), "finally")..];
+        string go = DoBlend();
+        string fin = go[At(go, "finally")..];
         Assert.Contains("_blendSaving = false;", fin);
+        // Cleared as soon as the save ends, so the summary or error dialog never blocks closing.
+        int saved = At(go, "_blendSaving = false; // saved");
+        Assert.True(saved < At(go, "Dlg_BlendComplete_Title"));
+        Assert.Contains("catch { _blendSaving = false; LoadPlaylists(SearchText); throw; }", go);
+        // A Cancel or close after the last render check still stops the save.
+        Assert.True(At(go, "cts.Token.ThrowIfCancellationRequested();") < At(go, "_blendSaving = true;"));
     }
 
     [Fact] // [EDGE-dj-blend-11] [EDGE-dj-blend-12]
@@ -285,6 +295,10 @@ public class BlendWiringTests
         int answered = At(update, "if (result != ContentDialogResult.Primary) return;", dialog);
         int second = At(update, "if (_blendRunning) { _updateOfferDeferred = true; return; }", answered);
         Assert.True(second < At(update, "TryCaptureBeforeUpdate(") && second < At(update, "ApplyUpdatesAndRestart("));
+        // A blend started while the download ran still blocks the restart.
+        int dl = At(update, "await mgr.DownloadUpdatesAsync(update);");
+        int third = At(update, "if (_blendRunning) { _updateOfferDeferred = true; return; }", dl);
+        Assert.True(third < At(update, "PrepareForExit();", dl) && third < At(update, "ApplyUpdatesAndRestart(", dl));
         string fin = DoBlend()[At(DoBlend(), "finally")..];
         Assert.True(At(fin, "_blendRunning = false;") < At(fin, "if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }"));
     }
@@ -293,10 +307,18 @@ public class BlendWiringTests
     public void BlendWiring_SummaryListsTransitionsSkippedAndBarPhase()
     {
         string summary = Method(Blend(), "private static string Summary(");
-        Assert.Contains("AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars))", summary);
+        Assert.Contains("AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain))", summary);
+        // A key clash takes the reason slot; the bar-phase note is still added.
+        string withNote = Method(Src("ui/AppStrings.cs"), "public static string BlendReason(");
+        Assert.Contains("barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain", withNote);
+        Assert.Contains("\"Blend_BarPhaseNote\"", withNote);
+        string skipped = Method(Blend(), "private static string SkippedText(");
+        Assert.Contains("BlendSkipReason.OutsideMod => AppStrings.Blend_SkipOutsideMod", skipped);
+        Assert.Contains("BlendSkipReason.Silent => AppStrings.Blend_SkipSilent", skipped);
+        Assert.DoesNotMatch(@"""The song|outside the mod folder", Src("Utils/Blend/BlendJob.cs"));
         Assert.Contains("SkippedText(render.Skipped)", summary);
         Assert.Contains("AppStrings.Blend_SkippedHeader", Method(Blend(), "private static string SkippedText("));
-        string reason = Method(Src("ui/AppStrings.cs"), "public static string BlendReason(");
+        string reason = Method(Src("ui/AppStrings.cs"), "private static string BlendReasonText(");
         foreach (var (r, key) in new[] { ("BarPhaseUncertain", "Blend_Reason_BarPhase"), ("KeyClashShortened", "Blend_Reason_KeyClash"),
             ("TempoTooFar", "Blend_Reason_TempoFar"), ("BeatUnclear", "Blend_Reason_BeatUnclear"), ("TooShort", "Blend_Reason_TooShort"), ("Matched", "Blend_Reason_Matched") })
             Assert.Matches($@"TransitionReason\.{r} => [^\n]*""{key}""", reason);

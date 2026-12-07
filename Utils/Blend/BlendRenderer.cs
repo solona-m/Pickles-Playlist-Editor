@@ -168,11 +168,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 LastSplices.Add(_emitted + splice);
                 Emit(outA);
                 // Stretched frames already produced past the extra beat carry into the transition.
+                // |lag| <= margin < extraA, so carryFrom is never negative.
                 int carryFrom = (int)extraA - lag;
                 var carry = new Queue<float>();
-                for (int i = Math.Max(0, carryFrom) * 2; i < sA.Length; i++) carry.Enqueue(sA[i]);
-                int drop = carryFrom < 0 ? -carryFrom : 0;
-                if (drop > 0) { var junk = new float[drop * 2]; stA.Read(junk); }
+                for (int i = carryFrom * 2; i < sA.Length; i++) carry.Enqueue(sA[i]);
 
                 var stB = new TempoStretcher(_rate);
                 stB.Begin(b, t.BSrcStart, BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, 0, n) / t.TempoTo);
@@ -216,7 +215,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
                 // B: stretched (factor 1.0) → raw inside the beat after the transition.
                 long extraB = Frames(60.0 / t.TempoTo);
-                stB.SetBeat(1.0, t.BSrcEnd, srcBeatB);
+                stB.SetBeat(1.0, t.BSrcEnd, 0); // exactly 1.0: no nudge on the splice-out beat
                 var sB = new float[(extraB + margin) * 2];
                 stB.Read(sB);
                 shelfB.Process(sB);

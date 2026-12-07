@@ -15,7 +15,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         private readonly float[] _delay;      // stereo frames, ring of L
         private readonly double[] _need;      // needed gain per frame, ring of L
         private readonly double[] _min;       // forward minima, ring of L (for the box average)
-        private readonly LinkedList<(long Index, double Value)> _deque = new();
+        private readonly long[] _dqIndex;     // monotonic deque of (index, need) for the sliding minimum, as a ring
+        private readonly double[] _dqValue;
+        private int _dqHead, _dqCount;
         private long _n;
         private double _boxSum, _gain = 1;
 
@@ -28,6 +30,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             _need = new double[_l];
             _min = new double[_l];
             Array.Fill(_min, 1.0);
+            _dqIndex = new long[_l + 2];
+            _dqValue = new double[_l + 2];
             Array.Fill(_need, 1.0);
             _boxSum = _l;
         }
@@ -46,10 +50,12 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 double need = peak > _ceiling ? _ceiling / peak : 1.0;
 
                 // Minimum over the last L+1 needs: every box term then covers the delayed output frame.
-                while (_deque.Count > 0 && _deque.Last!.Value.Value >= need) _deque.RemoveLast();
-                _deque.AddLast((_n, need));
-                while (_deque.First!.Value.Index < _n - _l) _deque.RemoveFirst();
-                double m = _deque.First.Value.Value;
+                int cap = _dqIndex.Length;
+                while (_dqCount > 0 && _dqValue[(_dqHead + _dqCount - 1) % cap] >= need) _dqCount--;
+                int tail = (_dqHead + _dqCount) % cap;
+                _dqIndex[tail] = _n; _dqValue[tail] = need; _dqCount++;
+                while (_dqIndex[_dqHead] < _n - _l) { _dqHead = (_dqHead + 1) % cap; _dqCount--; }
+                double m = _dqValue[_dqHead];
 
                 int slot = (int)(_n % _l);
                 _boxSum += m - _min[slot];

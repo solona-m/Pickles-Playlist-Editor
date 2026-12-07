@@ -745,6 +745,7 @@ namespace Pickles_Playlist_Editor
                 Utils.VersionBackup.TryCaptureBeforeUpdate(targetVersion);
 
                 await mgr.DownloadUpdatesAsync(update);
+                if (_blendRunning) { _updateOfferDeferred = true; return; } // a blend started during the download
                 Playlist.FlushPenumbraMod();
                 PrepareForExit(); // this exit skips AppWindow.Closing
                 try { mgr.ApplyUpdatesAndRestart(update); }

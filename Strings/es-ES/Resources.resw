@@ -577,4 +577,8 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>fundido rápido (sin beat claro)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>fundido rápido</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>fundido rápido (canción demasiado corta)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>el archivo está fuera de la carpeta del mod</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>la canción está en silencio</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>«{0}» es demasiado corta para mezclarla. Quítala y vuelve a intentarlo.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; fase de compás dudosa</value></data>
 </root>

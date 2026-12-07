@@ -36,7 +36,6 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         }
 
         internal int PadEvents { get; private set; }
-        internal int HoldEvents { get; private set; }
         internal double CurrentFactor => _factor;
         internal int GetSetting(SettingId id) => _st.GetSetting(id);
 

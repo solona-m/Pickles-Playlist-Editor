@@ -15,14 +15,16 @@ public sealed class BlendStretcherTests : IDisposable
 
     public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
 
-    [Fact] // [AC-dj-blend-5]
-    public void BlendStretcher_Calibration_092_100_108_AndGlide()
+    [Theory] // [AC-dj-blend-5]
+    [InlineData(44100)]
+    [InlineData(48000)]
+    public void BlendStretcher_Calibration_092_100_108_AndGlide(int rate)
     {
-        var track = new BlendTrack { Bpm = 120, Seconds = 40, FirstBeatSec = 1.0, AccentDownbeat = false };
+        var track = new BlendTrack { Rate = rate, Bpm = 120, Seconds = 40, FirstBeatSec = 1.0, AccentDownbeat = false };
         string wav = track.WriteWav(_dir);
-        long start = (long)Math.Round(track.BeatTimes[10] * Rate);
+        long start = (long)Math.Round(track.BeatTimes[10] * rate);
 
-        var probe = new TempoStretcher(Rate);
+        var probe = new TempoStretcher(rate);
         Assert.Equal(TempoStretcher.SequenceMs, probe.GetSetting(SettingId.SequenceDurationMs));
         Assert.Equal(TempoStretcher.SeekWindowMs, probe.GetSetting(SettingId.SeekWindowDurationMs));
         Assert.Equal(TempoStretcher.OverlapMs, probe.GetSetting(SettingId.OverlapDurationMs));
@@ -30,12 +32,12 @@ public sealed class BlendStretcherTests : IDisposable
 
         foreach (double f in new[] { 0.92, 1.0, 1.08 })
         {
-            using var src = AudioSource.Open(wav, Rate);
-            var st = new TempoStretcher(Rate);
+            using var src = AudioSource.Open(wav, rate);
+            var st = new TempoStretcher(rate);
             st.Begin(src, start, f);
-            var buf = new float[Rate * 4 * 2];
+            var buf = new float[rate * 4 * 2];
             st.Read(buf);
-            var on = BlendWav.ToneOnsets(buf, Rate, 1000);
+            var on = BlendWav.ToneOnsets(buf, rate, 1000);
             _out.WriteLine($"f={f}: " + string.Join(", ", on.Take(4).Select(t => (t * 1000).ToString("0.0"))));
             Assert.True(on.Count >= 6);
             // Every tick sits on the expected stretched grid, which starts at output 0 (the start beat).
@@ -45,24 +47,24 @@ public sealed class BlendStretcherTests : IDisposable
         }
 
         // Glide 120 → 126 over 16 beats: each output beat lands where GlideOffsets says.
-        using (var src = AudioSource.Open(wav, Rate))
+        using (var src = AudioSource.Open(wav, rate))
         {
             int n = 16;
-            var offsets = BlendPlanner.GlideOffsets(120, 126, n, Rate);
-            var st = new TempoStretcher(Rate);
+            var offsets = BlendPlanner.GlideOffsets(120, 126, n, rate);
+            var st = new TempoStretcher(rate);
             st.Begin(src, start, 1.0);
             var outBuf = new float[offsets[^1] * 2];
-            double beatSrc = 0.5 * Rate;
+            double beatSrc = 0.5 * rate;
             for (int k = 0; k < n; k++)
             {
                 st.SetBeat(BlendPlanner.GlideTempo(120, 126, k, n) / 120, start + k * beatSrc, beatSrc);
                 st.Read(outBuf.AsSpan((int)offsets[k] * 2, (int)(offsets[k + 1] - offsets[k]) * 2));
             }
-            var on = BlendWav.ToneOnsets(outBuf, Rate, 1000);
+            var on = BlendWav.ToneOnsets(outBuf, rate, 1000);
             Assert.True(on.Count >= n - 1);
             foreach (double t in on)
             {
-                double nearest = offsets.Select(o => o / (double)Rate).MinBy(o => Math.Abs(o - t));
+                double nearest = offsets.Select(o => o / (double)rate).MinBy(o => Math.Abs(o - t));
                 Assert.InRange(t - nearest, -0.006, 0.006);
             }
         }
@@ -80,16 +82,27 @@ public sealed class BlendStretcherTests : IDisposable
         double beatSrc = 60.0 / 125 * Rate;
         var buf = new float[(int)Math.Round(beatSrc / 1.04) * 2];
         double worst = 0;
+        int beatOut = buf.Length / 2;
+        var all = new float[64 * beatOut * 2];
         for (int k = 0; k < 64; k++)
         {
             double planned = start + k * beatSrc;
             worst = Math.Max(worst, Math.Abs(st.DriftFrames(planned)));
             st.SetBeat(1.04, planned, beatSrc);
             st.Read(buf);
+            buf.CopyTo(all, k * beatOut * 2);
+        }
+        // Measured, not just estimated: the ticks heard stay on the planned output grid (one tick per output beat).
+        var ticks = BlendWav.ToneOnsets(all, Rate, 1000);
+        Assert.True(ticks.Count >= 60);
+        double firstTick = track.BeatTimes.First(b => b * Rate >= start) * Rate - start;
+        foreach (double t in ticks)
+        {
+            double k = Math.Round((t * Rate - firstTick / 1.04) / beatOut);
+            Assert.InRange(t - (firstTick / 1.04 + k * beatOut) / Rate, -0.006, 0.006);
         }
         _out.WriteLine($"worst drift {worst / Rate * 1000:0.00} ms");
         Assert.Equal(0, st.PadEvents);
-        Assert.Equal(0, st.HoldEvents);
         Assert.True(worst / Rate <= 0.010, $"drift {worst / Rate * 1000:0.0} ms");
     }
 }

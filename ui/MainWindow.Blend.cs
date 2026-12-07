@@ -48,7 +48,7 @@ namespace Pickles_Playlist_Editor
             void Show(BlendProgress p)
             {
                 SetBusyCancelEnabled(p.CanCancel);
-                SetProgressBarText(p.Phase switch
+                SetProgressBarText(p.Waiting ? AppStrings.Prog_WaitingForLibraryScan : p.Phase switch
                 {
                     BlendPhase.Preparing => AppStrings.ProgBlendPreparing(p.Done + 1, p.Total),
                     BlendPhase.Analysing => AppStrings.ProgBlendAnalysing(p.Done + 1, p.Total),
@@ -64,6 +64,7 @@ namespace Pickles_Playlist_Editor
                 var progress = new Progress<BlendProgress>(Show);
                 using var render = await Task.Run(() => BlendJob.Run(request, modRoot, progress, cts.Token));
 
+                cts.Token.ThrowIfCancellationRequested(); // a Cancel or close after the last render check still wins
                 _blendSaving = true;
                 Show(new BlendProgress(BlendPhase.Saving, 0, 1, 85, false));
                 var dispatcherQueue = _uiDispatcherQueue;
@@ -71,8 +72,10 @@ namespace Pickles_Playlist_Editor
 
                 bool existed = false;
                 string songName = request.Name;
-                await Task.Run(() =>
+                try
                 {
+                    await Task.Run(() =>
+                    {
                     PenumbraMeta.AssertModRootUnchanged(modRoot);
                     existed = Playlist.GetAll().ContainsKey(BlendJob.PlaylistName);
                     if (existed && Playlist.GetAll()[BlendJob.PlaylistName].IsVFXGroup()) throw new InvalidOperationException(vfxRefusal);
@@ -80,7 +83,10 @@ namespace Pickles_Playlist_Editor
                     var blends = Playlist.GetAll()[BlendJob.PlaylistName];
                     blends.Add(new[] { render.Wav }, ReportProgress, modRoot, ImportOptions.ForBlend(request.Name));
                     songName = blends.Options.Last().Name;
-                });
+                    });
+                }
+                catch { _blendSaving = false; LoadPlaylists(SearchText); throw; } // a half-finished save may have touched Blends
+                _blendSaving = false; // saved: closing is fine again, even with the summary open
 
                 AddCreatedPlaylist(BlendJob.PlaylistName, existed);
                 var playlistNode = FindPlaylistNode(BlendJob.PlaylistName);
@@ -107,11 +113,11 @@ namespace Pickles_Playlist_Editor
                     BlendNotEnoughSongsException e => AppStrings.Blend_NotEnoughSongs + SkippedText(e.Skipped),
                     BlendNoDiskSpaceException e => AppStrings.BlendNoDiskSpace($"{e.NeededBytes / (1024 * 1024)} MB"),
                     BlendTooLongException e => AppStrings.BlendTooLong(BlendDialog.Format(e.Length)),
+                    BlendTrackTooShortException e => AppStrings.BlendTrackTooShort(e.Track),
                     InvalidOperationException e when e.Message == vfxRefusal => vfxRefusal,
                     _ => AppStrings.ErrorBlend(FormatExceptionMessage(ex)),
                 };
                 await ShowDialogAsync(AppStrings.Dlg_Error, message);
-                if (_blendSaving) LoadPlaylists(SearchText); // a half-finished save may have touched Blends
             }
             finally
             {
@@ -127,16 +133,22 @@ namespace Pickles_Playlist_Editor
             var sb = new StringBuilder(AppStrings.BlendComplete(songName, BlendJob.PlaylistName));
             if (render.Transitions.Count > 0) sb.AppendLine().AppendLine();
             foreach (var (from, to, t) in render.Transitions)
-                sb.AppendLine(AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars)));
+                sb.AppendLine(AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain)));
             sb.Append(SkippedText(render.Skipped));
             return sb.ToString().TrimEnd();
         }
 
-        private static string SkippedText(IReadOnlyList<(string Name, string Error)> skipped)
+        private static string SkippedText(IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped)
         {
             if (skipped.Count == 0) return "";
             var sb = new StringBuilder().AppendLine().AppendLine().AppendLine(AppStrings.Blend_SkippedHeader);
-            foreach (var (name, error) in skipped) sb.AppendLine($"• {name}: {error}");
+            foreach (var (name, reason, error) in skipped)
+                sb.AppendLine($"• {name}: " + reason switch
+                {
+                    BlendSkipReason.OutsideMod => AppStrings.Blend_SkipOutsideMod,
+                    BlendSkipReason.Silent => AppStrings.Blend_SkipSilent,
+                    _ => error,
+                });
             return sb.ToString();
         }
     }
