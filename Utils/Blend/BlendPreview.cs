@@ -32,7 +32,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             if (name.EndsWith('.') || name.EndsWith(' ')) return BlendNameError.TrailingDot;
             // Compared as the import will name it: stats parts and tags in the typed name don't make it new.
             string baseName = OptionStatsNaming.BaseName(name).Trim();
-            if (baseName.Length == 0) return BlendNameError.Invalid;
+            if (baseName.Length == 0) return BlendNameError.Empty; // only stats parts or tags
             if (baseName.Equals("Off", StringComparison.OrdinalIgnoreCase) || Taken(blendsOptionNames).Contains(baseName)) return BlendNameError.Taken;
             return BlendNameError.None;
         }

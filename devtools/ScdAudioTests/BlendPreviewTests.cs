@@ -15,6 +15,8 @@ public class BlendPreviewTests
     [Theory] // [AC-dj-blend-2] [EDGE-dj-blend-3]
     [InlineData("", "Empty")]
     [InlineData("   ", "Empty")]
+    [InlineData(" (128 BPM)", "Empty")]
+    [InlineData(" [E7]", "Empty")]
     [InlineData("a/b", "Invalid")]
     [InlineData("a:b", "Invalid")]
     [InlineData("Mix.", "TrailingDot")]
