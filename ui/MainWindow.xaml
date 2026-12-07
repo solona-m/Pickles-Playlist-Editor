@@ -261,7 +261,7 @@
                     </StackPanel>
                     <Grid Grid.Row="4">
                         <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"
-                                  CanReorderItems="True" CanDragItems="True" AllowDrop="True" KeyDown="BlendQueueList_KeyDown">
+                                  CanReorderItems="True" CanDragItems="True" AllowDrop="True">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="local:BlendQueueItem">
                                     <StackPanel Background="Transparent" Padding="0,2,0,2">

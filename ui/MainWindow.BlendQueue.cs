@@ -22,8 +22,8 @@ namespace Pickles_Playlist_Editor
         private readonly BlendQueue _blendQueue = new();
         private MenuFlyoutItem _addToBlendMenuItem = null!;
         private bool _blendPaneReady;   // pane events fire during InitializeComponent
-        private bool _blendTooLong;
-        private int _blendPlayable; // queued rows whose file is there     // the last estimate, for the gate
+        private bool _blendTooLong;     // the last estimate, for the gate
+        private int _blendPlayable;     // queued rows whose file is there
         private bool _syncingBlendToggle;
         private BlendQueueItem? _blendRowTarget;
 
@@ -37,6 +37,8 @@ namespace Pickles_Playlist_Editor
             AutomationProperties.SetName(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             _blendQueue.Changed += RefreshBlendPane;
+            // handledEventsToo: ListView takes the arrow keys before a plain KeyDown handler
+            BlendQueueList.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(BlendQueueList_KeyDown), true);
             _blendPaneReady = true;
             RefreshBlendPane();
         }
@@ -233,7 +235,7 @@ namespace Pickles_Playlist_Editor
         private void BlendQueueList_KeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (BlendQueueList.SelectedItem is not BlendQueueItem item) return;
-            bool alt = (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu) & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+            bool alt = e.KeyStatus.IsMenuKeyDown;
             if (e.Key == VirtualKey.Delete) _blendQueue.Remove(item);
             else if (alt && e.Key is VirtualKey.Up or VirtualKey.Down)
             {

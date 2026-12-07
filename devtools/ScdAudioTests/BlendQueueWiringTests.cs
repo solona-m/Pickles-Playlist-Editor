@@ -362,6 +362,8 @@ public class BlendQueueWiringTests
         string key = Method(Pane(), "private void BlendQueueList_KeyDown");
         Assert.Contains("if (e.Key == VirtualKey.Delete) _blendQueue.Remove(item);", key);
         Assert.Contains("_blendQueue.Move(item, e.Key == VirtualKey.Up ? -1 : +1)", key);
+        Assert.Contains("BlendQueueList.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(BlendQueueList_KeyDown), true);", Method(Pane(), "private void InitBlendPane()"));
+        Assert.DoesNotContain("KeyDown=\"BlendQueueList_KeyDown\"", Xaml()); // registered once, in code
         Assert.Contains("public override string ToString() => Label;", Src("ui/BlendQueue.cs"));
     }
 
