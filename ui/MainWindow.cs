@@ -42,6 +42,7 @@ namespace Pickles_Playlist_Editor
             this.InitializeComponent();
             _uiDispatcherQueue = DispatcherQueue;
             InitSearchFilters();
+            InitBlendPane();
             InitializePlaybackTimer();
 
             // Apply system dark/light theme — WinUI 3 doesn't do this automatically
@@ -616,7 +617,7 @@ namespace Pickles_Playlist_Editor
                 bool valid = level == 1 || level == 2;
                 foreach (var item in _treeContextMenu.Items)
                     item.IsEnabled = valid;
-                _blendMenuItem.IsEnabled = valid && GetSongTargets().Count >= 2;
+                _addToBlendMenuItem.IsEnabled = valid && BlendTargets().Count >= 1;
 
                 // Renaming is one node at a time by nature; there is no sensible new name to give a
                 // batch, so it stays off while several rows are selected.

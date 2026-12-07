@@ -66,8 +66,12 @@ public class SongTagsWiringTests
         string load = Method(Src("ui/MainWindowCore.cs"), "private void LoadPlaylists(string filter, string? forceExpandedPlaylistName)");
         Assert.Equal(1, Count(load, "SongTagCache.ModRootOrNull("));
         Assert.True(At(load, "SongTagCache.ModRootOrNull(") < At(load, "foreach (var playlist in Playlists.Values)"));
-        Assert.Contains("SongSearch.Matches(filter, playlist.Name, song.Name,", load);
-        Assert.Contains("() => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? \"\", modRoot)", load);
+        // [EDGE-blend-queue-20] search moved into the shared predicate; modRoot is passed in
+        Assert.Contains("ShownBySearch(playlist, song, scd, modRoot, filter)", load);
+        string shown = Method(Src("ui/MainWindowCore.cs"), "private bool ShownBySearch(");
+        Assert.Contains("SongSearch.Matches(filter, playlist.Name, song.Name,", shown);
+        Assert.Contains("() => SongTagCache.Default.TryGetForRel(scd ?? \"\", modRoot)", shown);
+        Assert.DoesNotContain("SongTagCache.ModRootOrNull(", shown);
         Assert.Contains("CreateSongNode(song, modRoot)", load);
         Assert.DoesNotContain("SongTagReader", load);
     }

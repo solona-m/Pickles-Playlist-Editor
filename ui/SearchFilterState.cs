@@ -13,6 +13,8 @@ namespace Pickles_Playlist_Editor
     {
         internal const int BpmFloor = OggAnalysis.MinBpm, BpmCeiling = OggAnalysis.MaxBpm;
         internal const int EnergyFloor = 1, EnergyCeiling = 10;
+        /// <summary>Filter compatible's BPM reach on either side of the song.</summary>
+        internal const int CompatibleBpmRange = 15;
 
         private HashSet<string> _keys = new(StringComparer.Ordinal);
 
@@ -37,6 +39,28 @@ namespace Pickles_Playlist_Editor
 
         internal void ResetBpm() { BpmMin = BpmFloor; BpmMax = BpmCeiling; }
 
+        /// <summary>Sets both bounds at once, so a new range never clamps against the old opposite bound.</summary>
+        internal void SetBpmRange(int lower, int upper)
+        {
+            int lo = Math.Clamp(lower, BpmFloor, BpmCeiling);
+            BpmMax = Math.Clamp(upper, lo, BpmCeiling);
+            BpmMin = lo;
+        }
+
+        internal static bool CanFilterCompatible(int? bpm, string? key) => bpm is > 0 || Camelot.Code(key) != null;
+
+        /// <summary>
+        /// Songs that mix with this one: BPM ±15 when it has a BPM, its key plus compatible keys when it has a key.
+        /// Every other filter stays. False and no change when it has neither.
+        /// </summary>
+        internal bool FilterCompatible(int? bpm, string? key)
+        {
+            if (!CanFilterCompatible(bpm, key)) return false;
+            if (bpm is int b && b > 0) SetBpmRange(b - CompatibleBpmRange, b + CompatibleBpmRange);
+            if (Camelot.Code(key) is string code) SelectKey(code);
+            return true;
+        }
+
         internal void SetEnergyMin(int value) => EnergyMin = Math.Clamp(value, EnergyFloor, EnergyMax);
         internal void SetEnergyMax(int value) => EnergyMax = Math.Clamp(value, EnergyMin, EnergyCeiling);
 
@@ -48,9 +72,15 @@ namespace Pickles_Playlist_Editor
             if (!Camelot.TryParseCode(code, out int n, out bool minor)) return false;
             string c = Camelot.CodeOf(n, minor);
             if (c == PickedKey) { ClearKeys(); return false; }
-            PickedKey = c;
-            _keys = new HashSet<string>(Camelot.Compatible(c), StringComparer.Ordinal);
+            SelectKey(c);
             return true;
+        }
+
+        // never toggles: picking the same key again keeps it
+        private void SelectKey(string code)
+        {
+            PickedKey = code;
+            _keys = new HashSet<string>(Camelot.Compatible(code), StringComparer.Ordinal);
         }
 
         internal void ClearKeys()

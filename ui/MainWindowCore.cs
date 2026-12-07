@@ -45,6 +45,14 @@ namespace Pickles_Playlist_Editor
 
         public void LoadPlaylists(string filter) => LoadPlaylists(filter, null);
 
+        /// <summary>Whether the tree shows this song under the current panel filter and search text (tags read lazily).</summary>
+        private bool ShownBySearch(Playlist playlist, Option song, string? scd, string? modRoot, string filter)
+        {
+            if (!PassesSearchFilter(song, scd, modRoot)) return false;
+            return filter.Length == 0 || SongSearch.Matches(filter, playlist.Name, song.Name,
+                () => SongTagCache.Default.TryGetForRel(scd ?? "", modRoot));
+        }
+
         private void LoadPlaylists(string filter, string? forceExpandedPlaylistName)
         {
             if (!_uiDispatcherQueue.HasThreadAccess)
@@ -110,10 +118,7 @@ namespace Pickles_Playlist_Editor
                             // Filter before building the node, so hidden songs cost no node.
                             if (anyFilter)
                             {
-                                if (!PassesSearchFilter(song, scd, modRoot)) continue;
-                                if (filter.Length > 0 && !SongSearch.Matches(filter, playlist.Name, song.Name,
-                                    () => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? "", modRoot)))
-                                    continue;
+                                if (!ShownBySearch(playlist, song, scd, modRoot, filter)) continue;
                                 matchFound = true;
                             }
 
@@ -151,6 +156,8 @@ namespace Pickles_Playlist_Editor
             {
                 _ = ShowDialogAsync(AppStrings.Dlg_Error, AppStrings.ErrorLoadingPlaylists(ex.Message));
             }
+
+            RefreshBlendPane(); // stats, renames and moves since the last pass
         }
 
         private void RecomputePlaylistDurations(bool checkUI = true)

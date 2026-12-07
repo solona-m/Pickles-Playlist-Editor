@@ -36,37 +36,13 @@ public class BlendWiringTests
     private static string Blend() => Src("ui/MainWindow.Blend.cs");
     private static string DoBlend() => Method(Blend(), "private async Task DoBlendAsync");
 
-    [Fact] // [AC-dj-blend-1]
-    public void BlendWiring_ButtonGatedBySongCount()
+    [Fact] // [AC-dj-blend-1] (gating moved to BlendQueueWiringTests.BlendGo_GatingAndRequest)
+    public void BlendWiring_ToggleAfterMerge()
     {
         string xaml = Src("ui/MainWindow.xaml");
         int merge = At(xaml, "x:Name=\"MergeButton\"");
-        int blend = At(xaml, "<AppBarButton x:Name=\"BlendButton\" x:Uid=\"BlendButton\" Label=\"Blend\" IsEnabled=\"False\" Click=\"BlendButton_Click\">");
+        int blend = At(xaml, "<AppBarToggleButton x:Name=\"BlendButton\" x:Uid=\"BlendButton\"");
         Assert.True(merge < blend);
-        Assert.Contains("BlendButton.IsEnabled = SongTargetsFor(SelectedNodes()).Count >= 2;", Method(Src("ui/MainWindow.Selection.cs"), "private void UpdateSelectionCommands"));
-        Assert.Contains("_ = DoBlendAsync(SongTargetsFor(SelectedNodes()));", Blend());
-        Assert.Contains("if (_blendRunning || targets.Count < 2) return;", DoBlend());
-        // set before the dialog opens, so a double-click cannot queue a second blend
-        Assert.True(At(DoBlend(), "_blendRunning = true;") < At(DoBlend(), "new BlendDialog("));
-    }
-
-    [Fact] // [AC-dj-blend-1] [EDGE-dj-blend-2]
-    public void BlendWiring_ContextMenuItemLastAndGated()
-    {
-        string menu = Src("ui/MainWindow.ContextMenu.cs");
-        string build = Method(menu, "private MenuFlyout BuildContextMenu()");
-        int backfill = At(build, "flyout.Items.Add(backfill);");
-        int sep = At(build, "flyout.Items.Add(new MenuFlyoutSeparator());", backfill);
-        int item = At(build, "flyout.Items.Add(_blendMenuItem);", sep);
-        Assert.True(item < At(build, "return flyout;"));
-        Assert.Contains("_blendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_Blend };", build);
-        Assert.DoesNotContain("_blendMenuItem", Method(menu, "private MenuFlyout BuildRootContextMenu()"));
-
-        string tapped = Method(Src("ui/MainWindow.cs"), "PlaylistTreeView_RightTapped");
-        int loop = At(tapped, "item.IsEnabled = valid;");
-        int gate = At(tapped, "_blendMenuItem.IsEnabled = valid && GetSongTargets().Count >= 2;");
-        Assert.True(loop < gate && gate < At(tapped, "_treeContextMenu.ShowAt(", gate));
-        Assert.Contains("_ = DoBlendAsync(GetSongTargets());", Blend());
     }
 
     [Fact] // [AC-dj-blend-1] [EDGE-dj-blend-1]
@@ -82,56 +58,11 @@ public class BlendWiringTests
         Assert.Contains("!string.IsNullOrEmpty(Playlist.GetScdPath(opt))", Method(menu, "private List<(Playlist playlist, Option option)> GetSongTargetsForNode"));
     }
 
-    [Fact] // [AC-dj-blend-2]
-    public void BlendDialog_Defaults_And_PrimaryGating()
-    {
-        var x = XDocument.Parse(Src("ui/BlendDialog.xaml"));
-        XNamespace xn = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var root = x.Root!;
-        Assert.Equal("BlendDlg", (string?)root.Attribute(xn + "Uid"));
-        Assert.Equal("Primary", (string?)root.Attribute("DefaultButton"));
-        XElement Named(string name) => x.Descendants().Single(e => (string?)e.Attribute(xn + "Name") == name);
-        Assert.Equal("80", (string?)Named("BlendNameBox").Attribute("MaxLength"));
-        Assert.Equal("True", (string?)Named("BlendBeatMatchCheckBox").Attribute("IsChecked"));
-        Assert.Equal("True", (string?)Named("BlendBassSwapCheckBox").Attribute("IsChecked"));
-        Assert.Equal("300", (string?)Named("BlendTrackList").Parent!.Attribute("MaxHeight"));
-        foreach (var n in new[] { "BlendNameError", "BlendBarsBox", "BlendLengthText", "BlendHint" }) Named(n);
-
-        string cs = Src("ui/BlendDialog.xaml.cs");
-        Assert.Contains("private static readonly int[] BarChoices = { 8, 16, 32 };", cs);
-        Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, new BlendOptions().Bars);", cs);
-        Assert.Equal(16, new BlendOptions().Bars);
-        Assert.Contains("BlendNameBox.Text = BlendPreview.DefaultName(blendsOptionNames);", cs);
-        Assert.Contains("IsPrimaryButtonEnabled = error == NameError.None && !tooLong && _tracks.Count >= 2;", Method(cs, "private void Refresh()"));
-        string click = Method(cs, "private void BlendButton_Click");
-        Assert.True(At(click, "args.Cancel = true;") < At(click, "Request = new BlendRequest("));
-        Assert.Contains("internal BlendRequest? Request", cs);
-    }
-
-    [Fact] // [AC-dj-blend-3]
-    public void BlendDialog_ListsTracksInOrderWithCachedStats()
-    {
-        string cs = Src("ui/BlendDialog.xaml.cs");
-        string refresh = Method(cs, "private void Refresh()");
-        Assert.True(At(refresh, "BlendTrackList.Children.Clear();") < At(refresh, "AppStrings.BlendTrackEntry(i + 1, t.Source.DisplayName)"));
-        Assert.Contains("AppStrings.BlendTrackStats(", refresh);
-        Assert.Contains("BlendPreview.EstimateLength(", refresh);
-        Assert.Contains("private void Options_Changed(object sender, RoutedEventArgs e) => Refresh();", cs);
-        string xaml = Src("ui/BlendDialog.xaml");
-        Assert.Contains("SelectionChanged=\"Options_Changed\"", xaml);
-        Assert.Contains("Checked=\"Options_Changed\" Unchecked=\"Options_Changed\"", xaml);
-        // Cache-only stats, in selection order.
-        string go = DoBlend();
-        foreach (var call in new[] { "BPMDetector.TryGetCachedBpm(rel)", "KeyDetector.TryGetCachedKey(rel)", "BPMDetector.TryGetCachedDuration(rel)", "targets.Select(" })
-            Assert.Contains(call, go);
-        Assert.DoesNotMatch(@"GetBPMFromSCD|GetKeyFromSCD", Blend() + cs);
-    }
-
     private static readonly string[] Languages = { "en-US", "de-DE", "es-ES", "fr-FR", "nl-NL", "sv-SE", "zh-Hans" };
 
     private static readonly string[] Keys =
     {
-        "BlendButton.Label", "Menu_Blend", "BusyCancelButton.Content", "BlendDlg.Title", "BlendDlg.PrimaryButtonText", "BlendDlg.CloseButtonText",
+        "BlendButton.Label", "BusyCancelButton.Content",
         "BlendNameBox.Header", "BlendBarsBox.Header", "Blend_Bars", "BlendBeatMatchCheckBox.Content", "BlendBassSwapCheckBox.Content", "BlendHint.Text",
         "Blend_TrackEntry", "Blend_TrackStats", "Blend_EstimatedLength", "Blend_TooLong", "Blend_NameEmpty", "Blend_NameInvalid", "Blend_NameTrailingDot",
         "Blend_NameTooLong", "Blend_NameTaken", "Prog_BlendPreparing", "Prog_BlendAnalysing", "Prog_BlendRendering", "Prog_BlendSaving", "Dlg_BlendComplete_Title",
@@ -160,11 +91,10 @@ public class BlendWiringTests
             }
         }
         Assert.Equal("Blend", en["BlendButton.Label"]);
-        Assert.Equal("Blend into a mix…", en["Menu_Blend"]);
         Assert.Equal("Saving the mix into Blends — this step can't be cancelled…", en["Prog_BlendSaving"]);
         Assert.Equal("{0} → {1}: {2}", en["Blend_TransitionLine"]);
         // Every x:Uid the feature uses has its resources.
-        foreach (var uid in new[] { "BlendButton.Label", "BusyCancelButton.Content", "BlendDlg.Title", "BlendNameBox.Header", "BlendBarsBox.Header", "BlendHint.Text" })
+        foreach (var uid in new[] { "BlendButton.Label", "BusyCancelButton.Content", "BlendNameBox.Header", "BlendBarsBox.Header", "BlendHint.Text" })
             Assert.Contains(uid, en.Keys);
         string strings = Src("ui/AppStrings.cs");
         foreach (var k in Keys.Where(k => !k.Contains('.')))

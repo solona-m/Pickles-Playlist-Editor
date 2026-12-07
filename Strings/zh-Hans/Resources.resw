@@ -535,11 +535,7 @@
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>能量至少需要 10 首已测量的歌曲：目前 {0} 首。</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>能量已关闭。请在“设置”的“在歌曲名称中显示”下打开“能量”后再重新评定。</value></data>
   <data name="BlendButton.Label" xml:space="preserve"><value>混音</value></data>
-  <data name="Menu_Blend" xml:space="preserve"><value>混成一个串烧…</value></data>
   <data name="BusyCancelButton.Content" xml:space="preserve"><value>取消</value></data>
-  <data name="BlendDlg.Title" xml:space="preserve"><value>混成一个串烧</value></data>
-  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>混音</value></data>
-  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>取消</value></data>
   <data name="BlendNameBox.Header" xml:space="preserve"><value>串烧名称</value></data>
   <data name="BlendBarsBox.Header" xml:space="preserve"><value>过渡长度</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} 小节</value></data>
@@ -549,7 +545,7 @@
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
   <data name="Blend_EstimatedLength" xml:space="preserve"><value>预计时长：{0}</value></data>
-  <data name="Blend_TooLong" xml:space="preserve"><value>串烧将长达 {0}；上限为 1 小时。请少选几首歌。</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>串烧将长达 {0}；上限为 1 小时。请从队列中移除几首歌。</value></data>
   <data name="Blend_NameEmpty" xml:space="preserve"><value>请输入串烧名称。</value></data>
   <data name="Blend_NameInvalid" xml:space="preserve"><value>名称不能包含 {0}。</value></data>
   <data name="Blend_NameTrailingDot" xml:space="preserve"><value>名称不能以句点或空格结尾。</value></data>
@@ -567,7 +563,7 @@
   <data name="Blend_WaitSaving" xml:space="preserve"><value>正在保存串烧。完成后请再次关闭窗口。</value></data>
   <data name="Blend_SavedHidden" xml:space="preserve"><value>“{0}”已保存到 Blends，但被当前搜索筛选隐藏。</value></data>
   <data name="Error_Blend" xml:space="preserve"><value>混音失败：{0}</value></data>
-  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>所选歌曲中可读取的不足 2 首，无法混音。</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>队列中可读取的歌曲不足 2 首，无法混音。</value></data>
   <data name="Blend_NoDiskSpace" xml:space="preserve"><value>磁盘可用空间不足以保存串烧（需要 {0}）。</value></data>
   <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>已存在名为“Blends”的分组，但它不是播放列表。请重命名后再试。</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>节拍对齐，{0} 小节</value></data>
@@ -581,4 +577,21 @@
   <data name="Blend_SkipSilent" xml:space="preserve"><value>歌曲没有声音</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>“{0}”太短，无法混音。请去掉它后重试。</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}；小节相位不确定</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>加入串烧</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>串烧</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>关闭串烧面板</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>右键单击歌曲并选择“加入串烧”。</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>清空</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>混音</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>筛选兼容歌曲</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>显示与这首歌搭配的歌曲：BPM 相差不超过 15，调性相同或兼容。搜索文字和能量筛选保持不变。</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>这首歌还没有 BPM 或调性。请先运行“计算统计信息”。</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>上移</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>下移</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>移除</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>串烧队列</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>文件丢失，将被跳过</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>这些歌曲已在串烧队列中。</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>“{0}”还没有 BPM 或调性，因此未筛选歌曲库。</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>模组文件夹已更改，串烧队列已清空。</value></data>
 </root>
