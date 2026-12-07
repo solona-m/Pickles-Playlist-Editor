@@ -231,7 +231,18 @@ internal sealed class DenoUpdater
         using var zip = ZipFile.OpenRead(zipPath);
         var entry = zip.Entries.FirstOrDefault(e => e.FullName == ExeName) ?? throw new DenoUpdateException("zip has no deno.exe");
         if (entry.Length > maxBytes) throw new DenoUpdateException("deno.exe in the zip is too large");
-        entry.ExtractToFile(target, overwrite: true);
+        // Counted copy: the declared size could lie.
+        using var src = entry.Open();
+        using var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
+        var buf = new byte[81920];
+        long written = 0;
+        int n;
+        while ((n = src.Read(buf, 0, buf.Length)) > 0)
+        {
+            written += n;
+            if (written > maxBytes) throw new DenoUpdateException("deno.exe in the zip is too large");
+            dst.Write(buf, 0, n);
+        }
     }
 
     // A running exe can be renamed but not overwritten.

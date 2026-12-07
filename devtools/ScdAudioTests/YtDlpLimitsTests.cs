@@ -270,8 +270,51 @@ public class YtDlpLimitsTests : IDisposable
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
         Assert.False(File.Exists(target));
         Assert.Empty(Directory.GetFiles(_dir, "*.part"));
+        // A slow trickle trips the total limit; a server that never answers trips the header wait.
+        sw.Restart();
+        using (var trickle = new HttpClient(new BodyHandler(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new TrickleBody()) })))
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.DownloadToFileAtomicAsync(trickle, "https://example.invalid/a", target, readStall: TimeSpan.FromSeconds(1), total: TimeSpan.FromMilliseconds(300)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"total took {sw.Elapsed}");
+        sw.Restart();
+        using (var silent = new HttpClient(new SilentHandler()) { Timeout = Timeout.InfiniteTimeSpan })
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.DownloadToFileAtomicAsync(silent, "https://example.invalid/a", target, readStall: TimeSpan.FromMilliseconds(200)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"headers took {sw.Elapsed}");
+        Assert.False(File.Exists(target));
+        Assert.Empty(Directory.GetFiles(_dir, "*.part"));
+
         Assert.Equal(TimeSpan.FromSeconds(30), YtDlpService.ToolReadStall);
         Assert.Equal(TimeSpan.FromMinutes(10), YtDlpService.ToolDownloadTotal);
+    }
+
+    private sealed class SilentHandler : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return null!;
+        }
+    }
+
+    private sealed class TrickleBody : Stream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(50, ct);
+            buffer.Span[0] = 1;
+            return 1;
+        }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     private sealed class StallingStream : Stream

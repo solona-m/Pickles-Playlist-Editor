@@ -523,35 +523,49 @@ public class DenoUpdaterTests : IDisposable
         finally { held?.Dispose(); }
     }
 
-    /// <summary>A body with no Content-Length.</summary>
-    private sealed class UnsizedContent(byte[] data) : HttpContent
+    /// <summary>Serves <paramref name="data"/>; reports <paramref name="length"/> as Content-Length, or none.</summary>
+    private sealed class SizedContent(byte[] data, long? length) : HttpContent
     {
         protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) => stream.WriteAsync(data).AsTask();
-        protected override bool TryComputeLength(out long length) { length = 0; return false; }
+        protected override bool TryComputeLength(out long len) { len = length ?? 0; return length != null; }
         protected override Task<Stream> CreateContentReadStreamAsync() => Task.FromResult<Stream>(new MemoryStream(data));
     }
 
+    private static Task<HttpResponseMessage> Serve(byte[] data, long? length) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new SizedContent(data, length) });
+
+    // Each case trips exactly one size check; the others would let it through.
     [Fact] // [AC-ytdlp-limits-stop-deno-8] [EDGE-ytdlp-limits-stop-deno-31]
-    public async Task SizeCaps_ZipAndApi_KeepOld()
+    public async Task SizeCaps_EachCheckOnItsOwn_KeepOld()
     {
-        var zip = Zip(("deno.exe", new byte[64]));
-        var small = DenoUpdaterLimits.Default with { MaxZipBytes = 10 };
-        var cases = new List<(string Name, Fake Fake, DenoUpdaterLimits Limits)>
+        var tiny = Zip(("deno.exe", new byte[] { 1 }));
+        var zeros = Zip(("deno.exe", new byte[10_000]));
+        Assert.True(tiny.Length > 100 && tiny.Length < 500, $"tiny zip is {tiny.Length} bytes");
+        Assert.True(zeros.Length < 1000, $"zero zip is {zeros.Length} bytes");
+        var apiBody = Encoding.ASCII.GetBytes(Tag("2.2.0") + new string(' ', 1024 * 1024 + 10));
+
+        var cases = new List<(string Name, Fake Fake, long MaxZip)>
         {
-            ("zip declared too big", new Fake { Api = _ => Ok(Tag("2.2.0")), Zip = (_, _) => Ok(zip) }, small),
-            ("zip streamed too big", new Fake { Api = _ => Ok(Tag("2.2.0")),
-                Zip = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new UnsizedContent(zip) }) }, small),
-            ("api streamed too big", new Fake { Api = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
-                { Content = new UnsizedContent(Encoding.ASCII.GetBytes(new string(' ', 1024 * 1024 + 10) + Tag("2.2.0"))) }) }, DenoUpdaterLimits.Default),
+            ("declared length", new Fake { Api = _ => Ok(Tag("2.2.0")), Zip = (_, _) => Serve(tiny, 1000) }, 500),
+            ("streamed count", new Fake { Api = _ => Ok(Tag("2.2.0")), Zip = (_, _) => Serve(tiny, null) }, 100),
+            ("unpacked size", new Fake { Api = _ => Ok(Tag("2.2.0")), Zip = (_, _) => Serve(zeros, null) }, 1000),
+            ("api streamed", new Fake { Api = _ => Serve(apiBody, null), Zip = (_, _) => Serve(tiny, null) }, 500),
         };
-        foreach (var (name, fake, limits) in cases)
+        foreach (var (name, fake, maxZip) in cases)
         {
             InstallOld();
             File.Delete(P(DenoUpdater.StampFileName));
-            await Updater(fake, limits: limits).UpdateIfDueAsync();
+            await Updater(fake, limits: DenoUpdaterLimits.Default with { MaxZipBytes = maxZip }).UpdateIfDueAsync();
             Assert.True(OldBytes.SequenceEqual(File.ReadAllBytes(P("deno.exe"))), name);
             AssertNoLeftovers();
         }
+
+        // Control: the same tiny zip installs when nothing is over a limit.
+        InstallOld();
+        File.Delete(P(DenoUpdater.StampFileName));
+        await Updater(new Fake { Api = _ => Ok(Tag("2.2.0")), Zip = (_, _) => Serve(tiny, null) },
+            limits: DenoUpdaterLimits.Default with { MaxZipBytes = 500 }).UpdateIfDueAsync();
+        Assert.Equal(new byte[] { 1 }, File.ReadAllBytes(P("deno.exe")));
         Assert.Equal(200L * 1024 * 1024, DenoUpdaterLimits.Default.MaxZipBytes);
     }
 
