@@ -138,7 +138,12 @@ public sealed class EnergyWiringTests
         Assert.Contains("&& EnergyDetector.TryGetCached(rel).IsDone;", Method(stats, "private static bool HasAllStats("));
         Assert.Contains("(Func<string, CancellationToken, bool>)DetectOne", stats);
         string apply = Method(stats, "private async Task<(int Renamed, int Saved, int KeptHandPlaced, EnergyLibraryState? Energy)> ApplyStatsNamesAsync(");
-        Assert.True(At(apply, "Library.SongTargets(Playlists.Values)") < At(apply, "await Task.Run("), "library read on the UI thread");
+        Assert.True(At(apply, "Playlists.Values.Where(p => p.Options != null).SelectMany(p => p.Options).ToList()") < At(apply, "await Task.Run("), "library read on the UI thread");
+        Assert.DoesNotContain("SongTargets", apply); // no per-song registry reads
+        // Only songs the run actually tried can leave the coverage total.
+        string run = Method(stats, "private async Task RunStatsPassAsync");
+        Assert.Contains("skipped = s.Skipped;", run);
+        Assert.Contains("EnergyLibrary.TriedFailures(failed, skipped));", run);
         Assert.Contains("EnergyLibrary.FromCaches(library, modRoot, baseline, tried)", apply);
         Assert.Contains("CachedOf(rel) with { Energy = state.ScoreOf(", apply);
         Assert.Contains("StatsRename.ExpectedNamesWithCounts(", apply);
@@ -153,7 +158,7 @@ public sealed class EnergyWiringTests
         Assert.Contains("targets.Count - failedSongs.Count, targets.Count, errors, notes);", run);
         string notes = Method(stats, "internal static List<string> EnergySummaryNotes(");
         Assert.Contains("AppStrings.RerankLibraryTooSmall(", notes);
-        Assert.Contains("AppStrings.RerankNeedsCoverage(state.Cached, state.Needed)", notes);
+        Assert.Contains("AppStrings.RerankNeedsCoverage(state.Cached, state.Total - state.Excluded)", notes);
         Assert.Contains("if (notes is { Count: > 0 }) content += ", Src("ui/MainWindow.cs"));
     }
 

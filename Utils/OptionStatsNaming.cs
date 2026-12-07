@@ -52,7 +52,10 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>As above; an energy tag is added only when the name has none (tags are never rewritten here).</summary>
         internal static void UpdateName(Option option, int? bpm, string? key, TimeSpan? duration, int? energy, Parts parts)
         {
-            string b = StripSuffix(option.Name);
+            string name = option.Name ?? "", b = StripSuffix(name);
+            // A tag typed after the stats ("Song (128 BPM) [E7]") moves to its place rather than doubling the stats.
+            var tail = TrailingEnergyTag.Match(name);
+            if (tail.Success && StripSuffix(name[..tail.Index]) is var head && head != name[..tail.Index]) b = head + tail.Value;
             option.Name = b + (HasEnergy(b) ? "" : EnergyPart(energy, parts)) + BpmPart(bpm, parts) + KeyPart(key, parts) + LengthPart(duration, parts);
         }
 

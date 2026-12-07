@@ -162,6 +162,16 @@ public sealed class EnergyNamingTests
                 System.Text.RegularExpressions.Regex.Matches(Src(f), @"OptionStatsNaming\.StripSuffix\(").Count);
     }
 
+    [Fact] // [EDGE-energy-score-7] [EDGE-energy-score-8]
+    public void TagAfterStats_MovesToPlace_NoDoubledStats()
+    {
+        Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:45)", Rebuild("Song (128 BPM) [E7]", 3, All));
+        Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:45)", Rebuild("Song (120 BPM) [8A Am] (00:03:00) [E7]", 3, All));
+        // Stable on a second pass, and a plain trailing tag is unchanged.
+        Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:45)", Rebuild("Song [E7] (128 BPM) [8A Am] (00:03:45)", 3, All));
+        Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:45)", Rebuild("Song [E7]", 3, All));
+    }
+
     [Fact] // [EDGE-energy-score-24]
     public void LowercaseTag_CountsAsPresent()
     {

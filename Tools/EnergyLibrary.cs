@@ -45,6 +45,8 @@ namespace Pickles_Playlist_Editor.Tools
             var result = new List<(string, string)>();
             foreach (var o in options)
             {
+                // Off and Default are never analysed (StatsPlan skips them), so they never count.
+                if (o?.Name is { } n && (n.Equals("Off", StringComparison.OrdinalIgnoreCase) || n.Equals("Default", StringComparison.OrdinalIgnoreCase))) continue;
                 string? rel = RelOf(o, baselineKey);
                 if (string.IsNullOrEmpty(rel)) continue;
                 string full = Path.Combine(modRoot, rel);
@@ -52,6 +54,13 @@ namespace Pickles_Playlist_Editor.Tools
             }
             return result;
         }
+
+        /// <summary>
+        /// The failures the run actually tried. A run that stops early appends the songs it never reached (the last
+        /// <paramref name="skipped"/>); those still count in the total, so they can't lower the coverage bar.
+        /// </summary>
+        public static IReadOnlyList<string> TriedFailures(IReadOnlyList<string> failed, int skipped) =>
+            failed.Take(Math.Max(0, failed.Count - Math.Max(0, skipped))).ToList();
 
         // Playlist.GetScdKey without its two registry reads.
         internal static string? RelOf(Option? o, string baselineKey)

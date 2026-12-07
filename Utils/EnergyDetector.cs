@@ -48,7 +48,8 @@ namespace Pickles_Playlist_Editor.Utils
             catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"Energy analysis failed for {Path.GetFileName(rel)}: {ex.GetType().Name}: {ex.Message}");
+                // The file name and error type only: the message can hold the full path, and so the Windows user name.
+                Logger.LogWarn("Energy analysis failed for {File}: {Error}", Path.GetFileName(rel), ex.GetType().Name);
                 return EnergyCached.NotCached;
             }
         }

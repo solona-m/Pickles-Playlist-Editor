@@ -65,7 +65,7 @@ namespace Pickles_Playlist_Editor
                 Settings.AutoStatsAttempt = AutoStatsRules.NextAttempt(_autoAttemptBefore, AppVersion.Display);
             }
             var end = StatsPassEnd.Error;
-            int analysed = 0, failedRels = 0, renamed = 0, saved = 0, entryCount = 0, timedOut = 0, keptHandPlaced = 0;
+            int analysed = 0, failedRels = 0, renamed = 0, saved = 0, entryCount = 0, timedOut = 0, keptHandPlaced = 0, skipped = 0;
             EnergyLibraryState? energyState = null;
             bool stoppedEarly = false;
             var failedSongs = new List<string>();
@@ -88,6 +88,7 @@ namespace Pickles_Playlist_Editor
                         Stopped: s =>
                         {
                             stoppedEarly = true;
+                            skipped = s.Skipped;
                             Logger.LogWarn("Stats: {TimedOut} song(s) timed out; analysis stopped, {Skipped} song(s) not analysed this run", s.TimedOut, s.Skipped);
                         },
                         Waiting: (i, elapsed) => Logger.LogWarn("Stats: waiting {Seconds} s to start song {Index}/{Total}: {Reason}",
@@ -105,7 +106,8 @@ namespace Pickles_Playlist_Editor
                 var mode = rerankEnergy ? StatsRenameMode.RerankEnergy
                     : ticket.Kind == StatsPassKind.Manual ? StatsRenameMode.Rebuild : StatsRenameMode.Additive;
                 (renamed, saved, keptHandPlaced, energyState) = await ApplyStatsNamesAsync(plan, modKey, mode, saveErrors, ct,
-                    ticket.Kind == StatsPassKind.Manual ? targets.Select(t => t.playlist.Name ?? "").ToHashSet() : null, failed);
+                    ticket.Kind == StatsPassKind.Manual ? targets.Select(t => t.playlist.Name ?? "").ToHashSet() : null,
+                    EnergyLibrary.TriedFailures(failed, skipped));
                 if (energyState != null)
                     Logger.LogInfo("Stats: energy {Cached} of {Total} measured ({Excluded} unreadable), {Ranked} ranked, tags {Tags}",
                         energyState.Cached, energyState.Total, energyState.Excluded, energyState.Ranking.Count, energyState.CanTag ? "on" : "held back");
@@ -165,7 +167,7 @@ namespace Pickles_Playlist_Editor
             if (keptHandPlaced > 0) notes.Add(AppStrings.RerankKeptHandPlaced(keptHandPlaced));
             if (state == null || !energyOn || state.CanTag) return notes;
             if (state.TooSmall) notes.Add(AppStrings.RerankLibraryTooSmall(state.Ranking.Count));
-            else notes.Add(AppStrings.RerankNeedsCoverage(state.Cached, state.Needed));
+            else notes.Add(AppStrings.RerankNeedsCoverage(state.Cached, state.Total - state.Excluded));
             return notes;
         }
 
@@ -242,7 +244,7 @@ namespace Pickles_Playlist_Editor
                 var p = parts;
                 // The library is read here, on the UI thread; the ranking is built off it.
                 string modRoot = Path.Combine(Settings.PenumbraLocation, Settings.ModName);
-                var library = Library.SongTargets(Playlists.Values).Select(t => t.option).ToList();
+                var library = Playlists.Values.Where(p => p.Options != null).SelectMany(p => p.Options).ToList();
                 string baseline = Settings.BaselineScdKey;
                 var result = await Task.Run(() =>
                 {

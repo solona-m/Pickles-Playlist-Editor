@@ -51,6 +51,34 @@ public sealed class EnergyLibraryTests
         Assert.Equal(10, EnergyLibrary.Build(lib.Keys.Concat(["s1", "s1"]).Where(k => k.StartsWith('s')), id => lib[id], _ => null).Total);
     }
 
+    [Fact] // [EDGE-energy-score-36]
+    public void StoppedRun_UntriedSongsStayInTotal()
+    {
+        // 3 tried failures, then 4 songs a stopped run never reached.
+        var failed = new[] { "f1", "f2", "f3", "u1", "u2", "u3", "u4" };
+        Assert.Equal(new[] { "f1", "f2", "f3" }, EnergyLibrary.TriedFailures(failed, 4));
+        Assert.Equal(failed, EnergyLibrary.TriedFailures(failed, 0));
+        Assert.Empty(EnergyLibrary.TriedFailures(failed, 99));
+
+        // 10 measured + 40 never reached: the untried 40 keep coverage below 90%, so no tags.
+        var lib = Library(10);
+        var untried = Enumerable.Range(0, 40).Select(i => $"u{i}").ToList();
+        foreach (var u in untried) lib[u] = EnergyCached.NotCached;
+        var all = untried.ToList();
+        Assert.False(Build(lib, EnergyLibrary.TriedFailures(all, all.Count).ToHashSet()).CanTag);
+        Assert.True(Build(lib, all.ToHashSet()).CanTag); // what treating them as tried would have allowed
+    }
+
+    [Fact] // [EDGE-energy-score-36]
+    public void Songs_SkipOffAndDefault()
+    {
+        Option O(string name, string rel) { var o = new Option { Name = name }; o.Files["sound/bpmloop.scd"] = rel; return o; }
+        var songs = EnergyLibrary.Songs([O("Off", "a.scd"), O("default", "b.scd"), O("Song", "c.scd"), null, new Option { Name = "NoFile" }],
+            @"C:\Mod", "sound/bpmloop.scd");
+        Assert.Single(songs);
+        Assert.EndsWith("c.scd", songs[0].Full);
+    }
+
     [Fact] // [AC-energy-score-1] [EDGE-energy-score-17]
     public void ImportContext_CountingRules()
     {
