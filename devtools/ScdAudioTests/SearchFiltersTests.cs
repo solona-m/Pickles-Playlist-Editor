@@ -518,6 +518,32 @@ public class SearchFiltersTests
         Assert.False(s.Passes("S [E6]", 110, "F#"));
     }
 
+    [Fact] // [AC-energy-filter-1] [AC-energy-filter-3]
+    public void Energy_OneSidedRangeIsActive()
+    {
+        var upper = Energy(1, 8);
+        Assert.True(upper.EnergyActive);
+        Assert.Equal(FilterChipKind.Energy, Assert.Single(upper.Chips()).Kind);
+        Assert.False(upper.Passes("S [E9]", null, null));
+        Assert.True(upper.Passes("S [E1]", null, null));
+        var lower = Energy(5, 10);
+        Assert.True(lower.EnergyActive);
+        Assert.Equal(FilterChipKind.Energy, Assert.Single(lower.Chips()).Kind);
+        Assert.True(lower.Passes("S [E10]", null, null));
+        Assert.False(lower.Passes("S [E4]", null, null));
+    }
+
+    [Fact] // [AC-energy-filter-2]
+    public void Energy_OutOfRangeValueCountsAsNone()
+    {
+        var s = Energy(5, 8);
+        Assert.False(s.Matches(null, null, 11));
+        Assert.False(s.Matches(null, null, 0));
+        s.IncludeNoEnergy = true;
+        Assert.True(s.Matches(null, null, 11));
+        Assert.True(s.Matches(null, null, 0));
+    }
+
     [Fact] // [AC-energy-filter-2]
     public void Energy_NoTag_HiddenUnlessIncluded()
     {

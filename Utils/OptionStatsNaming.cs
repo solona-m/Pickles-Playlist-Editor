@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Pickles_Playlist_Editor.Utils
@@ -44,7 +45,9 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>The number in the first energy tag anywhere in the name, or null; agrees with HasEnergy.</summary>
         internal static int? EnergyOf(string? text) =>
-            text != null && EnergyTagAnywhere.Match(text) is { Success: true } m ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+            text != null && EnergyTagAnywhere.Match(text) is { Success: true } m
+                ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)
+                : null;
 
         /// <summary>
         /// Which parts of the stats a name carries. Each getter on Settings opens the registry, so

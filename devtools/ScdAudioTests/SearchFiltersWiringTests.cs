@@ -720,10 +720,11 @@ public class SearchFiltersWiringTests
     public void EnergyRidesExistingActiveConsumers()
     {
         string core = Src("ui/MainWindowCore.cs");
-        Assert.Contains("_searchFilter.IsActive", core);
+        Assert.Contains("bool anyFilter = filter.Length > 0 || _searchFilter.IsActive;", Method(core, "LoadPlaylists("));
         Assert.Contains("IsFilterActive", Method(core, "AddNewPlaylistNode("));
         Assert.DoesNotContain("EnergyActive", core);
         string ui = Path.Combine(RuntimeTargetTests.RepoRoot(), "ui");
-        Assert.Contains(Directory.GetFiles(ui, "*.cs").Select(File.ReadAllText), s => s.Contains("CountHiddenBySearch(") && s.Contains("PassesSearchFilter"));
+        string move = Src("ui/MainWindow.ContextMenu.cs");
+        Assert.True(At(move, "SongMove.CountHiddenBySearch(") < At(move, "song => PassesSearchFilter(song, Playlist.GetScdPath(song), modRoot)"));
     }
 }
