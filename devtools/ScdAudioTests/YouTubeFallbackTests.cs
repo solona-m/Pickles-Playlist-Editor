@@ -685,6 +685,22 @@ public class YouTubeFallbackTests : IDisposable
         Assert.Empty(PingsSince(started));
     }
 
+    // QA: the parent exits but a child keeps its stdout open; Stop must still return promptly.
+    [Fact] // [AC-stop-now-1] [EDGE-stop-now-20]
+    public async Task RunProcessAsync_CancelAfterParentExit_ChildHoldsPipe()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            using var cts = new CancellationTokenSource(800);
+            var sw = Stopwatch.StartNew();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.RunProcessAsync("cmd.exe", "/c start /b ping -n 12 127.0.0.1", TimeSpan.FromSeconds(90), cts.Token));
+            Assert.True(sw.Elapsed < YtDlpService.KillGrace + TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        }
+        finally { KillPings(started); }
+    }
+
     [Fact] // [EDGE-stop-now-9]
     public async Task RunProcessAsync_CancelledBeforeStart_NoProcess()
     {

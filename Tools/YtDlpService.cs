@@ -777,9 +777,13 @@ public static partial class YtDlpService
             process.Start();
             Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
             Task<string> stderrTask = process.StandardError.ReadToEndAsync();
+            string stdout, stderr;
             try
             {
                 await process.WaitForExitAsync(linked.Token).ConfigureAwait(false);
+                // A child that outlives the parent can hold the pipes open; keep honouring Stop and the timeout.
+                stdout = await stdoutTask.WaitAsync(linked.Token).ConfigureAwait(false);
+                stderr = await stderrTask.WaitAsync(linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -793,9 +797,6 @@ public static partial class YtDlpService
                 ct.ThrowIfCancellationRequested();
                 throw new TimeoutException($"{Path.GetFileName(exe)} did not finish within {timeout!.Value.TotalSeconds:0} s.");
             }
-            string stdout = await stdoutTask.ConfigureAwait(false);
-            string stderr = await stderrTask.ConfigureAwait(false);
-
             if (process.ExitCode != 0)
                 throw new InvalidOperationException($"{(exe == LocalYtDlpPath ? "yt-dlp" : Path.GetFileName(exe))} failed ({process.ExitCode}): {stderr}");
 
