@@ -46,7 +46,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             {
                 double overlap = BlendPlanner.FallbackFadeSec;
                 if (o.BeatMatch && bpms[i] is int a && a > 0 && bpms[i + 1] is int b && b > 0
-                    && Math.Abs(BlendPlanner.FoldTempo(a, b).Ratio - 1) <= BlendPlanner.MaxTempoDiff)
+                    && BlendPlanner.WithinBeatMatch(BlendPlanner.FoldTempo(a, b).Ratio))
                     overlap = o.Bars * 4 * 60.0 / a;
                 total -= overlap;
             }

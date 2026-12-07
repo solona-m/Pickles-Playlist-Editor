@@ -584,7 +584,7 @@ Do you want to proceed?</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Clear</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Blend</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filter compatible</value></data>
-  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Shows songs that mix well with this one: within 15 BPM, in the same or a compatible key. Your search text and energy filter stay.</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Shows songs that mix well with this one: close enough in tempo to beat-match (within {0}%), in the same or a compatible key. Your search text and energy filter stay.</value></data>
   <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>This song has no BPM or key yet. Run Compute Stats first.</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Move up</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Move down</value></data>

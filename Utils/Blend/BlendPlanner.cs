@@ -7,7 +7,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// <summary>Pure: turns per-track analysis and options into a frame-exact mix timeline.</summary>
     internal static class BlendPlanner
     {
-        internal const double MaxTempoDiff = 0.08, FallbackFadeSec = 8, MaxBoostDb = 9, CeilingDb = -1, TargetFloorBelowMedianDb = 6, MinGainDb = -12;
+        internal const double MaxTempoDiff = 0.15, FallbackFadeSec = 8, MaxBoostDb = 9, CeilingDb = -1, TargetFloorBelowMedianDb = 6, MinGainDb = -12;
         internal const int MinBars = 4, CappedBars = 8;
         internal const double FitMarginSec = 0.1;
         internal static readonly TimeSpan MaxLength = TimeSpan.FromHours(1);
@@ -94,7 +94,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             if (!o.BeatMatch) { p.Reason = TransitionReason.BeatMatchOff; return p; }
             if (a.Tail is not { IsConfident: true } ga || b.Head is not { IsConfident: true } gb) { p.Reason = TransitionReason.BeatUnclear; return p; }
             var (m, ratio) = FoldTempo(ga.Bpm, gb.Bpm);
-            if (Math.Abs(ratio - 1) > MaxTempoDiff) { p.Reason = TransitionReason.TempoTooFar; return p; }
+            if (!WithinBeatMatch(ratio)) { p.Reason = TransitionReason.TempoTooFar; return p; }
             p.Mode = TransitionMode.BeatMatched;
             p.M = m; p.BpmA = ga.Bpm; p.BpmB = gb.Bpm;
             p.Reason = TransitionReason.Matched;
@@ -185,6 +185,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         private static long Frames(double sec, int rate) => (long)Math.Round(sec * rate);
 
         /// <summary>m ∈ {½, 1, 2} bringing B nearest A, and the resulting ratio m·bpmB / bpmA.</summary>
+        /// <summary>The one beat-match rule (planner, estimate, compatible filter); the tolerance keeps 0.85 and 1.15 inside.</summary>
+        internal static bool WithinBeatMatch(double ratio) => Math.Abs(ratio - 1) <= MaxTempoDiff + 1e-9;
+
         internal static (double Multiplier, double Ratio) FoldTempo(double bpmA, double bpmB)
         {
             double best = 1, bestDist = double.PositiveInfinity;

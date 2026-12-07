@@ -219,7 +219,7 @@ public class BlendQueueWiringTests
         Assert.Contains("_blendRowTarget = menu.Target?.DataContext as BlendQueueItem;", opening);
         Assert.Contains("menu.Items.OfType<MenuFlyoutItem>()", opening);
         Assert.Contains("SearchFilterState.CanFilterCompatible(", opening);
-        Assert.Contains("AppStrings.BlendQueue_FilterCompatibleHint", opening);
+        Assert.Contains("AppStrings.BlendQueueFilterCompatibleHint(SearchFilterState.CompatibleTempoPercent)", opening);
         Assert.Contains("AppStrings.BlendQueue_FilterCompatibleBlocked", opening);
         Assert.Contains("up.IsEnabled = pos > 1;", opening);
         Assert.Contains("down.IsEnabled = pos > 0 && pos < _blendQueue.Items.Count;", opening);
@@ -387,6 +387,20 @@ public class BlendQueueWiringTests
         Assert.Contains("internal BlendQueueItem(BlendSource source) => Source = source;", q);
     }
 
+    [Fact] // [AC-blend-drag-11]
+    public void FilterHint_PercentFromPlanner()
+    {
+        Assert.Contains("BlendQueueFilterCompatibleHint(int percent) => string.Format(_r.GetString(\"BlendQueue_FilterCompatibleHint\"), percent);", Src("ui/AppStrings.cs"));
+        foreach (var lang in Languages)
+        {
+            string v = Resw(lang)["BlendQueue_FilterCompatibleHint"];
+            Assert.Contains("{0}", v);
+            Assert.DoesNotContain("15", v);
+        }
+        Assert.Contains("close enough in tempo to beat-match (within {0}%)", Resw("en-US")["BlendQueue_FilterCompatibleHint"]);
+        Assert.Equal("15", SearchFilterState.CompatibleTempoPercent.ToString());
+    }
+
     private static readonly string[] Languages = { "en-US", "de-DE", "es-ES", "fr-FR", "nl-NL", "sv-SE", "zh-Hans" };
 
     private static readonly string[] NewKeys =
@@ -418,7 +432,6 @@ public class BlendQueueWiringTests
                 Assert.False(r.ContainsKey(gone), $"{lang}: {gone}");
         }
         Assert.Equal("Add to blend", en["Menu_AddToBlend"]);
-        Assert.Contains(SearchFilterState.CompatibleBpmRange.ToString(), en["BlendQueue_FilterCompatibleHint"]);
         Assert.Contains("queue", en["Blend_TooLong"]);
         string strings = Src("ui/AppStrings.cs");
         foreach (var k in NewKeys.Where(k => !k.Contains('.')))

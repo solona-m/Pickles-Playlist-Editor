@@ -230,7 +230,7 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Logger.LogError("Blend drop: {Error}", ex); }
         }
 
-        // The library shows songs that mix with this one (key and BPM ±15); every other filter stays.
+        // The library shows songs that mix with this one (compatible key, a tempo it can beat-match); every other filter stays.
         private void ApplyCompatibleFilter(BlendQueueItem item, bool quiet = false)
         {
             var (bpm, key) = CachedStats(item);
@@ -261,7 +261,7 @@ namespace Pickles_Playlist_Editor
             remove.Text = AppStrings.BlendQueue_Remove;
             var (bpm, key) = _blendRowTarget is { } t ? CachedStats(t) : (null, null);
             filter.IsEnabled = _blendRowTarget != null && SearchFilterState.CanFilterCompatible(bpm, key);
-            ToolTipService.SetToolTip(filter, filter.IsEnabled ? AppStrings.BlendQueue_FilterCompatibleHint : AppStrings.BlendQueue_FilterCompatibleBlocked);
+            ToolTipService.SetToolTip(filter, filter.IsEnabled ? AppStrings.BlendQueueFilterCompatibleHint(SearchFilterState.CompatibleTempoPercent) : AppStrings.BlendQueue_FilterCompatibleBlocked);
             int pos = _blendRowTarget?.Position ?? 0;
             up.IsEnabled = pos > 1;
             down.IsEnabled = pos > 0 && pos < _blendQueue.Items.Count;

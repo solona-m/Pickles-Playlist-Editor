@@ -461,7 +461,7 @@ namespace Pickles_Playlist_Editor
         public static string Menu_AddToBlend => _r.GetString("Menu_AddToBlend");
         public static string BlendPane_Close => _r.GetString("BlendPane_Close");
         public static string BlendQueue_FilterCompatible => _r.GetString("BlendQueue_FilterCompatible");
-        public static string BlendQueue_FilterCompatibleHint => _r.GetString("BlendQueue_FilterCompatibleHint");
+        public static string BlendQueueFilterCompatibleHint(int percent) => string.Format(_r.GetString("BlendQueue_FilterCompatibleHint"), percent);
         public static string BlendQueue_FilterCompatibleBlocked => _r.GetString("BlendQueue_FilterCompatibleBlocked");
         public static string BlendQueue_MoveUp => _r.GetString("BlendQueue_MoveUp");
         public static string BlendQueue_MoveDown => _r.GetString("BlendQueue_MoveDown");

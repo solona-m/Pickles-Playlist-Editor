@@ -1,4 +1,5 @@
 using Pickles_Playlist_Editor.Utils;
+using Pickles_Playlist_Editor.Utils.Blend;
 using System;
 using System.Collections.Generic;
 
@@ -13,8 +14,6 @@ namespace Pickles_Playlist_Editor
     {
         internal const int BpmFloor = OggAnalysis.MinBpm, BpmCeiling = OggAnalysis.MaxBpm;
         internal const int EnergyFloor = 1, EnergyCeiling = 10;
-        /// <summary>Filter compatible's BPM reach on either side of the song.</summary>
-        internal const int CompatibleBpmRange = 15;
 
         private HashSet<string> _keys = new(StringComparer.Ordinal);
 
@@ -47,16 +46,22 @@ namespace Pickles_Playlist_Editor
             BpmMin = lo;
         }
 
+        /// <summary>The tempos the blender can beat-match after this song (unclamped; SetBpmRange clamps).</summary>
+        internal static (int Lower, int Upper) CompatibleBpmBounds(int bpm) =>
+            ((int)Math.Ceiling(bpm * (1 - BlendPlanner.MaxTempoDiff) - 1e-9), (int)Math.Floor(bpm * (1 + BlendPlanner.MaxTempoDiff) + 1e-9));
+
+        internal static int CompatibleTempoPercent => (int)Math.Round(BlendPlanner.MaxTempoDiff * 100);
+
         internal static bool CanFilterCompatible(int? bpm, string? key) => bpm is > 0 || Camelot.Code(key) != null;
 
         /// <summary>
-        /// Songs that mix with this one: BPM ±15 when it has a BPM, its key plus compatible keys when it has a key.
+        /// Songs that mix with this one: the beat-matchable BPM range when it has a BPM, its key plus compatible keys when it has a key.
         /// Every other filter stays. False and no change when it has neither.
         /// </summary>
         internal bool FilterCompatible(int? bpm, string? key)
         {
             if (!CanFilterCompatible(bpm, key)) return false;
-            if (bpm is int b && b > 0) SetBpmRange(b - CompatibleBpmRange, b + CompatibleBpmRange);
+            if (bpm is int b && b > 0) { var (lo, hi) = CompatibleBpmBounds(b); SetBpmRange(lo, hi); }
             if (Camelot.Code(key) is string code) SelectKey(code);
             return true;
         }

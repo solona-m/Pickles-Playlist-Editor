@@ -1,3 +1,4 @@
+using Pickles_Playlist_Editor;
 using Pickles_Playlist_Editor.Utils.Blend;
 using Xunit;
 
@@ -200,5 +201,88 @@ public class BlendPlannerTests
         var plan = BlendPlanner.Plan(new[] { Track(128, 120, lufs: -20, peak: -0.3), Track(128, 120, lufs: -10, peak: -1.5), Track(128, 120, lufs: -10, peak: -1.5) },
             new BlendOptions(), Rate);
         Assert.Equal(new[] { 0.0, -6.0, -6.0 }, plan.Tracks.Select(s => Math.Round(s.GainDb, 6)));
+    }
+
+    // ---- blend-drag: the 15% beat-match limit (tempo-too-far pairs assert only "not beat-matched" here) ----
+
+    private static TransitionPlan Pair(double a, double b, BlendOptions? o = null, string? ca = null, string? cb = null) =>
+        Assert.Single(BlendPlanner.Plan(new[] { Track(a, 120, camelot: ca), Track(b, 120, camelot: cb) }, o ?? new BlendOptions(), Rate).Transitions);
+
+    private static void AssertTooFar(TransitionPlan t)
+    {
+        Assert.Equal(TransitionReason.TempoTooFar, t.Reason);
+        Assert.NotEqual(TransitionMode.BeatMatched, t.Mode);
+    }
+
+    [Fact] // [AC-blend-drag-12] [EDGE-blend-drag-28]
+    public void Planner_LimitIs15Percent_SharedRule()
+    {
+        Assert.True(BlendPlanner.WithinBeatMatch(0.85));
+        Assert.True(BlendPlanner.WithinBeatMatch(1.15));
+        Assert.True(BlendPlanner.WithinBeatMatch(1.0));
+        Assert.False(BlendPlanner.WithinBeatMatch(0.8499));
+        Assert.False(BlendPlanner.WithinBeatMatch(1.1501));
+        Assert.Equal(TransitionMode.BeatMatched, Pair(100, 85).Mode);
+        Assert.Equal(TransitionMode.BeatMatched, Pair(100, 115).Mode);
+        AssertTooFar(Pair(100, 84.99));
+        AssertTooFar(Pair(100, 115.01));
+        string src = System.IO.File.ReadAllText(System.IO.Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "Blend", "BlendPlanner.cs"));
+        int d = src.IndexOf("private static Pair Decide(", StringComparison.Ordinal);
+        Assert.Contains("WithinBeatMatch(", src[d..src.IndexOf("private static double ShortFade(", d, StringComparison.Ordinal)]);
+    }
+
+    [Fact] // [AC-blend-drag-12]
+    public void Planner_UserPair_124To110_BeatMatched()
+    {
+        var t = Pair(124, 110);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(TransitionReason.Matched, t.Reason);
+        Assert.Equal(16, t.Bars);
+        Assert.Equal(124, t.TempoFrom);
+        Assert.Equal(110, t.TempoTo);
+    }
+
+    [Fact] // [AC-blend-drag-12] [EDGE-blend-drag-32]
+    public void Planner_Within8Percent_Unchanged()
+    {
+        var t = Pair(124, 128, new BlendOptions(Bars: 4));
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(17, t.BeatOutOffsets.Count);
+        Assert.Equal(Math.Round(BlendPlanner.GlideSeconds(124, 128, 16) * Rate), t.OutFrames);
+        Assert.Equal(8, t.BassSwapBeat);
+    }
+
+    [Fact] // [EDGE-blend-drag-29]
+    public void Planner_FoldedWithin15_BeatMatched()
+    {
+        var t = Pair(128, 58); // ×2 = 116, 9.4% slower
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(2.0, t.BTempoMultiplier);
+        Assert.Equal(116, t.TempoTo, 9);
+    }
+
+    [Fact] // [EDGE-blend-drag-40]
+    public void Planner_NewlyMatched_KeyClashCapAndBassSwapKept()
+    {
+        var clash = Pair(124, 110, new BlendOptions(Bars: 32), "8A", "3B");
+        Assert.Equal(TransitionMode.BeatMatched, clash.Mode);
+        Assert.Equal(8, clash.Bars);
+        Assert.Equal(TransitionReason.KeyClashShortened, clash.Reason);
+        Assert.Equal(16, clash.BassSwapBeat);
+        Assert.Null(Pair(124, 110, new BlendOptions(BassSwap: false)).BassSwapBeat);
+    }
+
+    [Fact] // [EDGE-blend-drag-24]
+    public void Plan_InFilterRangeByCache_GridMayStillCut()
+    {
+        Assert.InRange(106, SearchFilterState.CompatibleBpmBounds(124).Lower, SearchFilterState.CompatibleBpmBounds(124).Upper);
+        AssertTooFar(Pair(124.6, 105.6)); // the grid tempos the cache rounded into range
+    }
+
+    [Fact] // [EDGE-blend-drag-25]
+    public void Plan_Direction_OutgoingIsReference()
+    {
+        Assert.Equal(TransitionMode.BeatMatched, Pair(124, 106).Mode); // 106/124 = 0.855
+        AssertTooFar(Pair(106, 124));                                 // 124/106 = 1.170
     }
 }

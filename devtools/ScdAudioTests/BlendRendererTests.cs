@@ -272,4 +272,45 @@ public sealed class BlendRendererTests : IDisposable
             Assert.InRange(20 * Math.Log10(Peak(closest)) - refDb, -1.5, 1.5);
         }
     }
+
+    [Theory] // [AC-blend-drag-12] [AC-blend-drag-13] [EDGE-blend-drag-31]
+    [InlineData(124, 110, 4)]
+    [InlineData(124, 110, 16)]
+    [InlineData(120, 104, 4)]
+    [InlineData(120, 104, 16)]
+    [InlineData(120, 136, 4)]
+    [InlineData(120, 136, 16)]
+    public void BlendRenderer_BeatMatchedWithinLimit_TicksAlign(double bpmA, double bpmB, int bars)
+    {
+        var a = new BlendTrack { Bpm = bpmA, Seconds = 80, TickHz = 1000 };
+        var b = new BlendTrack { Bpm = bpmB, Seconds = 80, TickHz = 3000 };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: bars), a, b);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(plan.TotalFrames, mix.Length / 2);
+        Assert.All(BlendRenderer.LastPadEvents, n => Assert.Equal(0, n));
+
+        long from = t.OutStart + t.OutFrames / 5, len = t.OutFrames * 3 / 5;
+        var seg = Slice(mix, from, len);
+        var ta = BlendWav.ToneOnsets(seg, 44100, 1000);
+        var tb = BlendWav.ToneOnsets(seg, 44100, 3000);
+        Assert.True(ta.Count >= 4 && tb.Count >= 4, $"{ta.Count} / {tb.Count}");
+        var diffs = ta.Select(x => tb.Min(y => Math.Abs(x - y))).ToList();
+        _out.WriteLine($"{bpmA}->{bpmB} x{bars}: max {diffs.Max() * 1000:0.0} mean {diffs.Average() * 1000:0.0} ms");
+        Assert.True(diffs.Max() <= 0.010, $"max {diffs.Max() * 1000:0.0} ms");
+        Assert.True(diffs.Average() <= 0.004, $"mean {diffs.Average() * 1000:0.0} ms");
+
+        // The edges, where the stretch is largest: A's first two beats, B's last two.
+        int n = t.BeatOutOffsets.Count - 1;
+        void TickNear(long offset, double hz)
+        {
+            long at = t.OutStart + offset, w = 44100 * 40 / 1000;
+            var on = BlendWav.ToneOnsets(Slice(mix, Math.Max(0, at - w), 2 * w), 44100, hz);
+            Assert.Contains(on, x => Math.Abs(x - (at - Math.Max(0, at - w)) / 44100.0) <= 0.010);
+        }
+        TickNear(t.BeatOutOffsets[0], 1000);
+        TickNear(t.BeatOutOffsets[1], 1000);
+        TickNear(t.BeatOutOffsets[n - 1], 3000);
+        TickNear(t.BeatOutOffsets[n], 3000);
+    }
 }
