@@ -153,6 +153,17 @@ public class BlendPlannerTests
         Assert.Equal(plan.TotalFrames, plan.Tracks.Sum(s => s.SoloSrcEnd - s.SoloSrcStart) + plan.Transitions.Sum(t => t.OutFrames));
     }
 
+    [Fact] // [EDGE-dj-blend-23] [EDGE-dj-blend-24]
+    public void BlendPlanner_FitCrossfade_DropsBarPhaseFlag()
+    {
+        // Ambiguous downbeats everywhere; the short middle song forces a TooShort fade, which has no bar phase.
+        var plan = BlendPlanner.Plan(new[] { Track(128, 120, ambiguous: true), Track(128, 12, ambiguous: true), Track(128, 120, ambiguous: true) },
+            new BlendOptions(), Rate);
+        Assert.Contains(plan.Transitions, t => t.Mode == TransitionMode.Crossfade && t.Reason == TransitionReason.TooShort);
+        Assert.All(plan.Transitions.Where(t => t.Mode == TransitionMode.Crossfade), t => Assert.False(t.BarPhaseUncertain));
+        Assert.All(plan.Transitions.Where(t => t.Mode == TransitionMode.BeatMatched), t => Assert.True(t.BarPhaseUncertain));
+    }
+
     [Fact] // [EDGE-dj-blend-24]
     public void BlendPlanner_UnfittableTrack_Throws()
     {

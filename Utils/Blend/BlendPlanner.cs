@@ -77,7 +77,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 {
                     var b = built[j];
                     var p = pairs[j];
-                    transitions.Add(new TransitionPlan(j, j + 1, p.Mode, p.Reason, p.Mode == TransitionMode.BeatMatched ? p.Bars : 0, p.BarPhase,
+                    transitions.Add(new TransitionPlan(j, j + 1, p.Mode, p.Reason, p.Mode == TransitionMode.BeatMatched ? p.Bars : 0, p.Mode == TransitionMode.BeatMatched && p.BarPhase,
                         outPos, b.Out, b.AS, b.AE, b.BS, b.BE, b.TFrom, b.TTo, p.M, b.Offsets,
                         p.Mode == TransitionMode.BeatMatched && o.BassSwap ? p.Bars * 4 / 2 : null));
                     outPos += b.Out;

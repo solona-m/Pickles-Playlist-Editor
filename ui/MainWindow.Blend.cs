@@ -58,6 +58,7 @@ namespace Pickles_Playlist_Editor
                 SetProgressBarPercent(Math.Min(p.Percent, 99)); // 100 would clear the overlay mid-blend
             }
 
+            bool saved = false;
             try
             {
                 Show(new BlendProgress(BlendPhase.Preparing, 0, request.Sources.Count, 0, true));
@@ -72,6 +73,7 @@ namespace Pickles_Playlist_Editor
 
                 bool existed = false;
                 string songName = request.Name;
+
                 try
                 {
                     await Task.Run(() =>
@@ -87,6 +89,7 @@ namespace Pickles_Playlist_Editor
                 }
                 catch { _blendSaving = false; LoadPlaylists(SearchText); throw; } // a half-finished save may have touched Blends
                 _blendSaving = false; // saved: closing is fine again, even with the summary open
+                saved = true;
 
                 AddCreatedPlaylist(BlendJob.PlaylistName, existed);
                 var playlistNode = FindPlaylistNode(BlendJob.PlaylistName);
@@ -118,6 +121,7 @@ namespace Pickles_Playlist_Editor
                     _ => AppStrings.ErrorBlend(FormatExceptionMessage(ex)),
                 };
                 await ShowDialogAsync(AppStrings.Dlg_Error, message);
+                if (saved) LoadPlaylists(SearchText); // the mix is on disk; rebuild the tree a failed refresh left behind
             }
             finally
             {
