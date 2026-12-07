@@ -53,6 +53,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return TimeSpan.FromSeconds(Math.Max(0, total));
         }
 
+        internal static string Format(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"m\:ss");
+
         public static bool IsTooLong(TimeSpan? estimate) => estimate is { } e && e > BlendPlanner.MaxLength;
     }
 }

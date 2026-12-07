@@ -458,7 +458,19 @@ namespace Pickles_Playlist_Editor
                 ? TexturesAnimationOrphaned
                 : string.Format(_r.GetString("Anim_" + message), arg);
         // ─── Blend ───
-        public static string Menu_Blend => _r.GetString("Menu_Blend");
+        public static string Menu_AddToBlend => _r.GetString("Menu_AddToBlend");
+        public static string BlendPane_Close => _r.GetString("BlendPane_Close");
+        public static string BlendQueue_FilterCompatible => _r.GetString("BlendQueue_FilterCompatible");
+        public static string BlendQueue_FilterCompatibleHint => _r.GetString("BlendQueue_FilterCompatibleHint");
+        public static string BlendQueue_FilterCompatibleBlocked => _r.GetString("BlendQueue_FilterCompatibleBlocked");
+        public static string BlendQueue_MoveUp => _r.GetString("BlendQueue_MoveUp");
+        public static string BlendQueue_MoveDown => _r.GetString("BlendQueue_MoveDown");
+        public static string BlendQueue_Remove => _r.GetString("BlendQueue_Remove");
+        public static string BlendQueue_ListName => _r.GetString("BlendQueue_ListName");
+        public static string BlendQueue_FileMissing => _r.GetString("BlendQueue_FileMissing");
+        public static string Blend_AlreadyQueued => _r.GetString("Blend_AlreadyQueued");
+        public static string BlendFilterNoStats(string song) => string.Format(_r.GetString("Blend_FilterNoStats"), song);
+        public static string Blend_QueueClearedModChanged => _r.GetString("Blend_QueueClearedModChanged");
         public static string BlendBars(int bars) => string.Format(_r.GetString("Blend_Bars"), bars);
         public static string BlendTrackEntry(int n, string name) => string.Format(_r.GetString("Blend_TrackEntry"), n, name);
         public static string BlendTrackStats(string bpm, string key) => string.Format(_r.GetString("Blend_TrackStats"), bpm, key);

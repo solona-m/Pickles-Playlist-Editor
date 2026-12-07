@@ -50,9 +50,9 @@ namespace Pickles_Playlist_Editor
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
             flyout.Items.Add(new MenuFlyoutSeparator());
-            _blendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_Blend };
-            _blendMenuItem.Click += BlendMenuItem_Click;
-            flyout.Items.Add(_blendMenuItem);
+            _addToBlendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_AddToBlend };
+            _addToBlendMenuItem.Click += AddToBlendMenuItem_Click;
+            flyout.Items.Add(_addToBlendMenuItem);
             return flyout;
         }
 

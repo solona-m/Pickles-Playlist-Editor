@@ -535,11 +535,7 @@ Do you want to proceed?</value></data>
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energy needs at least 10 measured songs: {0} so far.</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energy is off. Turn on Energy under Show In Song Names in Settings to re-rank.</value></data>
   <data name="BlendButton.Label" xml:space="preserve"><value>Blend</value></data>
-  <data name="Menu_Blend" xml:space="preserve"><value>Blend into a mix…</value></data>
   <data name="BusyCancelButton.Content" xml:space="preserve"><value>Cancel</value></data>
-  <data name="BlendDlg.Title" xml:space="preserve"><value>Blend into a mix</value></data>
-  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>Blend</value></data>
-  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>Cancel</value></data>
   <data name="BlendNameBox.Header" xml:space="preserve"><value>Mix name</value></data>
   <data name="BlendBarsBox.Header" xml:space="preserve"><value>Transition length</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} bars</value></data>
@@ -549,7 +545,7 @@ Do you want to proceed?</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
   <data name="Blend_EstimatedLength" xml:space="preserve"><value>Estimated length: {0}</value></data>
-  <data name="Blend_TooLong" xml:space="preserve"><value>The mix would be {0} long; the limit is 1 hour. Select fewer songs.</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>The mix would be {0} long; the limit is 1 hour. Remove some songs from the queue.</value></data>
   <data name="Blend_NameEmpty" xml:space="preserve"><value>Enter a name for the mix.</value></data>
   <data name="Blend_NameInvalid" xml:space="preserve"><value>The name can't contain {0}.</value></data>
   <data name="Blend_NameTrailingDot" xml:space="preserve"><value>The name can't end with a dot or a space.</value></data>
@@ -567,7 +563,7 @@ Do you want to proceed?</value></data>
   <data name="Blend_WaitSaving" xml:space="preserve"><value>The mix is being saved. Close the window again once it has finished.</value></data>
   <data name="Blend_SavedHidden" xml:space="preserve"><value>"{0}" was saved to Blends but is hidden by the current search filter.</value></data>
   <data name="Error_Blend" xml:space="preserve"><value>The blend failed: {0}</value></data>
-  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Fewer than 2 of the selected songs could be read, so there is nothing to blend.</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Fewer than 2 of the queued songs could be read, so there is nothing to blend.</value></data>
   <data name="Blend_NoDiskSpace" xml:space="preserve"><value>There isn't enough free disk space for the mix ({0} needed).</value></data>
   <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>A group named "Blends" already exists and isn't a playlist. Rename it and try again.</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beat-matched, {0} bars</value></data>
@@ -581,4 +577,21 @@ Do you want to proceed?</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>the song is silent</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>"{0}" is too short to blend. Leave it out and try again.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; bar phase uncertain</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>Add to blend</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Blend</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>Close the Blend pane</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Right-click songs and choose Add to blend.</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>Clear</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>Blend</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filter compatible</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Shows songs that mix well with this one: within 15 BPM, in the same or a compatible key. Your search text and energy filter stay.</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>This song has no BPM or key yet. Run Compute Stats first.</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>Blend queue</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>File missing — it will be skipped</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Those songs are already in the blend queue.</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" has no BPM or key yet, so the library wasn't filtered.</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>The mod folder changed, so the blend queue was cleared.</value></data>
 </root>

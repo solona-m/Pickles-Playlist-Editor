@@ -110,10 +110,7 @@ namespace Pickles_Playlist_Editor
                             // Filter before building the node, so hidden songs cost no node.
                             if (anyFilter)
                             {
-                                if (!PassesSearchFilter(song, scd, modRoot)) continue;
-                                if (filter.Length > 0 && !SongSearch.Matches(filter, playlist.Name, song.Name,
-                                    () => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? "", modRoot)))
-                                    continue;
+                                if (!ShownBySearch(playlist, song, scd, modRoot, filter)) continue;
                                 matchFound = true;
                             }
 
@@ -191,6 +188,14 @@ namespace Pickles_Playlist_Editor
         // rebuilt (RootPlaylistItems.Clear()) on every insert/reorder/etc. When a search
         // filter is active the tree is a filtered subset, so incremental paths fall back
         // to a filtered rebuild instead.
+        /// <summary>Whether the tree shows this song under the current panel filter and search text (tags read lazily).</summary>
+        private bool ShownBySearch(Playlist playlist, Option song, string? scd, string? modRoot, string filter)
+        {
+            if (!PassesSearchFilter(song, scd, modRoot)) return false;
+            return filter.Length == 0 || SongSearch.Matches(filter, playlist.Name, song.Name,
+                () => SongTagCache.Default.TryGetForRel(scd ?? "", modRoot));
+        }
+
         private bool IsFilterActive => !string.IsNullOrWhiteSpace(SearchTextBox?.Text) || _searchFilter.IsActive;
 
         private static PlaylistNodeContent CreateSongNode(Option song, string? modRoot = null)

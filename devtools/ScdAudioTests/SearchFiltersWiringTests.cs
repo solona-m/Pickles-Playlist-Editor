@@ -404,17 +404,19 @@ public class SearchFiltersWiringTests
         string body = Method(Src("ui/MainWindowCore.cs"), "private void LoadPlaylists(string filter, string? forceExpandedPlaylistName)");
         Assert.Contains("bool anyFilter = filter.Length > 0 || _searchFilter.IsActive;", body);
         int ifAny = At(body, "if (anyFilter)");
-        int pass = At(body, "if (!PassesSearchFilter(song, scd, modRoot)) continue;");
+        int pass = At(body, "if (!ShownBySearch(playlist, song, scd, modRoot, filter)) continue;");
         int match = At(body, "matchFound = true;");
         int node = At(body, "playlistContent.AddChild(CreateSongNode(song, modRoot));");
         Assert.True(ifAny < pass && pass < match && match < node);
         Assert.Equal(1, Count(body, "matchFound = true;"));
         Assert.Contains("anyFilter && playlistContent.Children.Count == 0 && !forced", body);
         Assert.Contains("string? scd = Playlist.GetScdPath(song);", body);
-        Assert.Equal(2, Count(body, "Playlist.GetScdPath(song)")); // scd, plus the pinned lazy tag lambda
+        Assert.Equal(1, Count(body, "Playlist.GetScdPath(song)")); // the lazy tag lambda reuses scd
         Assert.Equal(1, Count(body, "SongTagCache.ModRootOrNull("));
-        Assert.Contains("SongSearch.Matches(filter, playlist.Name, song.Name,", body);
-        Assert.Contains("() => SongTagCache.Default.TryGetForRel(Playlist.GetScdPath(song) ?? \"\", modRoot)", body);
+        // [EDGE-blend-queue-20] the predicate is shared with Add to blend
+        string shown = Method(Src("ui/MainWindowCore.cs"), "private bool ShownBySearch(");
+        Assert.True(At(shown, "PassesSearchFilter(song, scd, modRoot)") < At(shown, "SongSearch.Matches(filter, playlist.Name, song.Name,"));
+        Assert.Contains("() => SongTagCache.Default.TryGetForRel(scd ?? \"\", modRoot)", shown);
         Assert.DoesNotContain("_searchExpansion", body);
     }
 

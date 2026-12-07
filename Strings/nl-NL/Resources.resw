@@ -535,11 +535,7 @@ Wil je doorgaan?</value></data>
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energie heeft minstens 10 gemeten nummers nodig: tot nu toe {0}.</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energie staat uit. Zet Energie aan onder Tonen in nummernamen in Instellingen om opnieuw te rangschikken.</value></data>
   <data name="BlendButton.Label" xml:space="preserve"><value>Mixen</value></data>
-  <data name="Menu_Blend" xml:space="preserve"><value>Mixen tot een mix…</value></data>
   <data name="BusyCancelButton.Content" xml:space="preserve"><value>Annuleren</value></data>
-  <data name="BlendDlg.Title" xml:space="preserve"><value>Mixen tot een mix</value></data>
-  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>Mixen</value></data>
-  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>Annuleren</value></data>
   <data name="BlendNameBox.Header" xml:space="preserve"><value>Naam van de mix</value></data>
   <data name="BlendBarsBox.Header" xml:space="preserve"><value>Overgangslengte</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} maten</value></data>
@@ -549,7 +545,7 @@ Wil je doorgaan?</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
   <data name="Blend_EstimatedLength" xml:space="preserve"><value>Geschatte lengte: {0}</value></data>
-  <data name="Blend_TooLong" xml:space="preserve"><value>De mix zou {0} duren; de limiet is 1 uur. Selecteer minder nummers.</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>De mix zou {0} duren; de limiet is 1 uur. Haal wat nummers uit de wachtrij.</value></data>
   <data name="Blend_NameEmpty" xml:space="preserve"><value>Voer een naam in voor de mix.</value></data>
   <data name="Blend_NameInvalid" xml:space="preserve"><value>De naam mag geen {0} bevatten.</value></data>
   <data name="Blend_NameTrailingDot" xml:space="preserve"><value>De naam mag niet eindigen op een punt of spatie.</value></data>
@@ -567,7 +563,7 @@ Wil je doorgaan?</value></data>
   <data name="Blend_WaitSaving" xml:space="preserve"><value>De mix wordt opgeslagen. Sluit het venster opnieuw zodra dat klaar is.</value></data>
   <data name="Blend_SavedHidden" xml:space="preserve"><value>'{0}' is opgeslagen in Blends, maar wordt verborgen door het huidige zoekfilter.</value></data>
   <data name="Error_Blend" xml:space="preserve"><value>Het mixen is mislukt: {0}</value></data>
-  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Minder dan 2 van de geselecteerde nummers konden worden gelezen, dus er valt niets te mixen.</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Minder dan 2 van de nummers in de wachtrij konden worden gelezen, dus er valt niets te mixen.</value></data>
   <data name="Blend_NoDiskSpace" xml:space="preserve"><value>Niet genoeg vrije schijfruimte voor de mix ({0} nodig).</value></data>
   <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Er bestaat al een groep met de naam 'Blends' die geen afspeellijst is. Geef die een andere naam en probeer het opnieuw.</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats gelijk, {0} maten</value></data>
@@ -581,4 +577,21 @@ Wil je doorgaan?</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>het nummer is stil</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>'{0}' is te kort om te mixen. Laat het weg en probeer het opnieuw.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; maatfase onzeker</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>Toevoegen aan mix</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>Mixpaneel sluiten</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klik met rechts op nummers en kies Toevoegen aan mix.</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>Leegmaken</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>Mixen</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filter op passend</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Toont nummers die goed met dit nummer mixen: binnen 15 BPM, in dezelfde of een passende toonsoort. Je zoektekst en energiefilter blijven staan.</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Dit nummer heeft nog geen BPM of toonsoort. Voer eerst Statistieken berekenen uit.</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Omhoog</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Omlaag</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>Mixwachtrij</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>Bestand ontbreekt — wordt overgeslagen</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Die nummers staan al in de mixwachtrij.</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" heeft nog geen BPM of toonsoort, dus de bibliotheek is niet gefilterd.</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>De modmap is gewijzigd, dus de mixwachtrij is leeggemaakt.</value></data>
 </root>

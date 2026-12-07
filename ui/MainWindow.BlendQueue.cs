@@ -1,0 +1,241 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Pickles_Playlist_Editor.Utils;
+using Pickles_Playlist_Editor.Utils.Blend;
+using NameError = Pickles_Playlist_Editor.Utils.Blend.BlendNameError;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using Windows.System;
+
+namespace Pickles_Playlist_Editor
+{
+    // The Blend pane: a queue filled from the tree's "Add to blend", the mix options, and Blend.
+    public sealed partial class MainWindow
+    {
+        private static readonly int[] BarChoices = { 8, 16, 32 };
+
+        private readonly BlendQueue _blendQueue = new();
+        private MenuFlyoutItem _addToBlendMenuItem = null!;
+        private bool _blendPaneReady;   // pane events fire during InitializeComponent
+        private bool _blendTooLong;     // the last estimate, for the gate
+        private bool _syncingBlendToggle;
+        private BlendQueueItem? _blendRowTarget;
+
+        public ObservableCollection<BlendQueueItem> BlendQueueItems => _blendQueue.Items;
+
+        private void InitBlendPane()
+        {
+            foreach (int bars in BarChoices) BlendBarsBox.Items.Add(new ComboBoxItem { Content = AppStrings.BlendBars(bars), Tag = bars });
+            BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, new BlendOptions().Bars);
+            AutomationProperties.SetName(BlendQueueList, AppStrings.BlendQueue_ListName);
+            AutomationProperties.SetName(BlendPaneCloseButton, AppStrings.BlendPane_Close);
+            ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
+            _blendQueue.Changed += RefreshBlendPane;
+            _blendPaneReady = true;
+            RefreshBlendPane();
+        }
+
+        private void SetBlendPaneOpen(bool open)
+        {
+            BlendPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            _syncingBlendToggle = true;
+            try { BlendButton.IsChecked = open; }
+            finally { _syncingBlendToggle = false; }
+            if (open && string.IsNullOrWhiteSpace(BlendNameBox.Text)) BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames());
+            if (open) RefreshBlendPane();
+        }
+
+        private void BlendButton_Checked(object sender, RoutedEventArgs e) { if (!_syncingBlendToggle) SetBlendPaneOpen(true); }
+
+        private void BlendButton_Unchecked(object sender, RoutedEventArgs e) { if (!_syncingBlendToggle) SetBlendPaneOpen(false); }
+
+        private void BlendPaneCloseButton_Click(object sender, RoutedEventArgs e) => SetBlendPaneOpen(false);
+
+        private List<string> BlendsNames() => Playlists.TryGetValue(BlendJob.PlaylistName, out var current)
+            ? current.Options.Select(o => o.Name ?? "").ToList() : new List<string>();
+
+        private BlendOptions BlendOptionsFromPane() => new(
+            BlendBarsBox.SelectedItem is ComboBoxItem { Tag: int bars } ? bars : new BlendOptions().Bars,
+            BlendBeatMatchCheckBox.IsChecked == true,
+            BlendBassSwapCheckBox.IsChecked == true);
+
+        // Full pass: row labels and cached stats, missing files, the estimate; then the gate.
+        private void RefreshBlendPane()
+        {
+            if (!_blendPaneReady) return;
+            string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            var durations = new List<TimeSpan?>();
+            var bpms = new List<int?>();
+            foreach (var item in _blendQueue.Items)
+            {
+                string rel = item.Source.ScdRel;
+                string? full = modRoot == null ? null : Path.Combine(modRoot, rel);
+                bool exists = ModPath.ResolveInside(modRoot, rel) is { } p && File.Exists(p);
+                int? bpm = full == null ? null : BPMDetector.TryGetCachedBpmAt(full);
+                string? key = full == null ? null : KeyDetector.TryGetCachedKeyAt(full);
+                item.Label = AppStrings.BlendTrackEntry(item.Position, item.Source.DisplayName);
+                item.StatsText = modRoot != null && !exists ? AppStrings.BlendQueue_FileMissing
+                    : AppStrings.BlendTrackStats(bpm is > 0 ? bpm.Value.ToString() : "?", Camelot.Code(key) ?? "?");
+                durations.Add(full == null ? null : BPMDetector.TryGetCachedDurationAt(full));
+                bpms.Add(bpm);
+            }
+            BlendQueueEmptyText.Visibility = _blendQueue.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            var estimate = BlendPreview.EstimateLength(durations, bpms, BlendOptionsFromPane());
+            _blendTooLong = BlendPreview.IsTooLong(estimate);
+            BlendLengthText.Text = estimate is not { } e || _blendQueue.Items.Count < 2 ? ""
+                : _blendTooLong ? AppStrings.BlendTooLong(BlendPreview.Format(e))
+                : AppStrings.BlendEstimatedLength(BlendPreview.Format(e));
+            RefreshBlendGate();
+        }
+
+        // Name check and the Blend button; the pane is off while a blend runs.
+        private void RefreshBlendGate()
+        {
+            if (!_blendPaneReady) return;
+            var error = BlendPreview.Validate(BlendNameBox.Text, BlendsNames());
+            BlendNameError.Text = error switch
+            {
+                NameError.Empty => AppStrings.Blend_NameEmpty,
+                NameError.Invalid => AppStrings.BlendNameInvalid(@"\ / : * ? "" < > |"),
+                NameError.TrailingDot => AppStrings.Blend_NameTrailingDot,
+                NameError.TooLong => AppStrings.BlendNameTooLong(BlendPreview.MaxNameLength),
+                NameError.Taken => AppStrings.BlendNameTaken(BlendNameBox.Text.Trim()),
+                _ => "",
+            };
+            BlendNameError.Visibility = error == NameError.None ? Visibility.Collapsed : Visibility.Visible;
+            BlendGoButton.IsEnabled = error == NameError.None && !_blendTooLong && _blendQueue.Items.Count >= 2 && !_blendRunning;
+            BlendPane.IsEnabled = !_blendRunning;
+        }
+
+        private void BlendNameBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (!_blendPaneReady) return;
+            RefreshBlendGate();
+        }
+
+        private void BlendOptions_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!_blendPaneReady) return;
+            RefreshBlendPane();
+        }
+
+        // The right-clicked rows' songs; while the tree is filtered, a playlist row gives only the songs it shows.
+        private List<(Playlist playlist, Option option)> BlendTargets()
+        {
+            try
+            {
+                var results = new List<(Playlist, Option)>();
+                var seen = new HashSet<Option>();
+                bool filtered = IsFilterActive;
+                string filter = SearchText;
+                string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+                foreach (var node in _contextMenuNodes)
+                {
+                    if (node.Level == 2)
+                    {
+                        foreach (var t in GetSongTargetsForNode(node))
+                            if (seen.Add(t.option)) results.Add(t);
+                    }
+                    else if (node.Level == 1)
+                    {
+                        foreach (var t in GetSongTargetsForNode(node))
+                            if ((!filtered || ShownBySearch(t.playlist, t.option, Playlist.GetScdPath(t.option), modRoot, filter)) && seen.Add(t.option))
+                                results.Add(t);
+                    }
+                }
+                return results;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Add to blend targets: {Error}", ex.Message);
+                return new();
+            }
+        }
+
+        private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            var targets = BlendTargets();
+            if (targets.Count == 0) return;
+            bool reset = _blendQueue.ResetIfModRootChanged(PenumbraMeta.ModRoot);
+            if (reset) ShowStatusNotice(AppStrings.Blend_QueueClearedModChanged);
+            var added = _blendQueue.Add(targets.Select(t => new BlendSource(
+                OptionStatsNaming.BaseName(t.option.Name ?? "").Trim(), t.playlist.Name ?? "", Playlist.GetScdPath(t.option) ?? "")), PenumbraMeta.ModRoot);
+            SetBlendPaneOpen(true);
+            if (added.Count == 0) { ShowStatusNotice(AppStrings.Blend_AlreadyQueued); return; }
+            ApplyCompatibleFilter(added[^1], quiet: reset);
+        }
+
+        // The library shows songs that mix with this one (key and BPM ±15); every other filter stays.
+        private void ApplyCompatibleFilter(BlendQueueItem item, bool quiet = false)
+        {
+            var (bpm, key) = CachedStats(item);
+            if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged();
+            else if (!quiet) ShowStatusNotice(AppStrings.BlendFilterNoStats(item.Source.DisplayName));
+        }
+
+        private static (int? Bpm, string? Key) CachedStats(BlendQueueItem item)
+        {
+            string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            if (modRoot == null) return (null, null);
+            string full = Path.Combine(modRoot, item.Source.ScdRel);
+            return (BPMDetector.TryGetCachedBpmAt(full), KeyDetector.TryGetCachedKeyAt(full));
+        }
+
+        private void BlendRowMenu_Opening(object sender, object e)
+        {
+            var menu = (MenuFlyout)sender;
+            _blendRowTarget = menu.Target?.DataContext as BlendQueueItem;
+            MenuFlyoutItem Item(string tag) => menu.Items.OfType<MenuFlyoutItem>().First(i => i.Tag as string == tag);
+            var filter = Item("Filter");
+            var up = Item("MoveUp");
+            var down = Item("MoveDown");
+            var remove = Item("Remove");
+            filter.Text = AppStrings.BlendQueue_FilterCompatible;
+            up.Text = AppStrings.BlendQueue_MoveUp;
+            down.Text = AppStrings.BlendQueue_MoveDown;
+            remove.Text = AppStrings.BlendQueue_Remove;
+            var (bpm, key) = _blendRowTarget is { } t ? CachedStats(t) : (null, null);
+            filter.IsEnabled = _blendRowTarget != null && SearchFilterState.CanFilterCompatible(bpm, key);
+            ToolTipService.SetToolTip(filter, filter.IsEnabled ? AppStrings.BlendQueue_FilterCompatibleHint : AppStrings.BlendQueue_FilterCompatibleBlocked);
+            int pos = _blendRowTarget?.Position ?? 0;
+            up.IsEnabled = pos > 1;
+            down.IsEnabled = pos > 0 && pos < _blendQueue.Items.Count;
+            remove.IsEnabled = _blendRowTarget != null;
+        }
+
+        private void BlendRowMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (_blendRowTarget is not { } item) return;
+            switch ((sender as MenuFlyoutItem)?.Tag as string)
+            {
+                case "Filter": ApplyCompatibleFilter(item); break;
+                case "MoveUp": _blendQueue.Move(item, -1); break;
+                case "MoveDown": _blendQueue.Move(item, +1); break;
+                case "Remove": _blendQueue.Remove(item); break;
+            }
+        }
+
+        private void BlendQueueList_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key != VirtualKey.Delete || BlendQueueList.SelectedItem is not BlendQueueItem item) return;
+            _blendQueue.Remove(item);
+            e.Handled = true;
+        }
+
+        private void BlendClearButton_Click(object sender, RoutedEventArgs e) => _blendQueue.Clear();
+
+        private void BlendGoButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_blendRunning) return;
+            if (_blendQueue.ResetIfModRootChanged(PenumbraMeta.ModRoot)) { ShowStatusNotice(AppStrings.Blend_QueueClearedModChanged); return; }
+            if (BlendPreview.Validate(BlendNameBox.Text, BlendsNames()) != NameError.None) { RefreshBlendGate(); return; }
+            _ = DoBlendAsync(new BlendRequest(BlendNameBox.Text.Trim(), _blendQueue.Sources(), BlendOptionsFromPane()));
+        }
+    }
+}

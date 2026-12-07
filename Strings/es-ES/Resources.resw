@@ -535,11 +535,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>La energía necesita al menos 10 canciones medidas: {0} por ahora.</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>La energía está desactivada. Activa Energía en Mostrar en nombres de canciones, en Ajustes, para reclasificar.</value></data>
   <data name="BlendButton.Label" xml:space="preserve"><value>Mezclar</value></data>
-  <data name="Menu_Blend" xml:space="preserve"><value>Mezclar en un mix…</value></data>
   <data name="BusyCancelButton.Content" xml:space="preserve"><value>Cancelar</value></data>
-  <data name="BlendDlg.Title" xml:space="preserve"><value>Mezclar en un mix</value></data>
-  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>Mezclar</value></data>
-  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>Cancelar</value></data>
   <data name="BlendNameBox.Header" xml:space="preserve"><value>Nombre del mix</value></data>
   <data name="BlendBarsBox.Header" xml:space="preserve"><value>Duración de la transición</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} compases</value></data>
@@ -549,7 +545,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
   <data name="Blend_EstimatedLength" xml:space="preserve"><value>Duración estimada: {0}</value></data>
-  <data name="Blend_TooLong" xml:space="preserve"><value>El mix duraría {0}; el límite es 1 hora. Selecciona menos canciones.</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>El mix duraría {0}; el límite es 1 hora. Quita algunas canciones de la cola.</value></data>
   <data name="Blend_NameEmpty" xml:space="preserve"><value>Escribe un nombre para el mix.</value></data>
   <data name="Blend_NameInvalid" xml:space="preserve"><value>El nombre no puede contener {0}.</value></data>
   <data name="Blend_NameTrailingDot" xml:space="preserve"><value>El nombre no puede terminar en punto ni en espacio.</value></data>
@@ -567,7 +563,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_WaitSaving" xml:space="preserve"><value>Se está guardando el mix. Vuelve a cerrar la ventana cuando termine.</value></data>
   <data name="Blend_SavedHidden" xml:space="preserve"><value>«{0}» se guardó en Blends, pero el filtro de búsqueda actual lo oculta.</value></data>
   <data name="Error_Blend" xml:space="preserve"><value>La mezcla falló: {0}</value></data>
-  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Menos de 2 de las canciones seleccionadas se pudieron leer, así que no hay nada que mezclar.</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Menos de 2 de las canciones de la cola se pudieron leer, así que no hay nada que mezclar.</value></data>
   <data name="Blend_NoDiskSpace" xml:space="preserve"><value>No hay suficiente espacio libre en disco para el mix (se necesitan {0}).</value></data>
   <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Ya existe un grupo llamado «Blends» que no es una lista. Cámbiale el nombre y vuelve a intentarlo.</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats igualados, {0} compases</value></data>
@@ -581,4 +577,21 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_SkipSilent" xml:space="preserve"><value>la canción está en silencio</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>«{0}» es demasiado corta para mezclarla. Quítala y vuelve a intentarlo.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; fase de compás dudosa</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>Añadir al mix</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mezcla</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>Cerrar el panel de mezcla</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Haz clic derecho en canciones y elige Añadir al mix.</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>Vaciar</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>Mezclar</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filtrar compatibles</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Muestra canciones que mezclan bien con esta: a 15 BPM como mucho, en la misma tonalidad o una compatible. Tu texto de búsqueda y el filtro de energía se mantienen.</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Esta canción aún no tiene BPM ni tonalidad. Ejecuta primero Calcular estadísticas.</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Subir</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Bajar</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>Quitar</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>Cola de mezcla</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>Falta el archivo: se omitirá</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Esas canciones ya están en la cola de mezcla.</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" aún no tiene BPM ni tonalidad, así que la biblioteca no se ha filtrado.</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>La carpeta del mod ha cambiado, así que se ha vaciado la cola de mezcla.</value></data>
 </root>

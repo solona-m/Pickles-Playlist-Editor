@@ -535,11 +535,7 @@ Vill du fortsätta?</value></data>
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energi kräver minst 10 uppmätta låtar: {0} hittills.</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energi är avstängt. Slå på Energi under Visa i låtnamn i Inställningar för att rangordna på nytt.</value></data>
   <data name="BlendButton.Label" xml:space="preserve"><value>Mixa</value></data>
-  <data name="Menu_Blend" xml:space="preserve"><value>Mixa ihop till en mix…</value></data>
   <data name="BusyCancelButton.Content" xml:space="preserve"><value>Avbryt</value></data>
-  <data name="BlendDlg.Title" xml:space="preserve"><value>Mixa ihop till en mix</value></data>
-  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>Mixa</value></data>
-  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>Avbryt</value></data>
   <data name="BlendNameBox.Header" xml:space="preserve"><value>Mixens namn</value></data>
   <data name="BlendBarsBox.Header" xml:space="preserve"><value>Övergångslängd</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} takter</value></data>
@@ -549,7 +545,7 @@ Vill du fortsätta?</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
   <data name="Blend_EstimatedLength" xml:space="preserve"><value>Beräknad längd: {0}</value></data>
-  <data name="Blend_TooLong" xml:space="preserve"><value>Mixen skulle bli {0} lång; gränsen är 1 timme. Välj färre låtar.</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>Mixen skulle bli {0} lång; gränsen är 1 timme. Ta bort några låtar ur kön.</value></data>
   <data name="Blend_NameEmpty" xml:space="preserve"><value>Ange ett namn på mixen.</value></data>
   <data name="Blend_NameInvalid" xml:space="preserve"><value>Namnet får inte innehålla {0}.</value></data>
   <data name="Blend_NameTrailingDot" xml:space="preserve"><value>Namnet får inte sluta med punkt eller blanksteg.</value></data>
@@ -567,7 +563,7 @@ Vill du fortsätta?</value></data>
   <data name="Blend_WaitSaving" xml:space="preserve"><value>Mixen sparas. Stäng fönstret igen när det är klart.</value></data>
   <data name="Blend_SavedHidden" xml:space="preserve"><value>”{0}” sparades i Blends men döljs av det aktuella sökfiltret.</value></data>
   <data name="Error_Blend" xml:space="preserve"><value>Mixningen misslyckades: {0}</value></data>
-  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Färre än 2 av de valda låtarna kunde läsas, så det finns inget att mixa.</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Färre än 2 av låtarna i kön kunde läsas, så det finns inget att mixa.</value></data>
   <data name="Blend_NoDiskSpace" xml:space="preserve"><value>Det finns inte tillräckligt med ledigt diskutrymme för mixen ({0} behövs).</value></data>
   <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Det finns redan en grupp som heter ”Blends” som inte är en spellista. Byt namn på den och försök igen.</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beatmatchad, {0} takter</value></data>
@@ -581,4 +577,21 @@ Vill du fortsätta?</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>låten är tyst</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>”{0}” är för kort för att mixas. Ta bort den och försök igen.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; taktfasen osäker</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>Lägg till i mix</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>Stäng mixpanelen</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Högerklicka på låtar och välj Lägg till i mix.</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>Töm</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>Mixa</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filtrera kompatibla</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Visar låtar som mixar bra med den här: inom 15 BPM, i samma eller en kompatibel tonart. Din söktext och ditt energifilter står kvar.</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Låten har ingen BPM eller tonart än. Kör Beräkna statistik först.</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Flytta upp</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Flytta ned</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>Ta bort</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>Mixkö</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>Filen saknas – den hoppas över</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>De låtarna finns redan i mixkön.</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" har ingen BPM eller tonart än, så biblioteket filtrerades inte.</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>Modmappen har ändrats, så mixkön tömdes.</value></data>
 </root>

@@ -13,37 +13,16 @@ namespace Pickles_Playlist_Editor
 {
     public sealed partial class MainWindow
     {
-        private MenuFlyoutItem _blendMenuItem = null!;
         private bool _blendRunning;   // update offers wait while set
         private bool _blendSaving;    // the window refuses to close while set
         private bool _updateOfferDeferred;
 
-        private void BlendButton_Click(object sender, RoutedEventArgs e) => _ = DoBlendAsync(SongTargetsFor(SelectedNodes()));
-
-        private void BlendMenuItem_Click(object sender, RoutedEventArgs e) => _ = DoBlendAsync(GetSongTargets());
-
-        /// <summary>Mixes the songs DJ-style, off the UI thread, then imports the mix into the Blends playlist.</summary>
-        private async Task DoBlendAsync(List<(Playlist playlist, Option option)> targets)
+        /// <summary>Mixes the queued songs DJ-style, off the UI thread, then imports the mix into the Blends playlist.</summary>
+        private async Task DoBlendAsync(BlendRequest request)
         {
-            if (_blendRunning || targets.Count < 2) return;
-            _blendRunning = true; // before the dialog, so a second click can't queue another blend
-            BlendRequest request;
-            try
-            {
-                var tracks = targets.Select(t =>
-                {
-                    string rel = Playlist.GetScdPath(t.option) ?? "";
-                    return new BlendDialog.Track(new BlendSource(OptionStatsNaming.BaseName(t.option.Name ?? "").Trim(), t.playlist.Name ?? "", rel),
-                        BPMDetector.TryGetCachedBpm(rel), KeyDetector.TryGetCachedKey(rel), BPMDetector.TryGetCachedDuration(rel));
-                }).ToList();
-                var blendsNames = Playlists.TryGetValue(BlendJob.PlaylistName, out var current)
-                    ? current.Options.Select(o => o.Name ?? "").ToList() : new List<string>();
-
-                var dialog = new BlendDialog(tracks, blendsNames) { XamlRoot = this.Content.XamlRoot };
-                if (await ShowGatedAsync(dialog) != ContentDialogResult.Primary || dialog.Request is not { } chosen) { EndBlendRun(); return; }
-                request = chosen;
-            }
-            catch { EndBlendRun(); throw; }
+            if (_blendRunning || request.Sources.Count < 2) return;
+            _blendRunning = true; // before any await, so a second click can't start another blend
+            RefreshBlendGate();   // disables the pane until the run ends
 
             string modRoot = PenumbraMeta.ModRoot;
             string vfxRefusal = AppStrings.Blend_BlendsNotPlaylist;
@@ -95,6 +74,7 @@ namespace Pickles_Playlist_Editor
                 catch { _blendSaving = false; LoadPlaylists(SearchText); throw; } // a half-finished save may have touched Blends
                 _blendSaving = false; // saved: closing is fine again, even with the summary open
                 saved = true;
+                BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames()); // the queue stays; its old name is taken now
 
                 AddCreatedPlaylist(BlendJob.PlaylistName, existed);
                 var playlistNode = FindPlaylistNode(BlendJob.PlaylistName);
@@ -120,7 +100,7 @@ namespace Pickles_Playlist_Editor
                 {
                     BlendNotEnoughSongsException e => AppStrings.Blend_NotEnoughSongs + SkippedText(e.Skipped),
                     BlendNoDiskSpaceException e => AppStrings.BlendNoDiskSpace($"{e.NeededBytes / (1024 * 1024)} MB"),
-                    BlendTooLongException e => AppStrings.BlendTooLong(BlendDialog.Format(e.Length)),
+                    BlendTooLongException e => AppStrings.BlendTooLong(BlendPreview.Format(e.Length)),
                     BlendTrackTooShortException e => AppStrings.BlendTrackTooShort(e.Track),
                     InvalidOperationException e when e.Message == vfxRefusal => vfxRefusal,
                     _ => AppStrings.ErrorBlend(FormatExceptionMessage(ex)),
@@ -139,6 +119,7 @@ namespace Pickles_Playlist_Editor
         private void EndBlendRun()
         {
             _blendRunning = false;
+            RefreshBlendGate();
             if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }
         }
 
