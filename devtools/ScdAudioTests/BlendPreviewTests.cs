@@ -25,6 +25,24 @@ public class BlendPreviewTests
         Assert.Equal(expected, BlendPreview.Validate(name, Array.Empty<string>()).ToString());
     }
 
+    [Theory] // QA: the import strips stats parts and tags, so they can't make a used name new
+    [InlineData("Blend 1 (128 BPM)")]
+    [InlineData("Blend 1 [E7]")]
+    [InlineData("Blend 1 [8A]")]
+    [InlineData("blend 1 (5 BPM)")]
+    public void BlendPreview_Validate_TakenIgnoresStatsParts(string name)
+    {
+        Assert.Equal(BlendNameError.Taken, BlendPreview.Validate(name, new[] { "Blend 1 (128 BPM) [8A] (00:10:00)" }));
+    }
+
+    [Theory] // QA: "Off" is the group's own option, even before Blends exists
+    [InlineData("Off")]
+    [InlineData("off")]
+    public void BlendPreview_Validate_OffIsTaken(string name)
+    {
+        Assert.Equal(BlendNameError.Taken, BlendPreview.Validate(name, Array.Empty<string>()));
+    }
+
     [Fact] // [EDGE-dj-blend-3]
     public void BlendPreview_Validate_Length()
     {

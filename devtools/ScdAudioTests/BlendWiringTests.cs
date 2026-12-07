@@ -46,6 +46,8 @@ public class BlendWiringTests
         Assert.Contains("BlendButton.IsEnabled = SongTargetsFor(SelectedNodes()).Count >= 2;", Method(Src("ui/MainWindow.Selection.cs"), "private void UpdateSelectionCommands"));
         Assert.Contains("_ = DoBlendAsync(SongTargetsFor(SelectedNodes()));", Blend());
         Assert.Contains("if (_blendRunning || targets.Count < 2) return;", DoBlend());
+        // set before the dialog opens, so a double-click cannot queue a second blend
+        Assert.True(At(DoBlend(), "_blendRunning = true;") < At(DoBlend(), "new BlendDialog("));
     }
 
     [Fact] // [AC-dj-blend-1] [EDGE-dj-blend-2]
@@ -300,7 +302,9 @@ public class BlendWiringTests
         int third = At(update, "if (_blendRunning) { _updateOfferDeferred = true; return; }", dl);
         Assert.True(third < At(update, "PrepareForExit();", dl) && third < At(update, "ApplyUpdatesAndRestart(", dl));
         string fin = DoBlend()[At(DoBlend(), "finally")..];
-        Assert.True(At(fin, "_blendRunning = false;") < At(fin, "if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }"));
+        Assert.Contains("EndBlendRun();", fin);
+        string end = Src("ui/MainWindow.Blend.cs")[Src("ui/MainWindow.Blend.cs").IndexOf("private void EndBlendRun()")..];
+        Assert.True(At(end, "_blendRunning = false;") < At(end, "if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }"));
     }
 
     [Fact] // [AC-dj-blend-10]

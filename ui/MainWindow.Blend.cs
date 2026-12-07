@@ -26,22 +26,27 @@ namespace Pickles_Playlist_Editor
         private async Task DoBlendAsync(List<(Playlist playlist, Option option)> targets)
         {
             if (_blendRunning || targets.Count < 2) return;
-
-            var tracks = targets.Select(t =>
+            _blendRunning = true; // before the dialog, so a second click can't queue another blend
+            BlendRequest request;
+            try
             {
-                string rel = Playlist.GetScdPath(t.option) ?? "";
-                return new BlendDialog.Track(new BlendSource(OptionStatsNaming.BaseName(t.option.Name ?? "").Trim(), t.playlist.Name ?? "", rel),
-                    BPMDetector.TryGetCachedBpm(rel), KeyDetector.TryGetCachedKey(rel), BPMDetector.TryGetCachedDuration(rel));
-            }).ToList();
-            var blendsNames = Playlists.TryGetValue(BlendJob.PlaylistName, out var current)
-                ? current.Options.Select(o => o.Name ?? "").ToList() : new List<string>();
+                var tracks = targets.Select(t =>
+                {
+                    string rel = Playlist.GetScdPath(t.option) ?? "";
+                    return new BlendDialog.Track(new BlendSource(OptionStatsNaming.BaseName(t.option.Name ?? "").Trim(), t.playlist.Name ?? "", rel),
+                        BPMDetector.TryGetCachedBpm(rel), KeyDetector.TryGetCachedKey(rel), BPMDetector.TryGetCachedDuration(rel));
+                }).ToList();
+                var blendsNames = Playlists.TryGetValue(BlendJob.PlaylistName, out var current)
+                    ? current.Options.Select(o => o.Name ?? "").ToList() : new List<string>();
 
-            var dialog = new BlendDialog(tracks, blendsNames) { XamlRoot = this.Content.XamlRoot };
-            if (await ShowGatedAsync(dialog) != ContentDialogResult.Primary || dialog.Request is not { } request) return;
+                var dialog = new BlendDialog(tracks, blendsNames) { XamlRoot = this.Content.XamlRoot };
+                if (await ShowGatedAsync(dialog) != ContentDialogResult.Primary || dialog.Request is not { } chosen) { EndBlendRun(); return; }
+                request = chosen;
+            }
+            catch { EndBlendRun(); throw; }
 
             string modRoot = PenumbraMeta.ModRoot;
             string vfxRefusal = AppStrings.Blend_BlendsNotPlaylist;
-            _blendRunning = true;
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(_closingCts.Token);
             ShowBusyCancel(() => { try { cts.Cancel(); } catch (ObjectDisposedException) { } });
 
@@ -126,10 +131,15 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 _blendSaving = false;
-                _blendRunning = false;
                 ClearProgressDisplay();
-                if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }
+                EndBlendRun();
             }
+        }
+
+        private void EndBlendRun()
+        {
+            _blendRunning = false;
+            if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }
         }
 
         private static string Summary(string songName, BlendRender render)
