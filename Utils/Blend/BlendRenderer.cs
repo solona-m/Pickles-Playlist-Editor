@@ -82,6 +82,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     EmitRaw(j, from, to);
                     if (next == null) break;
                     if (next.Mode == TransitionMode.BeatMatched) BeatMatched(next, extraA);
+                    else if (next.Mode == TransitionMode.Cut) Cut(next);
                     else Crossfade(next);
                     Close(j);
                 }
@@ -129,6 +130,40 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                         float wa = (float)Math.Cos(Math.PI / 2 * x) * ga, wb = (float)Math.Sin(Math.PI / 2 * x) * gb;
                         sa[f * 2] = sa[f * 2] * wa + sb[f * 2] * wb;
                         sa[f * 2 + 1] = sa[f * 2 + 1] * wa + sb[f * 2 + 1] * wb;
+                    }
+                    Emit(sa);
+                }
+                _consumed[t.To] = 0;
+                _rawLag[t.To] = 0;
+            }
+
+            // A fades out to its bar line; B is silent until a short linear de-click into its downbeat.
+            private void Cut(TransitionPlan t)
+            {
+                var a = Reader(t.From);
+                var b = Reader(t.To);
+                float ga = Gain(t.From), gb = Gain(t.To);
+                long rB = t.BSrcEnd - t.BSrcStart, bFrom = t.OutFrames - rB;
+                var ba = new float[Block * 2];
+                var bb = new float[Block * 2];
+                for (long i = 0; i < t.OutFrames; i += Block)
+                {
+                    _ct.ThrowIfCancellationRequested();
+                    int n = (int)Math.Min(Block, t.OutFrames - i);
+                    var sa = ba.AsSpan(0, n * 2);
+                    a.ReadAt(t.ASrcStart + i + _rawLag[t.From], sa);
+                    long jFirst = Math.Max(0, bFrom - i);
+                    var sb = bb.AsSpan(0, n * 2);
+                    if (rB > 0 && jFirst < n) b.ReadAt(t.BSrcStart + (i + jFirst - bFrom), sb.Slice((int)jFirst * 2));
+                    for (int f = 0; f < n; f++)
+                    {
+                        float wa = (float)Math.Cos(Math.PI / 2 * ((i + f) / (double)t.OutFrames)) * ga;
+                        long j = i + f - bFrom;
+                        float wb = rB > 0 && j >= 0 ? (float)(j / (double)rB) * gb : 0f;
+                        float l = sa[f * 2] * wa, rr = sa[f * 2 + 1] * wa;
+                        if (wb != 0f) { l += sb[f * 2] * wb; rr += sb[f * 2 + 1] * wb; }
+                        sa[f * 2] = l;
+                        sa[f * 2 + 1] = rr;
                     }
                     Emit(sa);
                 }

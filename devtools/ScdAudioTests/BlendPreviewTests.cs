@@ -60,16 +60,21 @@ public class BlendPreviewTests
         Assert.Equal(BlendNameError.None, BlendPreview.Validate("Friday Mix 2", names));
     }
 
-    [Fact] // [AC-dj-blend-3]
+    [Fact] // [AC-dj-blend-3] [AC-blend-drag-17] [EDGE-blend-drag-39]
     public void BlendPreview_EstimateLength()
     {
         var d = new TimeSpan?[] { TimeSpan.FromSeconds(65), TimeSpan.FromSeconds(65) };
         // 2 × (65 − 5 s padding) − 16 bars at 120 BPM (32 s)
         Assert.Equal(TimeSpan.FromSeconds(88), BlendPreview.EstimateLength(d, new int?[] { 120, 120 }, new BlendOptions()));
         Assert.Equal(TimeSpan.FromSeconds(112), BlendPreview.EstimateLength(d, new int?[] { 120, 120 }, new BlendOptions(BeatMatch: false)));
-        Assert.Equal(TimeSpan.FromSeconds(112), BlendPreview.EstimateLength(d, new int?[] { 100, 128 }, new BlendOptions()));
+        // too far apart: a cut on the beat shares only the 8 ms ramp
+        Assert.Equal(119.992, BlendPreview.EstimateLength(d, new int?[] { 100, 128 }, new BlendOptions())!.Value.TotalSeconds, 3);
+        Assert.Equal(120 - 16 * 4 * 60 / 124.0, BlendPreview.EstimateLength(d, new int?[] { 124, 110 }, new BlendOptions())!.Value.TotalSeconds, 3);
         Assert.Equal(TimeSpan.FromSeconds(112), BlendPreview.EstimateLength(d, new int?[] { null, 120 }, new BlendOptions()));
         Assert.Null(BlendPreview.EstimateLength(new TimeSpan?[] { TimeSpan.FromSeconds(65), null }, new int?[] { 120, 120 }, new BlendOptions()));
+        string src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "Blend", "BlendPreview.cs"));
+        Assert.Contains("WithinBeatMatch(", src);
+        Assert.Contains("BlendPlanner.CutRampSec", src);
     }
 
     [Fact] // [AC-dj-blend-3] [EDGE-dj-blend-29]

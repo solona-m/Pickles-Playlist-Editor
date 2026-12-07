@@ -569,10 +569,11 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats igualados, {0} compases</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beats igualados, {0} compases (acortada: las tonalidades chocan)</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beats igualados, {0} compases (fase de compás dudosa)</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>fundido rápido (tempos demasiado distintos)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>corte en el beat (tempos demasiado distintos)</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>fundido rápido (sin beat claro)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>fundido rápido</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>fundido rápido (canción demasiado corta)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>corte en el beat (canción demasiado corta)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>el archivo está fuera de la carpeta del mod</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>la canción está en silencio</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>«{0}» es demasiado corta para mezclarla. Quítala y vuelve a intentarlo.</value></data>

@@ -313,4 +313,96 @@ public sealed class BlendRendererTests : IDisposable
         TickNear(t.BeatOutOffsets[n - 1], 3000);
         TickNear(t.BeatOutOffsets[n], 3000);
     }
+
+    // ---- blend-drag: cut renders from hand-made analyses (the synth's own grid) ----
+
+    private string SilentWav(double seconds)
+    {
+        string path = Path.Combine(_dir, $"silent-{Guid.NewGuid():N}.wav");
+        using var w = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(44100, 16, 2));
+        var zeros = new byte[(int)(seconds * 44100) * 4];
+        w.Write(zeros, 0, zeros.Length);
+        return path;
+    }
+
+    private (TransitionPlan T, float[] Mix, BlendPlan Plan) RenderCut(string a, double bpmA, string b, double bpmB, double seconds = 30)
+    {
+        var an = new[] { BlendPlannerTests.Track(bpmA, seconds), BlendPlannerTests.Track(bpmB, seconds) };
+        var plan = BlendPlanner.Plan(an, new BlendOptions(), 44100);
+        string wav = Path.Combine(_dir, $"cut-{Guid.NewGuid():N}.wav");
+        BlendRenderer.Render(plan, new[] { a, b }, wav, _ => { }, CancellationToken.None);
+        var (mix, rate, _) = BlendWav.Read(wav);
+        Assert.Equal(44100, rate);
+        Assert.Equal(plan.TotalFrames, mix.Length / 2);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.Cut, t.Mode);
+        return (t, mix, plan);
+    }
+
+    private const double Lsb = 1.0 / 32768 + 1e-9;
+
+    private static double MaxAbs(float[] stereo, long from, long to)
+    {
+        double m = 0;
+        for (long i = Math.Max(0, from) * 2; i < to * 2 && i < stereo.Length; i++) m = Math.Max(m, Math.Abs(stereo[i]));
+        return m;
+    }
+
+    [Fact] // [AC-blend-drag-14]
+    public void BlendRenderer_Cut_BOnly_SilentBeforeRamp()
+    {
+        string b = new BlendTrack { Bpm = 128, Seconds = 30, TickHz = 3000 }.WriteWav(_dir);
+        var (t, mix, _) = RenderCut(SilentWav(30), 100, b, 128);
+        long rB = t.BSrcEnd - t.BSrcStart, cut = t.OutStart + t.OutFrames;
+        Assert.True(MaxAbs(mix, t.OutStart, cut - rB) <= Lsb, $"B before its ramp: {MaxAbs(mix, t.OutStart, cut - rB)}");
+        Assert.True(MaxAbs(mix, cut, cut + 44100) > 0.1);
+    }
+
+    [Fact] // [AC-blend-drag-14]
+    public void BlendRenderer_Cut_AOnly_SilentAfterCut()
+    {
+        string a = new BlendTrack { Bpm = 100, Seconds = 30, TickHz = 1000 }.WriteWav(_dir);
+        var (t, mix, plan) = RenderCut(a, 100, SilentWav(30), 128);
+        long cut = t.OutStart + t.OutFrames;
+        Assert.True(MaxAbs(mix, cut, plan.TotalFrames) <= Lsb, $"A after the cut: {MaxAbs(mix, cut, plan.TotalFrames)}");
+        Assert.True(MaxAbs(mix, t.OutStart - 44100, t.OutStart) > 0.1);
+    }
+
+    [Fact] // [AC-blend-drag-14]
+    public void BlendRenderer_Cut_LandsOnDownbeats()
+    {
+        string a = new BlendTrack { Bpm = 100, Seconds = 30, TickHz = 1000 }.WriteWav(_dir);
+        string b = new BlendTrack { Bpm = 128, Seconds = 30, TickHz = 3000 }.WriteWav(_dir);
+        var (t, mix, _) = RenderCut(a, 100, b, 128);
+        long cut = t.OutStart + t.OutFrames, pre = 44100 * 50 / 1000;
+        var onB = BlendWav.ToneOnsets(Slice(mix, cut - pre, pre + 2 * 44100), 44100, 3000);
+        Assert.NotEmpty(onB);
+        Assert.InRange(onB[0] - pre / 44100.0, -0.006, 0.006);
+
+        long from = t.OutStart - 2 * 44100;
+        var onA = BlendWav.ToneOnsets(Slice(mix, from, cut - from), 44100, 1000);
+        Assert.NotEmpty(onA);
+        double lastAbs = from / 44100.0 + onA[^1], beatA = 60 / 100.0;
+        Assert.True(lastAbs <= cut / 44100.0 - beatA + 0.006, $"A tick at {lastAbs:0.000}, cut {cut / 44100.0:0.000}");
+        double src = (t.ASrcStart + (lastAbs * 44100 - t.OutStart)) / 44100; // A's own time for that tick
+        Assert.InRange(src - Math.Round(src / beatA) * beatA, -0.006, 0.006);
+    }
+
+    [Fact] // [AC-blend-drag-14]
+    public void BlendRenderer_CutDispatch()
+    {
+        string src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "Blend", "BlendRenderer.cs")).Replace("\r\n", "\n");
+        int bm = src.IndexOf("if (next.Mode == TransitionMode.BeatMatched) BeatMatched(next, extraA);", StringComparison.Ordinal);
+        int cut = src.IndexOf("else if (next.Mode == TransitionMode.Cut) Cut(next);", StringComparison.Ordinal);
+        int cf = src.IndexOf("else Crossfade(next);", StringComparison.Ordinal);
+        Assert.True(bm >= 0 && cut > bm && cf > cut);
+        Assert.Contains("long extraA = next is { Mode: TransitionMode.BeatMatched } ?", src);
+        int c0 = src.IndexOf("private void Cut(TransitionPlan t)", StringComparison.Ordinal);
+        string body = src[c0..src.IndexOf("private void BeatMatched(", c0, StringComparison.Ordinal)];
+        Assert.Contains("Math.Cos(", body);
+        Assert.Contains("(float)(j / (double)rB) * gb", body);
+        Assert.Contains("_consumed[t.To] = 0;", body);
+        Assert.Contains("_rawLag[t.To] = 0;", body);
+        Assert.Contains("Math.Sin(Math.PI / 2 * x)", src[src.IndexOf("private void Crossfade(", StringComparison.Ordinal)..]);
+    }
 }

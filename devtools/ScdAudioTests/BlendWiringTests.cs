@@ -68,7 +68,7 @@ public class BlendWiringTests
         "Blend_NameTooLong", "Blend_NameTaken", "Prog_BlendPreparing", "Prog_BlendAnalysing", "Prog_BlendRendering", "Prog_BlendSaving", "Dlg_BlendComplete_Title",
         "Blend_Complete", "Blend_TransitionLine", "Blend_SkippedHeader", "Blend_Cancelled", "Blend_WaitSaving", "Blend_SavedHidden", "Error_Blend",
         "Blend_NotEnoughSongs", "Blend_NoDiskSpace", "Blend_BlendsNotPlaylist", "Blend_Reason_Matched", "Blend_Reason_KeyClash", "Blend_Reason_BarPhase",
-        "Blend_Reason_TempoFar", "Blend_Reason_BeatUnclear", "Blend_Reason_BeatMatchOff", "Blend_Reason_TooShort",
+        "Blend_Reason_TempoFar", "Blend_Reason_BeatUnclear", "Blend_Reason_BeatMatchOff", "Blend_Reason_TooShort", "Blend_Reason_CutTooShort",
         "Blend_SkipOutsideMod", "Blend_SkipSilent", "Blend_TrackTooShort", "Blend_BarPhaseNote",
     };
 
@@ -237,11 +237,11 @@ public class BlendWiringTests
         Assert.True(At(end, "_blendRunning = false;") < At(end, "if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }"));
     }
 
-    [Fact] // [AC-dj-blend-10]
+    [Fact] // [AC-dj-blend-10] [AC-blend-drag-17]
     public void BlendWiring_SummaryListsTransitionsSkippedAndBarPhase()
     {
         string summary = Method(Blend(), "private static string Summary(");
-        Assert.Contains("AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain))", summary);
+        Assert.Contains("AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode))", summary);
         // A key clash takes the reason slot; the bar-phase note is still added.
         string withNote = Method(Src("ui/AppStrings.cs"), "public static string BlendReason(");
         Assert.Contains("barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain", withNote);
@@ -256,8 +256,34 @@ public class BlendWiringTests
         foreach (var (r, key) in new[] { ("BarPhaseUncertain", "Blend_Reason_BarPhase"), ("KeyClashShortened", "Blend_Reason_KeyClash"),
             ("TempoTooFar", "Blend_Reason_TempoFar"), ("BeatUnclear", "Blend_Reason_BeatUnclear"), ("TooShort", "Blend_Reason_TooShort"), ("Matched", "Blend_Reason_Matched") })
             Assert.Matches($@"TransitionReason\.{r} => [^\n]*""{key}""", reason);
+        Assert.Matches(@"TransitionReason\.TooShort => [^\n]*mode == Utils\.Blend\.TransitionMode\.Cut \? ""Blend_Reason_CutTooShort"" : ""Blend_Reason_TooShort""", reason);
         Assert.Contains("await ShowDialogAsync(AppStrings.Dlg_BlendComplete_Title, Summary(songName, render));", DoBlend());
         Assert.Contains("BlendNotEnoughSongsException e => AppStrings.Blend_NotEnoughSongs + SkippedText(e.Skipped)", DoBlend());
+    }
+
+    private static readonly Dictionary<string, string> OldTempoFar = new()
+    {
+        ["en-US"] = "quick fade (tempos too far apart)", ["de-DE"] = "schnelle Überblendung (Tempi zu unterschiedlich)",
+        ["es-ES"] = "fundido rápido (tempos demasiado distintos)", ["fr-FR"] = "fondu rapide (tempos trop éloignés)",
+        ["nl-NL"] = "snelle overgang (tempo's liggen te ver uiteen)", ["sv-SE"] = "snabb övertoning (tempona skiljer sig för mycket)",
+        ["zh-Hans"] = "快速淡入淡出（速度相差太大）",
+    };
+
+    [Fact] // [AC-blend-drag-17]
+    public void BlendCutStrings_AllLanguages()
+    {
+        Assert.Contains("Blend_Reason_CutTooShort", Keys);
+        foreach (var lang in Languages)
+        {
+            var r = Resw(lang);
+            Assert.False(string.IsNullOrWhiteSpace(r["Blend_Reason_CutTooShort"]), lang);
+            Assert.NotEqual(OldTempoFar[lang], r["Blend_Reason_TempoFar"]);
+            Assert.NotEqual(r["Blend_Reason_TooShort"], r["Blend_Reason_CutTooShort"]);
+        }
+        var en = Resw("en-US");
+        Assert.StartsWith("cut on the beat", en["Blend_Reason_TempoFar"]);
+        Assert.StartsWith("cut on the beat", en["Blend_Reason_CutTooShort"]);
+        Assert.StartsWith("quick fade", en["Blend_Reason_BeatUnclear"]);
     }
 
     private static IEnumerable<(string File, string Text)> BlendSources() =>

@@ -128,7 +128,7 @@ namespace Pickles_Playlist_Editor
             var sb = new StringBuilder(AppStrings.BlendComplete(songName, BlendJob.PlaylistName));
             if (render.Transitions.Count > 0) sb.AppendLine().AppendLine();
             foreach (var (from, to, t) in render.Transitions)
-                sb.AppendLine(AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain)));
+                sb.AppendLine(AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode)));
             sb.Append(SkippedText(render.Skipped));
             return sb.ToString().TrimEnd();
         }

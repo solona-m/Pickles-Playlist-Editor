@@ -569,10 +569,11 @@ Möchtest du fortfahren?</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beat-angeglichen, {0} Takte</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beat-angeglichen, {0} Takte (gekürzt: die Tonarten passen nicht)</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beat-angeglichen, {0} Takte (Taktphase unsicher)</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>schnelle Überblendung (Tempi zu unterschiedlich)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>Schnitt auf den Beat (Tempi zu unterschiedlich)</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>schnelle Überblendung (kein klarer Beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>schnelle Überblendung</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>schnelle Überblendung (Song zu kurz)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>Schnitt auf den Beat (Song zu kurz)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>die Datei liegt außerhalb des Mod-Ordners</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>der Song ist stumm</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>„{0}“ ist zu kurz zum Mischen. Lass ihn weg und versuche es erneut.</value></data>

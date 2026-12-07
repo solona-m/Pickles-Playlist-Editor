@@ -501,21 +501,21 @@ namespace Pickles_Playlist_Editor
         public static string BlendTrackTooShort(string song) => string.Format(_r.GetString("Blend_TrackTooShort"), song);
 
         /// <summary>The transition's wording, with the bar-phase note added when another reason took the slot.</summary>
-        public static string BlendReason(Utils.Blend.TransitionReason reason, int bars, bool barPhaseUncertain = false)
+        public static string BlendReason(Utils.Blend.TransitionReason reason, int bars, bool barPhaseUncertain, Utils.Blend.TransitionMode mode)
         {
-            string text = BlendReasonText(reason, bars);
+            string text = BlendReasonText(reason, bars, mode);
             return barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain
                 ? string.Format(_r.GetString("Blend_BarPhaseNote"), text) : text;
         }
 
-        private static string BlendReasonText(Utils.Blend.TransitionReason reason, int bars) => reason switch
+        private static string BlendReasonText(Utils.Blend.TransitionReason reason, int bars, Utils.Blend.TransitionMode mode) => reason switch
         {
             Utils.Blend.TransitionReason.Matched => string.Format(_r.GetString("Blend_Reason_Matched"), bars),
             Utils.Blend.TransitionReason.KeyClashShortened => string.Format(_r.GetString("Blend_Reason_KeyClash"), bars),
             Utils.Blend.TransitionReason.BarPhaseUncertain => string.Format(_r.GetString("Blend_Reason_BarPhase"), bars),
             Utils.Blend.TransitionReason.TempoTooFar => _r.GetString("Blend_Reason_TempoFar"),
             Utils.Blend.TransitionReason.BeatUnclear => _r.GetString("Blend_Reason_BeatUnclear"),
-            Utils.Blend.TransitionReason.TooShort => _r.GetString("Blend_Reason_TooShort"),
+            Utils.Blend.TransitionReason.TooShort => _r.GetString(mode == Utils.Blend.TransitionMode.Cut ? "Blend_Reason_CutTooShort" : "Blend_Reason_TooShort"),
             _ => _r.GetString("Blend_Reason_BeatMatchOff"),
         };
     }

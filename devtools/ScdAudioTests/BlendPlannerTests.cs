@@ -75,13 +75,24 @@ public class BlendPlannerTests
         Assert.Equal(130, t.TempoTo, 9);
     }
 
-    [Fact] // [AC-dj-blend-7] [EDGE-dj-blend-19]
-    public void BlendPlanner_TempoTooFar_Crossfade8s()
+    [Fact] // [AC-dj-blend-7] [EDGE-dj-blend-19] [AC-blend-drag-14] [EDGE-blend-drag-37]
+    public void Planner_TempoTooFar_CutOnDownbeats()
     {
-        var t = Assert.Single(BlendPlanner.Plan(new[] { Track(100, 120), Track(128, 120) }, new BlendOptions(), Rate).Transitions);
-        Assert.Equal(TransitionMode.Crossfade, t.Mode);
+        var a = Track(100, 120, phraseEnd: 110);
+        var b = Track(128, 120, phraseStart: 3);
+        var t = Assert.Single(BlendPlanner.Plan(new[] { a, b }, new BlendOptions(), Rate).Transitions);
+        Assert.Equal(TransitionMode.Cut, t.Mode);
         Assert.Equal(TransitionReason.TempoTooFar, t.Reason);
-        Assert.Equal(8 * Rate, t.OutFrames);
+        Assert.Equal(Math.Round(2 * 60 / 100.0 * Rate), t.OutFrames);
+        var ga = a.Tail!.Value;
+        var gb = b.Head!.Value;
+        long aEnd = (long)Math.Round(ga.BeatSec(BlendPlanner.LastDownbeatAtOrBefore(ga, Math.Min(a.PhraseEndSec, a.ContentEndSec))) * Rate);
+        long bDown = (long)Math.Round(gb.BeatSec(BlendPlanner.FirstDownbeatAtOrAfter(gb, Math.Max(b.PhraseStartSec, b.ContentStartSec))) * Rate);
+        Assert.Equal(aEnd, t.ASrcEnd);
+        Assert.Equal(t.OutFrames, t.ASrcEnd - t.ASrcStart);
+        Assert.Equal(bDown, t.BSrcEnd);
+        Assert.Equal(Math.Round(0.008 * Rate), t.BSrcEnd - t.BSrcStart);
+        Assert.Equal(0, t.Bars);
         Assert.Null(t.BassSwapBeat);
         Assert.Empty(t.BeatOutOffsets);
     }
@@ -92,16 +103,21 @@ public class BlendPlannerTests
         var t = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 120, confident: false) }, new BlendOptions(), Rate).Transitions);
         Assert.Equal(TransitionMode.Crossfade, t.Mode);
         Assert.Equal(TransitionReason.BeatUnclear, t.Reason);
+        Assert.Equal(8 * Rate, t.OutFrames); // [AC-blend-drag-16] [EDGE-blend-drag-38] no cut without reliable downbeats
+        var far = Assert.Single(BlendPlanner.Plan(new[] { Track(100, 120, confident: false), Track(128, 120) }, new BlendOptions(), Rate).Transitions);
+        Assert.Equal(TransitionMode.Crossfade, far.Mode);
+        Assert.Equal(8 * Rate, far.OutFrames);
     }
 
     [Fact] // [EDGE-dj-blend-21]
     public void BlendPlanner_BeatMatchOff_AllCrossfades()
     {
-        var plan = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 120), Track(128, 120) }, new BlendOptions(BeatMatch: false), Rate);
+        var plan = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 120), Track(100, 120) }, new BlendOptions(BeatMatch: false), Rate);
         Assert.All(plan.Transitions, t =>
         {
             Assert.Equal(TransitionMode.Crossfade, t.Mode);
             Assert.Equal(TransitionReason.BeatMatchOff, t.Reason);
+            Assert.Equal(8 * Rate, t.OutFrames); // [AC-blend-drag-16] [EDGE-blend-drag-38] far-apart pairs too
         });
     }
 
@@ -137,9 +153,9 @@ public class BlendPlannerTests
         Assert.Contains(halved.Transitions, t => t.Bars < 16);
         AssertNoHeadTailOverlap(halved);
 
-        // 4 bars = 7.5 s per side: a 12 s middle song can't hold two, so a fade replaces one.
+        // 4 bars = 7.5 s per side: a 12 s middle song can't hold two, so a cut on the beat replaces one.
         var shortPlan = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 12), Track(128, 120) }, new BlendOptions(), Rate);
-        Assert.Contains(shortPlan.Transitions, t => t.Mode == TransitionMode.Crossfade && t.Reason == TransitionReason.TooShort);
+        Assert.Contains(shortPlan.Transitions, t => t.Mode == TransitionMode.Cut && t.Reason == TransitionReason.TooShort);
         AssertNoHeadTailOverlap(shortPlan);
     }
 
@@ -154,15 +170,20 @@ public class BlendPlannerTests
         Assert.Equal(plan.TotalFrames, plan.Tracks.Sum(s => s.SoloSrcEnd - s.SoloSrcStart) + plan.Transitions.Sum(t => t.OutFrames));
     }
 
-    [Fact] // [EDGE-dj-blend-23] [EDGE-dj-blend-24]
+    [Fact] // [EDGE-dj-blend-23] [EDGE-dj-blend-24] [EDGE-blend-drag-34] [EDGE-blend-drag-35]
     public void BlendPlanner_FitCrossfade_DropsBarPhaseFlag()
     {
-        // Ambiguous downbeats everywhere; the short middle song forces a TooShort fade, which has no bar phase.
-        var plan = BlendPlanner.Plan(new[] { Track(128, 120, ambiguous: true), Track(128, 12, ambiguous: true), Track(128, 120, ambiguous: true) },
+        // Ambiguous downbeats everywhere: a 12 s middle song gives a TooShort cut (still on a beat, flag kept),
+        // a 1.5 s one forces TooShort fades, which have no bar phase.
+        var cut = BlendPlanner.Plan(new[] { Track(128, 120, ambiguous: true), Track(128, 12, ambiguous: true), Track(128, 120, ambiguous: true) },
+            new BlendOptions(), Rate);
+        Assert.Contains(cut.Transitions, t => t.Mode == TransitionMode.Cut && t.Reason == TransitionReason.TooShort);
+        Assert.All(cut.Transitions, t => Assert.True(t.BarPhaseUncertain));
+        var plan = BlendPlanner.Plan(new[] { Track(128, 120, ambiguous: true), Track(128, 1.5, ambiguous: true), Track(128, 120, ambiguous: true) },
             new BlendOptions(), Rate);
         Assert.Contains(plan.Transitions, t => t.Mode == TransitionMode.Crossfade && t.Reason == TransitionReason.TooShort);
         Assert.All(plan.Transitions.Where(t => t.Mode == TransitionMode.Crossfade), t => Assert.False(t.BarPhaseUncertain));
-        Assert.All(plan.Transitions.Where(t => t.Mode == TransitionMode.BeatMatched), t => Assert.True(t.BarPhaseUncertain));
+        Assert.All(plan.Transitions.Where(t => t.Mode != TransitionMode.Crossfade), t => Assert.True(t.BarPhaseUncertain));
     }
 
     [Fact] // [EDGE-dj-blend-24]
@@ -203,7 +224,7 @@ public class BlendPlannerTests
         Assert.Equal(new[] { 0.0, -6.0, -6.0 }, plan.Tracks.Select(s => Math.Round(s.GainDb, 6)));
     }
 
-    // ---- blend-drag: the 15% beat-match limit (tempo-too-far pairs assert only "not beat-matched" here) ----
+    // ---- blend-drag: the 15% beat-match limit; pairs past it cut on the beat ----
 
     private static TransitionPlan Pair(double a, double b, BlendOptions? o = null, string? ca = null, string? cb = null) =>
         Assert.Single(BlendPlanner.Plan(new[] { Track(a, 120, camelot: ca), Track(b, 120, camelot: cb) }, o ?? new BlendOptions(), Rate).Transitions);
@@ -211,7 +232,7 @@ public class BlendPlannerTests
     private static void AssertTooFar(TransitionPlan t)
     {
         Assert.Equal(TransitionReason.TempoTooFar, t.Reason);
-        Assert.NotEqual(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(TransitionMode.Cut, t.Mode);
     }
 
     [Fact] // [AC-blend-drag-12] [EDGE-blend-drag-28]
@@ -284,5 +305,116 @@ public class BlendPlannerTests
     {
         Assert.Equal(TransitionMode.BeatMatched, Pair(124, 106).Mode); // 106/124 = 0.855
         AssertTooFar(Pair(106, 124));                                 // 124/106 = 1.170
+    }
+
+    // ---- blend-drag: the cut on the beat ----
+
+    private static string PlannerSrc() => System.IO.File.ReadAllText(System.IO.Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "Blend", "BlendPlanner.cs")).Replace("\r\n", "\n");
+
+    private static string Between(string s, string from, string to)
+    {
+        int i = s.IndexOf(from, StringComparison.Ordinal);
+        Assert.True(i >= 0, from);
+        int j = s.IndexOf(to, i + from.Length, StringComparison.Ordinal);
+        Assert.True(j >= 0, to);
+        return s[i..j];
+    }
+
+    [Fact] // [AC-blend-drag-14] [AC-blend-drag-15] [EDGE-blend-drag-35] [EDGE-blend-drag-37]
+    public void Planner_Cut_LengthFromFadeSec()
+    {
+        var far = Pair(100, 128);
+        Assert.Equal(Math.Round(BlendPlanner.CutBeats * 60 / 100.0 * Rate), far.OutFrames);
+        Assert.NotEqual(8 * Rate, far.OutFrames);
+        var plan = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 12), Track(128, 120) }, new BlendOptions(), Rate);
+        var cut = Assert.Single(plan.Transitions, t => t.Mode == TransitionMode.Cut);
+        Assert.Equal(TransitionReason.TooShort, cut.Reason);
+        Assert.Equal(Math.Round(BlendPlanner.CutBeats * 60 / 128.0 * Rate), cut.OutFrames);
+
+        string src = PlannerSrc();
+        string cue = Between(src, "if (p.Mode == TransitionMode.Cut)\n            {\n                var ga = a.Tail!.Value;", "long fade = Frames(p.FadeSec, rate);");
+        Assert.Contains("Frames(p.FadeSec, rate)", cue);
+        Assert.DoesNotContain("CutBeats", cue);
+        Assert.Contains("p.FadeSec = CutBeats * 60.0 / ga.Bpm;", Between(src, "if (!WithinBeatMatch(ratio))", "p.Mode = TransitionMode.BeatMatched;"));
+        Assert.Contains("p.FadeSec = CutBeats * 60.0 / p.BpmA;", Between(src, "else if (p.Mode == TransitionMode.BeatMatched)\n", "else if (p.Mode == TransitionMode.Cut)"));
+        Assert.Contains("pairs[i].Mode == TransitionMode.BeatMatched ? pairs[i].Bars * 4 * 60.0 / pairs[i].BpmA : pairs[i].FadeSec;",
+            Between(src, "private static int PickToShorten(", "/// <summary>Index of the first track"));
+    }
+
+    [Fact] // [EDGE-blend-drag-33]
+    public void Planner_Cut_RampBeforeFileStart_Allowed()
+    {
+        var plan = BlendPlanner.Plan(new[] { Track(100, 120), Track(128, 120, firstBeat: 0.004) }, new BlendOptions(), Rate);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.Cut, t.Mode);
+        Assert.True(t.BSrcStart < 0, $"BSrcStart {t.BSrcStart}");
+        Assert.Equal(Math.Round(0.004 * Rate), t.BSrcEnd);
+        AssertNoHeadTailOverlap(plan);
+    }
+
+    [Fact] // [EDGE-blend-drag-34]
+    public void Planner_Cut_AmbiguousDownbeat_CarriesBarPhase()
+    {
+        var t = Assert.Single(BlendPlanner.Plan(new[] { Track(100, 120, ambiguous: true), Track(128, 120) }, new BlendOptions(), Rate).Transitions);
+        Assert.Equal(TransitionMode.Cut, t.Mode);
+        Assert.Equal(TransitionReason.TempoTooFar, t.Reason);
+        Assert.True(t.BarPhaseUncertain);
+    }
+
+    [Fact] // [AC-blend-drag-15] [EDGE-blend-drag-35]
+    public void Planner_ShortPair_BecomesCutBeforeFade()
+    {
+        var plan = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 12), Track(128, 120) }, new BlendOptions(), Rate);
+        Assert.Contains(plan.Transitions, t => t.Mode == TransitionMode.Cut && t.Reason == TransitionReason.TooShort);
+        Assert.DoesNotContain(plan.Transitions, t => t.Mode == TransitionMode.Crossfade);
+        AssertNoHeadTailOverlap(plan);
+    }
+
+    [Fact] // [AC-blend-drag-15] [EDGE-blend-drag-36]
+    public void Planner_TooShortForCut_FallsToShortFade()
+    {
+        long half = (long)Math.Round(0.5 * Rate); // ShortFade = min(8, 1.5/3, 120/3)
+        var matched = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 1.5), Track(128, 120) }, new BlendOptions(), Rate);
+        Assert.All(matched.Transitions, t =>
+        {
+            Assert.Equal(TransitionMode.Crossfade, t.Mode);
+            Assert.Equal(TransitionReason.TooShort, t.Reason);
+            Assert.Equal(half, t.OutFrames);
+        });
+        AssertNoHeadTailOverlap(matched);
+
+        Assert.All(new[] { Pair(100, 128), Pair(128, 100) }, t => Assert.Equal(TransitionMode.Cut, t.Mode)); // both start as cuts
+        var far = BlendPlanner.Plan(new[] { Track(100, 120), Track(128, 1.5), Track(100, 120) }, new BlendOptions(), Rate);
+        Assert.All(far.Transitions, t =>
+        {
+            Assert.Equal(TransitionMode.Crossfade, t.Mode);
+            Assert.Equal(TransitionReason.TooShort, t.Reason);
+            Assert.Equal(half, t.OutFrames);
+            Assert.NotEqual(Math.Round(60 / 100.0 * Rate), t.OutFrames);
+            Assert.NotEqual(Math.Round(60 / 128.0 * Rate), t.OutFrames);
+        });
+        AssertNoHeadTailOverlap(far);
+
+        string loop = Between(PlannerSrc(), "if (p.Mode == TransitionMode.BeatMatched && p.Bars > MinBars)", "else break;");
+        int cut = loop.IndexOf("else if (p.Mode == TransitionMode.Cut)", StringComparison.Ordinal);
+        int halve = loop.IndexOf("else if (p.Reason != TransitionReason.TooShort || p.FadeSec > 0.5)", StringComparison.Ordinal);
+        Assert.True(cut >= 0 && halve > cut);
+        Assert.Contains("p.FadeSec = ShortFade(", loop[cut..halve]);
+        Assert.DoesNotContain("Math.Min(0.5", loop[cut..halve]);
+        Assert.Contains("p.FadeSec = Math.Min(p.FadeSec / 2, ShortFade(tracks[pick], tracks[pick + 1]));", loop[halve..]);
+    }
+
+    [Fact] // [AC-blend-drag-15] [EDGE-blend-drag-42]
+    public void Planner_OneSecondMiddleSong_StillPlans()
+    {
+        var plan = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 1.0), Track(128, 120) }, new BlendOptions(), Rate);
+        long third = (long)Math.Round(1.0 / 3 * Rate);
+        Assert.All(plan.Transitions, t =>
+        {
+            Assert.Equal(TransitionMode.Crossfade, t.Mode);
+            Assert.Equal(TransitionReason.TooShort, t.Reason);
+            Assert.True(t.OutFrames == third || t.OutFrames == (long)Math.Round(1.0 / 6 * Rate), $"{t.OutFrames}");
+        });
+        AssertNoHeadTailOverlap(plan);
     }
 }

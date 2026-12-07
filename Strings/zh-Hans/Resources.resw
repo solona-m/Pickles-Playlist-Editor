@@ -569,10 +569,11 @@
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>节拍对齐，{0} 小节</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>节拍对齐，{0} 小节（已缩短：调性冲突）</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>节拍对齐，{0} 小节（小节相位不确定）</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>快速淡入淡出（速度相差太大）</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>踩拍切换（速度相差太大）</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>快速淡入淡出（节拍不清晰）</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>快速淡入淡出</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>快速淡入淡出（歌曲太短）</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>踩拍切换（歌曲太短）</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>文件不在模组文件夹内</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>歌曲没有声音</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>“{0}”太短，无法混音。请去掉它后重试。</value></data>

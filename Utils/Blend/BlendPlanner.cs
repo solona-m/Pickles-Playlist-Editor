@@ -8,7 +8,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal static class BlendPlanner
     {
         internal const double MaxTempoDiff = 0.15, FallbackFadeSec = 8, MaxBoostDb = 9, CeilingDb = -1, TargetFloorBelowMedianDb = 6, MinGainDb = -12;
-        internal const int MinBars = 4, CappedBars = 8;
+        internal const int MinBars = 4, CappedBars = 8, CutBeats = 2;
+        internal const double CutRampSec = 0.008;
         internal const double FitMarginSec = 0.1;
         internal static readonly TimeSpan MaxLength = TimeSpan.FromHours(1);
 
@@ -41,12 +42,20 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 int pick = PickToShorten(pairs, left, right);
                 if (pick < 0) break;
                 var p = pairs[pick];
+                // Order matters: a Cut must become a fade before the generic halving, or it would be halved as a Cut.
                 if (p.Mode == TransitionMode.BeatMatched && p.Bars > MinBars) p.Bars /= 2;
                 else if (p.Mode == TransitionMode.BeatMatched)
+                {
+                    p.Mode = TransitionMode.Cut;
+                    p.Reason = TransitionReason.TooShort;
+                    p.FadeSec = CutBeats * 60.0 / p.BpmA;
+                }
+                else if (p.Mode == TransitionMode.Cut)
                 {
                     p.Mode = TransitionMode.Crossfade;
                     p.Reason = TransitionReason.TooShort;
                     p.FadeSec = ShortFade(tracks[pick], tracks[pick + 1]);
+                    p.BarPhase = false;
                 }
                 else if (p.Reason != TransitionReason.TooShort || p.FadeSec > 0.5)
                 {
@@ -77,7 +86,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 {
                     var b = built[j];
                     var p = pairs[j];
-                    transitions.Add(new TransitionPlan(j, j + 1, p.Mode, p.Reason, p.Mode == TransitionMode.BeatMatched ? p.Bars : 0, p.Mode == TransitionMode.BeatMatched && p.BarPhase,
+                    transitions.Add(new TransitionPlan(j, j + 1, p.Mode, p.Reason, p.Mode == TransitionMode.BeatMatched ? p.Bars : 0, p.Mode != TransitionMode.Crossfade && p.BarPhase,
                         outPos, b.Out, b.AS, b.AE, b.BS, b.BE, b.TFrom, b.TTo, p.M, b.Offsets,
                         p.Mode == TransitionMode.BeatMatched && o.BassSwap ? p.Bars * 4 / 2 : null));
                     outPos += b.Out;
@@ -94,12 +103,19 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             if (!o.BeatMatch) { p.Reason = TransitionReason.BeatMatchOff; return p; }
             if (a.Tail is not { IsConfident: true } ga || b.Head is not { IsConfident: true } gb) { p.Reason = TransitionReason.BeatUnclear; return p; }
             var (m, ratio) = FoldTempo(ga.Bpm, gb.Bpm);
-            if (!WithinBeatMatch(ratio)) { p.Reason = TransitionReason.TempoTooFar; return p; }
+            p.BpmA = ga.Bpm; p.BpmB = gb.Bpm;
+            p.BarPhase = ga.DownbeatAmbiguous || gb.DownbeatAmbiguous;
+            if (!WithinBeatMatch(ratio))
+            {
+                p.Mode = TransitionMode.Cut;
+                p.Reason = TransitionReason.TempoTooFar;
+                p.FadeSec = CutBeats * 60.0 / ga.Bpm;
+                return p;
+            }
             p.Mode = TransitionMode.BeatMatched;
-            p.M = m; p.BpmA = ga.Bpm; p.BpmB = gb.Bpm;
+            p.M = m;
             p.Reason = TransitionReason.Matched;
             bool clash = a.CamelotCode != null && b.CamelotCode != null && !Camelot.Compatible(a.CamelotCode).Contains(b.CamelotCode);
-            p.BarPhase = ga.DownbeatAmbiguous || gb.DownbeatAmbiguous;
             if (clash) { p.Bars = Math.Min(p.Bars, CappedBars); p.Reason = TransitionReason.KeyClashShortened; }
             if (p.BarPhase)
             {
@@ -131,7 +147,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var t = tracks[j];
                 long start = j == 0 ? Frames(t.ContentStartSec, rate) : cues[j - 1].BE + ExtraBeatB(pairs[j - 1], rate);
                 long end = j == tracks.Count - 1 ? Frames(t.ContentEndSec, rate) : cues[j].AS - ExtraBeatA(pairs[j], rate);
-                bool inside = (j == 0 || cues[j - 1].BS >= 0) && (j == tracks.Count - 1 || cues[j].AE <= t.TotalFrames);
+                // a Cut's de-click ramp may start before the file (read as silence)
+                bool inside = (j == 0 || cues[j - 1].BS >= 0 || pairs[j - 1].Mode == TransitionMode.Cut) && (j == tracks.Count - 1 || cues[j].AE <= t.TotalFrames);
                 if (!inside || end - start < margin) return j;
             }
             return -1;
@@ -160,10 +177,19 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var offsets = GlideOffsets(ga.Bpm, bEff, n, rate);
                 return (aStart, aEnd, bStart, bEnd, offsets[^1], offsets, ga.Bpm, bEff);
             }
-            long f = Frames(p.FadeSec, rate);
+            if (p.Mode == TransitionMode.Cut)
+            {
+                var ga = a.Tail!.Value;
+                var gb = b.Head!.Value;
+                long f = Frames(p.FadeSec, rate), r = Math.Min(Frames(CutRampSec, rate), f);
+                long aEnd = Frames(ga.BeatSec(LastDownbeatAtOrBefore(ga, Math.Min(a.PhraseEndSec, a.ContentEndSec))), rate);
+                long bDown = Frames(gb.BeatSec(FirstDownbeatAtOrAfter(gb, Math.Max(b.PhraseStartSec, b.ContentStartSec))), rate);
+                return (aEnd - f, aEnd, bDown - r, bDown, f, new List<long>(), 0, 0);
+            }
+            long fade = Frames(p.FadeSec, rate);
             long ae = Frames(Math.Min(a.PhraseEndSec, a.ContentEndSec), rate);
             long bs = Frames(Math.Max(b.PhraseStartSec, b.ContentStartSec), rate);
-            return (ae - f, ae, bs, bs + f, f, new List<long>(), 0, 0);
+            return (ae - fade, ae, bs, bs + fade, fade, new List<long>(), 0, 0);
         }
 
         internal static long LastDownbeatAtOrBefore(BeatGridResult g, double sec)
@@ -184,9 +210,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
         private static long Frames(double sec, int rate) => (long)Math.Round(sec * rate);
 
-        /// <summary>m ∈ {½, 1, 2} bringing B nearest A, and the resulting ratio m·bpmB / bpmA.</summary>
         /// <summary>The one beat-match rule (planner, estimate, compatible filter); the tolerance keeps 0.85 and 1.15 inside.</summary>
         internal static bool WithinBeatMatch(double ratio) => Math.Abs(ratio - 1) <= MaxTempoDiff + 1e-9;
+
+        /// <summary>m ∈ {½, 1, 2} bringing B nearest A, and the resulting ratio m·bpmB / bpmA.</summary>
 
         internal static (double Multiplier, double Ratio) FoldTempo(double bpmA, double bpmB)
         {

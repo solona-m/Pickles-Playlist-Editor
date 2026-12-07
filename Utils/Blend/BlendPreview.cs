@@ -45,9 +45,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             for (int i = 0; i + 1 < durations.Count; i++)
             {
                 double overlap = BlendPlanner.FallbackFadeSec;
-                if (o.BeatMatch && bpms[i] is int a && a > 0 && bpms[i + 1] is int b && b > 0
-                    && BlendPlanner.WithinBeatMatch(BlendPlanner.FoldTempo(a, b).Ratio))
-                    overlap = o.Bars * 4 * 60.0 / a;
+                if (o.BeatMatch && bpms[i] is int a && a > 0 && bpms[i + 1] is int b && b > 0)
+                    overlap = BlendPlanner.WithinBeatMatch(BlendPlanner.FoldTempo(a, b).Ratio)
+                        ? o.Bars * 4 * 60.0 / a
+                        : BlendPlanner.CutRampSec; // a cut on the beat shares only the de-click ramp
                 total -= overlap;
             }
             return TimeSpan.FromSeconds(Math.Max(0, total));
