@@ -534,4 +534,51 @@ Voulez-vous continuer ?</value></data>
   <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Les étiquettes d'énergie demandent environ 90 % de la bibliothèque analysée : {0} sur {1} pour l'instant.</value></data>
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>L'énergie demande au moins 10 morceaux mesurés : {0} pour l'instant.</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>L'énergie est désactivée. Activez Énergie sous Afficher dans les noms des morceaux, dans les Paramètres, pour reclasser.</value></data>
+  <data name="BlendButton.Label" xml:space="preserve"><value>Mixer</value></data>
+  <data name="Menu_Blend" xml:space="preserve"><value>Mixer en un mix…</value></data>
+  <data name="BusyCancelButton.Content" xml:space="preserve"><value>Annuler</value></data>
+  <data name="BlendDlg.Title" xml:space="preserve"><value>Mixer en un mix</value></data>
+  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>Mixer</value></data>
+  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>Annuler</value></data>
+  <data name="BlendNameBox.Header" xml:space="preserve"><value>Nom du mix</value></data>
+  <data name="BlendBarsBox.Header" xml:space="preserve"><value>Durée de transition</value></data>
+  <data name="Blend_Bars" xml:space="preserve"><value>{0} mesures</value></data>
+  <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Caler les beats</value></data>
+  <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Échanger les basses</value></data>
+  <data name="BlendHint.Text" xml:space="preserve"><value>Les morceaux sont mixés comme le ferait un DJ, dans cet ordre, en un nouveau morceau de la playlist Blends. Vos morceaux d'origine ne sont pas modifiés.</value></data>
+  <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
+  <data name="Blend_EstimatedLength" xml:space="preserve"><value>Durée estimée : {0}</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>Le mix durerait {0} ; la limite est d'1 heure. Sélectionnez moins de morceaux.</value></data>
+  <data name="Blend_NameEmpty" xml:space="preserve"><value>Saisissez un nom pour le mix.</value></data>
+  <data name="Blend_NameInvalid" xml:space="preserve"><value>Le nom ne peut pas contenir {0}.</value></data>
+  <data name="Blend_NameTrailingDot" xml:space="preserve"><value>Le nom ne peut pas se terminer par un point ou une espace.</value></data>
+  <data name="Blend_NameTooLong" xml:space="preserve"><value>Le nom peut compter au plus {0} caractères.</value></data>
+  <data name="Blend_NameTaken" xml:space="preserve"><value>Blends contient déjà un morceau nommé « {0} ».</value></data>
+  <data name="Prog_BlendPreparing" xml:space="preserve"><value>Préparation des morceaux ({0}/{1})…</value></data>
+  <data name="Prog_BlendAnalysing" xml:space="preserve"><value>Recherche des beats ({0}/{1})…</value></data>
+  <data name="Prog_BlendRendering" xml:space="preserve"><value>Mixage…</value></data>
+  <data name="Prog_BlendSaving" xml:space="preserve"><value>Enregistrement du mix dans Blends — cette étape ne peut pas être annulée…</value></data>
+  <data name="Dlg_BlendComplete_Title" xml:space="preserve"><value>Mix terminé</value></data>
+  <data name="Blend_Complete" xml:space="preserve"><value>« {0} » a été ajouté à {1}.</value></data>
+  <data name="Blend_TransitionLine" xml:space="preserve"><value>{0} → {1} : {2}</value></data>
+  <data name="Blend_SkippedHeader" xml:space="preserve"><value>Ignorés (illisibles) :</value></data>
+  <data name="Blend_Cancelled" xml:space="preserve"><value>Mix annulé. Rien n'a été enregistré.</value></data>
+  <data name="Blend_WaitSaving" xml:space="preserve"><value>Le mix est en cours d'enregistrement. Refermez la fenêtre une fois terminé.</value></data>
+  <data name="Blend_SavedHidden" xml:space="preserve"><value>« {0} » a été enregistré dans Blends mais est masqué par le filtre de recherche actuel.</value></data>
+  <data name="Error_Blend" xml:space="preserve"><value>Le mix a échoué : {0}</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Moins de 2 des morceaux sélectionnés ont pu être lus ; il n'y a rien à mixer.</value></data>
+  <data name="Blend_NoDiskSpace" xml:space="preserve"><value>Pas assez d'espace disque libre pour le mix ({0} nécessaires).</value></data>
+  <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Un groupe nommé « Blends » existe déjà et n'est pas une playlist. Renommez-le et réessayez.</value></data>
+  <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats calés, {0} mesures</value></data>
+  <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beats calés, {0} mesures (raccourci : tonalités incompatibles)</value></data>
+  <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beats calés, {0} mesures (phase de mesure incertaine)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>fondu rapide (tempos trop éloignés)</value></data>
+  <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>fondu rapide (pas de beat net)</value></data>
+  <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>fondu rapide</value></data>
+  <data name="Blend_Reason_TooShort" xml:space="preserve"><value>fondu rapide (morceau trop court)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>le fichier est hors du dossier du mod</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>le morceau est silencieux</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>« {0} » est trop court pour être mixé. Retirez-le et réessayez.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0} ; phase de mesure incertaine</value></data>
 </root>

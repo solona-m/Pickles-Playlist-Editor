@@ -118,10 +118,12 @@ public sealed class EnergyWiringTests
         Assert.True(At(create, "var energy = EnergyContext();") < At(create, "AddFiles(playlistName, group, file, referenced, energy);"));
         Assert.True(At(create, "AddFiles(playlistName, group, file, referenced, energy);") < At(create, "ApplyEnergyTags(energy);")
             && At(create, "ApplyEnergyTags(energy);") < At(create, "group.Upsert();"));
-        foreach (var sig in new[] { "public void Add(string[] fileNames", "public void Insert(string[] fileNames" })
+        foreach (var (sig, call) in new[] {
+            ("public void Add(string[] fileNames", "AddFiles(Name, this, file, referenced, options?.MeasureEnergy == false ? null : energy, expectedModRoot, options);"),
+            ("public void Insert(string[] fileNames", "AddFiles(Name, this, file, referenced, energy);") })
         {
             string m = Method(pl, sig);
-            Assert.True(At(m, "var energy = EnergyContext();") < At(m, "AddFiles(Name, this, file, referenced, energy);"), sig);
+            Assert.True(At(m, "var energy = EnergyContext();") < At(m, call), sig);
             Assert.True(At(m, "ApplyEnergyTags(energy);") < At(m, "Save();"), sig);
         }
         Assert.Equal(3, Regex.Matches(pl, @"AddFiles\(").Count - 1); // the three callers plus the definition

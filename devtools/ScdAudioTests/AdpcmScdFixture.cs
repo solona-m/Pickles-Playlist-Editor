@@ -92,6 +92,28 @@ public sealed class AdpcmScdFixture : IDisposable
         return WriteAdpcmScd(fmt, data, channels, rate, loopStart, loopEnd);
     }
 
+    /// <summary>An ADPCM entry whose format tag (0xFFFF) ffmpeg can't decode.</summary>
+    public static ScdAudioEntry UndecodableEntry(AdpcmScdFixture fx)
+    {
+        var (fmt, data) = fx.MakeAdpcm(2, 44100);
+        var (_, old) = LoadDefault();
+        return AdpcmEntry(old, fmt, data, 2, 44100, waveHeaderOverride: UndecodableHeader(fmt));
+    }
+
+    public static byte[] UndecodableHeader(byte[] fmt)
+    {
+        byte[] bad = (byte[])fmt.Clone();
+        bad[0] = 0xFF; bad[1] = 0xFF;
+        return bad;
+    }
+
+    /// <summary>An .scd holding the undecodable entry.</summary>
+    public string WriteUndecodableScd()
+    {
+        var (fmt, data) = MakeAdpcm(2, 44100);
+        return WriteAdpcmScd(fmt, data, 2, 44100, waveHeaderOverride: UndecodableHeader(fmt));
+    }
+
     public static ushort BlockAlign(byte[] fmt) => BitConverter.ToUInt16(fmt, 12);
 
     public static ushort SamplesPerBlock(byte[] fmt) => BitConverter.ToUInt16(fmt, 18);

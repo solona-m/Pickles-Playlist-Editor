@@ -1,0 +1,323 @@
+using NAudio.Wave;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+
+namespace Pickles_Playlist_Editor.Utils.Blend
+{
+    /// <summary>
+    /// Streams a <see cref="BlendPlan"/> into a 16-bit stereo WAV in constant memory. Solo spans are raw decode; beat-matched
+    /// transitions run both songs through stretchers with a beat of factor 1.0 on each side, where the raw/stretched splice
+    /// sits at the quietest point between beats, cross-correlated and crossfaded over 30 ms.
+    /// </summary>
+    internal static class BlendRenderer
+    {
+        internal const double SpliceFadeSec = 0.030, SpliceSearchSec = 0.015, SpliceWindowSec = 0.025;
+        internal const float KillDb = -26f;
+        private const int Block = 4096;
+
+        /// <summary>Splice positions chosen in the last render (output frame), for tests.</summary>
+        internal static List<long> LastSplices { get; } = new();
+
+        internal static List<int> LastPadEvents { get; } = new();
+
+        public static void Render(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct)
+        {
+            LastSplices.Clear();
+            LastPadEvents.Clear();
+            using var job = new Job(plan, sources, wavPath, percent, ct);
+            job.Run();
+        }
+
+        private sealed class Job : IDisposable
+        {
+            private readonly BlendPlan _plan;
+            private readonly IReadOnlyList<string> _sources;
+            private readonly Action<int> _percent;
+            private readonly CancellationToken _ct;
+            private readonly int _rate;
+            private readonly WaveFileWriter _writer;
+            private readonly PeakLimiter _limiter;
+            private readonly AudioSource?[] _readers;
+            private readonly long[] _rawLag;
+            private readonly long[] _consumed;
+            private long _emitted, _skipLimiter;
+            private int _lastPercent = -1;
+            private byte[] _pcm = new byte[Block * 4];
+
+            public Job(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct)
+            {
+                _plan = plan;
+                _sources = sources;
+                _percent = percent;
+                _ct = ct;
+                _rate = plan.SampleRate;
+                _writer = new WaveFileWriter(wavPath, new WaveFormat(_rate, 16, 2));
+                _limiter = new PeakLimiter(_rate, (float)BlendPlanner.CeilingDb);
+                _skipLimiter = _limiter.LatencyFrames;
+                _readers = new AudioSource?[plan.Tracks.Count];
+                _rawLag = new long[plan.Tracks.Count];
+                _consumed = new long[plan.Tracks.Count];
+            }
+
+            private AudioSource Reader(int j) => _readers[j] ??= AudioSource.Open(_sources[j], _rate);
+
+            private void Close(int j)
+            {
+                _readers[j]?.Dispose();
+                _readers[j] = null;
+            }
+
+            private float Gain(int j) => (float)Math.Pow(10, _plan.Tracks[j].GainDb / 20);
+
+            public void Run()
+            {
+                int last = _plan.Tracks.Count - 1;
+                for (int j = 0; j <= last; j++)
+                {
+                    var span = _plan.Tracks[j];
+                    TransitionPlan? next = j < last ? _plan.Transitions[j] : null;
+                    long extraA = next is { Mode: TransitionMode.BeatMatched } ? Frames(60.0 / next.TempoFrom) : 0;
+                    long from = span.SoloSrcStart + _consumed[j], to = span.SoloSrcEnd - extraA;
+                    EmitRaw(j, from, to);
+                    if (next == null) break;
+                    if (next.Mode == TransitionMode.BeatMatched) BeatMatched(next, extraA);
+                    else Crossfade(next);
+                    Close(j);
+                }
+                Close(last);
+                // Flush the limiter's lookahead so the file holds exactly TotalFrames.
+                var zeros = new float[_limiter.LatencyFrames * 2];
+                WriteLimited(zeros, flush: true);
+                _percent(99);
+            }
+
+            private void EmitRaw(int j, long from, long to)
+            {
+                var src = Reader(j);
+                float g = Gain(j);
+                var buf = new float[Block * 2];
+                for (long pos = from; pos < to; pos += Block)
+                {
+                    _ct.ThrowIfCancellationRequested();
+                    int n = (int)Math.Min(Block, to - pos);
+                    var s = buf.AsSpan(0, n * 2);
+                    src.ReadAt(pos + _rawLag[j], s);
+                    Scale(s, g);
+                    Emit(s);
+                }
+            }
+
+            private void Crossfade(TransitionPlan t)
+            {
+                var a = Reader(t.From);
+                var b = Reader(t.To);
+                float ga = Gain(t.From), gb = Gain(t.To);
+                var ba = new float[Block * 2];
+                var bb = new float[Block * 2];
+                for (long i = 0; i < t.OutFrames; i += Block)
+                {
+                    _ct.ThrowIfCancellationRequested();
+                    int n = (int)Math.Min(Block, t.OutFrames - i);
+                    var sa = ba.AsSpan(0, n * 2);
+                    var sb = bb.AsSpan(0, n * 2);
+                    a.ReadAt(t.ASrcStart + i + _rawLag[t.From], sa);
+                    b.ReadAt(t.BSrcStart + i, sb);
+                    for (int f = 0; f < n; f++)
+                    {
+                        double x = (i + f) / (double)t.OutFrames;
+                        float wa = (float)Math.Cos(Math.PI / 2 * x) * ga, wb = (float)Math.Sin(Math.PI / 2 * x) * gb;
+                        sa[f * 2] = sa[f * 2] * wa + sb[f * 2] * wb;
+                        sa[f * 2 + 1] = sa[f * 2 + 1] * wa + sb[f * 2 + 1] * wb;
+                    }
+                    Emit(sa);
+                }
+                _consumed[t.To] = 0;
+                _rawLag[t.To] = 0;
+            }
+
+            private void BeatMatched(TransitionPlan t, long extraA)
+            {
+                var a = Reader(t.From);
+                var b = Reader(t.To);
+                float ga = Gain(t.From), gb = Gain(t.To);
+                int n = t.Bars * 4;
+                double srcBeatA = 60.0 / t.TempoFrom * _rate, srcBeatB = 60.0 / t.TempoTo * _rate;
+                int margin = (int)Frames(SpliceSearchSec);
+
+                // A: raw → stretched (factor 1.0) inside the beat before the transition.
+                var stA = new TempoStretcher(_rate);
+                long aExtraStart = t.ASrcStart - extraA;
+                stA.Begin(a, aExtraStart, 1.0);
+                var sA = new float[(extraA + margin) * 2];
+                stA.Read(sA);
+                var rA = new float[extraA * 2];
+                a.ReadAt(aExtraStart + _rawLag[t.From], rA);
+                int splice = QuietestPoint(rA, (int)extraA);
+                int lag = BestLag(sA, rA, splice, margin);   // S(t) ≈ R(t + lag)
+                var outA = new float[extraA * 2];
+                int fade = (int)Frames(SpliceFadeSec);
+                for (int f = 0; f < extraA; f++)
+                {
+                    int si = f - lag;
+                    float sl = si >= 0 && si < sA.Length / 2 ? sA[si * 2] : 0, sr = si >= 0 && si < sA.Length / 2 ? sA[si * 2 + 1] : 0;
+                    float w = f < splice ? 0 : f >= splice + fade ? 1 : (float)(f - splice) / fade;
+                    outA[f * 2] = (rA[f * 2] * (1 - w) + sl * w) * ga;
+                    outA[f * 2 + 1] = (rA[f * 2 + 1] * (1 - w) + sr * w) * ga;
+                }
+                LastSplices.Add(_emitted + splice);
+                Emit(outA);
+                // Stretched frames already produced past the extra beat carry into the transition.
+                // |lag| <= margin < extraA, so carryFrom is never negative.
+                int carryFrom = (int)extraA - lag;
+                var carry = new Queue<float>();
+                for (int i = carryFrom * 2; i < sA.Length; i++) carry.Enqueue(sA[i]);
+
+                var stB = new TempoStretcher(_rate);
+                stB.Begin(b, t.BSrcStart, BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, 0, n) / t.TempoTo);
+
+                var shelfA = new LowShelf(_rate);
+                var shelfB = new LowShelf(_rate);
+                bool swap = t.BassSwapBeat is int;
+                if (swap) shelfB.RampTo(KillDb, 0);
+
+                for (int k = 0; k < n; k++)
+                {
+                    _ct.ThrowIfCancellationRequested();
+                    int len = (int)(t.BeatOutOffsets[k + 1] - t.BeatOutOffsets[k]);
+                    double tempo = BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, k, n);
+                    double fA = tempo / t.TempoFrom, fB = tempo / t.TempoTo;
+                    stA.SetBeat(fA, t.ASrcStart + k * srcBeatA + carry.Count / 2 * fA, srcBeatA);
+                    stB.SetBeat(fB, t.BSrcStart + k * srcBeatB, srcBeatB);
+                    var bufA = new float[len * 2];
+                    int c = 0;
+                    while (c < bufA.Length && carry.Count > 0) bufA[c++] = carry.Dequeue();
+                    if (c < bufA.Length) stA.Read(bufA.AsSpan(c));
+                    var bufB = new float[len * 2];
+                    stB.Read(bufB);
+                    if (swap && k == t.BassSwapBeat)
+                    {
+                        shelfA.RampTo(KillDb, len);
+                        shelfB.RampTo(0, len);
+                    }
+                    shelfA.Process(bufA);
+                    shelfB.Process(bufB);
+                    for (int f = 0; f < len; f++)
+                    {
+                        double x = (t.BeatOutOffsets[k] + f) / (double)t.OutFrames;
+                        float wa = (float)Math.Cos(Math.PI / 2 * x) * ga, wb = (float)Math.Sin(Math.PI / 2 * x) * gb;
+                        bufA[f * 2] = bufA[f * 2] * wa + bufB[f * 2] * wb;
+                        bufA[f * 2 + 1] = bufA[f * 2 + 1] * wa + bufB[f * 2 + 1] * wb;
+                    }
+                    Emit(bufA);
+                }
+                LastPadEvents.Add(stA.PadEvents + stB.PadEvents);
+
+                // B: stretched (factor 1.0) → raw inside the beat after the transition.
+                long extraB = Frames(60.0 / t.TempoTo);
+                stB.SetBeat(1.0, t.BSrcEnd, 0); // exactly 1.0: no nudge on the splice-out beat
+                var sB = new float[(extraB + margin) * 2];
+                stB.Read(sB);
+                shelfB.Process(sB);
+                var rB = new float[(extraB + 2 * margin) * 2];
+                b.ReadAt(t.BSrcEnd - margin, rB);
+                var rBView = new float[extraB * 2];
+                Array.Copy(rB, margin * 2, rBView, 0, rBView.Length);
+                int spliceB = QuietestPoint(rBView, (int)extraB);
+                int lagB = BestLag(sB, rBView, spliceB, margin);   // S(t) ≈ R(t + lagB)
+                var outB = new float[extraB * 2];
+                for (int f = 0; f < extraB; f++)
+                {
+                    int ri = f + lagB + margin;
+                    float rl = ri >= 0 && ri < rB.Length / 2 ? rB[ri * 2] : 0, rr = ri >= 0 && ri < rB.Length / 2 ? rB[ri * 2 + 1] : 0;
+                    float w = f < spliceB ? 0 : f >= spliceB + fade ? 1 : (float)(f - spliceB) / fade;
+                    outB[f * 2] = (sB[f * 2] * (1 - w) + rl * w) * gb;
+                    outB[f * 2 + 1] = (sB[f * 2 + 1] * (1 - w) + rr * w) * gb;
+                }
+                LastSplices.Add(_emitted + spliceB);
+                Emit(outB);
+                _consumed[t.To] = extraB;
+                _rawLag[t.To] = lagB;
+            }
+
+            // Start of the lowest-energy 25 ms window between 20 % and 80 % of the beat.
+            private int QuietestPoint(float[] stereo, int frames)
+            {
+                int win = (int)Frames(SpliceWindowSec), step = Math.Max(1, _rate / 1000);
+                int lo = (int)(frames * 0.2), hi = (int)(frames * 0.8) - win;
+                if (hi <= lo) return Math.Max(0, frames / 2 - win / 2);
+                double best = double.PositiveInfinity; int arg = lo;
+                for (int s = lo; s <= hi; s += step)
+                {
+                    double e = 0;
+                    for (int i = s; i < s + win; i++) e += stereo[i * 2] * stereo[i * 2] + stereo[i * 2 + 1] * stereo[i * 2 + 1];
+                    if (e < best) { best = e; arg = s; }
+                }
+                return arg;
+            }
+
+            // Lag within ±margin maximising Σ S[t]·R[t+lag] over the splice fade.
+            private int BestLag(float[] s, float[] r, int splice, int margin)
+            {
+                int fade = (int)Frames(SpliceFadeSec);
+                int sFrames = s.Length / 2, rFrames = r.Length / 2;
+                double best = double.NegativeInfinity; int arg = 0;
+                for (int lag = -margin; lag <= margin; lag++)
+                {
+                    double acc = 0;
+                    for (int i = splice; i < splice + fade; i++)
+                    {
+                        int ri = i + lag;
+                        if (i < 0 || i >= sFrames || ri < 0 || ri >= rFrames) continue;
+                        acc += s[i * 2] * r[ri * 2] + s[i * 2 + 1] * r[ri * 2 + 1];
+                    }
+                    if (acc > best + 1e-12 || (Math.Abs(acc - best) <= 1e-12 && Math.Abs(lag) < Math.Abs(arg))) { best = acc; arg = lag; }
+                }
+                return best > 0 ? arg : 0;
+            }
+
+            private static void Scale(Span<float> s, float g)
+            {
+                if (g == 1f) return;
+                for (int i = 0; i < s.Length; i++) s[i] *= g;
+            }
+
+            private void Emit(Span<float> stereo)
+            {
+                _emitted += stereo.Length / 2;
+                WriteLimited(stereo, flush: false);
+                int pct = (int)Math.Min(99, _emitted * 100 / Math.Max(1, _plan.TotalFrames));
+                if (pct != _lastPercent) { _lastPercent = pct; _percent(pct); }
+            }
+
+            private void WriteLimited(Span<float> stereo, bool flush)
+            {
+                for (int off = 0; off < stereo.Length; off += Block * 2)
+                {
+                    var chunk = stereo.Slice(off, Math.Min(Block * 2, stereo.Length - off));
+                    _limiter.Process(chunk);
+                    int skip = (int)Math.Min(_skipLimiter, chunk.Length / 2);
+                    _skipLimiter -= skip;
+                    var keep = chunk.Slice(skip * 2);
+                    if (_pcm.Length < keep.Length * 2) _pcm = new byte[keep.Length * 2];
+                    for (int i = 0; i < keep.Length; i++)
+                    {
+                        short v = (short)Math.Clamp(Math.Round(keep[i] * 32767f), short.MinValue, short.MaxValue);
+                        _pcm[i * 2] = (byte)v;
+                        _pcm[i * 2 + 1] = (byte)(v >> 8);
+                    }
+                    _writer.Write(_pcm, 0, keep.Length * 2);
+                }
+                _ = flush;
+            }
+
+            private long Frames(double sec) => (long)Math.Round(sec * _rate);
+
+            public void Dispose()
+            {
+                for (int j = 0; j < _readers.Length; j++) Close(j);
+                _writer.Dispose();
+            }
+        }
+    }
+}

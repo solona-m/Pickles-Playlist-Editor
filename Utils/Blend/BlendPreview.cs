@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace Pickles_Playlist_Editor.Utils.Blend
+{
+    /// <summary>Pure helpers for the Blend dialog: default name, name validation, length estimate.</summary>
+    internal static class BlendPreview
+    {
+        internal const int MaxNameLength = 80;
+        internal const double ImportPaddingSec = 5;
+
+        private static HashSet<string> Taken(IEnumerable<string> names) =>
+            new(names.Select(n => OptionStatsNaming.BaseName(n ?? "").Trim()), StringComparer.OrdinalIgnoreCase);
+
+        public static string DefaultName(IEnumerable<string> blendsOptionNames)
+        {
+            var taken = Taken(blendsOptionNames);
+            for (int i = 1; ; i++)
+            {
+                string name = $"Blend {i}";
+                if (!taken.Contains(name)) return name;
+            }
+        }
+
+        public static BlendNameError Validate(string? name, IEnumerable<string> blendsOptionNames)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return BlendNameError.Empty;
+            if (name.Length > MaxNameLength) return BlendNameError.TooLong;
+            if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return BlendNameError.Invalid;
+            if (name.EndsWith('.') || name.EndsWith(' ')) return BlendNameError.TrailingDot;
+            // Compared as the import will name it: stats parts and tags in the typed name don't make it new.
+            string baseName = OptionStatsNaming.BaseName(name).Trim();
+            if (baseName.Length == 0) return BlendNameError.Empty; // only stats parts or tags
+            if (baseName.Equals("Off", StringComparison.OrdinalIgnoreCase) || Taken(blendsOptionNames).Contains(baseName)) return BlendNameError.Taken;
+            return BlendNameError.None;
+        }
+
+        /// <summary>Sum of song lengths (less import padding) minus the expected overlaps; null if any length is unknown.</summary>
+        public static TimeSpan? EstimateLength(IReadOnlyList<TimeSpan?> durations, IReadOnlyList<int?> bpms, BlendOptions o)
+        {
+            if (durations.Count == 0 || durations.Any(d => d == null)) return null;
+            double total = durations.Sum(d => Math.Max(0, d!.Value.TotalSeconds - ImportPaddingSec));
+            for (int i = 0; i + 1 < durations.Count; i++)
+            {
+                double overlap = BlendPlanner.FallbackFadeSec;
+                if (o.BeatMatch && bpms[i] is int a && a > 0 && bpms[i + 1] is int b && b > 0
+                    && Math.Abs(BlendPlanner.FoldTempo(a, b).Ratio - 1) <= BlendPlanner.MaxTempoDiff)
+                    overlap = o.Bars * 4 * 60.0 / a;
+                total -= overlap;
+            }
+            return TimeSpan.FromSeconds(Math.Max(0, total));
+        }
+
+        public static bool IsTooLong(TimeSpan? estimate) => estimate is { } e && e > BlendPlanner.MaxLength;
+    }
+}

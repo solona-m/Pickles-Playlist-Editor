@@ -457,5 +457,54 @@ namespace Pickles_Playlist_Editor
             message == Utils.AnimationMessage.Orphaned
                 ? TexturesAnimationOrphaned
                 : string.Format(_r.GetString("Anim_" + message), arg);
+        // ─── Blend ───
+        public static string Menu_Blend => _r.GetString("Menu_Blend");
+        public static string BlendBars(int bars) => string.Format(_r.GetString("Blend_Bars"), bars);
+        public static string BlendTrackEntry(int n, string name) => string.Format(_r.GetString("Blend_TrackEntry"), n, name);
+        public static string BlendTrackStats(string bpm, string key) => string.Format(_r.GetString("Blend_TrackStats"), bpm, key);
+        public static string BlendEstimatedLength(string length) => string.Format(_r.GetString("Blend_EstimatedLength"), length);
+        public static string BlendTooLong(string length) => string.Format(_r.GetString("Blend_TooLong"), length);
+        public static string Blend_NameEmpty => _r.GetString("Blend_NameEmpty");
+        public static string BlendNameInvalid(string chars) => string.Format(_r.GetString("Blend_NameInvalid"), chars);
+        public static string Blend_NameTrailingDot => _r.GetString("Blend_NameTrailingDot");
+        public static string BlendNameTooLong(int max) => string.Format(_r.GetString("Blend_NameTooLong"), max);
+        public static string BlendNameTaken(string name) => string.Format(_r.GetString("Blend_NameTaken"), name);
+        public static string ProgBlendPreparing(int done, int total) => string.Format(_r.GetString("Prog_BlendPreparing"), done, total);
+        public static string ProgBlendAnalysing(int done, int total) => string.Format(_r.GetString("Prog_BlendAnalysing"), done, total);
+        public static string Prog_BlendRendering => _r.GetString("Prog_BlendRendering");
+        public static string Prog_BlendSaving => _r.GetString("Prog_BlendSaving");
+        public static string Dlg_BlendComplete_Title => _r.GetString("Dlg_BlendComplete_Title");
+        public static string BlendComplete(string song, string playlist) => string.Format(_r.GetString("Blend_Complete"), song, playlist);
+        public static string BlendTransitionLine(string from, string to, string how) => string.Format(_r.GetString("Blend_TransitionLine"), from, to, how);
+        public static string Blend_SkippedHeader => _r.GetString("Blend_SkippedHeader");
+        public static string Blend_Cancelled => _r.GetString("Blend_Cancelled");
+        public static string Blend_WaitSaving => _r.GetString("Blend_WaitSaving");
+        public static string BlendSavedHidden(string song) => string.Format(_r.GetString("Blend_SavedHidden"), song);
+        public static string ErrorBlend(string error) => string.Format(_r.GetString("Error_Blend"), error);
+        public static string Blend_NotEnoughSongs => _r.GetString("Blend_NotEnoughSongs");
+        public static string BlendNoDiskSpace(string needed) => string.Format(_r.GetString("Blend_NoDiskSpace"), needed);
+        public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");
+        public static string Blend_SkipOutsideMod => _r.GetString("Blend_SkipOutsideMod");
+        public static string Blend_SkipSilent => _r.GetString("Blend_SkipSilent");
+        public static string BlendTrackTooShort(string song) => string.Format(_r.GetString("Blend_TrackTooShort"), song);
+
+        /// <summary>The transition's wording, with the bar-phase note added when another reason took the slot.</summary>
+        public static string BlendReason(Utils.Blend.TransitionReason reason, int bars, bool barPhaseUncertain = false)
+        {
+            string text = BlendReasonText(reason, bars);
+            return barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain
+                ? string.Format(_r.GetString("Blend_BarPhaseNote"), text) : text;
+        }
+
+        private static string BlendReasonText(Utils.Blend.TransitionReason reason, int bars) => reason switch
+        {
+            Utils.Blend.TransitionReason.Matched => string.Format(_r.GetString("Blend_Reason_Matched"), bars),
+            Utils.Blend.TransitionReason.KeyClashShortened => string.Format(_r.GetString("Blend_Reason_KeyClash"), bars),
+            Utils.Blend.TransitionReason.BarPhaseUncertain => string.Format(_r.GetString("Blend_Reason_BarPhase"), bars),
+            Utils.Blend.TransitionReason.TempoTooFar => _r.GetString("Blend_Reason_TempoFar"),
+            Utils.Blend.TransitionReason.BeatUnclear => _r.GetString("Blend_Reason_BeatUnclear"),
+            Utils.Blend.TransitionReason.TooShort => _r.GetString("Blend_Reason_TooShort"),
+            _ => _r.GetString("Blend_Reason_BeatMatchOff"),
+        };
     }
 }

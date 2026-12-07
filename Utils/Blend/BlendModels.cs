@@ -1,0 +1,84 @@
+using System;
+using System.Collections.Generic;
+
+namespace Pickles_Playlist_Editor.Utils.Blend
+{
+    internal enum TransitionMode { BeatMatched, Crossfade }
+
+    internal enum TransitionReason { Matched, KeyClashShortened, BarPhaseUncertain, BeatMatchOff, TempoTooFar, BeatUnclear, TooShort }
+
+    internal sealed record BlendOptions(int Bars = 16, bool BeatMatch = true, bool BassSwap = true);
+
+    /// <summary>Beat k is at FirstBeatSec + k·60/Bpm; beats k ≡ DownbeatOffset (mod 4) are downbeats.</summary>
+    internal readonly record struct BeatGridResult(double Bpm, double FirstBeatSec, int DownbeatOffset, bool DownbeatAmbiguous,
+        double Confidence, bool IsConfident)
+    {
+        public double BeatSec(long k) => FirstBeatSec + k * 60.0 / Bpm;
+    }
+
+    internal sealed record TrackAnalysis(string Name, int SampleRate, long TotalFrames,
+        double ContentStartSec, double ContentEndSec, double PhraseStartSec, double PhraseEndSec,
+        double LoudnessLufs, double SamplePeakDb, string? CamelotCode, BeatGridResult? Head, BeatGridResult? Tail);
+
+    /// <summary>The raw (native tempo) stretch of a track. Source and output frames are at the plan's rate.</summary>
+    internal sealed record TrackSpan(int Track, double GainDb, long SoloSrcStart, long SoloSrcEnd, long SoloOutStart);
+
+    /// <summary>
+    /// One overlap. A is From (outgoing), B is To. BeatOutOffsets has Bars·4+1 entries for a beat-matched pair
+    /// (output frame of each A beat, relative to OutStart) and is empty for a crossfade.
+    /// </summary>
+    internal sealed record TransitionPlan(int From, int To, TransitionMode Mode, TransitionReason Reason, int Bars, bool BarPhaseUncertain,
+        long OutStart, long OutFrames, long ASrcStart, long ASrcEnd, long BSrcStart, long BSrcEnd,
+        double TempoFrom, double TempoTo, double BTempoMultiplier, IReadOnlyList<long> BeatOutOffsets, int? BassSwapBeat);
+
+    internal sealed record BlendPlan(int SampleRate, IReadOnlyList<TrackSpan> Tracks, IReadOnlyList<TransitionPlan> Transitions, long TotalFrames);
+
+    internal sealed record BlendSource(string DisplayName, string PlaylistName, string ScdRel);
+
+    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options);
+
+    internal enum BlendPhase { Preparing, Analysing, Rendering, Saving }
+
+    /// <summary>Waiting: blocked on the library read gate (another pass holds it).</summary>
+    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false);
+
+    /// <summary>Why a song was left out; the UI words the first two, Unreadable shows the error.</summary>
+    internal enum BlendSkipReason { Unreadable, OutsideMod, Silent }
+
+    internal enum BlendNameError { None, Empty, Invalid, TrailingDot, TooLong, Taken }
+
+    internal sealed class BlendTooLongException : InvalidOperationException
+    {
+        public TimeSpan Length { get; }
+        public BlendTooLongException(TimeSpan length) : base($"The mix would be {length:h\\:mm\\:ss} long; the limit is 1 hour.") => Length = length;
+    }
+
+    internal sealed class BlendNotEnoughSongsException : InvalidOperationException
+    {
+        public IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> Skipped { get; }
+        public BlendNotEnoughSongsException(IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped)
+            : base("Fewer than 2 of the selected songs could be read.") => Skipped = skipped;
+    }
+
+    internal sealed class BlendTrackTooShortException : InvalidOperationException
+    {
+        public string Track { get; }
+        public BlendTrackTooShortException(string track) : base($"'{track}' is too short to blend.") => Track = track;
+    }
+
+    internal sealed class BlendNoDiskSpaceException : System.IO.IOException
+    {
+        public long NeededBytes { get; }
+        public BlendNoDiskSpaceException(long needed) : base($"Not enough free disk space for the mix ({needed / (1024 * 1024)} MB needed).") => NeededBytes = needed;
+    }
+}
+
+namespace Pickles_Playlist_Editor
+{
+    /// <summary>Per-call import overrides. Defaults behave exactly like an ordinary import.</summary>
+    public sealed record ImportOptions(string? SongName = null, bool TrimSilence = true, bool MeasureEnergy = true)
+    {
+        /// <summary>A rendered blend: the user's name, no second silence trim, no import-time energy pass.</summary>
+        public static ImportOptions ForBlend(string name) => new(name, false, false);
+    }
+}

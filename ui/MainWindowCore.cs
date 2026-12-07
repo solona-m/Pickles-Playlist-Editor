@@ -366,7 +366,8 @@ namespace Pickles_Playlist_Editor
                 LoadPlaylistsAndExpand(playlistName);
                 return;
             }
-            AddNewPlaylistNode(pl);
+            if (FindPlaylistNode(playlistName) != null) SyncPlaylistNode(pl); // already listed: refresh its songs
+            else AddNewPlaylistNode(pl);
             var node = FindPlaylistNode(playlistName);
             if (node != null)
             {
@@ -522,8 +523,33 @@ namespace Pickles_Playlist_Editor
             ProgressLabel.Text = "";
             BusyProgressLabel.Text = "";
             UpdateStatusBarVisibility();
+            HideBusyCancel();
             SetBusyOverlayVisible(false);
             RenderBackgroundProgress(); // a background stats or AI pass shows again
+        }
+
+        private Action? _busyCancel;
+
+        // A Cancel button on the busy overlay, for jobs that can stop (Blend).
+        private void ShowBusyCancel(Action onCancel)
+        {
+            _busyCancel = onCancel;
+            BusyCancelButton.IsEnabled = true;
+            BusyCancelButton.Visibility = Visibility.Visible;
+        }
+
+        private void SetBusyCancelEnabled(bool enabled) => BusyCancelButton.IsEnabled = enabled && _busyCancel != null;
+
+        private void HideBusyCancel()
+        {
+            _busyCancel = null;
+            BusyCancelButton.Visibility = Visibility.Collapsed;
+        }
+
+        private void BusyCancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            BusyCancelButton.IsEnabled = false;
+            _busyCancel?.Invoke();
         }
 
         private Storyboard GetSpinnerStoryboard()
@@ -698,6 +724,7 @@ namespace Pickles_Playlist_Editor
 
                 var update = await mgr.CheckForUpdatesAsync();
                 if (update == null) return;
+                if (_blendRunning) { _updateOfferDeferred = true; return; } // offered again when the blend ends
 
                 string targetVersion = update.TargetFullRelease.Version.ToString();
                 Utils.Logger.LogInfo("Update available: {Current} -> {Target} (channel {Channel})",
@@ -709,6 +736,7 @@ namespace Pickles_Playlist_Editor
                     AppStrings.Btn_Install, null, AppStrings.Btn_Later);
 
                 if (result != ContentDialogResult.Primary) return;
+                if (_blendRunning) { _updateOfferDeferred = true; return; } // restarting would kill the blend
 
                 // Last reliable place to run anything: ApplyUpdatesAndRestart below never returns,
                 // and it bypasses AppWindow.Closing, so no shutdown handler fires on this path.
@@ -717,6 +745,7 @@ namespace Pickles_Playlist_Editor
                 Utils.VersionBackup.TryCaptureBeforeUpdate(targetVersion);
 
                 await mgr.DownloadUpdatesAsync(update);
+                if (_blendRunning) { _updateOfferDeferred = true; return; } // a blend started during the download
                 Playlist.FlushPenumbraMod();
                 PrepareForExit(); // this exit skips AppWindow.Closing
                 try { mgr.ApplyUpdatesAndRestart(update); }

@@ -142,7 +142,7 @@ namespace VfxEditor.ScdFormat {
 
         public void Dispose() => Audio.ForEach( x => x.Dispose() );
 
-        public static ScdFile Import(string path)
+        public static ScdFile Import(string path, bool trimSilence = true)
         {
             BinaryReader reader = null;
             try
@@ -166,7 +166,7 @@ namespace VfxEditor.ScdFormat {
                         newEntry = ScdVorbis.ImportOgg(path, oldEntry);
                         break;
                     case ".wav":
-                        newEntry = ScdVorbis.ImportWav(path, oldEntry);
+                        newEntry = ScdVorbis.ImportWav(path, oldEntry, trimSilence);
                         break;
                     case ".mp3":
                     case ".m4a":

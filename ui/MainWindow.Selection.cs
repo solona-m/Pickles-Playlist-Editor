@@ -241,6 +241,7 @@ namespace Pickles_Playlist_Editor
             ShuffleButton.IsEnabled = hasPlaylist;
             SortByBPMButton.IsEnabled = hasPlaylist;
             MergeButton.IsEnabled = CanMerge(_selection);
+            BlendButton.IsEnabled = SongTargetsFor(SelectedNodes()).Count >= 2;
         }
     }
 }
