@@ -127,7 +127,7 @@ public class BlendWiringTests
     {
         string go = DoBlend();
         int add = At(go, "AddCreatedPlaylist(BlendJob.PlaylistName, existed);");
-        int found = At(go, "FindSongNode(playlistNode, songName) != null", add);
+        int found = At(go, "FindSongNode(playlistNode, songName) is { } songNode", add);
         int select = At(go, "RestoreSelection(", found);
         int notice = At(go, "ShowStatusNotice(AppStrings.BlendSavedHidden(", select);
         Assert.True(At(go, "else", select) < notice);
@@ -259,6 +259,31 @@ public class BlendWiringTests
         Assert.Matches(@"TransitionReason\.TooShort => [^\n]*mode == Utils\.Blend\.TransitionMode\.Cut \? ""Blend_Reason_CutTooShort"" : ""Blend_Reason_TooShort""", reason);
         Assert.Contains("await ShowDialogAsync(AppStrings.Dlg_BlendComplete_Title, Summary(songName, render));", DoBlend());
         Assert.Contains("BlendNotEnoughSongsException e => AppStrings.Blend_NotEnoughSongs + SkippedText(e.Skipped)", DoBlend());
+    }
+
+    [Fact] // after a saved blend the library is unfiltered and the new mix is selected and scrolled to
+    public void BlendSaved_ClearsFiltersAndRevealsSong()
+    {
+        string run = DoBlend();
+        int saved = At(run, "saved = true;");
+        int clear = At(run, "ClearSearchAndFilters();", saved);
+        int add = At(run, "AddCreatedPlaylist(BlendJob.PlaylistName, existed);", clear);
+        int select = At(run, "RestoreSelection(new[] { SelectionKey(2, BlendJob.PlaylistName, songName) });", add);
+        At(run, "BringNodeIntoView(songNode, playlistNode);", select);
+
+        string main = Src("ui/MainWindow.cs");
+        string clr = Method(main, "private void ClearSearchAndFilters()");
+        int reset = At(clr, "_searchFilter.Reset();");
+        int text = At(clr, "{ _searchClearedInCode = true; SearchTextBox.Text = \"\"; }", reset);
+        int sched = At(clr, "ScheduleSearchRefresh();", text);
+        At(clr, "LoadPlaylists(\"\");", At(clr, "_searchDebounce?.Stop();", sched));
+        Assert.Contains("if (!IsFilterActive) return;", clr);
+        Assert.Contains("if (_searchClearedInCode) { _searchClearedInCode = false; return; }", Method(main, "private void SearchTextBox_TextChanged("));
+        string reveal = Method(main, "private void BringNodeIntoView(");
+        int listed = At(reveal, "if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }");
+        int parentFirst = At(reveal, "list.ScrollIntoView(parent, ScrollIntoViewAlignment.Leading);", listed);
+        At(reveal, "if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);", parentFirst); // a pass later
+        Assert.True(At(clr, "_searchDebounce?.Stop();") < At(clr, "if (!IsFilterActive) return;"));
     }
 
     private static readonly Dictionary<string, string> OldTempoFar = new()

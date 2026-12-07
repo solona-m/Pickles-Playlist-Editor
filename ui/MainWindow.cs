@@ -315,7 +315,52 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Utils.Logger.LogError("First-run setup failed: {Error}", ex); }
         }
 
-        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) => ScheduleSearchRefresh();
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_searchClearedInCode) { _searchClearedInCode = false; return; } // the tree was already rebuilt
+            ScheduleSearchRefresh();
+        }
+
+        private bool _searchClearedInCode;
+
+        /// <summary>Empties the search box and the filter panel and rebuilds the tree once, unfiltered.</summary>
+        private void ClearSearchAndFilters()
+        {
+            _searchDebounce?.Stop(); // a pending rebuild would drop the selection that follows
+            if (!IsFilterActive) return;
+            _searchFilter.Reset();
+            SyncFilterUi();
+            RenderFilterIndicators();
+            if (!string.IsNullOrEmpty(SearchTextBox.Text)) { _searchClearedInCode = true; SearchTextBox.Text = ""; }
+            ScheduleSearchRefresh(); // feeds the expansion memory, as a typed change would
+            _searchDebounce?.Stop();
+            LoadPlaylists("");
+        }
+
+        // The tree's list is virtualised: a song under an unrealised playlist isn't listed until that row
+        // is realised (its binding expands it), so scroll to the playlist first and to the song a pass later.
+        private void BringNodeIntoView(PlaylistNodeContent node, PlaylistNodeContent parent) =>
+            _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (FindDescendant<ListView>(PlaylistTreeView) is not { } list) return;
+                if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }
+                list.ScrollIntoView(parent, ScrollIntoViewAlignment.Leading); // its songs show below it even if the retry misses
+                _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);
+                });
+            });
+
+        private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (int i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+                if (child is T hit) return hit;
+                if (FindDescendant<T>(child) is { } deeper) return deeper;
+            }
+            return null;
+        }
 
         // Text box and filter panel both land here.
         private void ScheduleSearchRefresh()
