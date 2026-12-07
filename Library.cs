@@ -1,4 +1,5 @@
 ﻿using Pickles_Playlist_Editor.Utils;
+using Pickles_Playlist_Editor.Tools;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -52,8 +53,14 @@ namespace Pickles_Playlist_Editor
         {
             var errors = new List<string>();
             var parts = OptionStatsNaming.Parts.FromSettings();
+            var all = Playlist.GetAll();
+            string modRoot = Path.Combine(Settings.PenumbraLocation, Settings.ModName);
+            // One ranking per pass; a tag is only ever added here, never changed.
+            EnergyLibraryState? energy = null;
+            try { energy = EnergyLibrary.FromCaches(all.Values.Where(p => p.Options != null).SelectMany(p => p.Options), modRoot, Settings.BaselineScdKey); }
+            catch (Exception ex) { Utils.Logger.LogWarn("RefreshStatNames: no energy tags this pass: {Error}", ex.Message); }
 
-            foreach (var playlist in Playlist.GetAll().Values)
+            foreach (var playlist in all.Values)
             {
                 bool touched = false;
                 foreach (var option in playlist.Options)
@@ -73,6 +80,7 @@ namespace Pickles_Playlist_Editor
                         BPMDetector.TryGetCachedBpm(rel),
                         KeyDetector.TryGetCachedKey(rel),
                         BPMDetector.TryGetCachedDuration(rel),
+                        energy?.ScoreOf(AiScoreCache.Key(Path.Combine(modRoot, rel))),
                         parts);
                     touched |= option.Name != before;
                 }

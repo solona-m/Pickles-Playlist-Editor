@@ -510,4 +510,12 @@ Vill du fortsätta?</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Väntar på att biblioteksgenomsökningen ska bli klar…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energi</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Lägger till [E1]–[E10]. Avstängt slutar nya taggar; befintliga finns kvar.</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>Rangordna energi på nytt</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Rangordna energi på nytt</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>Rangordna energin för {0} låt(ar) mot det nuvarande biblioteket? En energitagg i slutet av namnet ersätts; en som placerats någon annanstans för hand behålls.</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>Energi omrangordnad</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} låt(ar) behöll sin handplacerade energitagg.</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Energitaggar kräver att ungefär 90 % av biblioteket är analyserat: {0} av {1} hittills.</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energi kräver minst 10 uppmätta låtar: {0} hittills.</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energi är avstängt. Slå på Energi under Visa i låtnamn i Inställningar för att rangordna på nytt.</value></data>
 </root>

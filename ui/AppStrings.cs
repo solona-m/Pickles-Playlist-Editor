@@ -277,6 +277,11 @@ namespace Pickles_Playlist_Editor
         public static string UpdateAvailableContent(string version) => string.Format(_r.GetString("Dlg_UpdateAvailable_Content"), version);
         public static string NormalizeConfirm(int count) => string.Format(_r.GetString("Dlg_NormalizeConfirm"), count);
         public static string ApplyEQConfirm(int count) => string.Format(_r.GetString("Dlg_ApplyEQConfirm"), count);
+        public static string Menu_RerankEnergy => _r.GetString("Menu_RerankEnergy");
+        public static string RerankEnergyConfirm(int count) => string.Format(_r.GetString("Dlg_RerankEnergy_Content"), count);
+        public static string RerankKeptHandPlaced(int count) => string.Format(_r.GetString("Rerank_KeptHandPlaced"), count);
+        public static string RerankNeedsCoverage(int cached, int needed) => string.Format(_r.GetString("Rerank_NeedsCoverage"), cached, needed);
+        public static string RerankLibraryTooSmall(int ranked) => string.Format(_r.GetString("Rerank_LibraryTooSmall"), ranked);
         public static string ApplyingEQ(int current, int total) => string.Format(_r.GetString("Prog_ApplyingEQ"), current, total);
         public static string FileNotFoundContent(string path) => string.Format(_r.GetString("Dlg_FileNotFound_Content"), path);
         public static string ErrorFileDrop(string msg) => string.Format(_r.GetString("Dlg_ErrorFileDrop"), msg);

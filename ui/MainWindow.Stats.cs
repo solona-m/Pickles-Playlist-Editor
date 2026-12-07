@@ -28,10 +28,10 @@ namespace Pickles_Playlist_Editor
         private readonly HashSet<Option> _backfilledOptions = new(ReferenceEqualityComparer.Instance);
 
         /// <summary>Starts a stats run unless one is already going; false when it is.</summary>
-        private bool StartStatsRun(List<(Playlist playlist, Option option)> targets, StatsPassKind kind)
+        private bool StartStatsRun(List<(Playlist playlist, Option option)> targets, StatsPassKind kind, bool rerankEnergy = false)
         {
             if (!_statsGate.TryBegin(kind, out var ticket)) return false;
-            _ = RunStatsPassAsync(ticket, targets);
+            _ = RunStatsPassAsync(ticket, targets, rerankEnergy);
             return true;
         }
 
@@ -54,7 +54,7 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Logger.LogError("Automatic stats run could not start: {Error}", ex); }
         }
 
-        private async Task RunStatsPassAsync(StatsPassTicket ticket, List<(Playlist playlist, Option option)> targets)
+        private async Task RunStatsPassAsync(StatsPassTicket ticket, List<(Playlist playlist, Option option)> targets, bool rerankEnergy = false)
         {
             var ct = ticket.Token;
             string modKey = ModKey();
@@ -65,7 +65,8 @@ namespace Pickles_Playlist_Editor
                 Settings.AutoStatsAttempt = AutoStatsRules.NextAttempt(_autoAttemptBefore, AppVersion.Display);
             }
             var end = StatsPassEnd.Error;
-            int analysed = 0, failedRels = 0, renamed = 0, saved = 0, entryCount = 0, timedOut = 0;
+            int analysed = 0, failedRels = 0, renamed = 0, saved = 0, entryCount = 0, timedOut = 0, keptHandPlaced = 0;
+            EnergyLibraryState? energyState = null;
             bool stoppedEarly = false;
             var failedSongs = new List<string>();
             var saveErrors = new List<string>();
@@ -78,7 +79,7 @@ namespace Pickles_Playlist_Editor
                 var names = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var e in entries) names.TryAdd(e.Rel, $"{e.PlaylistName}/{e.Name}");
                 Logger.LogInfo("Stats pass {Kind} started: {ToDetect} song(s) to analyse of {Entries}", ticket.Kind, plan.ToDetect.Count, entryCount);
-                var failed = await StatsDetectLoop.RunAsync(plan.ToDetect, DetectOne, () => !IsForegroundBusy(), WaitUntilIdleAsync,
+                var failed = await StatsDetectLoop.RunAsync(plan.ToDetect, (Func<string, CancellationToken, bool>)DetectOne, () => !IsForegroundBusy(), WaitUntilIdleAsync,
                     LibraryReadGate.Shared, ct,
                     (done, total) => SetStatsProgress(AppStrings.ProgComputingStats(done, total), done * 100 / Math.Max(1, total)),
                     StatsDetectLimits.Default,
@@ -101,9 +102,13 @@ namespace Pickles_Playlist_Editor
                 var failedSet = new HashSet<string>(failed, StringComparer.Ordinal);
                 failedSongs.AddRange(entries.Where(e => failedSet.Contains(e.Rel)).Select(e => $"{e.PlaylistName}/{e.Name}"));
 
-                (renamed, saved) = await ApplyStatsNamesAsync(plan, modKey,
-                    ticket.Kind == StatsPassKind.Manual ? StatsRenameMode.Rebuild : StatsRenameMode.Additive, saveErrors, ct,
-                    ticket.Kind == StatsPassKind.Manual ? targets.Select(t => t.playlist.Name ?? "").ToHashSet() : null);
+                var mode = rerankEnergy ? StatsRenameMode.RerankEnergy
+                    : ticket.Kind == StatsPassKind.Manual ? StatsRenameMode.Rebuild : StatsRenameMode.Additive;
+                (renamed, saved, keptHandPlaced, energyState) = await ApplyStatsNamesAsync(plan, modKey, mode, saveErrors, ct,
+                    ticket.Kind == StatsPassKind.Manual ? targets.Select(t => t.playlist.Name ?? "").ToHashSet() : null, failed);
+                if (energyState != null)
+                    Logger.LogInfo("Stats: energy {Cached} of {Total} measured ({Excluded} unreadable), {Ranked} ranked, tags {Tags}",
+                        energyState.Cached, energyState.Total, energyState.Excluded, energyState.Ranking.Count, energyState.CanTag ? "on" : "held back");
                 end = StatsPassEnd.Finished;
                 if (ticket.Kind == StatsPassKind.Auto && AutoStatsRules.ShouldWriteMarker(end, saveErrors.Count, entryCount, Playlists.Count, stoppedEarly))
                     Settings.AutoStatsVersion = AppVersion.Display;
@@ -128,10 +133,12 @@ namespace Pickles_Playlist_Editor
             if (ticket.Kind == StatsPassKind.Manual)
             {
                 var errors = failedSongs.Select(AppStrings.StatsAnalyseFailed).Concat(saveErrors).ToList();
-                ShowOperationSummary(AppStrings.Summary_ComputeStats, targets.Count - failedSongs.Count, targets.Count, errors);
+                var notes = EnergySummaryNotes(energyState, rerankEnergy ? keptHandPlaced : 0, Settings.ShowEnergyInName);
+                ShowOperationSummary(rerankEnergy ? AppStrings.Get("Summary_RerankEnergy") : AppStrings.Summary_ComputeStats,
+                    targets.Count - failedSongs.Count, targets.Count, errors, notes);
 
-                // Phase 2, after phase 1's names are saved: AI scoring, in its own background pass.
-                if (Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);
+                // Phase 2, after phase 1's names are saved: AI scoring, in its own background pass. Not after a re-rank.
+                if (!rerankEnergy && Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);
             }
             else if (Settings.AiScoreEnabled && AiScoreCache.Default.HasStore)
                 StartLibraryAiScan(); // quiet; never a full rescore right after a model change
@@ -148,14 +155,26 @@ namespace Pickles_Playlist_Editor
             new(BPMDetector.TryGetCachedBpm(rel), KeyDetector.TryGetCachedKey(rel), BPMDetector.TryGetCachedDuration(rel));
 
         private static bool HasAllStats(string rel) =>
-            BPMDetector.TryGetCachedBpm(rel).HasValue && KeyDetector.TryGetCachedKey(rel) != null && BPMDetector.TryGetCachedDuration(rel).HasValue;
+            BPMDetector.TryGetCachedBpm(rel).HasValue && KeyDetector.TryGetCachedKey(rel) != null && BPMDetector.TryGetCachedDuration(rel).HasValue
+            && EnergyDetector.TryGetCached(rel).IsDone;
+
+        /// <summary>Lines for the summary when energy tags were held back, and the re-rank's hand-placed count.</summary>
+        internal static List<string> EnergySummaryNotes(EnergyLibraryState? state, int keptHandPlaced, bool energyOn)
+        {
+            var notes = new List<string>();
+            if (keptHandPlaced > 0) notes.Add(AppStrings.RerankKeptHandPlaced(keptHandPlaced));
+            if (state == null || !energyOn || state.CanTag) return notes;
+            if (state.TooSmall) notes.Add(AppStrings.RerankLibraryTooSmall(state.Ranking.Count));
+            else notes.Add(AppStrings.RerankNeedsCoverage(state.Cached, state.Needed));
+            return notes;
+        }
 
         // Which detector a song is in, for the slow/timeout log; set by the worker, so the size read stays off the UI thread.
         private sealed record DetectStep(string Rel, string Step, string SizeKb);
         private static volatile DetectStep? s_detectStep;
 
-        // The cache-first detectors with the exact rel; true when all three stats are now cached.
-        private static bool DetectOne(string rel)
+        // The cache-first detectors with the exact rel; true when all four stats are now cached.
+        private static bool DetectOne(string rel, CancellationToken token)
         {
             try
             {
@@ -167,6 +186,8 @@ namespace Pickles_Playlist_Editor
                 KeyDetector.GetKeyFromSCD(rel);
                 s_detectStep = new DetectStep(rel, "Duration", size);
                 BPMDetector.GetDuration(rel);
+                s_detectStep = new DetectStep(rel, "Energy", size);
+                EnergyDetector.GetFromSCD(rel, token);
                 return HasAllStats(rel);
             }
             finally { if (s_detectStep?.Rel == rel) s_detectStep = null; } // a late, abandoned worker leaves the next song's step alone
@@ -203,13 +224,15 @@ namespace Pickles_Playlist_Editor
         /// Applies names to the current playlists, one playlist per dispatcher tick, only while the window is quiet.
         /// The last checks and the save run with nothing awaited in between.
         /// </summary>
-        private async Task<(int Renamed, int Saved)> ApplyStatsNamesAsync(StatsPlan plan, string modKey, StatsRenameMode mode,
-            List<string> saveErrors, CancellationToken ct, IReadOnlyCollection<string>? onlyPlaylists = null)
+        private async Task<(int Renamed, int Saved, int KeptHandPlaced, EnergyLibraryState? Energy)> ApplyStatsNamesAsync(StatsPlan plan,
+            string modKey, StatsRenameMode mode, List<string> saveErrors, CancellationToken ct, IReadOnlyCollection<string>? onlyPlaylists = null,
+            IReadOnlyCollection<string>? failedRels = null)
         {
             SetStatsProgress(AppStrings.Prog_StatsWaitingToApply, 100);
-            int renamed = 0, saved = 0;
+            int renamed = 0, saved = 0, kept = 0;
             var parts = OptionStatsNaming.Parts.FromSettings();
             Dictionary<StatsEntry, string> expected;
+            EnergyLibraryState? energy = null;
 
             async Task<Dictionary<StatsEntry, string>> Compute()
             {
@@ -217,9 +240,25 @@ namespace Pickles_Playlist_Editor
                 CheckMod(modKey);
                 parts = OptionStatsNaming.Parts.FromSettings();
                 var p = parts;
-                var result = await Task.Run(() => { using (ThreadPriorityScope.Background()) return StatsRename.ExpectedNames(plan.Entries, CachedOf, p, mode); }, ct);
+                // The library is read here, on the UI thread; the ranking is built off it.
+                string modRoot = Path.Combine(Settings.PenumbraLocation, Settings.ModName);
+                var library = Library.SongTargets(Playlists.Values).Select(t => t.option).ToList();
+                string baseline = Settings.BaselineScdKey;
+                var result = await Task.Run(() =>
+                {
+                    using (ThreadPriorityScope.Background())
+                    {
+                        var tried = new HashSet<string>((failedRels ?? []).Select(r => AiScoreCache.Key(Path.Combine(modRoot, r))), StringComparer.Ordinal);
+                        var state = EnergyLibrary.FromCaches(library, modRoot, baseline, tried);
+                        var names = StatsRename.ExpectedNamesWithCounts(plan.Entries,
+                            rel => CachedOf(rel) with { Energy = state.ScoreOf(AiScoreCache.Key(Path.Combine(modRoot, rel))) }, p, mode);
+                        return (names.Names, names.KeptHandPlaced, state);
+                    }
+                }, ct);
                 CheckMod(modKey);
-                return result;
+                kept = result.KeptHandPlaced;
+                energy = result.state;
+                return result.Names;
             }
 
             do expected = await Compute(); while (OptionStatsNaming.Parts.FromSettings() != parts);
@@ -272,7 +311,7 @@ namespace Pickles_Playlist_Editor
 
             if (IsFilterActive) LoadPlaylists(SearchTextBox.Text.Trim());
             else if (plan.ToDetect.Count > 0) RefreshStatsDisplay(plan.ToDetect);
-            return (renamed, saved);
+            return (renamed, saved, kept, energy);
         }
 
         // A dispatcher that won't take work is shutting down: stop rather than run the rest synchronously.

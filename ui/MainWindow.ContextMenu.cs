@@ -43,6 +43,9 @@ namespace Pickles_Playlist_Editor
             var computeStats = new MenuFlyoutItem { Text = AppStrings.Menu_ComputeStats };
             computeStats.Click += ComputeStatsMenuItem_Click;
             flyout.Items.Add(computeStats);
+            var rerank = new MenuFlyoutItem { Text = AppStrings.Menu_RerankEnergy };
+            rerank.Click += RerankEnergyMenuItem_Click;
+            flyout.Items.Add(rerank);
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
@@ -58,6 +61,9 @@ namespace Pickles_Playlist_Editor
             var computeStats = new MenuFlyoutItem { Text = AppStrings.Menu_ComputeStats };
             computeStats.Click += ComputeStatsMenuItem_Click;
             flyout.Items.Add(computeStats);
+            var rerank = new MenuFlyoutItem { Text = AppStrings.Menu_RerankEnergy };
+            rerank.Click += RerankEnergyMenuItem_Click;
+            flyout.Items.Add(rerank);
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);

@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Pickles_Playlist_Editor.Tools;
 using Pickles_Playlist_Editor.Utils;
 using System;
 using System.Collections.Generic;
@@ -91,14 +92,16 @@ namespace Pickles_Playlist_Editor
                 // progress bar would drift; one list cannot disagree with itself.
                 var files = EnumerateImportableFiles(dir);
                 var referenced = ReferencedScdPaths();
+                var energy = EnergyContext();
 
                 int count = 0;
                 foreach (string file in files)
                 {
-                    AddFiles(playlistName, group, file, referenced);
+                    AddFiles(playlistName, group, file, referenced, energy);
                     if (callback != null)
                         callback((int)((float)(++count) / files.Count * 100));
                 }
+                ApplyEnergyTags(energy);
             }
 
             group.Upsert();
@@ -198,8 +201,18 @@ namespace Pickles_Playlist_Editor
             return string.IsNullOrWhiteSpace(s) ? "" : s;
         }
 
+        private static EnergyImportContext EnergyContext() =>
+            EnergyImportContext.ForCurrentMod(GetAll().Values.Where(p => p.Options != null).SelectMany(p => p.Options));
+
+        // Once per batch, before the save; never fails the import.
+        private static void ApplyEnergyTags(EnergyImportContext energy)
+        {
+            try { energy.ApplyTags(OptionStatsNaming.Parts.FromSettings()); }
+            catch (Exception ex) { Logger.LogWarn("Energy: tags not added to this import: {Error}", ex.Message); }
+        }
+
         static Option AddFiles(string playlistName, Playlist group, string file,
-            HashSet<string> referencedScdPaths = null)
+            HashSet<string> referencedScdPaths = null, EnergyImportContext? energy = null)
         {
             Option opt = null;
             try
@@ -285,10 +298,12 @@ namespace Pickles_Playlist_Editor
                     Logger.LogInfo("Imported '{Source}' -> {Target} (playlist '{Playlist}')",
                         Path.GetFileName(file), Path.GetFileName(targetPath), playlistName);
 
+                int? foundBpm = null;
                 try
                 {
                     string scdPath = Playlist.GetScdPath(opt);
                     int bpm = BPMDetector.GetBPMFromSCD(scdPath);
+                    foundBpm = bpm;
                     string key = KeyDetector.GetKeyFromSCD(scdPath);
                     TimeSpan duration = BPMDetector.GetDuration(scdPath);
                     OptionStatsNaming.UpdateName(opt, bpm, key, duration);
@@ -296,6 +311,18 @@ namespace Pickles_Playlist_Editor
                 catch
                 {
                     // Stats detection failure must not block import.
+                }
+
+                // Measured now, tagged once the batch is in (ApplyEnergyTags).
+                if (energy != null)
+                {
+                    string id = AiScoreCache.Key(targetPath);
+                    try
+                    {
+                        var e = EnergyDetector.GetFromSCD(targetRelative, CancellationToken.None);
+                        if (e.IsDone) energy.Add(opt, id, e, foundBpm); else energy.Failed(opt, id);
+                    }
+                    catch { energy.Failed(opt, id); }
                 }
             }
             catch (Exception ex)
@@ -836,18 +863,20 @@ namespace Pickles_Playlist_Editor
             string modAtStart = PenumbraMeta.ModRoot;
 
             var referenced = ReferencedScdPaths();
+            var energy = EnergyContext();
 
             int count = 0;
             foreach (string file in fileNames)
             {
                 if (Settings.SupportedFileTypes.Contains(Path.GetExtension(file).ToLower())
                     && !SkipPlaybackPreview(file, Name))
-                    AddFiles(Name, this, file, referenced);
+                    AddFiles(Name, this, file, referenced, energy);
                 if (callback != null)
                     callback((int)((float)(++count)/fileNames.Length*100));
             }
 
             PenumbraMeta.AssertModRootUnchanged(modAtStart);
+            ApplyEnergyTags(energy);
             Save();
         }
 
@@ -881,6 +910,7 @@ namespace Pickles_Playlist_Editor
 
             string modAtStart = PenumbraMeta.ModRoot;
             var referenced = ReferencedScdPaths();
+            var energy = EnergyContext();
 
             int count = 0;
             foreach (string file in fileNames)
@@ -895,7 +925,7 @@ namespace Pickles_Playlist_Editor
                     continue;
                 }
 
-                Option opt = AddFiles(Name, this, file, referenced);
+                Option opt = AddFiles(Name, this, file, referenced, energy);
                 Options.RemoveAt(Options.Count - 1);
                 Options.Insert(index, opt);
                 index++;
@@ -904,6 +934,7 @@ namespace Pickles_Playlist_Editor
             }
 
             PenumbraMeta.AssertModRootUnchanged(modAtStart);
+            ApplyEnergyTags(energy);
             Save();
         }
 

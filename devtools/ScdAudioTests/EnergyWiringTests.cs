@@ -109,4 +109,100 @@ public sealed class EnergyWiringTests
         string ogg = Src("Tools/EnergyOggAnalysis.cs");
         Assert.True(At(ogg, "ct.ThrowIfCancellationRequested();") < At(ogg, "reader.Read(buffer"));
     }
+
+    [Fact] // [AC-energy-score-1] [EDGE-energy-score-17]
+    public void Import_AllThreeCallersBuildContext_ApplyBeforeSave()
+    {
+        string pl = Src("Playlist.cs");
+        string create = Method(pl, "public static void Create(");
+        Assert.True(At(create, "var energy = EnergyContext();") < At(create, "AddFiles(playlistName, group, file, referenced, energy);"));
+        Assert.True(At(create, "AddFiles(playlistName, group, file, referenced, energy);") < At(create, "ApplyEnergyTags(energy);")
+            && At(create, "ApplyEnergyTags(energy);") < At(create, "group.Upsert();"));
+        foreach (var sig in new[] { "public void Add(string[] fileNames", "public void Insert(string[] fileNames" })
+        {
+            string m = Method(pl, sig);
+            Assert.True(At(m, "var energy = EnergyContext();") < At(m, "AddFiles(Name, this, file, referenced, energy);"), sig);
+            Assert.True(At(m, "ApplyEnergyTags(energy);") < At(m, "Save();"), sig);
+        }
+        Assert.Equal(3, Regex.Matches(pl, @"AddFiles\(").Count - 1); // the three callers plus the definition
+        string addFiles = Method(pl, "static Option AddFiles(");
+        Assert.True(At(addFiles, "OptionStatsNaming.UpdateName(opt, bpm, key, duration);") < At(addFiles, "EnergyDetector.GetFromSCD(targetRelative, CancellationToken.None)"));
+        Assert.Contains("catch { energy.Failed(opt, id); }", addFiles);
+        Assert.Contains("try { energy.ApplyTags(OptionStatsNaming.Parts.FromSettings()); }", Method(pl, "private static void ApplyEnergyTags("));
+    }
+
+    [Fact] // [AC-energy-score-2] [EDGE-energy-score-1]
+    public void StatsPass_EnergyWired()
+    {
+        string stats = Src("ui/MainWindow.Stats.cs");
+        Assert.Contains("&& EnergyDetector.TryGetCached(rel).IsDone;", Method(stats, "private static bool HasAllStats("));
+        Assert.Contains("(Func<string, CancellationToken, bool>)DetectOne", stats);
+        string apply = Method(stats, "private async Task<(int Renamed, int Saved, int KeptHandPlaced, EnergyLibraryState? Energy)> ApplyStatsNamesAsync(");
+        Assert.True(At(apply, "Library.SongTargets(Playlists.Values)") < At(apply, "await Task.Run("), "library read on the UI thread");
+        Assert.Contains("EnergyLibrary.FromCaches(library, modRoot, baseline, tried)", apply);
+        Assert.Contains("CachedOf(rel) with { Energy = state.ScoreOf(", apply);
+        Assert.Contains("StatsRename.ExpectedNamesWithCounts(", apply);
+    }
+
+    [Fact] // [AC-energy-score-2] [EDGE-energy-score-36]
+    public void StatsSummary_ReportsCoverage()
+    {
+        string stats = Src("ui/MainWindow.Stats.cs");
+        string run = Method(stats, "private async Task RunStatsPassAsync");
+        Assert.Contains("EnergySummaryNotes(energyState, rerankEnergy ? keptHandPlaced : 0, Settings.ShowEnergyInName)", run);
+        Assert.Contains("targets.Count - failedSongs.Count, targets.Count, errors, notes);", run);
+        string notes = Method(stats, "internal static List<string> EnergySummaryNotes(");
+        Assert.Contains("AppStrings.RerankLibraryTooSmall(", notes);
+        Assert.Contains("AppStrings.RerankNeedsCoverage(state.Cached, state.Needed)", notes);
+        Assert.Contains("if (notes is { Count: > 0 }) content += ", Src("ui/MainWindow.cs"));
+    }
+
+    [Fact] // [AC-energy-score-4] [EDGE-energy-score-38] [EDGE-energy-score-18] [EDGE-energy-score-2]
+    public void Rerank_MenuChecksAndMode()
+    {
+        string click = Method(Src("ui/MainWindow.Energy.cs"), "private async void RerankEnergyMenuItem_Click");
+        int running = At(click, "if (_statsGate.IsRunning)"), none = At(click, "AppStrings.Dlg_NoSongs"),
+            off = At(click, "if (!Settings.ShowEnergyInName)"), confirm = At(click, "AppStrings.RerankEnergyConfirm(targets.Count)"),
+            start = At(click, "StartStatsRun(targets, StatsPassKind.Manual, rerankEnergy: true)");
+        Assert.True(running < none && none < off && off < confirm && confirm < start);
+        Assert.Contains("if (confirm != ContentDialogResult.Primary) return;", click);
+        string menu = Src("ui/MainWindow.ContextMenu.cs");
+        Assert.Equal(2, Regex.Matches(menu, @"rerank\.Click \+= RerankEnergyMenuItem_Click;").Count);
+        string run = Method(Src("ui/MainWindow.Stats.cs"), "private async Task RunStatsPassAsync");
+        Assert.Contains("var mode = rerankEnergy ? StatsRenameMode.RerankEnergy", run);
+        Assert.Contains("if (!rerankEnergy && Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);", run);
+    }
+
+    private static readonly string[] Langs = ["de-DE", "en-US", "es-ES", "fr-FR", "nl-NL", "sv-SE", "zh-Hans"];
+
+    [Fact] // [AC-energy-score-5]
+    public void Settings_EnergyCheckbox_WiredAndLocalised()
+    {
+        Assert.Contains("x:Name=\"ShowEnergyInNameCheckBox\" x:Uid=\"ShowEnergyInNameCheckBox\"", Src("ui/SettingsDialog.xaml"));
+        string dlg = Src("ui/SettingsDialog.xaml.cs");
+        Assert.Contains("ShowEnergyInNameCheckBox.IsChecked = Settings.ShowEnergyInName;", dlg);
+        Assert.Contains("|| Settings.ShowEnergyInName != (ShowEnergyInNameCheckBox.IsChecked == true);", dlg);
+        Assert.Contains("Settings.ShowEnergyInName = ShowEnergyInNameCheckBox.IsChecked == true;", dlg);
+        Assert.Contains("ToolTipService.SetToolTip(ShowEnergyInNameCheckBox, AppStrings.Get(\"ShowEnergyInName_Tip\"));", dlg);
+        Assert.Contains("ReadNameFlag(\"ShowEnergyInName\")", Src("Settings.cs"));
+        Assert.Contains("Settings.ShowEnergyInName)", Src("Utils/OptionStatsNaming.cs"));
+        foreach (var lang in Langs)
+        {
+            string resw = Src($"Strings/{lang}/Resources.resw");
+            foreach (var key in new[] { "ShowEnergyInNameCheckBox.Content", "ShowEnergyInName_Tip", "Prog_WaitingForLibraryScan", "Menu_RerankEnergy",
+                         "Dlg_RerankEnergy_Title", "Dlg_RerankEnergy_Content", "Summary_RerankEnergy", "Rerank_KeptHandPlaced",
+                         "Rerank_NeedsCoverage", "Rerank_LibraryTooSmall", "Rerank_EnergyOff" })
+                Assert.True(resw.Contains($"<data name=\"{key}\""), $"{lang}: {key}");
+        }
+    }
+
+    [Fact] // [AC-energy-score-5]
+    public void RefreshStatNames_PassesEnergyAddOnly()
+    {
+        string refresh = Method(Src("Library.cs"), "public static List<string> RefreshStatNames()");
+        Assert.True(At(refresh, "EnergyLibrary.FromCaches(") < At(refresh, "foreach (var playlist in all.Values)"), "one ranking per pass");
+        Assert.Contains("energy?.ScoreOf(AiScoreCache.Key(Path.Combine(modRoot, rel))),", refresh);
+        // The energy UpdateName overload only adds a tag (EnergyNamingTests.AddOnly_HandTagSurvives).
+        Assert.Contains("option.Name = b + (HasEnergy(b) ? \"\" : EnergyPart(energy, parts))", Src("Utils/OptionStatsNaming.cs"));
+    }
 }

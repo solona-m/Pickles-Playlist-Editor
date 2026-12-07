@@ -510,4 +510,12 @@
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>正在等待媒体库扫描完成…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>能量</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>添加 [E1]–[E10]。关闭后不再添加新标签；已有标签保留。</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>重新评定能量</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>重新评定能量</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>按当前曲库重新评定 {0} 首歌曲的能量？名称末尾的能量标签会被替换；手动放在其他位置的标签会保留。</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>能量已重新评定</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} 首歌曲保留了手动放置的能量标签。</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>能量标签需要约 90% 的曲库完成分析：目前 {0} / {1}。</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>能量至少需要 10 首已测量的歌曲：目前 {0} 首。</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>能量已关闭。请在“设置”的“在歌曲名称中显示”下打开“能量”后再重新评定。</value></data>
 </root>

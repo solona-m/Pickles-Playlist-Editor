@@ -510,4 +510,12 @@ Möchtest du fortfahren?</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Warte, bis der Bibliotheksscan fertig ist…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energie</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Fügt [E1]–[E10] hinzu. Ausschalten stoppt neue Markierungen; vorhandene bleiben.</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>Energie neu einstufen</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Energie neu einstufen</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>Energie für {0} Song(s) nach der aktuellen Bibliothek neu einstufen? Eine Energie-Markierung am Ende des Namens wird ersetzt; eine an anderer Stelle von Hand gesetzte bleibt.</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>Energie neu eingestuft</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} Song(s) behielten ihre von Hand gesetzte Energie-Markierung.</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Energie-Markierungen brauchen etwa 90 % der Bibliothek analysiert: bisher {0} von {1}.</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energie braucht mindestens 10 gemessene Songs: bisher {0}.</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energie ist aus. Schalte in den Einstellungen unter „In Songnamen anzeigen“ „Energie“ ein, um neu einzustufen.</value></data>
 </root>

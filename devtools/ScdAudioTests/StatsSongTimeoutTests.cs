@@ -560,6 +560,10 @@ public class StatsSongTimeoutTests
         Assert.True(At(d, "new DetectStep(rel, \"BPM\"") < At(d, "BPMDetector.GetBPMFromSCD(rel);"));
         Assert.True(At(d, "new DetectStep(rel, \"Key\"") < At(d, "KeyDetector.GetKeyFromSCD(rel);"));
         Assert.True(At(d, "new DetectStep(rel, \"Duration\"") < At(d, "BPMDetector.GetDuration(rel);"));
+        // [EDGE-energy-score-16] energy last, with the song's own token
+        Assert.True(At(d, "BPMDetector.GetDuration(rel);") < At(d, "new DetectStep(rel, \"Energy\"")
+            && At(d, "new DetectStep(rel, \"Energy\"") < At(d, "EnergyDetector.GetFromSCD(rel, token);"));
+        Assert.Contains("private static bool DetectOne(string rel, CancellationToken token)", Stats());
         Assert.Contains("return HasAllStats(rel);", d);
         Assert.True(At(d, "finally") > At(d, "BPMDetector.GetDuration(rel);"));
         Assert.Contains("if (s_detectStep?.Rel == rel) s_detectStep = null;", d);
