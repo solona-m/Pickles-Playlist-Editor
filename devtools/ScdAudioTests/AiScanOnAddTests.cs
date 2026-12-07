@@ -169,6 +169,7 @@ public class AiScanOnAddTests
             ("ui/MainWindow.DragDrop.cs", "private async Task AddOrInsertFilesToPlaylistAsync"),
             ("ui/MainWindow.YouTube.cs", "private async void YtDownloadButton_Click"),
             ("ui/NewPlaylistDialog.xaml.cs", "private void GoButton_Click"),
+            ("ui/MainWindow.Blend.cs", "private async Task DoBlendAsync"), // [AC-dj-blend-4]
         };
         var spans = methods.Select(m =>
         {
@@ -205,14 +206,14 @@ public class AiScanOnAddTests
             .Where(r => !Regex.IsMatch(r, @"(^|/)(bin|obj|devtools)/"))
             .Where(r => Src(r).Contains("Playlist.Create(", StringComparison.Ordinal))
             .OrderBy(r => r, StringComparer.Ordinal).ToList();
-        Assert.Equal(new[] { "ui/MainWindow.YouTube.cs", "ui/NewPlaylistDialog.xaml.cs" }, creators);
+        Assert.Equal(new[] { "ui/MainWindow.Blend.cs", "ui/MainWindow.YouTube.cs", "ui/NewPlaylistDialog.xaml.cs" }, creators);
     }
 
     [Fact] // [AC-ai-scan-on-add-6] [EDGE-ai-scan-on-add-17] [EDGE-ai-scan-on-add-18] [EDGE-ai-scan-on-add-20]
     public void NoScanOutsideImports()
     {
         var ui = Directory.GetFiles(Path.Combine(Root(), "ui"), "*.cs").ToDictionary(f => "ui/" + Path.GetFileName(f), File.ReadAllText);
-        Assert.Equal(4, ui.Values.Sum(s => Count(s, "RequestAiScanAfterImport(")));
+        Assert.Equal(5, ui.Values.Sum(s => Count(s, "RequestAiScanAfterImport("))); // the fifth: a saved blend [AC-dj-blend-4]
 
         string ai = ui["ui/MainWindow.AiScore.cs"];
         int callers = ui.Values.Sum(s => Count(s, "StartLibraryAiScan();"));

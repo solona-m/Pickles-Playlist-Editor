@@ -534,4 +534,47 @@
   <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>能量标签需要约 90% 的曲库完成分析：目前 {0} / {1}。</value></data>
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>能量至少需要 10 首已测量的歌曲：目前 {0} 首。</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>能量已关闭。请在“设置”的“在歌曲名称中显示”下打开“能量”后再重新评定。</value></data>
+  <data name="BlendButton.Label" xml:space="preserve"><value>混音</value></data>
+  <data name="Menu_Blend" xml:space="preserve"><value>混成一个串烧…</value></data>
+  <data name="BusyCancelButton.Content" xml:space="preserve"><value>取消</value></data>
+  <data name="BlendDlg.Title" xml:space="preserve"><value>混成一个串烧</value></data>
+  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>混音</value></data>
+  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="BlendNameBox.Header" xml:space="preserve"><value>串烧名称</value></data>
+  <data name="BlendBarsBox.Header" xml:space="preserve"><value>过渡长度</value></data>
+  <data name="Blend_Bars" xml:space="preserve"><value>{0} 小节</value></data>
+  <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>对齐节拍</value></data>
+  <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>交换低音线</value></data>
+  <data name="BlendHint.Text" xml:space="preserve"><value>这些歌曲会像 DJ 一样按此顺序混成 Blends 播放列表中的一首新歌。原始歌曲不会被修改。</value></data>
+  <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
+  <data name="Blend_EstimatedLength" xml:space="preserve"><value>预计时长：{0}</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>串烧将长达 {0}；上限为 1 小时。请少选几首歌。</value></data>
+  <data name="Blend_NameEmpty" xml:space="preserve"><value>请输入串烧名称。</value></data>
+  <data name="Blend_NameInvalid" xml:space="preserve"><value>名称不能包含 {0}。</value></data>
+  <data name="Blend_NameTrailingDot" xml:space="preserve"><value>名称不能以句点或空格结尾。</value></data>
+  <data name="Blend_NameTooLong" xml:space="preserve"><value>名称最多 {0} 个字符。</value></data>
+  <data name="Blend_NameTaken" xml:space="preserve"><value>Blends 中已有名为“{0}”的歌曲。</value></data>
+  <data name="Prog_BlendPreparing" xml:space="preserve"><value>正在准备歌曲（{0}/{1}）…</value></data>
+  <data name="Prog_BlendAnalysing" xml:space="preserve"><value>正在查找节拍（{0}/{1}）…</value></data>
+  <data name="Prog_BlendRendering" xml:space="preserve"><value>正在混音…</value></data>
+  <data name="Prog_BlendSaving" xml:space="preserve"><value>正在将串烧保存到 Blends — 此步骤无法取消…</value></data>
+  <data name="Dlg_BlendComplete_Title" xml:space="preserve"><value>混音完成</value></data>
+  <data name="Blend_Complete" xml:space="preserve"><value>“{0}”已添加到 {1}。</value></data>
+  <data name="Blend_TransitionLine" xml:space="preserve"><value>{0} → {1}：{2}</value></data>
+  <data name="Blend_SkippedHeader" xml:space="preserve"><value>已跳过（无法读取）：</value></data>
+  <data name="Blend_Cancelled" xml:space="preserve"><value>已取消混音。未保存任何内容。</value></data>
+  <data name="Blend_WaitSaving" xml:space="preserve"><value>正在保存串烧。完成后请再次关闭窗口。</value></data>
+  <data name="Blend_SavedHidden" xml:space="preserve"><value>“{0}”已保存到 Blends，但被当前搜索筛选隐藏。</value></data>
+  <data name="Error_Blend" xml:space="preserve"><value>混音失败：{0}</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>所选歌曲中可读取的不足 2 首，无法混音。</value></data>
+  <data name="Blend_NoDiskSpace" xml:space="preserve"><value>磁盘可用空间不足以保存串烧（需要 {0}）。</value></data>
+  <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>已存在名为“Blends”的分组，但它不是播放列表。请重命名后再试。</value></data>
+  <data name="Blend_Reason_Matched" xml:space="preserve"><value>节拍对齐，{0} 小节</value></data>
+  <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>节拍对齐，{0} 小节（已缩短：调性冲突）</value></data>
+  <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>节拍对齐，{0} 小节（小节相位不确定）</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>快速淡入淡出（速度相差太大）</value></data>
+  <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>快速淡入淡出（节拍不清晰）</value></data>
+  <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>快速淡入淡出</value></data>
+  <data name="Blend_Reason_TooShort" xml:space="preserve"><value>快速淡入淡出（歌曲太短）</value></data>
 </root>

@@ -534,4 +534,47 @@ Wil je doorgaan?</value></data>
   <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Energielabels hebben ongeveer 90% van de bibliotheek geanalyseerd nodig: tot nu toe {0} van {1}.</value></data>
   <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energie heeft minstens 10 gemeten nummers nodig: tot nu toe {0}.</value></data>
   <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energie staat uit. Zet Energie aan onder Tonen in nummernamen in Instellingen om opnieuw te rangschikken.</value></data>
+  <data name="BlendButton.Label" xml:space="preserve"><value>Mixen</value></data>
+  <data name="Menu_Blend" xml:space="preserve"><value>Mixen tot een mix…</value></data>
+  <data name="BusyCancelButton.Content" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="BlendDlg.Title" xml:space="preserve"><value>Mixen tot een mix</value></data>
+  <data name="BlendDlg.PrimaryButtonText" xml:space="preserve"><value>Mixen</value></data>
+  <data name="BlendDlg.CloseButtonText" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="BlendNameBox.Header" xml:space="preserve"><value>Naam van de mix</value></data>
+  <data name="BlendBarsBox.Header" xml:space="preserve"><value>Overgangslengte</value></data>
+  <data name="Blend_Bars" xml:space="preserve"><value>{0} maten</value></data>
+  <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Beats gelijkzetten</value></data>
+  <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Baslijnen wisselen</value></data>
+  <data name="BlendHint.Text" xml:space="preserve"><value>De nummers worden als door een dj in deze volgorde gemixt tot één nieuw nummer in de afspeellijst Blends. Je originele nummers veranderen niet.</value></data>
+  <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
+  <data name="Blend_EstimatedLength" xml:space="preserve"><value>Geschatte lengte: {0}</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>De mix zou {0} duren; de limiet is 1 uur. Selecteer minder nummers.</value></data>
+  <data name="Blend_NameEmpty" xml:space="preserve"><value>Voer een naam in voor de mix.</value></data>
+  <data name="Blend_NameInvalid" xml:space="preserve"><value>De naam mag geen {0} bevatten.</value></data>
+  <data name="Blend_NameTrailingDot" xml:space="preserve"><value>De naam mag niet eindigen op een punt of spatie.</value></data>
+  <data name="Blend_NameTooLong" xml:space="preserve"><value>De naam mag maximaal {0} tekens hebben.</value></data>
+  <data name="Blend_NameTaken" xml:space="preserve"><value>Blends heeft al een nummer met de naam '{0}'.</value></data>
+  <data name="Prog_BlendPreparing" xml:space="preserve"><value>Nummers voorbereiden ({0}/{1})…</value></data>
+  <data name="Prog_BlendAnalysing" xml:space="preserve"><value>Beats zoeken ({0}/{1})…</value></data>
+  <data name="Prog_BlendRendering" xml:space="preserve"><value>Mixen…</value></data>
+  <data name="Prog_BlendSaving" xml:space="preserve"><value>De mix wordt in Blends opgeslagen — deze stap kan niet worden geannuleerd…</value></data>
+  <data name="Dlg_BlendComplete_Title" xml:space="preserve"><value>Mix klaar</value></data>
+  <data name="Blend_Complete" xml:space="preserve"><value>'{0}' is toegevoegd aan {1}.</value></data>
+  <data name="Blend_TransitionLine" xml:space="preserve"><value>{0} → {1}: {2}</value></data>
+  <data name="Blend_SkippedHeader" xml:space="preserve"><value>Overgeslagen (niet leesbaar):</value></data>
+  <data name="Blend_Cancelled" xml:space="preserve"><value>Mixen geannuleerd. Er is niets opgeslagen.</value></data>
+  <data name="Blend_WaitSaving" xml:space="preserve"><value>De mix wordt opgeslagen. Sluit het venster opnieuw zodra dat klaar is.</value></data>
+  <data name="Blend_SavedHidden" xml:space="preserve"><value>'{0}' is opgeslagen in Blends, maar wordt verborgen door het huidige zoekfilter.</value></data>
+  <data name="Error_Blend" xml:space="preserve"><value>Het mixen is mislukt: {0}</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Minder dan 2 van de geselecteerde nummers konden worden gelezen, dus er valt niets te mixen.</value></data>
+  <data name="Blend_NoDiskSpace" xml:space="preserve"><value>Niet genoeg vrije schijfruimte voor de mix ({0} nodig).</value></data>
+  <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Er bestaat al een groep met de naam 'Blends' die geen afspeellijst is. Geef die een andere naam en probeer het opnieuw.</value></data>
+  <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats gelijk, {0} maten</value></data>
+  <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beats gelijk, {0} maten (ingekort: de toonsoorten botsen)</value></data>
+  <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beats gelijk, {0} maten (maatfase onzeker)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>snelle overgang (tempo's liggen te ver uiteen)</value></data>
+  <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>snelle overgang (geen duidelijke beat)</value></data>
+  <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>snelle overgang</value></data>
+  <data name="Blend_Reason_TooShort" xml:space="preserve"><value>snelle overgang (nummer te kort)</value></data>
 </root>

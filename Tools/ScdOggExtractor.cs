@@ -139,6 +139,39 @@ namespace Pickles_Playlist_Editor.Tools {
         }
 
         /// <summary>
+        /// Writes the first audio entry for decoding, with no lossy step: Vorbis as its stored bytes (<c>destNoExt.ogg</c>),
+        /// ADPCM decoded to 16-bit PCM by ffmpeg (<c>destNoExt.wav</c>). Returns the path; throws for any other format.
+        /// </summary>
+        internal static string ExtractForDecode(string scdPath, string destNoExt) {
+            if (string.IsNullOrWhiteSpace(scdPath)) throw new ArgumentNullException(nameof(scdPath));
+            if (!File.Exists(scdPath)) throw new FileNotFoundException("SCD file not found", scdPath);
+            string copy = destNoExt + ".scd";
+            string? adpcmWav = null;
+            try {
+                CreateParentDirectory(copy);
+                File.Copy(scdPath, copy, true);
+                var scd = ScdFile.Import(copy);
+                if (scd.Audio == null || scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
+                var entry = scd.Audio[0];
+                if (entry.Data is ScdAdpcm adpcm) {
+                    if (adpcm.Data == null || adpcm.Data.Length == 0) throw new InvalidOperationException("ADPCM data is empty.");
+                    adpcmWav = destNoExt + ".adpcm.wav";
+                    File.WriteAllBytes(adpcmWav, AdpcmWav.Build(adpcm.WaveHeader, adpcm.Data));
+                    string pcm = destNoExt + ".wav";
+                    FFMpeg.DecodeToWav(adpcmWav, pcm, FFMpeg.TranscodeTimeoutFor(AdpcmWav.Duration(adpcm.WaveHeader, adpcm.Data.Length)));
+                    return pcm;
+                }
+                string ogg = destNoExt + ".ogg";
+                WriteEntryAsOgg(entry, ogg); // Vorbis only: anything else throws before a transcode
+                return ogg;
+            }
+            finally {
+                try { if (File.Exists(copy)) File.Delete(copy); } catch { }
+                try { if (adpcmWav != null && File.Exists(adpcmWav)) File.Delete(adpcmWav); } catch { }
+            }
+        }
+
+        /// <summary>
         /// Returns the OGG bytes for the specified audio entry.
         /// </summary>
         public static byte[] GetOggBytes(string scdPath, int audioIndex = 0) =>

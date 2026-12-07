@@ -211,19 +211,21 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Logger.LogWarn("Energy: tags not added to this import: {Error}", ex.Message); }
         }
 
+        // modRoot: a long job's pinned mod (null = the configured one). options: see ImportOptions.
         static Option AddFiles(string playlistName, Playlist group, string file,
-            HashSet<string> referencedScdPaths = null, EnergyImportContext? energy = null)
+            HashSet<string> referencedScdPaths = null, EnergyImportContext? energy = null,
+            string? modRoot = null, ImportOptions? options = null)
         {
             Option opt = null;
             try
             {
-                ScdFile scdFile = ScdFile.Import(file);
-                string filenameroot = ImportSongName(file);
+                ScdFile scdFile = ScdFile.Import(file, options?.TrimSilence ?? true);
+                string filenameroot = options?.SongName ?? ImportSongName(file);
                 string playlistScdDirectory = ResolvePlaylistScdDirectory(playlistName, group);
-                string outDir = ModPath.ResolveInside(SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName), playlistScdDirectory) ?? throw new InvalidOperationException("Playlist folder is outside the mod folder.");
+                string outDir = ModPath.ResolveInside(modRoot ?? SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName), playlistScdDirectory) ?? throw new InvalidOperationException("Playlist folder is outside the mod folder.");
                 Directory.CreateDirectory(outDir);
 
-                string safeFileName = ImportScdStem(file);
+                string safeFileName = options?.SongName is { } named ? AvoidDeviceName(SanitizeFileName(named)) : ImportScdStem(file);
                 if (string.IsNullOrWhiteSpace(safeFileName))
                     safeFileName = "audio";
 
@@ -839,8 +841,9 @@ namespace Pickles_Playlist_Editor
             : string.Equals(type, "Combining", StringComparison.OrdinalIgnoreCase) ? 8 // MaxCombiningOptions
             : int.MaxValue;                                     // Single, Imc, and anything newer
 
-        public void Add(string[] fileNames, Action<int>? callback = null)
+        public void Add(string[] fileNames, Action<int>? callback = null, string? expectedModRoot = null, ImportOptions? options = null)
         {
+            if (expectedModRoot != null) PenumbraMeta.AssertModRootUnchanged(expectedModRoot);
             Logger.LogInfo("Add: {Count} file(s) into '{Name}' (currently {Existing} options)",
                 fileNames?.Length ?? 0, Name, Options?.Count ?? 0);
 
@@ -860,7 +863,7 @@ namespace Pickles_Playlist_Editor
             // Importing runs for tens of seconds per track, and the mod folder is changeable from the
             // Settings dialog the whole time. Pin the one we started against so the save at the end
             // can refuse rather than write this playlist into whichever mod is selected by then.
-            string modAtStart = PenumbraMeta.ModRoot;
+            string modAtStart = expectedModRoot ?? PenumbraMeta.ModRoot;
 
             var referenced = ReferencedScdPaths();
             var energy = EnergyContext();
@@ -870,7 +873,7 @@ namespace Pickles_Playlist_Editor
             {
                 if (Settings.SupportedFileTypes.Contains(Path.GetExtension(file).ToLower())
                     && !SkipPlaybackPreview(file, Name))
-                    AddFiles(Name, this, file, referenced, energy);
+                    AddFiles(Name, this, file, referenced, options?.MeasureEnergy == false ? null : energy, expectedModRoot, options);
                 if (callback != null)
                     callback((int)((float)(++count)/fileNames.Length*100));
             }

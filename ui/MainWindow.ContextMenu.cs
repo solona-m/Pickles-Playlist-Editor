@@ -49,6 +49,10 @@ namespace Pickles_Playlist_Editor
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
+            flyout.Items.Add(new MenuFlyoutSeparator());
+            _blendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_Blend };
+            _blendMenuItem.Click += BlendMenuItem_Click;
+            flyout.Items.Add(_blendMenuItem);
             return flyout;
         }
 
@@ -262,11 +266,13 @@ namespace Pickles_Playlist_Editor
         /// the single right-clicked row — expanded to songs. Deduped, because selecting a playlist
         /// and some of its songs must not process those songs twice.
         /// </summary>
-        private List<(Playlist playlist, Option option)> GetSongTargets()
+        private List<(Playlist playlist, Option option)> GetSongTargets() => SongTargetsFor(_contextMenuNodes);
+
+        private List<(Playlist playlist, Option option)> SongTargetsFor(IEnumerable<PlaylistNodeContent> nodes)
         {
             var results = new List<(Playlist, Option)>();
             var seen = new HashSet<Option>();
-            foreach (var node in _contextMenuNodes)
+            foreach (var node in nodes)
                 foreach (var target in GetSongTargetsForNode(node))
                     if (seen.Add(target.option))
                         results.Add(target);
