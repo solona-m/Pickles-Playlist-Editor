@@ -276,6 +276,16 @@ public class YouTubeFallbackTests : IDisposable
         Assert.Null(M.SelectCandidate(Track("夜に駆ける", "YOASOBI", 260), new[] { Cand("YOASOBI夜に駆ける", "YOASOBI", 261) }));
     }
 
+    [Fact]
+    public void SelectCandidate_FeatBeforeTheDashKeepsTheSong()
+    {
+        var t = Track("1, 2 Step", "1111", 173);
+        Assert.NotNull(M.SelectCandidate(t, new[] { Cand("1111 ft. Yizzy - 1, 2 Step (Visualiser)", "1111musicuk and GOTTA MOVE", 173) }));
+        Assert.NotNull(M.SelectCandidate(t, new[] { Cand("1111 feat. Yizzy - 1, 2 Step", "Label", 173) }));
+        Assert.Null(M.SelectCandidate(t, new[] { Cand("1111 ft. Yizzy - Other Song", "Label", 173) }));
+        Assert.Null(M.SelectCandidate(t, new[] { Cand("1, 2 Step", "Release - Topic", 173) }));
+    }
+
     [Fact] // [EDGE-sc-youtube-fallback-34]
     public void SelectCandidate_XIsTheArtist()
     {
