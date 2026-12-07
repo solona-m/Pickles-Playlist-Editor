@@ -279,7 +279,9 @@ public class BlendWiringTests
         At(clr, "LoadPlaylists(\"\");", At(clr, "_searchDebounce?.Stop();", sched));
         Assert.Contains("if (!IsFilterActive) return;", clr);
         Assert.Contains("if (_searchClearedInCode) { _searchClearedInCode = false; return; }", Method(main, "private void SearchTextBox_TextChanged("));
-        Assert.Contains("PlaylistTreeView.ContainerFromItem(node) is UIElement row) row.StartBringIntoView();", Method(main, "private void BringNodeIntoView("));
+        string reveal = Method(main, "private void BringNodeIntoView(");
+        Assert.True(At(reveal, "list.ScrollIntoView(node);") < At(reveal, "row.StartBringIntoView();")); // realise the row first
+        Assert.True(At(clr, "_searchDebounce?.Stop();") < At(clr, "if (!IsFilterActive) return;"));
     }
 
     private static readonly Dictionary<string, string> OldTempoFar = new()

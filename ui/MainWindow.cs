@@ -326,6 +326,7 @@ namespace Pickles_Playlist_Editor
         /// <summary>Empties the search box and the filter panel and rebuilds the tree once, unfiltered.</summary>
         private void ClearSearchAndFilters()
         {
+            _searchDebounce?.Stop(); // a pending rebuild would drop the selection that follows
             if (!IsFilterActive) return;
             _searchFilter.Reset();
             SyncFilterUi();
@@ -339,8 +340,21 @@ namespace Pickles_Playlist_Editor
         private void BringNodeIntoView(PlaylistNodeContent node) =>
             _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
+                // The tree's list is virtualised: ScrollIntoView realises an off-screen row, then it's brought fully into view.
+                if (FindDescendant<ListView>(PlaylistTreeView) is { } list) list.ScrollIntoView(node);
                 if (PlaylistTreeView.ContainerFromItem(node) is UIElement row) row.StartBringIntoView();
             });
+
+        private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (int i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+                if (child is T hit) return hit;
+                if (FindDescendant<T>(child) is { } deeper) return deeper;
+            }
+            return null;
+        }
 
         // Text box and filter panel both land here.
         private void ScheduleSearchRefresh()
