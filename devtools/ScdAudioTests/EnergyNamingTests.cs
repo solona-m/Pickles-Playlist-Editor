@@ -173,6 +173,17 @@ public sealed class EnergyNamingTests
         Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:45)", Rebuild("Song [8A Am] [E7]", 3, All));
         // A plain bracket before the tag is part of the name: kept, and the tag stays where it is.
         Assert.Equal("Song [Remix] [E7] (128 BPM) [8A Am] (00:03:45)", Rebuild("Song [Remix] [E7]", 3, All));
+
+        // The other paths agree: file names and merges see the plain base, and Additive / Re-rank move the tag too.
+        Assert.Equal("Song", OptionStatsNaming.BaseName("Song (128 BPM) [8A Am] (00:03:00) [E7]"));
+        Assert.Equal("Song [Remix]", OptionStatsNaming.BaseName("Song [Remix] [E7]"));
+        Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:00)", OptionStatsNaming.MoveTypedTag("Song (128 BPM) [8A Am] (00:03:00) [E7]"));
+        var typed = new StatsEntry("P", "a.scd", "a.scd", "Song (128 BPM) [E7]", false);
+        var stats = new CachedStats(128, "Am", TimeSpan.FromSeconds(180), 3);
+        foreach (var mode in new[] { StatsRenameMode.Additive, StatsRenameMode.Rebuild })
+            Assert.Equal("Song [E7] (128 BPM) [8A Am] (00:03:00)", StatsRename.ExpectedNames([typed], _ => stats, All, mode)[typed]);
+        Assert.Equal("Song [E3] (128 BPM) [8A Am] (00:03:00)",
+            StatsRename.ExpectedNamesWithCounts([typed], _ => stats, All, StatsRenameMode.RerankEnergy).Names[typed]);
     }
 
     [Fact] // [EDGE-energy-score-24]

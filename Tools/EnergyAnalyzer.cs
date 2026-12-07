@@ -1,6 +1,8 @@
 using NAudio.Dsp;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 namespace Pickles_Playlist_Editor.Tools
 {
@@ -191,7 +193,11 @@ namespace Pickles_Playlist_Editor.Tools
             double? lufs = Gated(blocks, -10.0, out _);
             if (lufs == null) return null;
             double seconds = (double)Frames / _rate;
-            return new EnergyFeatures(lufs.Value, Onsets() / seconds, Centroid(), Punch(), Lra(), Crest());
+            var f = new EnergyFeatures(lufs.Value, Onsets() / seconds, Centroid(), Punch(), Lra(), Crest());
+            // A corrupt decode can overflow; never cache or rank a NaN.
+            if (!new[] { f.Lufs, f.OnsetsPerSec, f.CentroidHz, f.Punch, f.LraLu, f.CrestDb }.All(double.IsFinite))
+                throw new InvalidDataException("energy features not finite");
+            return f;
         }
 
         public static EnergyFeatures? Analyze(float[] interleaved, int channels, int sampleRate)

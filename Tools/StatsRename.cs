@@ -37,10 +37,10 @@ namespace Pickles_Playlist_Editor.Tools
                 switch (mode)
                 {
                     case StatsRenameMode.Additive:
-                        result[e] = StatsNameParts.AddMissing(StatsNameParts.Parse(e.Name), c.Bpm, c.Key, c.Length, c.Energy, parts);
+                        result[e] = StatsNameParts.AddMissing(StatsNameParts.Parse(OptionStatsNaming.MoveTypedTag(e.Name)), c.Bpm, c.Key, c.Length, c.Energy, parts);
                         break;
                     case StatsRenameMode.RerankEnergy:
-                        var (name, handPlaced) = StatsNameParts.ReplaceEnergy(StatsNameParts.Parse(e.Name), c.Bpm, c.Key, c.Length, c.Energy, parts);
+                        var (name, handPlaced) = StatsNameParts.ReplaceEnergy(StatsNameParts.Parse(OptionStatsNaming.MoveTypedTag(e.Name)), c.Bpm, c.Key, c.Length, c.Energy, parts);
                         result[e] = name;
                         if (handPlaced) kept++;
                         break;

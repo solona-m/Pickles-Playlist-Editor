@@ -27,7 +27,17 @@ namespace Pickles_Playlist_Editor.Utils
             || (KeySuffixPattern.Match(s) is { Success: true } m && Pickles_Playlist_Editor.Tools.StatsNameParts.IsKeyBracket(m.Value[2..^1]));
 
         /// <summary>The name without stats or a trailing energy tag: what file names and de-duplication use.</summary>
-        internal static string BaseName(string name) => TrailingEnergyTag.Replace(StripSuffix(name), "").TrimEnd();
+        internal static string BaseName(string name) => TrailingEnergyTag.Replace(StripSuffix(MoveTypedTag(name)), "").TrimEnd();
+
+        /// <summary>A tag typed after the stats ("Song (128 BPM) [E7]") moved to its place before them; other names unchanged.</summary>
+        internal static string MoveTypedTag(string? name)
+        {
+            name ??= "";
+            var tail = TrailingEnergyTag.Match(name);
+            if (!tail.Success || !EndsWithStat(name[..tail.Index])) return name;
+            string head = name[..tail.Index], b = StripSuffix(head);
+            return b + tail.Value + head[b.Length..];
+        }
 
         /// <summary>An energy tag anywhere in <paramref name="text"/> (hand-placed ones included).</summary>
         internal static bool HasEnergy(string? text) => text != null && EnergyTagAnywhere.IsMatch(text);
@@ -57,10 +67,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>As above; an energy tag is added only when the name has none (tags are never rewritten here).</summary>
         internal static void UpdateName(Option option, int? bpm, string? key, TimeSpan? duration, int? energy, Parts parts)
         {
-            string name = option.Name ?? "", b = StripSuffix(name);
-            // A tag typed after the stats ("Song (128 BPM) [E7]") moves to its place rather than doubling the stats.
-            var tail = TrailingEnergyTag.Match(name);
-            if (tail.Success && EndsWithStat(name[..tail.Index])) b = StripSuffix(name[..tail.Index]) + tail.Value;
+            string b = StripSuffix(MoveTypedTag(option.Name));
             option.Name = b + (HasEnergy(b) ? "" : EnergyPart(energy, parts)) + BpmPart(bpm, parts) + KeyPart(key, parts) + LengthPart(duration, parts);
         }
 

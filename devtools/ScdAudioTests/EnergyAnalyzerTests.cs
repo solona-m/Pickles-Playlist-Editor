@@ -18,6 +18,13 @@ public sealed class EnergyAnalyzerTests
         Assert.NotNull(EnergyAnalyzer.Analyze(new EnergySynth(3).Noise(5, -30), 1, Sr));
     }
 
+    [Fact] // [EDGE-energy-score-4]
+    public void OverflowingDecode_IsAFailure_NotNaN()
+    {
+        var huge = Enumerable.Range(0, 48000 * 4).Select(i => (float)(i % 2 == 0 ? 1e30 : -1e30)).ToArray();
+        Assert.Throws<System.IO.InvalidDataException>(() => EnergyAnalyzer.Analyze(huge, 1, 48000));
+    }
+
     [Fact] // [EDGE-energy-score-3] accepted: a clip under 400 ms has no complete block and reads as Silent.
     public void SubBlockClip_IsSilent_Documented()
     {

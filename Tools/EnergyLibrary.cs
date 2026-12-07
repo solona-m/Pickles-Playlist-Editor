@@ -46,7 +46,8 @@ namespace Pickles_Playlist_Editor.Tools
             foreach (var o in options)
             {
                 // Off and Default are never analysed (StatsPlan skips them), so they never count.
-                if (o?.Name is { } n && (n.Equals("Off", StringComparison.OrdinalIgnoreCase) || n.Equals("Default", StringComparison.OrdinalIgnoreCase))) continue;
+                if (o?.Name is not { } n) continue; // StatsPlan skips unnamed options too
+                if ((n.Equals("Off", StringComparison.OrdinalIgnoreCase) || n.Equals("Default", StringComparison.OrdinalIgnoreCase))) continue;
                 string? rel = RelOf(o, baselineKey);
                 if (string.IsNullOrEmpty(rel)) continue;
                 string full = Path.Combine(modRoot, rel);
