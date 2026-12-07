@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 
 namespace Pickles_Playlist_Editor
@@ -26,6 +27,10 @@ namespace Pickles_Playlist_Editor
         private int _blendPlayable;     // queued rows whose file is there
         private bool _syncingBlendToggle;
         private BlendQueueItem? _blendRowTarget;
+        private List<(Playlist playlist, Option option)>? _blendDragTargets; // what this tree drag would add, resolved on first hover
+        private List<(Playlist playlist, Option option)>? _pendingBlendDrop; // set by the pane's Drop, used once the drag completes
+
+        private bool IsTreeDragActive => _dragInProgress && _draggedContents.Count > 0;
 
         public ObservableCollection<BlendQueueItem> BlendQueueItems => _blendQueue.Items;
 
@@ -37,6 +42,8 @@ namespace Pickles_Playlist_Editor
             AutomationProperties.SetName(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             _blendQueue.Changed += RefreshBlendPane;
+            BlendPaneDropArea.AddHandler(UIElement.DragOverEvent, new DragEventHandler(BlendPane_DragOver), true);
+            BlendPaneDropArea.AddHandler(UIElement.DropEvent, new DragEventHandler(BlendPane_Drop), true);
             _blendPaneReady = true;
             RefreshBlendPane();
         }
@@ -131,7 +138,12 @@ namespace Pickles_Playlist_Editor
         }
 
         // The right-clicked rows' songs; while the tree is filtered, a playlist row gives only the songs it shows.
-        private List<(Playlist playlist, Option option)> BlendTargets()
+        private List<(Playlist playlist, Option option)> BlendTargets() => BlendTargetsFor(_contextMenuNodes, null);
+
+        private List<(Playlist playlist, Option option)> BlendDragTargets() => BlendTargetsFor(_draggedContents, _draggedSongs);
+
+        // draggedSongs: song rows resolved exactly at drag start (safe with duplicate names).
+        private List<(Playlist playlist, Option option)> BlendTargetsFor(IEnumerable<PlaylistNodeContent> nodes, IReadOnlyList<(Playlist playlist, Option option)>? draggedSongs)
         {
             try
             {
@@ -140,10 +152,14 @@ namespace Pickles_Playlist_Editor
                 bool filtered = IsFilterActive;
                 string filter = SearchText;
                 string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
-                foreach (var node in _contextMenuNodes)
+                if (draggedSongs != null)
+                    foreach (var t in draggedSongs)
+                        if (!IsPlaceholder(t.option) && !string.IsNullOrEmpty(Playlist.GetScdPath(t.option)) && seen.Add(t.option)) results.Add(t);
+                foreach (var node in nodes)
                 {
                     if (node.Level == 2)
                     {
+                        if (draggedSongs != null) continue; // resolved exactly at drag start
                         foreach (var t in GetSongTargetsForNode(node))
                             if (!IsPlaceholder(t.option) && seen.Add(t.option)) results.Add(t);
                     }
@@ -167,9 +183,11 @@ namespace Pickles_Playlist_Editor
         private static bool IsPlaceholder(Option o) =>
             string.Equals(o.Name, "Off", StringComparison.OrdinalIgnoreCase) || string.Equals(o.Name, "Default", StringComparison.OrdinalIgnoreCase);
 
-        private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e)
+        private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e) => QueueForBlend(BlendTargets());
+
+        // Shared by the menu and a drop: queue, open the pane, filter to the last song added.
+        private void QueueForBlend(List<(Playlist playlist, Option option)> targets)
         {
-            var targets = BlendTargets();
             if (targets.Count == 0) return;
             bool reset = _blendQueue.ResetIfModRootChanged(PenumbraMeta.ModRoot);
             if (reset) ShowStatusNotice(AppStrings.Blend_QueueClearedModChanged);
@@ -180,7 +198,39 @@ namespace Pickles_Playlist_Editor
             ApplyCompatibleFilter(added[^1], quiet: reset);
         }
 
-        // The library shows songs that mix with this one (key and BPM ±15); every other filter stays.
+        private void QueueDroppedForBlend(List<(Playlist playlist, Option option)> targets)
+        {
+            try { QueueForBlend(targets); }
+            catch (Exception ex) { Logger.LogError("Blend drop: {Error}", ex); }
+        }
+
+        // Tree drags only: Explorer, other apps and the queue's own reorder pass through untouched.
+        private void BlendPane_DragOver(object sender, DragEventArgs e)
+        {
+            if (!IsTreeDragActive) return;
+            _pendingDropTarget = null; // a row crossed on the way must never become a move target
+            _blendDragTargets ??= BlendDragTargets();
+            if (!BlendDrop.Accepts(true, _blendRunning, _blendDragTargets.Count)) { e.AcceptedOperation = DataPackageOperation.None; return; }
+            e.AcceptedOperation = DataPackageOperation.Copy;
+            if (e.DragUIOverride != null) e.DragUIOverride.Caption = AppStrings.Menu_AddToBlend;
+        }
+
+        // Records only; the songs are queued after the tree's drag cleanup (DragItemsCompleted).
+        private void BlendPane_Drop(object sender, DragEventArgs e)
+        {
+            if (!IsTreeDragActive) return;
+            try
+            {
+                var targets = _blendDragTargets ?? BlendDragTargets();
+                if (!BlendDrop.Accepts(true, _blendRunning, targets.Count)) return;
+                _pendingBlendDrop = targets;
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                e.Handled = true;
+            }
+            catch (Exception ex) { Logger.LogError("Blend drop: {Error}", ex); }
+        }
+
+        // The library shows songs that mix with this one (compatible key, a tempo it can beat-match); every other filter stays.
         private void ApplyCompatibleFilter(BlendQueueItem item, bool quiet = false)
         {
             var (bpm, key) = CachedStats(item);
@@ -211,7 +261,7 @@ namespace Pickles_Playlist_Editor
             remove.Text = AppStrings.BlendQueue_Remove;
             var (bpm, key) = _blendRowTarget is { } t ? CachedStats(t) : (null, null);
             filter.IsEnabled = _blendRowTarget != null && SearchFilterState.CanFilterCompatible(bpm, key);
-            ToolTipService.SetToolTip(filter, filter.IsEnabled ? AppStrings.BlendQueue_FilterCompatibleHint : AppStrings.BlendQueue_FilterCompatibleBlocked);
+            ToolTipService.SetToolTip(filter, filter.IsEnabled ? AppStrings.BlendQueueFilterCompatibleHint(SearchFilterState.CompatibleTempoPercent) : AppStrings.BlendQueue_FilterCompatibleBlocked);
             int pos = _blendRowTarget?.Position ?? 0;
             up.IsEnabled = pos > 1;
             down.IsEnabled = pos > 0 && pos < _blendQueue.Items.Count;

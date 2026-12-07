@@ -569,10 +569,11 @@
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>节拍对齐，{0} 小节</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>节拍对齐，{0} 小节（已缩短：调性冲突）</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>节拍对齐，{0} 小节（小节相位不确定）</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>快速淡入淡出（速度相差太大）</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>踩拍切换（速度相差太大）</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>快速淡入淡出（节拍不清晰）</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>快速淡入淡出</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>快速淡入淡出（歌曲太短）</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>踩拍切换（歌曲太短）</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>文件不在模组文件夹内</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>歌曲没有声音</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>“{0}”太短，无法混音。请去掉它后重试。</value></data>
@@ -580,11 +581,11 @@
   <data name="Menu_AddToBlend" xml:space="preserve"><value>加入串烧</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>串烧</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>关闭串烧面板</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>右键单击歌曲并选择“加入串烧”。</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>右键单击歌曲并选择“加入串烧”，或将歌曲拖到这里。</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>清空</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>混音</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>筛选兼容歌曲</value></data>
-  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>显示与这首歌搭配的歌曲：BPM 相差不超过 15，调性相同或兼容。搜索文字和能量筛选保持不变。</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>显示与这首歌搭配的歌曲：速度接近到可以对拍（相差不超过 {0}%），调性相同或兼容。搜索文字和能量筛选保持不变。</value></data>
   <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>这首歌还没有 BPM 或调性。请先运行“计算统计信息”。</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>上移</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>下移</value></data>

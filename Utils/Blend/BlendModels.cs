@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Pickles_Playlist_Editor.Utils.Blend
 {
-    internal enum TransitionMode { BeatMatched, Crossfade }
+    /// <summary>Cut: A fades to its bar line and B starts on its downbeat; B's span is only the de-click ramp.</summary>
+    internal enum TransitionMode { BeatMatched, Cut, Crossfade }
 
     internal enum TransitionReason { Matched, KeyClashShortened, BarPhaseUncertain, BeatMatchOff, TempoTooFar, BeatUnclear, TooShort }
 

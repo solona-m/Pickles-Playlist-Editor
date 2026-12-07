@@ -569,10 +569,11 @@ Möchtest du fortfahren?</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beat-angeglichen, {0} Takte</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beat-angeglichen, {0} Takte (gekürzt: die Tonarten passen nicht)</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beat-angeglichen, {0} Takte (Taktphase unsicher)</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>schnelle Überblendung (Tempi zu unterschiedlich)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>Schnitt auf den Beat (Tempi zu unterschiedlich)</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>schnelle Überblendung (kein klarer Beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>schnelle Überblendung</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>schnelle Überblendung (Song zu kurz)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>Schnitt auf den Beat (Song zu kurz)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>die Datei liegt außerhalb des Mod-Ordners</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>der Song ist stumm</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>„{0}“ ist zu kurz zum Mischen. Lass ihn weg und versuche es erneut.</value></data>
@@ -580,11 +581,11 @@ Möchtest du fortfahren?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Zum Mix hinzufügen</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mischen</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Mix-Bereich schließen</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klicke Songs mit der rechten Maustaste an und wähle „Zum Mix hinzufügen“.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klicke Songs mit der rechten Maustaste an und wähle „Zum Mix hinzufügen“ – oder zieh sie hierher.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Leeren</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Mischen</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Passende filtern</value></data>
-  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Zeigt Songs, die gut zu diesem passen: höchstens 15 BPM entfernt, in derselben oder einer kompatiblen Tonart. Suchtext und Energiefilter bleiben.</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Zeigt Songs, die gut zu diesem passen: im Tempo nah genug zum Beatmatching (höchstens {0} %), in derselben oder einer kompatiblen Tonart. Suchtext und Energiefilter bleiben.</value></data>
   <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Dieser Song hat noch keine BPM oder Tonart. Führe zuerst „Statistiken berechnen“ aus.</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Nach unten</value></data>

@@ -569,10 +569,11 @@ Voulez-vous continuer ?</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats calés, {0} mesures</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beats calés, {0} mesures (raccourci : tonalités incompatibles)</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beats calés, {0} mesures (phase de mesure incertaine)</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>fondu rapide (tempos trop éloignés)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>coupe sur le temps (tempos trop éloignés)</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>fondu rapide (pas de beat net)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>fondu rapide</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>fondu rapide (morceau trop court)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>coupe sur le temps (morceau trop court)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>le fichier est hors du dossier du mod</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>le morceau est silencieux</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>« {0} » est trop court pour être mixé. Retirez-le et réessayez.</value></data>
@@ -580,11 +581,11 @@ Voulez-vous continuer ?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Ajouter au mix</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mix</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Fermer le panneau de mix</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Faites un clic droit sur des morceaux et choisissez Ajouter au mix.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Faites un clic droit sur des morceaux et choisissez Ajouter au mix, ou faites-les glisser ici.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Vider</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Mixer</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filtrer les compatibles</value></data>
-  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Affiche les morceaux qui se mixent bien avec celui-ci : à 15 BPM au plus, dans la même tonalité ou une tonalité compatible. Votre texte de recherche et le filtre d'énergie restent.</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Affiche les morceaux qui se mixent bien avec celui-ci : un tempo assez proche pour caler les beats (à {0} % près), dans la même tonalité ou une tonalité compatible. Votre texte de recherche et le filtre d'énergie restent.</value></data>
   <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Ce morceau n'a pas encore de BPM ni de tonalité. Lancez d'abord Calculer les statistiques.</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Monter</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Descendre</value></data>

@@ -105,4 +105,62 @@ public sealed class BlendStretcherTests : IDisposable
         Assert.Equal(0, st.PadEvents);
         Assert.True(worst / Rate <= 0.010, $"drift {worst / Rate * 1000:0.0} ms");
     }
+
+    [Theory] // [AC-blend-drag-13] [EDGE-blend-drag-30]
+    [InlineData(44100)]
+    [InlineData(48000)]
+    public void BlendStretcher_Calibration_085_115_118(int rate)
+    {
+        var track = new BlendTrack { Rate = rate, Bpm = 120, Seconds = 40, FirstBeatSec = 1.0, AccentDownbeat = false };
+        string wav = track.WriteWav(_dir);
+        long start = (long)Math.Round(track.BeatTimes[10] * rate);
+        foreach (double f in new[] { 0.85, 1.15, 1.18 })
+        {
+            using var src = AudioSource.Open(wav, rate);
+            var st = new TempoStretcher(rate);
+            st.Begin(src, start, f);
+            var buf = new float[rate * 4 * 2];
+            st.Read(buf);
+            var on = BlendWav.ToneOnsets(buf, rate, 1000);
+            _out.WriteLine($"f={f}: " + string.Join(", ", on.Select(t => ((t - Math.Round(t * f / 0.5) * 0.5 / f) * 1000).ToString("0.0"))));
+            Assert.True(on.Count >= 6);
+            double tol = f < 1 ? 0.010 : 0.005; // a strong slow-down lands up to ~9 ms early (start alignment); the mix bound is 10 ms
+            foreach (double t in on) Assert.InRange(t - Math.Round(t * f / 0.5) * 0.5 / f, -tol, tol);
+            Assert.Equal(0, st.PadEvents);
+        }
+    }
+
+    [Theory] // [AC-blend-drag-13] [EDGE-blend-drag-31]
+    [InlineData(136, 16)]
+    [InlineData(104, 16)]
+    [InlineData(136, 64)]
+    [InlineData(104, 64)]
+    public void BlendStretcher_GlideWithinLimit(double to, int n)
+    {
+        var track = new BlendTrack { Bpm = 120, Seconds = 60, FirstBeatSec = 1.0, AccentDownbeat = false };
+        string wav = track.WriteWav(_dir);
+        long start = (long)Math.Round(track.BeatTimes[4] * Rate);
+        using var src = AudioSource.Open(wav, Rate);
+        var offsets = BlendPlanner.GlideOffsets(120, to, n, Rate);
+        var st = new TempoStretcher(Rate);
+        st.Begin(src, start, 1.0);
+        var outBuf = new float[offsets[^1] * 2];
+        double beatSrc = 0.5 * Rate, worst = 0;
+        for (int k = 0; k < n; k++)
+        {
+            worst = Math.Max(worst, Math.Abs(st.DriftFrames(start + k * beatSrc)));
+            st.SetBeat(BlendPlanner.GlideTempo(120, to, k, n) / 120, start + k * beatSrc, beatSrc);
+            st.Read(outBuf.AsSpan((int)offsets[k] * 2, (int)(offsets[k + 1] - offsets[k]) * 2));
+        }
+        var on = BlendWav.ToneOnsets(outBuf, Rate, 1000);
+        Assert.True(on.Count >= n - 1, $"{on.Count} ticks");
+        double tol = to < 120 ? 0.010 : 0.006; // slowing glides drift early, as in the calibration
+        foreach (double t in on)
+        {
+            double nearest = offsets.Select(o => o / (double)Rate).MinBy(o => Math.Abs(o - t));
+            Assert.InRange(t - nearest, -tol, tol);
+        }
+        Assert.Equal(0, st.PadEvents);
+        Assert.True(worst / Rate <= 0.010, $"drift {worst / Rate * 1000:0.0} ms");
+    }
 }

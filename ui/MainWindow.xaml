@@ -230,7 +230,8 @@
         <!-- Blend pane: the queue and the mix options. A ContentControl so the whole pane can be disabled during a run. -->
         <ContentControl x:Name="BlendPane" Grid.Column="1" IsTabStop="False" Visibility="Collapsed" Width="340"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-            <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0" Padding="12,4,8,8">
+            <Border x:Name="BlendPaneDropArea" AllowDrop="True" Background="Transparent"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0" Padding="12,4,8,8">
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -279,7 +280,7 @@
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
-                        <TextBlock x:Name="BlendQueueEmptyText" x:Uid="BlendQueueEmptyText" Text="Right-click songs and choose Add to blend."
+                        <TextBlock x:Name="BlendQueueEmptyText" x:Uid="BlendQueueEmptyText" Text="Right-click songs and choose Add to blend, or drag them here."
                                    Opacity="0.7" TextWrapping="Wrap" Margin="4,8,4,0" VerticalAlignment="Top"/>
                     </Grid>
                     <StackPanel Grid.Row="5" Spacing="4">

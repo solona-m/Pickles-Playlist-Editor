@@ -569,10 +569,11 @@ Vill du fortsätta?</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beatmatchad, {0} takter</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beatmatchad, {0} takter (förkortad: tonarterna krockar)</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beatmatchad, {0} takter (taktfasen osäker)</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>snabb övertoning (tempona skiljer sig för mycket)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>klipp på beatet (tempona skiljer sig för mycket)</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>snabb övertoning (ingen tydlig beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>snabb övertoning</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>snabb övertoning (låten är för kort)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>klipp på beatet (låten är för kort)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>filen ligger utanför moddens mapp</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>låten är tyst</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>”{0}” är för kort för att mixas. Ta bort den och försök igen.</value></data>
@@ -580,11 +581,11 @@ Vill du fortsätta?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Lägg till i mix</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mix</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Stäng mixpanelen</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Högerklicka på låtar och välj Lägg till i mix.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Högerklicka på låtar och välj Lägg till i mix, eller dra hit dem.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Töm</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Mixa</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filtrera kompatibla</value></data>
-  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Visar låtar som mixar bra med den här: inom 15 BPM, i samma eller en kompatibel tonart. Din söktext och ditt energifilter står kvar.</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Visar låtar som mixar bra med den här: tillräckligt nära i tempo för beatmatchning (inom {0} %), i samma eller en kompatibel tonart. Din söktext och ditt energifilter står kvar.</value></data>
   <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Låten har ingen BPM eller tonart än. Kör Beräkna statistik först.</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Flytta upp</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Flytta ned</value></data>

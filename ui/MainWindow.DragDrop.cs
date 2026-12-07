@@ -43,7 +43,10 @@ namespace Pickles_Playlist_Editor
 
             _dragInProgress = true;
             _pendingDropTarget = null;
-            e.Data.RequestedOperation = DataPackageOperation.Move;
+            _blendDragTargets = null;
+            _pendingBlendDrop = null;
+            // Copy is the Blend pane's drop: it queues songs and never moves a file.
+            e.Data.RequestedOperation = DataPackageOperation.Move | DataPackageOperation.Copy;
         }
 
         // Pairs each dragged song node with its Option. Position identifies the song exactly —
@@ -89,24 +92,28 @@ namespace Pickles_Playlist_Editor
             var draggedContents = _draggedContents;
             var draggedSongs = _draggedSongs;
             var dropContent = _pendingDropTarget;
+            var blendDrop = _pendingBlendDrop;
+            _pendingBlendDrop = null;
+            _blendDragTargets = null;
             _draggedContents = new List<PlaylistNodeContent>();
             _draggedSongs = new List<(Playlist, Option)>();
             _pendingDropTarget = null;
             _pendingTreeUpdate = null;
 
-            Utils.Logger.LogInfo("DragCompleted: result={Result} dragged={Count} first='{Dragged}'(L{DL}) drop='{Drop}'(L{TL})",
-                args.DropResult, draggedContents.Count,
+            Utils.Logger.LogInfo("DragCompleted: result={Result} blend={Blend} dragged={Count} first='{Dragged}'(L{DL}) drop='{Drop}'(L{TL})",
+                args.DropResult, blendDrop != null, draggedContents.Count,
                 draggedContents.FirstOrDefault()?.Name ?? "(null)", draggedContents.FirstOrDefault()?.Level ?? -1,
                 dropContent?.Name ?? "(null)", dropContent?.Level ?? -1);
 
-            if (args.DropResult == DataPackageOperation.None)
+            if (!BlendDrop.IsTreeMove(args.DropResult, blendDrop != null))
             {
-                // Cancelled — WinUI reverts its own visual reorder. Only repair if a dragged node
-                // actually went missing, so a normal cancel doesn't flicker the whole tree.
+                // Cancelled, dropped elsewhere, or added to the blend: nothing in the library moves.
+                // WinUI reverts its own visual reorder; repair only if a dragged node went missing.
                 DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
                 {
                     _dragInProgress = false;
                     RepairDraggedNodes(draggedContents);
+                    if (blendDrop != null) QueueDroppedForBlend(blendDrop);
                 });
                 return;
             }

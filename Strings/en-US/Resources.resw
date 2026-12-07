@@ -569,10 +569,11 @@ Do you want to proceed?</value></data>
   <data name="Blend_Reason_Matched" xml:space="preserve"><value>beat-matched, {0} bars</value></data>
   <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beat-matched, {0} bars (shortened: the keys clash)</value></data>
   <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beat-matched, {0} bars (bar phase uncertain)</value></data>
-  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>quick fade (tempos too far apart)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>cut on the beat (tempos too far apart)</value></data>
   <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>quick fade (no clear beat)</value></data>
   <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>quick fade</value></data>
   <data name="Blend_Reason_TooShort" xml:space="preserve"><value>quick fade (song too short)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>cut on the beat (song too short)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>the file is outside the mod folder</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>the song is silent</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>"{0}" is too short to blend. Leave it out and try again.</value></data>
@@ -580,11 +581,11 @@ Do you want to proceed?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Add to blend</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Blend</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Close the Blend pane</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Right-click songs and choose Add to blend.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Right-click songs and choose Add to blend, or drag them here.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Clear</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Blend</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filter compatible</value></data>
-  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Shows songs that mix well with this one: within 15 BPM, in the same or a compatible key. Your search text and energy filter stay.</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Shows songs that mix well with this one: close enough in tempo to beat-match (within {0}%), in the same or a compatible key. Your search text and energy filter stay.</value></data>
   <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>This song has no BPM or key yet. Run Compute Stats first.</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Move up</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Move down</value></data>

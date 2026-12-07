@@ -1,6 +1,8 @@
 using Pickles_Playlist_Editor;
 using Pickles_Playlist_Editor.Utils.Blend;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -175,18 +177,78 @@ public class BlendQueueTests
 
     // ---- compatible filter ----
 
-    [Fact] // [AC-blend-queue-3]
-    public void FilterCompatible_SetsBpmPlusMinus15_AndCompatibleKeys()
+    [Fact] // [AC-blend-queue-3] [AC-blend-drag-9]
+    public void FilterCompatible_SetsBeatMatchRange_AndCompatibleKeys()
     {
-        Assert.Equal(15, SearchFilterState.CompatibleBpmRange);
         var f = new SearchFilterState();
         Assert.True(f.FilterCompatible(128, "Am"));
-        Assert.Equal((113, 143), (f.BpmMin, f.BpmMax));
+        Assert.Equal((109, 147), (f.BpmMin, f.BpmMax));
         Assert.Equal("8A", f.PickedKey);
         Assert.Equal(new HashSet<string> { "8A", "7A", "9A", "8B" }, f.Keys.ToHashSet());
         Assert.True(f.Matches(113, "C", null));    // 8B
-        Assert.False(f.Matches(144, "Am", null));
+        Assert.False(f.Matches(148, "Am", null));
+        Assert.False(f.Matches(108, "Am", null));
         Assert.False(f.Matches(128, "Bbm", null)); // 3A
+    }
+
+    [Fact] // [AC-blend-drag-9] [AC-blend-drag-12]
+    public void FilterCompatible_UserPair_124Shows110()
+    {
+        var f = new SearchFilterState();
+        Assert.True(f.FilterCompatible(124, null));
+        Assert.Equal((106, 142), (f.BpmMin, f.BpmMax));
+        Assert.True(f.Matches(110, null, null));
+    }
+
+    [Fact] // [AC-blend-drag-10] [EDGE-blend-drag-22]
+    public void CompatibleBounds_EqualPlannerRule_Exhaustive()
+    {
+        for (int a = 40; a <= 170; a++)
+        {
+            var (lo, hi) = SearchFilterState.CompatibleBpmBounds(a);
+            for (int b = 20; b <= 250; b++)
+            {
+                bool inRange = b >= lo && b <= hi;
+                Assert.True(inRange == BlendPlanner.WithinBeatMatch((double)b / a), $"A={a} B={b}");
+                if (inRange) Assert.Equal(1.0, BlendPlanner.FoldTempo(a, b).Multiplier);
+            }
+        }
+        Assert.Equal((85, 115), SearchFilterState.CompatibleBpmBounds(100));
+    }
+
+    [Fact] // [AC-blend-drag-10]
+    public void CompatibleBounds_FollowMaxTempoDiff()
+    {
+        Assert.Equal(0.15, BlendPlanner.MaxTempoDiff);
+        Assert.Equal(15, SearchFilterState.CompatibleTempoPercent);
+        Assert.Null(typeof(SearchFilterState).GetField("CompatibleBpmRange", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public));
+        foreach (var file in Directory.GetFiles(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui"), "*.cs"))
+            Assert.DoesNotContain("0.15", File.ReadAllText(file));
+    }
+
+    [Fact] // [EDGE-blend-drag-23]
+    public void CompatibleBounds_Unclamped()
+    {
+        Assert.Equal((170, 230), SearchFilterState.CompatibleBpmBounds(200));
+        Assert.Equal((17, 23), SearchFilterState.CompatibleBpmBounds(20));
+        string src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "SearchFilterState.cs"));
+        int i = src.IndexOf("CompatibleBpmBounds(int bpm)", StringComparison.Ordinal);
+        string body = src[i..src.IndexOf(";", i, StringComparison.Ordinal)];
+        Assert.DoesNotContain("BpmFloor", body);
+        Assert.DoesNotContain("BpmCeiling", body);
+    }
+
+    [Fact] // [EDGE-blend-drag-26]
+    public void FilterCompatible_HalfDoubleLeftToUser()
+    {
+        var f = new SearchFilterState();
+        f.FilterCompatible(124, null);
+        Assert.False(f.HalfDoubleTime);
+        Assert.False(f.Matches(62, null, null));
+        var g = new SearchFilterState { HalfDoubleTime = true };
+        g.FilterCompatible(124, null);
+        Assert.True(g.HalfDoubleTime);
+        Assert.True(g.Matches(62, null, null));
     }
 
     [Fact] // [AC-blend-queue-3] [EDGE-blend-queue-7]
@@ -202,11 +264,11 @@ public class BlendQueueTests
         Assert.Equal((3, 6), (f.EnergyMin, f.EnergyMax));
         Assert.True(f.HalfDoubleTime);
         Assert.True(f.IncludeUnanalysed);
-        Assert.Equal((113, 143), (f.BpmMin, f.BpmMax));
+        Assert.Equal((109, 147), (f.BpmMin, f.BpmMax));
         Assert.Equal("8A", f.PickedKey);
     }
 
-    [Fact] // [AC-blend-queue-4] [EDGE-blend-queue-4]
+    [Fact] // [AC-blend-queue-4] [EDGE-blend-queue-4] [EDGE-blend-drag-22] [EDGE-blend-drag-27]
     public void FilterCompatible_PartialStats()
     {
         var f = new SearchFilterState();
@@ -236,9 +298,9 @@ public class BlendQueueTests
         Assert.Equal("2A", f.PickedKey);
     }
 
-    [Theory] // [EDGE-blend-queue-5]
-    [InlineData(45, 40, 60)]
-    [InlineData(165, 150, 170)]
+    [Theory] // [EDGE-blend-queue-5] [EDGE-blend-drag-23]
+    [InlineData(45, 40, 51)]
+    [InlineData(165, 141, 170)]
     [InlineData(200, 170, 170)]
     [InlineData(20, 40, 40)]
     public void FilterCompatible_ClampsAtBounds_AndLegacyBpm(int bpm, int lo, int hi)
@@ -249,15 +311,15 @@ public class BlendQueueTests
         Assert.True(f.BpmMin <= f.BpmMax);
     }
 
-    [Fact] // [AC-blend-queue-3] [EDGE-blend-queue-26]
+    [Fact] // [AC-blend-queue-3] [EDGE-blend-queue-26] [EDGE-blend-drag-23]
     public void FilterCompatible_NewRangeEntirelyAboveOrBelow()
     {
         var f = new SearchFilterState();
         f.FilterCompatible(128, null);
         f.FilterCompatible(170, null);
-        Assert.Equal((155, 170), (f.BpmMin, f.BpmMax));
+        Assert.Equal((145, 170), (f.BpmMin, f.BpmMax));
         f.FilterCompatible(50, null);
-        Assert.Equal((40, 65), (f.BpmMin, f.BpmMax));
+        Assert.Equal((43, 57), (f.BpmMin, f.BpmMax));
         var g = new SearchFilterState();
         g.SetBpmRange(40, 60);
         g.SetBpmRange(150, 160);
