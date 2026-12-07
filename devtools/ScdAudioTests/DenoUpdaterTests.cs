@@ -306,6 +306,8 @@ public class DenoUpdaterTests : IDisposable
         int configured = Regex.Matches(code, @"\bawait (?!using\b)[^;]*\.ConfigureAwait\(false\)").Count;
         Assert.True(awaits > 0);
         Assert.Equal(awaits, configured);
+        foreach (Match m in Regex.Matches(code, @"\bawait using\b[^;]*;"))
+            Assert.Contains(".ConfigureAwait(false)", m.Value);
     }
 
     [Fact] // [AC-ytdlp-limits-stop-deno-9] [EDGE-ytdlp-limits-stop-deno-30]
@@ -500,6 +502,57 @@ public class DenoUpdaterTests : IDisposable
             await Updater(NewerRelease()).UpdateIfDueAsync();
         Assert.Equal(OldBytes, File.ReadAllBytes(P("deno.exe")));
         Assert.False(File.Exists(P(DenoUpdater.NewName)));
+
+        // The final rename fails (deno.new.exe held open by its version check): deno.exe.old goes back.
+        InstallOld();
+        File.Delete(P(DenoUpdater.StampFileName));
+        FileStream? held = null;
+        try
+        {
+            var updater = new DenoUpdater(_dir, NewerRelease(), () => _now, (exe, _) =>
+            {
+                if (Path.GetFileName(exe) != DenoUpdater.NewName) return Task.FromResult<string?>("deno 2.1.0");
+                held = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+                return Task.FromResult<string?>("deno 2.2.0");
+            });
+            await updater.UpdateIfDueAsync();
+            Assert.NotNull(held);
+            Assert.Equal(OldBytes, File.ReadAllBytes(P("deno.exe")));
+            Assert.False(File.Exists(P(DenoUpdater.OldName)));
+        }
+        finally { held?.Dispose(); }
+    }
+
+    /// <summary>A body with no Content-Length.</summary>
+    private sealed class UnsizedContent(byte[] data) : HttpContent
+    {
+        protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) => stream.WriteAsync(data).AsTask();
+        protected override bool TryComputeLength(out long length) { length = 0; return false; }
+        protected override Task<Stream> CreateContentReadStreamAsync() => Task.FromResult<Stream>(new MemoryStream(data));
+    }
+
+    [Fact] // [AC-ytdlp-limits-stop-deno-8] [EDGE-ytdlp-limits-stop-deno-31]
+    public async Task SizeCaps_ZipAndApi_KeepOld()
+    {
+        var zip = Zip(("deno.exe", new byte[64]));
+        var small = DenoUpdaterLimits.Default with { MaxZipBytes = 10 };
+        var cases = new List<(string Name, Fake Fake, DenoUpdaterLimits Limits)>
+        {
+            ("zip declared too big", new Fake { Api = _ => Ok(Tag("2.2.0")), Zip = (_, _) => Ok(zip) }, small),
+            ("zip streamed too big", new Fake { Api = _ => Ok(Tag("2.2.0")),
+                Zip = (_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new UnsizedContent(zip) }) }, small),
+            ("api streamed too big", new Fake { Api = _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                { Content = new UnsizedContent(Encoding.ASCII.GetBytes(new string(' ', 1024 * 1024 + 10) + Tag("2.2.0"))) }) }, DenoUpdaterLimits.Default),
+        };
+        foreach (var (name, fake, limits) in cases)
+        {
+            InstallOld();
+            File.Delete(P(DenoUpdater.StampFileName));
+            await Updater(fake, limits: limits).UpdateIfDueAsync();
+            Assert.True(OldBytes.SequenceEqual(File.ReadAllBytes(P("deno.exe"))), name);
+            AssertNoLeftovers();
+        }
+        Assert.Equal(200L * 1024 * 1024, DenoUpdaterLimits.Default.MaxZipBytes);
     }
 
     [Fact] // [EDGE-ytdlp-limits-stop-deno-32]

@@ -252,15 +252,47 @@ public class YtDlpLimitsTests : IDisposable
     {
         string target = Path.Combine(_dir, "yt-dlp.exe");
         using (var ok = new HttpClient(new BodyHandler(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[] { 1, 2, 3 }) })))
-            await YtDlpService.DownloadToFileAtomicAsync(ok, "https://example.invalid/a", target, CancellationToken.None);
+            await YtDlpService.DownloadToFileAtomicAsync(ok, "https://example.invalid/a", target);
         Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(target));
         Assert.Empty(Directory.GetFiles(_dir, "*.part"));
 
         File.Delete(target);
         using (var bad = new HttpClient(new BodyHandler(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new FailingStream()) })))
-            await Assert.ThrowsAnyAsync<Exception>(() => YtDlpService.DownloadToFileAtomicAsync(bad, "https://example.invalid/a", target, CancellationToken.None));
+            await Assert.ThrowsAnyAsync<Exception>(() => YtDlpService.DownloadToFileAtomicAsync(bad, "https://example.invalid/a", target));
         Assert.False(File.Exists(target));
         Assert.Empty(Directory.GetFiles(_dir, "*.part"));
+
+        // A body that stops sending hits the read-stall limit instead of hanging the update.
+        var sw = Stopwatch.StartNew();
+        using (var stalled = new HttpClient(new BodyHandler(() => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StallingStream()) })))
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.DownloadToFileAtomicAsync(stalled, "https://example.invalid/a", target, readStall: TimeSpan.FromMilliseconds(200)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        Assert.False(File.Exists(target));
+        Assert.Empty(Directory.GetFiles(_dir, "*.part"));
+        Assert.Equal(TimeSpan.FromSeconds(30), YtDlpService.ToolReadStall);
+        Assert.Equal(TimeSpan.FromMinutes(10), YtDlpService.ToolDownloadTotal);
+    }
+
+    private sealed class StallingStream : Stream
+    {
+        private bool _sent;
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            if (!_sent) { _sent = true; buffer.Span[0] = 1; return 1; }
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     // ---- caps ----
@@ -310,6 +342,19 @@ public class YtDlpLimitsTests : IDisposable
             .WaitAsync(TimeSpan.FromSeconds(60));
         Assert.True(run.Error.Length <= YtDlpService.ErrorOutputCap, $"{run.Error.Length}");
         Assert.True(run.Error.Length > 100_000);
+    }
+
+    [Fact] // [AC-ytdlp-limits-stop-deno-4]
+    public async Task ReadCapped_Boundary()
+    {
+        static StreamReader Reader(int n) => new(new MemoryStream(new byte[n].Select(_ => (byte)'a').ToArray()));
+        int overflows = 0;
+        Assert.Equal(5000, (await YtDlpService.ReadCappedAsync(Reader(5000), 5000, () => overflows++)).Length);
+        Assert.Equal(0, overflows);
+        Assert.Equal(5000, (await YtDlpService.ReadCappedAsync(Reader(5001), 5000, () => overflows++)).Length);
+        Assert.Equal(1, overflows);
+        Assert.Equal(5000, (await YtDlpService.ReadCappedAsync(Reader(50_000), 5000, () => overflows++)).Length);
+        Assert.Equal(2, overflows); // once per call, however far over
     }
 
     [Fact] // [AC-ytdlp-limits-stop-deno-4]

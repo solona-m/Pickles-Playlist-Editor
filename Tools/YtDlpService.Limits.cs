@@ -173,18 +173,43 @@ public static partial class YtDlpService
             Percent = p.Percent,
         };
 
-    /// <summary>Downloads to a .part file and moves it into place only when complete.</summary>
-    internal static async Task DownloadToFileAtomicAsync(HttpClient client, string url, string path, CancellationToken ct = default)
+    internal static readonly TimeSpan ToolReadStall = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan ToolDownloadTotal = TimeSpan.FromMinutes(10);
+
+    /// <summary>Downloads to a .part file and moves it into place only when complete. A read stall or the total limit throws.</summary>
+    internal static async Task DownloadToFileAtomicAsync(HttpClient client, string url, string path, TimeSpan? readStall = null, TimeSpan? total = null)
     {
         string part = $"{path}.{Guid.NewGuid():N}.part";
+        var stallLimit = readStall ?? ToolReadStall;
         try
         {
-            using (var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false))
+            using var overall = new CancellationTokenSource(total ?? ToolDownloadTotal);
+            HttpResponseMessage headers;
+            using (var wait = CancellationTokenSource.CreateLinkedTokenSource(overall.Token))
+            {
+                wait.CancelAfter(stallLimit);
+                headers = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, wait.Token).ConfigureAwait(false);
+            }
+            using (var response = headers)
             {
                 response.EnsureSuccessStatusCode();
-                await using var body = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-                await using var file = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-                await body.CopyToAsync(file, ct).ConfigureAwait(false);
+                var body = await response.Content.ReadAsStreamAsync(overall.Token).ConfigureAwait(false);
+                await using (body.ConfigureAwait(false))
+                {
+                    var file = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                    await using (file.ConfigureAwait(false))
+                    {
+                        var buf = new byte[81920];
+                        while (true)
+                        {
+                            using var stall = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
+                            stall.CancelAfter(stallLimit);
+                            int n = await body.ReadAsync(buf, stall.Token).ConfigureAwait(false);
+                            if (n == 0) break;
+                            await file.WriteAsync(buf.AsMemory(0, n), overall.Token).ConfigureAwait(false);
+                        }
+                    }
+                }
             }
             File.Move(part, path, overwrite: true);
         }

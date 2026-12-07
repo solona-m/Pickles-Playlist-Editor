@@ -162,7 +162,8 @@ internal sealed class DenoUpdater
             throw new DenoUpdateException($"GitHub API answered {(int)response.StatusCode}");
         if (response.Content.Headers.ContentLength > MaxApiBytes)
             throw new DenoUpdateException("GitHub API answer too large");
-        await using var body = await response.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false);
+        var body = await response.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false);
+        await using var bodyScope = body.ConfigureAwait(false);
         var buf = new byte[MaxApiBytes + 1];
         int got = 0, n;
         while (got < buf.Length && (n = await body.ReadAsync(buf.AsMemory(got), cts.Token).ConfigureAwait(false)) > 0)
@@ -192,8 +193,10 @@ internal sealed class DenoUpdater
                     throw new DenoUpdateException($"deno download answered {(int)response.StatusCode}");
                 if (response.Content.Headers.ContentLength > _limits.MaxZipBytes)
                     throw new DenoUpdateException("deno download too large");
-                await using var body = await response.Content.ReadAsStreamAsync(total.Token).ConfigureAwait(false);
-                await using var file = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                var body = await response.Content.ReadAsStreamAsync(total.Token).ConfigureAwait(false);
+                await using var bodyScope = body.ConfigureAwait(false);
+                var file = new FileStream(part, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+                await using var fileScope = file.ConfigureAwait(false);
                 var buf = new byte[81920];
                 long got = 0;
                 while (true)
@@ -208,7 +211,7 @@ internal sealed class DenoUpdater
                 }
             }
 
-            await Task.Run(() => ExtractExe(part, fresh)).ConfigureAwait(false);
+            await Task.Run(() => ExtractExe(part, fresh, _limits.MaxZipBytes * 4)).ConfigureAwait(false);
             var version = ParseDenoVersion(await ReadVersionSafeAsync(fresh).ConfigureAwait(false))
                 ?? throw new DenoUpdateException("the new deno.exe did not report a version");
             if (expected != null && version != expected)
@@ -223,10 +226,11 @@ internal sealed class DenoUpdater
     }
 
     // Only the root deno.exe entry is ever written, and only to deno.new.exe.
-    private static void ExtractExe(string zipPath, string target)
+    private static void ExtractExe(string zipPath, string target, long maxBytes)
     {
         using var zip = ZipFile.OpenRead(zipPath);
         var entry = zip.Entries.FirstOrDefault(e => e.FullName == ExeName) ?? throw new DenoUpdateException("zip has no deno.exe");
+        if (entry.Length > maxBytes) throw new DenoUpdateException("deno.exe in the zip is too large");
         entry.ExtractToFile(target, overwrite: true);
     }
 
