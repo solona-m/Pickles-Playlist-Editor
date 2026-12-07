@@ -89,6 +89,8 @@ public class BlendPlannerTests
         long aEnd = (long)Math.Round(ga.BeatSec(BlendPlanner.LastDownbeatAtOrBefore(ga, Math.Min(a.PhraseEndSec, a.ContentEndSec))) * Rate);
         long bDown = (long)Math.Round(gb.BeatSec(BlendPlanner.FirstDownbeatAtOrAfter(gb, Math.Max(b.PhraseStartSec, b.ContentStartSec))) * Rate);
         Assert.Equal(aEnd, t.ASrcEnd);
+        Assert.Equal(108 * Rate, t.ASrcEnd);          // last downbeat before the 110 s phrase end
+        Assert.Equal((long)(3.75 * Rate), t.BSrcEnd); // first downbeat after the 3 s phrase start
         Assert.Equal(t.OutFrames, t.ASrcEnd - t.ASrcStart);
         Assert.Equal(bDown, t.BSrcEnd);
         Assert.Equal(Math.Round(0.008 * Rate), t.BSrcEnd - t.BSrcStart);
@@ -280,6 +282,7 @@ public class BlendPlannerTests
         Assert.Equal(TransitionMode.BeatMatched, t.Mode);
         Assert.Equal(2.0, t.BTempoMultiplier);
         Assert.Equal(116, t.TempoTo, 9);
+        AssertTooFar(Pair(128, 54)); // ×2 = 108, 15.6% slower
     }
 
     [Fact] // [EDGE-blend-drag-40]
@@ -413,7 +416,7 @@ public class BlendPlannerTests
         {
             Assert.Equal(TransitionMode.Crossfade, t.Mode);
             Assert.Equal(TransitionReason.TooShort, t.Reason);
-            Assert.True(t.OutFrames == third || t.OutFrames == (long)Math.Round(1.0 / 6 * Rate), $"{t.OutFrames}");
+            Assert.Equal(third, t.OutFrames);
         });
         AssertNoHeadTailOverlap(plan);
     }

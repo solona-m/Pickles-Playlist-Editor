@@ -280,6 +280,8 @@ public sealed class BlendRendererTests : IDisposable
     [InlineData(120, 104, 16)]
     [InlineData(120, 136, 4)]
     [InlineData(120, 136, 16)]
+    [InlineData(100, 114, 4)]  // near the limit: B starts near 0.88
+    [InlineData(100, 114, 16)]
     public void BlendRenderer_BeatMatchedWithinLimit_TicksAlign(double bpmA, double bpmB, int bars)
     {
         var a = new BlendTrack { Bpm = bpmA, Seconds = 80, TickHz = 1000 };

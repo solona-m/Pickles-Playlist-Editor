@@ -268,7 +268,7 @@ public class BlendQueueTests
         Assert.Equal("8A", f.PickedKey);
     }
 
-    [Fact] // [AC-blend-queue-4] [EDGE-blend-queue-4]
+    [Fact] // [AC-blend-queue-4] [EDGE-blend-queue-4] [EDGE-blend-drag-22] [EDGE-blend-drag-27]
     public void FilterCompatible_PartialStats()
     {
         var f = new SearchFilterState();

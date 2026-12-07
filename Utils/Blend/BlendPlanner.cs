@@ -214,7 +214,6 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         internal static bool WithinBeatMatch(double ratio) => Math.Abs(ratio - 1) <= MaxTempoDiff + 1e-9;
 
         /// <summary>m ∈ {½, 1, 2} bringing B nearest A, and the resulting ratio m·bpmB / bpmA.</summary>
-
         internal static (double Multiplier, double Ratio) FoldTempo(double bpmA, double bpmB)
         {
             double best = 1, bestDist = double.PositiveInfinity;
