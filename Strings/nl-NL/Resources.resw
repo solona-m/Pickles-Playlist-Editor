@@ -507,4 +507,5 @@ Wil je doorgaan?</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Geen van de nummers had een bruikbare lengte, dus er kon niets worden gekoppeld. Controleer de kolom Duration van het bestand.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>De YouTube-zoekopdracht werkte voor geen enkel nummer. Controleer je verbinding en probeer het opnieuw.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube vroeg om in te loggen, dus het zoeken is gestopt en er is niets geïmporteerd. Probeer het later opnieuw.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Wachten tot de bibliotheekscan klaar is…</value></data>
 </root>

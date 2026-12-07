@@ -507,4 +507,5 @@
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>没有任何曲目有可用的歌曲时长，因此无法匹配。请检查文件的 Duration 列。</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>所有曲目的 YouTube 搜索都失败了。请检查网络连接后重试。</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube 要求登录，因此搜索已停止，未导入任何内容。请稍后重试。</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>正在等待媒体库扫描完成…</value></data>
 </root>

@@ -97,6 +97,7 @@ namespace Pickles_Playlist_Editor
         public static string Dlg_SCRateLimited => _r.GetString("Dlg_SCRateLimited");
         public static string Prog_ExtractingAudio => _r.GetString("Prog_ExtractingAudio");
         public static string Prog_NormalizingAudio => _r.GetString("Prog_NormalizingAudio");
+        public static string Prog_WaitingForLibraryScan => _r.GetString("Prog_WaitingForLibraryScan");
         public static string Prog_IncreasingVolume => _r.GetString("Prog_IncreasingVolume");
         public static string Prog_ApplyingEQSettings => _r.GetString("Prog_ApplyingEQSettings");
         public static string Menu_ExtractAudio => _r.GetString("Menu_ExtractAudio");

@@ -507,4 +507,5 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Ninguna canción tenía una duración utilizable, así que no se pudo emparejar nada. Revisa la columna Duration del archivo.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La búsqueda en YouTube no funcionó para ninguna canción. Comprueba tu conexión e inténtalo de nuevo.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube pidió iniciar sesión, así que la búsqueda se detuvo y no se importó nada. Inténtalo más tarde.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Esperando a que termine el análisis de la biblioteca…</value></data>
 </root>

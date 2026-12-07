@@ -444,6 +444,7 @@ namespace Pickles_Playlist_Editor
                             Utils.KeyDetector.UpdateCacheForSCD(oldFull, newFull);
                             Utils.AiScoreCache.Default.UpdateCacheForSCD(oldFull, newFull);
                             Utils.SongTagCache.Default.UpdateCacheForSCD(oldFull, newFull);
+                            Utils.EnergyDetector.UpdateCacheForSCD(oldFull, newFull);
                         }
 
                         if (currentRel != rel)

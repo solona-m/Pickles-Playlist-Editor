@@ -507,4 +507,5 @@ Voulez-vous continuer ?</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Aucun titre n'avait de durée utilisable, rien n'a donc pu être associé. Vérifiez la colonne Duration du fichier.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La recherche YouTube n'a fonctionné pour aucun titre. Vérifiez votre connexion et réessayez.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube a demandé une connexion, la recherche s'est donc arrêtée et rien n'a été importé. Réessayez plus tard.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>En attente de la fin de l’analyse de la bibliothèque…</value></data>
 </root>

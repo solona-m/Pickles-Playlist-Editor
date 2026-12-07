@@ -258,6 +258,7 @@ namespace Pickles_Playlist_Editor
                         stream.Write(encoded, 0, encoded.Length);
                     AiScoreCache.Default.Forget(targetPath); // a new song at a path a deleted one had
                     SongTagCache.Default.Forget(targetPath);
+                    EnergyDetector.Forget(targetPath);
                 }
 
                 // From the bytes just encoded, so the new song needs no tag read; never fails the import.
@@ -497,6 +498,7 @@ namespace Pickles_Playlist_Editor
                             KeyDetector.UpdateCacheForSCD(oldPath, newPath);
                             AiScoreCache.Default.UpdateCacheForSCD(oldPath, newPath);
                             SongTagCache.Default.UpdateCacheForSCD(oldPath, newPath);
+                            EnergyDetector.UpdateCacheForSCD(oldPath, newPath);
                             foreach (var (key, _) in keys)
                                 song.Files[key] = newRel;
                             renamed.Add((song, keys, oldPath, newPath));
@@ -548,6 +550,7 @@ namespace Pickles_Playlist_Editor
                             KeyDetector.UpdateCacheForSCD(newPath, oldPath);
                             AiScoreCache.Default.UpdateCacheForSCD(newPath, oldPath);
                             SongTagCache.Default.UpdateCacheForSCD(newPath, oldPath);
+                            EnergyDetector.UpdateCacheForSCD(newPath, oldPath);
                         }
                         foreach (var (key, oldRel) in keys)
                             song.Files[key] = oldRel;
@@ -573,6 +576,7 @@ namespace Pickles_Playlist_Editor
             KeyDetector.UpdateCacheForSCD(oldFull, newFull);
             AiScoreCache.Default.UpdateCacheForSCD(oldFull, newFull);
             SongTagCache.Default.UpdateCacheForSCD(oldFull, newFull);
+            EnergyDetector.UpdateCacheForSCD(oldFull, newFull);
         }
 
         internal static string GetNonCollidingPath(string path)
@@ -1639,6 +1643,7 @@ namespace Pickles_Playlist_Editor
                 {
                     AiScoreCache.Default.Forget(Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel));
                     SongTagCache.Default.Forget(Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel));
+                    EnergyDetector.Forget(Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel));
                 }
             }
             DeleteGroupOnly();

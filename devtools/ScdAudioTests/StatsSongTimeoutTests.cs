@@ -58,6 +58,39 @@ public class StatsSongTimeoutTests
 
     // ── Per-song limit ──
 
+    [Fact] // [EDGE-energy-score-16]
+    public async Task Loop_PerSongToken_CancelledOnTimeout()
+    {
+        var gate = new LibraryReadGate();
+        var stopped = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tokens = new List<CancellationToken>();
+        var failed = await StatsDetectLoop.RunAsync(new[] { "stuck", "next" }, (rel, token) =>
+        {
+            lock (tokens) tokens.Add(token);
+            if (rel != "stuck") return true;
+            // Stops promptly once its token is cancelled, as the energy decode does between blocks.
+            while (!token.IsCancellationRequested) Thread.Sleep(5);
+            stopped.TrySetResult(true);
+            return false;
+        }, () => true, _ => Task.CompletedTask, gate, CancellationToken.None, limits: Tiny);
+        Assert.Equal(new[] { "stuck" }, failed);
+        Assert.True(await Task.WhenAny(stopped.Task, Task.Delay(5000)) == stopped.Task, "the abandoned song's token was not cancelled");
+        Assert.Equal(2, tokens.Count);
+        Assert.False(tokens[1].IsCancellationRequested);
+        Assert.True(gate.IsFree);
+
+        // Cancelling the run reaches the song's token.
+        using var run = new CancellationTokenSource();
+        bool seen = false;
+        await StatsDetectLoop.RunAsync(new[] { "long" }, (_, token) =>
+        {
+            run.Cancel();
+            seen = token.IsCancellationRequested;
+            return true;
+        }, () => true, _ => Task.CompletedTask, new LibraryReadGate(), run.Token, limits: Tiny);
+        Assert.True(seen);
+    }
+
     [Fact] // [AC-stats-song-timeout-1] [EDGE-stats-song-timeout-1]
     public async Task StatsDetectLoop_StuckSong_TimesOut_GateFreed_NextSongRuns()
     {
@@ -583,7 +616,7 @@ public class StatsSongTimeoutTests
     public void Detect_AbandonedWorker_IsThreadPool()
     {
         string loop = Src("Tools/StatsDetectLoop.cs");
-        Assert.Contains("Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel); })", loop);
+        Assert.Contains("Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel, songToken); })", loop);
         Assert.DoesNotContain("new Thread", loop);
         Assert.DoesNotContain("LongRunning", loop);
         Assert.Contains("StatsCacheWrites.HoldForExit();", Method(Stats(), "internal void PrepareForExit"));

@@ -507,4 +507,5 @@ Vill du fortsätta?</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Ingen av låtarna hade en användbar låtlängd, så inget kunde matchas. Kontrollera filens Duration-kolumn.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>YouTube-sökningen fungerade inte för någon låt. Kontrollera anslutningen och försök igen.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube bad om inloggning, så sökningen stoppades och inget importerades. Försök igen senare.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Väntar på att biblioteksgenomsökningen ska bli klar…</value></data>
 </root>

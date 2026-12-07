@@ -17,6 +17,7 @@ public class DetectorTempPathTests
     [Theory] // [EDGE-adpcm-songs-14]
     [InlineData("Utils/BPMDetector.cs")]
     [InlineData("Utils/KeyDetector.cs")]
+    [InlineData("Utils/EnergyDetector.cs")] // [EDGE-energy-score-1]
     public void DetectorTempPaths_AreUniquePerCall(string file)
     {
         string source = File.ReadAllText(Path.Combine(RepoRoot(), file));

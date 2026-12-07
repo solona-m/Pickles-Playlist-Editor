@@ -507,4 +507,5 @@ Möchtest du fortfahren?</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Keiner der Titel hatte eine brauchbare Songlänge, daher konnte nichts zugeordnet werden. Prüfe die Spalte „Duration“ der Datei.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>Die YouTube-Suche hat für keinen Titel funktioniert. Prüfe deine Verbindung und versuche es erneut.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube hat eine Anmeldung verlangt, daher wurde die Suche gestoppt und nichts importiert. Versuche es später erneut.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Warte, bis der Bibliotheksscan fertig ist…</value></data>
 </root>

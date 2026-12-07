@@ -165,8 +165,8 @@ public class BackgroundComputeStatsWiringTests
         string loop = Src("Tools/StatsDetectLoop.cs");
         int enter = At(loop, "await gate.EnterAsync(ct, \"stats\");");
         Assert.True(enter < At(loop, "if (isIdle()) break;"));
-        Assert.Contains("Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel); })", loop);
-        Assert.Contains("finally { gate.Exit(); }", loop);
+        Assert.Contains("Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel, songToken); })", loop);
+        Assert.Matches(@"finally\s*\{\s*gate\.Exit\(\);", loop);
         Assert.Contains("LibraryReadGate.Shared, ct,", Run());
         string detect = Method(Stats(), "private static bool DetectOne");
         Assert.Contains("BPMDetector.GetBPMFromSCD(rel);", detect);
@@ -299,11 +299,12 @@ public class BackgroundComputeStatsWiringTests
     [Fact] // [EDGE-background-compute-stats-18] [EDGE-background-compute-stats-46]
     public void CacheWrites_OnlyThroughStatsCacheWrites()
     {
-        foreach (var f in new[] { "Utils/BPMDetector.cs", "Utils/KeyDetector.cs" })
+        // [EDGE-energy-score-14] energy's cache follows the same rule.
+        foreach (var f in new[] { "Utils/BPMDetector.cs", "Utils/KeyDetector.cs", "Utils/EnergyDetector.cs" })
         {
             foreach (string line in Src(f).Split('\n'))
             {
-                bool write = Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache)\[[^\]]+\]\s*=[^=]") || Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache)\.Remove\(");
+                bool write = Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache|energyCache)\[[^\]]+\]\s*=[^=]") || Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache|energyCache)\.Remove\(");
                 if (write) Assert.Contains("StatsCacheWrites.Write(() =>", line);
             }
         }
