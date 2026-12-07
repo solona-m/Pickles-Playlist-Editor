@@ -59,7 +59,7 @@ public class BlendQueueWiringTests
         Assert.Contains("BlendButton.IsChecked = open;", open);
         Assert.True(At(open, "bool opening = open && BlendPane.Visibility != Visibility.Visible;") < At(open, "BlendPane.Visibility ="));
         Assert.Contains("if (opening) RefreshBlendPane();", open); // [EDGE-blend-queue-18] a reopen picks up new stats
-        Assert.Contains("SetBlendPaneOpen(true);", Method(Pane(), "private void AddToBlendMenuItem_Click"));
+        Assert.Contains("SetBlendPaneOpen(true);", Method(Pane(), "private void QueueForBlend("));
 
         var doc = XDocument.Parse(xaml);
         var pane = Named(doc, "BlendPane");
@@ -136,12 +136,14 @@ public class BlendQueueWiringTests
     [Fact] // [AC-blend-queue-2] [EDGE-blend-queue-20] [EDGE-blend-queue-28]
     public void BlendTargets_ShownOnlyWhileFiltered_AndSafe()
     {
-        string t = Method(Pane(), "private List<(Playlist playlist, Option option)> BlendTargets()");
+        string t = Method(Pane(), "private List<(Playlist playlist, Option option)> BlendTargetsFor(");
         int level2 = At(t, "if (node.Level == 2)");
         int level1 = At(t, "else if (node.Level == 1)");
         Assert.DoesNotContain("ShownBySearch(", t[level2..level1]);
-        // [EDGE-blend-queue-2] both branches go through the no-audio filter
+        // [EDGE-blend-queue-2] both branches go through the no-audio filter; a drag's songs are resolved at drag start
+        Assert.True(At(t, "if (draggedSongs != null) continue;", level2) < At(t, "GetSongTargetsForNode(node)", level2));
         Assert.Contains("GetSongTargetsForNode(node)", t[level2..level1]);
+        Assert.Contains("BlendTargets() => BlendTargetsFor(_contextMenuNodes, null);", Pane());
         Assert.Contains("GetSongTargetsForNode(node)", t[level1..]);
         Assert.Contains("(!filtered || ShownBySearch(", t[level1..]);
         Assert.Contains("bool filtered = IsFilterActive;", t);
@@ -157,14 +159,15 @@ public class BlendQueueWiringTests
     [Fact] // [AC-blend-queue-2] [AC-blend-queue-3]
     public void AddToBlend_Sequence()
     {
-        string add = Method(Pane(), "private void AddToBlendMenuItem_Click");
-        int targets = At(add, "BlendTargets()");
+        string add = Method(Pane(), "private void QueueForBlend(");
+        int targets = At(add, "if (targets.Count == 0) return;");
         int reset = At(add, "ResetIfModRootChanged(", targets);
         int queue = At(add, "_blendQueue.Add(", reset);
         int open = At(add, "SetBlendPaneOpen(true)", queue);
         At(add, "ApplyCompatibleFilter(added[^1], quiet: reset)", open);
         Assert.Contains("OptionStatsNaming.BaseName(", add);
         Assert.Contains("Playlist.GetScdPath(", add);
+        Assert.Contains("private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e) => QueueForBlend(BlendTargets());", Pane());
     }
 
     [Fact] // [AC-blend-queue-3] [AC-blend-queue-4] [EDGE-blend-queue-3] [EDGE-blend-queue-25]
@@ -182,7 +185,7 @@ public class BlendQueueWiringTests
     [Fact] // [AC-blend-queue-4] [EDGE-blend-queue-1]
     public void AddToBlend_NothingAdded_Notice()
     {
-        string add = Method(Pane(), "private void AddToBlendMenuItem_Click");
+        string add = Method(Pane(), "private void QueueForBlend(");
         Assert.True(At(add, "if (added.Count == 0) { ShowStatusNotice(AppStrings.Blend_AlreadyQueued); return; }") < At(add, "ApplyCompatibleFilter("));
     }
 
@@ -319,12 +322,12 @@ public class BlendQueueWiringTests
     [Fact] // [AC-blend-queue-9] [EDGE-blend-queue-8] [EDGE-blend-queue-25]
     public void ModRootGuard_OnAddAndBlend()
     {
-        foreach (var sig in new[] { "private void AddToBlendMenuItem_Click", "private void BlendGoButton_Click" })
+        foreach (var sig in new[] { "private void QueueForBlend(", "private void BlendGoButton_Click" })
         {
             string body = Method(Pane(), sig);
             Assert.True(At(body, "_blendQueue.ResetIfModRootChanged(PenumbraMeta.ModRoot)") < At(body, "AppStrings.Blend_QueueClearedModChanged"), sig);
         }
-        Assert.Contains("quiet: reset", Method(Pane(), "private void AddToBlendMenuItem_Click"));
+        Assert.Contains("quiet: reset", Method(Pane(), "private void QueueForBlend("));
         string q = Src("ui/BlendQueue.cs");
         Assert.Contains("TrimEnd('\\\\', '/')", q);
         Assert.Contains("StringComparison.OrdinalIgnoreCase", q);
@@ -349,8 +352,8 @@ public class BlendQueueWiringTests
     [Fact] // [EDGE-blend-queue-2] QA: Off/Default are skipped even when they carry audio
     public void BlendTargets_SkipPlaceholders()
     {
-        string t = Method(Pane(), "private List<(Playlist playlist, Option option)> BlendTargets()");
-        Assert.Equal(2, Count(t, "!IsPlaceholder(t.option) &&"));
+        string t = Method(Pane(), "private List<(Playlist playlist, Option option)> BlendTargetsFor(");
+        Assert.Equal(3, Count(t, "!IsPlaceholder(t.option) &&")); // menu songs, playlists, dragged songs
         string ph = Pane()[At(Pane(), "private static bool IsPlaceholder(Option o)")..];
         Assert.Contains("\"Off\", StringComparison.OrdinalIgnoreCase", ph[..300]);
         Assert.Contains("\"Default\", StringComparison.OrdinalIgnoreCase", ph[..300]);

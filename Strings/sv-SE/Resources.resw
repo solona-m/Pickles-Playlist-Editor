@@ -580,7 +580,7 @@ Vill du fortsätta?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Lägg till i mix</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mix</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Stäng mixpanelen</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Högerklicka på låtar och välj Lägg till i mix.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Högerklicka på låtar och välj Lägg till i mix, eller dra hit dem.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Töm</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Mixa</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filtrera kompatibla</value></data>

@@ -580,7 +580,7 @@ Do you want to proceed?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Add to blend</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Blend</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Close the Blend pane</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Right-click songs and choose Add to blend.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Right-click songs and choose Add to blend, or drag them here.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Clear</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Blend</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filter compatible</value></data>

@@ -580,7 +580,7 @@ Möchtest du fortfahren?</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Zum Mix hinzufügen</value></data>
   <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mischen</value></data>
   <data name="BlendPane_Close" xml:space="preserve"><value>Mix-Bereich schließen</value></data>
-  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klicke Songs mit der rechten Maustaste an und wähle „Zum Mix hinzufügen“.</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klicke Songs mit der rechten Maustaste an und wähle „Zum Mix hinzufügen“ – oder zieh sie hierher.</value></data>
   <data name="BlendClearButton.Content" xml:space="preserve"><value>Leeren</value></data>
   <data name="BlendGoButton.Content" xml:space="preserve"><value>Mischen</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Passende filtern</value></data>
