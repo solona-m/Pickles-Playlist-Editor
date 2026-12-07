@@ -15,6 +15,10 @@ public class YtDlpDownloadResult
     public required List<string> DownloadedFiles { get; init; }
     /// <summary>SoundCloud tracks that weren't downloadable there, and what the YouTube match did for each.</summary>
     public List<FallbackTrackResult> Fallbacks { get; init; } = new();
+    /// <summary>Tracks of a link set that stopped responding and were skipped.</summary>
+    public List<TimedOutTrack> TimedOut { get; init; } = new();
+    /// <summary>The set stopped responding before the rest of it was fetched.</summary>
+    public bool StoppedEarly { get; init; }
 }
 
 public enum FallbackSkipReason
@@ -97,8 +101,6 @@ public static partial class YtDlpService
     private static readonly string LegacyToolDirectory = Path.Combine(LocalAppData, "PicklesPlaylistEditor", "current", "tools");
     private static readonly string LocalYtDlpPath = Path.Combine(ToolDirectory, YtDlpExeName);
     private static readonly string CookiesSavePath = Path.Combine(ToolDirectory, "cookies.txt");
-    private static readonly string DenoExePath = Path.Combine(ToolDirectory, "deno.exe");
-    private static readonly string DenoZipPath = Path.Combine(ToolDirectory, "deno.zip");
 
     private static string? _cookiesPath;
     private static TcpListener? _cookieListener;
@@ -329,9 +331,15 @@ public static partial class YtDlpService
         catch (Exception ex) { Logger.LogWarn("Could not delete the temporary SoundCloud cookie file '{Path}': {Error}", path, ex.Message); }
     }
 
-    private static string DenoArg => File.Exists(DenoExePath)
-        ? $"--js-runtimes \"deno:{DenoExePath}\""
-        : string.Empty;
+    private static string DenoArg => DenoArgFor(ToolDirectory);
+
+    // Also during an update's swap, when deno.exe is briefly renamed away.
+    internal static string DenoArgFor(string toolDir)
+    {
+        string exe = Path.Combine(toolDir, DenoUpdater.ExeName);
+        bool present = File.Exists(exe) || File.Exists(Path.Combine(toolDir, DenoUpdater.OldName)) || File.Exists(Path.Combine(toolDir, DenoUpdater.NewName));
+        return present ? $"--js-runtimes \"deno:{exe}\"" : string.Empty;
+    }
     private static readonly string AppDirectory = AppContext.BaseDirectory.TrimEnd('\\', '/');
     private static string FfmpegArg => File.Exists(Path.Combine(AppDirectory, "ffmpeg.exe"))
         ? $"--ffmpeg-location \"{AppDirectory}\""
@@ -361,8 +369,13 @@ public static partial class YtDlpService
     }
 
     private static readonly SingleFlight UpdateFlight = new();
+    private static readonly SingleFlight DenoUpdateFlight = new();
+    private const string YtDlpNightlyUrl = "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp.exe";
 
-    /// <summary>Install/update yt-dlp and deno. Concurrent callers share one run; it is never cancelled (a killed write could leave a broken exe).</summary>
+    /// <summary>
+    /// Install/update yt-dlp, and install deno (a due deno update runs in the background). Concurrent callers
+    /// share one run; it is never cancelled, but the yt-dlp update has a time limit and installs are atomic.
+    /// </summary>
     public static Task EnsureUpToDateAsync() => UpdateFlight.RunAsync(EnsureUpToDateCoreAsync);
 
     private static async Task EnsureUpToDateCoreAsync()
@@ -372,20 +385,9 @@ public static partial class YtDlpService
         using var client = new HttpClient();
 
         if (!File.Exists(LocalYtDlpPath))
-        {
-            var bytes = await client.GetByteArrayAsync("https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/yt-dlp.exe").ConfigureAwait(false);
-            await File.WriteAllBytesAsync(LocalYtDlpPath, bytes).ConfigureAwait(false);
-        }
+            await DownloadToFileAtomicAsync(client, YtDlpNightlyUrl, LocalYtDlpPath).ConfigureAwait(false);
 
-        if (!File.Exists(DenoExePath))
-        {
-            var denoBytes = await client.GetByteArrayAsync("https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip").ConfigureAwait(false);
-            await File.WriteAllBytesAsync(DenoZipPath, denoBytes).ConfigureAwait(false);
-            // Unpacking deno writes ~93 MB and has no async overload, so it has to be
-            // pushed off the caller's thread explicitly or it stalls the window.
-            await Task.Run(() => ZipFile.ExtractToDirectory(DenoZipPath, ToolDirectory, overwriteFiles: true)).ConfigureAwait(false);
-            try { File.Delete(DenoZipPath); } catch { }
-        }
+        _ = await new DenoUpdater(ToolDirectory).EnsureAsync(DenoUpdateFlight).ConfigureAwait(false);
 
         // --update-to (not -U) so installs that already have a stable-channel binary
         // switch over to nightly instead of staying pinned to their original channel.
@@ -395,16 +397,21 @@ public static partial class YtDlpService
         // network error would otherwise make the feature unusable while offline.
         try
         {
-            await RunYtDlpAsync("--update-to nightly").ConfigureAwait(false);
+            await RunYtDlpAsync("--update-to nightly", UpdateCheckTimeout, SmallOutputCap).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             Logger.LogWarn("yt-dlp update check failed (harmless, continuing on the installed version): {Error}", ex.Message);
         }
+
+        // An update cut off by its time limit can leave no exe behind.
+        if (!File.Exists(LocalYtDlpPath))
+            await DownloadToFileAtomicAsync(client, YtDlpNightlyUrl, LocalYtDlpPath).ConfigureAwait(false);
     }
 
-    public static async Task<YtDlpDownloadResult> DownloadAudioAsync(string url, string outputDirectory, YtDownloadMode mode, Action<YtDlpProgressInfo>? onProgress = null)
+    public static async Task<YtDlpDownloadResult> DownloadAudioAsync(string url, string outputDirectory, YtDownloadMode mode, Action<YtDlpProgressInfo>? onProgress = null, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(outputDirectory);
         string denoArg = DenoArg;
         string ffmpegArg = FfmpegArg;
@@ -421,12 +428,12 @@ public static partial class YtDlpService
 
         try
         {
-            return await DownloadAudioAttemptAsync(url, outputDirectory, mode, denoArg, ffmpegArg, cookiesArg: CookiesArgFor(scJar), onProgress, service).ConfigureAwait(false);
+            return await DownloadAudioAttemptAsync(url, outputDirectory, mode, denoArg, ffmpegArg, cookiesArg: CookiesArgFor(scJar), onProgress, service, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ShouldRetryWithCookies(url, ex))
+        catch (Exception ex) when (!ct.IsCancellationRequested && ShouldRetryWithCookies(url, ex))
         {
             Logger.LogInfo("Retrying the download with saved YouTube cookies after a sign-in error.");
-            return await DownloadAudioAttemptAsync(url, outputDirectory, mode, denoArg, ffmpegArg, cookiesArg: CookiesArg, onProgress, service).ConfigureAwait(false);
+            return await DownloadAudioAttemptAsync(url, outputDirectory, mode, denoArg, ffmpegArg, cookiesArg: CookiesArg, onProgress, service, ct).ConfigureAwait(false);
         }
         finally
         {
@@ -576,7 +583,8 @@ public static partial class YtDlpService
         //    entry before the download even starts; on a SoundCloud user page or a large
         //    YouTube playlist that's hundreds of API calls against a rate-limited endpoint.
         //    _type, title and a countable entries array are all still present under it.
-        var infoJson = await RunYtDlpAsync(BuildInfoProbeArgs(url, mode, denoArg, cookiesArg, ignoreNoFormats: service == MediaService.SoundCloud), ct).ConfigureAwait(false);
+        var infoJson = await RunYtDlpAsync(BuildInfoProbeArgs(url, mode, denoArg, cookiesArg, ignoreNoFormats: service == MediaService.SoundCloud),
+            InfoProbeTimeout, ProbeOutputCap, ct).ConfigureAwait(false);
         var parsed = JObject.Parse(infoJson);
         var title = parsed.Value<string>("title") ?? "Download";
         bool isPlaylist = string.Equals(parsed.Value<string>("_type"), "playlist", StringComparison.OrdinalIgnoreCase);
@@ -607,45 +615,58 @@ public static partial class YtDlpService
         bool numbered = isPlaylist && !capToFirstItem;
         string template = numbered ? "%(playlist_index)05d - %(title)s.%(ext)s" : "%(title)s.%(ext)s";
         string outputArg = $"-o \"{Path.Combine(outputDirectory, template)}\"";
-        var run = await RunYtDlpWithProgressAsync(BuildDownloadArgs(url, mode, itemsArg, outputArg, denoArg, ffmpegArg, cookiesArg), totalItems, onProgress, ct).ConfigureAwait(false);
+        // A stalled item is skipped and the rest resumed (see RunWithStallResumeAsync).
+        var outcome = await RunWithStallResumeAsync((items, start) =>
+                RunYtDlpWithProgressAsync(BuildDownloadArgs(url, mode, items, outputArg, denoArg, ffmpegArg, cookiesArg), totalItems - start + 1,
+                    onProgress == null ? null : p => onProgress(OffsetProgress(p, start, totalItems)), ct),
+            itemsArg, numbered, totalItems, outputDirectory, ct).ConfigureAwait(false);
 
         // Tracks SoundCloud won't serve get a matching YouTube upload, slotted in before the
         // files are collected so the ordering prefix places them.
-        var fallbacks = run.ExitCode != 0 && service == MediaService.SoundCloud
-            ? await ApplyDrmFallbackAsync(service, YouTubeFallbackMatcher.ClassifyProbe(parsed), run.Error,
+        var fallbacks = outcome.ExitCode != 0 && service == MediaService.SoundCloud
+            ? await ApplyDrmFallbackAsync(service, YouTubeFallbackMatcher.ClassifyProbe(parsed), outcome.Error,
                 YouTubeFallbackMatcher.ParseProbeEntries(parsed, url), outputDirectory, numbered,
-                new LiveFallbackYtDlp(denoArg, ffmpegArg), onProgress).ConfigureAwait(false)
+                new LiveFallbackYtDlp(denoArg, ffmpegArg), onProgress, ct).ConfigureAwait(false)
             : new List<FallbackTrackResult>();
+        ct.ThrowIfCancellationRequested();
 
         // Enumerating and renaming a whole set's worth of files is blocking disk work, so
         // keep it off the caller's thread along with everything else here.
-        var files = await Task.Run(() => CollectDownloadedFiles(outputDirectory, numbered)).ConfigureAwait(false);
+        var files = await Task.Run(() => CollectDownloadedFiles(outputDirectory, numbered, outcome.Excluded)).ConfigureAwait(false);
 
         // Only treat a non-zero exit as fatal when nothing survived it. Individual tracks
         // failing mid-set is normal on SoundCloud — DRM-protected tracks are common, and
         // yt-dlp still exits non-zero after downloading every other track in the set.
         // Throwing there would have thrown away a whole album over one bad track.
         if (files.Count == 0)
-            throw NothingDownloaded(run.ExitCode, run.Error, fallbacks);
+        {
+            if (outcome.AnyStalled && fallbacks.Count == 0)
+                throw new TimeoutException("yt-dlp stopped responding.");
+            throw NothingDownloaded(outcome.ExitCode, outcome.Error, fallbacks);
+        }
 
-        if (run.ExitCode != 0)
-            Logger.LogWarn("Some tracks in this download could not be fetched, keeping the {Count} that succeeded: {Error}", files.Count, run.Error);
+        if (outcome.ExitCode != 0)
+            Logger.LogWarn("Some tracks in this download could not be fetched, keeping the {Count} that succeeded: {Error}", files.Count, outcome.Error);
 
         return new YtDlpDownloadResult
         {
             IsPlaylist = isPlaylist,
             Title = title,
             DownloadedFiles = files,
-            Fallbacks = fallbacks
+            Fallbacks = fallbacks,
+            TimedOut = outcome.TimedOutItems.Select(i => new TimedOutTrack(i, ProbeTitleAt(parsed, i))).ToList(),
+            StoppedEarly = outcome.StoppedEarly,
         };
     }
 
     internal static YtDlpDownloadException NothingDownloaded(int exitCode, string stderr, List<FallbackTrackResult> fallbacks) =>
         new(exitCode != 0 ? $"yt-dlp failed ({exitCode}): {stderr}" : "yt-dlp completed but no OGG files were created.", fallbacks);
 
-    internal static List<string> CollectDownloadedFiles(string outputDirectory, bool numbered)
+    internal static List<string> CollectDownloadedFiles(string outputDirectory, bool numbered, IReadOnlySet<string>? exclude = null)
     {
+        var skip = new HashSet<string>(exclude ?? new HashSet<string>(), StringComparer.OrdinalIgnoreCase);
         var found = Directory.GetFiles(outputDirectory, "*.ogg", SearchOption.TopDirectoryOnly)
+            .Where(f => !skip.Contains(f))
             .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -704,7 +725,8 @@ public static partial class YtDlpService
         return result;
     }
 
-    private static Task<string> RunYtDlpAsync(string arguments, CancellationToken ct = default) => RunProcessAsync(LocalYtDlpPath, arguments, null, ct);
+    private static Task<string> RunYtDlpAsync(string arguments, TimeSpan timeout, int maxOutputChars, CancellationToken ct = default) =>
+        RunProcessAsync(LocalYtDlpPath, arguments, timeout, ct, maxOutputChars: maxOutputChars);
 
     /// <summary>How long a runner waits for its pipes to close after a kill before returning anyway.</summary>
     internal static readonly TimeSpan KillGrace = TimeSpan.FromSeconds(2);
@@ -715,11 +737,11 @@ public static partial class YtDlpService
     }
 
     // Reads still pending after a kill: dispose the process once they end, and observe their faults.
-    private static void HandOff(Task reads, Process process)
+    private static void HandOff(Task reads, Process process, IDisposable? also = null)
     {
         reads.ContinueWith(t =>
         {
-            try { _ = t.Exception; process.Dispose(); } catch (Exception) { }
+            try { _ = t.Exception; process.Dispose(); also?.Dispose(); } catch (Exception) { }
         }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
     }
 
@@ -755,9 +777,11 @@ public static partial class YtDlpService
 
     /// <summary>
     /// Runs a process and returns stdout. A timeout kills the whole tree and throws <see cref="TimeoutException"/>;
+    /// stdout over <paramref name="maxOutputChars"/> kills it and throws <see cref="InvalidDataException"/>;
     /// cancelling <paramref name="ct"/> kills it and throws <see cref="OperationCanceledException"/>.
     /// </summary>
-    internal static async Task<string> RunProcessAsync(string exe, string arguments, TimeSpan? timeout, CancellationToken ct = default, Action<Process>? kill = null)
+    internal static async Task<string> RunProcessAsync(string exe, string arguments, TimeSpan? timeout, CancellationToken ct = default, Action<Process>? kill = null,
+        int maxOutputChars = SmallOutputCap)
     {
         kill ??= KillTree;
         ct.ThrowIfCancellationRequested();
@@ -765,7 +789,8 @@ public static partial class YtDlpService
         bool handedOff = false;
         try
         {
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            using var overflowCts = new CancellationTokenSource();
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, overflowCts.Token);
             if (timeout is { } t) linked.CancelAfter(t);
             process.StartInfo.FileName = exe;
             process.StartInfo.Arguments = arguments;
@@ -775,8 +800,13 @@ public static partial class YtDlpService
             process.StartInfo.RedirectStandardError = true;
 
             process.Start();
-            Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
-            Task<string> stderrTask = process.StandardError.ReadToEndAsync();
+            bool overflowed = false;
+            Task<string> stdoutTask = ReadCappedAsync(process.StandardOutput, maxOutputChars, () =>
+            {
+                overflowed = true;
+                try { overflowCts.Cancel(); } catch (ObjectDisposedException) { }
+            });
+            Task<string> stderrTask = ReadCappedAsync(process.StandardError, ErrorOutputCap, null);
             string stdout, stderr;
             try
             {
@@ -784,6 +814,7 @@ public static partial class YtDlpService
                 // A child that outlives the parent can hold the pipes open; keep honouring Stop and the timeout.
                 stdout = await stdoutTask.WaitAsync(linked.Token).ConfigureAwait(false);
                 stderr = await stderrTask.WaitAsync(linked.Token).ConfigureAwait(false);
+                if (overflowed) throw new OperationCanceledException(overflowCts.Token);
             }
             catch (OperationCanceledException)
             {
@@ -795,7 +826,9 @@ public static partial class YtDlpService
                     HandOff(reads, process);
                 }
                 ct.ThrowIfCancellationRequested();
-                throw new TimeoutException($"{Path.GetFileName(exe)} did not finish within {timeout!.Value.TotalSeconds:0} s.");
+                if (overflowed)
+                    throw new InvalidDataException($"{Path.GetFileName(exe)} sent more than {maxOutputChars / 1024} KB of output.");
+                throw new TimeoutException($"{Path.GetFileName(exe)} did not finish within {timeout?.TotalSeconds ?? 0:0} s.");
             }
             if (process.ExitCode != 0)
                 throw new InvalidOperationException($"{(exe == LocalYtDlpPath ? "yt-dlp" : Path.GetFileName(exe))} failed ({process.ExitCode}): {stderr}");
@@ -811,19 +844,24 @@ public static partial class YtDlpService
     /// <summary>
     /// Outcome of a download run. Reported rather than thrown, so the caller can decide
     /// whether a non-zero exit actually cost anything — a part-failed set still leaves
-    /// usable files behind.
+    /// usable files behind. A stall is reported too, with the item it stuck on when known.
     /// </summary>
-    internal sealed record YtDlpRunResult(int ExitCode, string Error);
+    internal sealed record YtDlpRunResult(int ExitCode, string Error, bool Stalled = false, int? LastItem = null, bool ConvertingAtStall = false);
 
     private static Task<YtDlpRunResult> RunYtDlpWithProgressAsync(string arguments, int totalItems, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct = default) =>
-        RunProcessWithProgressAsync(LocalYtDlpPath, arguments, totalItems, onProgress, ct);
+        RunProcessWithProgressAsync(LocalYtDlpPath, arguments, totalItems, onProgress, ct, stallTimeout: DownloadStallTimeout, convertStallTimeout: ConvertStallTimeout);
 
-    /// <summary>Runs a yt-dlp style download, reporting progress from stdout. Cancelling kills the tree and throws <see cref="OperationCanceledException"/>.</summary>
-    internal static async Task<YtDlpRunResult> RunProcessWithProgressAsync(string exe, string arguments, int totalItems, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct, Action<Process>? kill = null)
+    /// <summary>
+    /// Runs a yt-dlp style download, reporting progress from stdout. Cancelling kills the tree and throws <see cref="OperationCanceledException"/>.
+    /// With a <paramref name="stallTimeout"/>, no output for that long kills the tree and returns a stalled result.
+    /// </summary>
+    internal static async Task<YtDlpRunResult> RunProcessWithProgressAsync(string exe, string arguments, int totalItems, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct,
+        Action<Process>? kill = null, TimeSpan? stallTimeout = null, TimeSpan? convertStallTimeout = null)
     {
         kill ??= KillTree;
         ct.ThrowIfCancellationRequested();
         var process = new Process();
+        var stallCts = new CancellationTokenSource();
         bool handedOff = false;
         try
         {
@@ -834,12 +872,24 @@ public static partial class YtDlpService
             process.StartInfo.RedirectStandardOutput = true;
             process.StartInfo.RedirectStandardError = true;
 
-            var stderrBuffer = new List<string>();
+            var stderrBuffer = new StringBuilder();
             int currentItem = 0;
             int total = Math.Max(1, totalItems);
+            int lastItem = 0; // Volatile: written by the stdout loop, read at a stall
+            bool converting = false; // Volatile: picks the limit, re-armed from both loops
+
+            // Safe from both loops: stallCts is disposed only when the reads weren't handed off.
+            void Rearm()
+            {
+                if (stallTimeout is not { } stall) return;
+                var limit = Volatile.Read(ref converting) ? convertStallTimeout ?? stall : stall;
+                try { stallCts.CancelAfter(limit); } catch (ObjectDisposedException) { }
+            }
 
             process.Start();
-            using var reg = ct.Register(() => kill(process));
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, stallCts.Token);
+            using var reg = linked.Token.Register(() => kill(process));
+            Rearm();
             Task stderrLoop = Task.Run(async () =>
             {
                 try
@@ -847,11 +897,18 @@ public static partial class YtDlpService
                     string? errLine;
                     while ((errLine = await process.StandardError.ReadLineAsync().ConfigureAwait(false)) != null)
                     {
-                        if (!string.IsNullOrWhiteSpace(errLine))
-                            stderrBuffer.Add(errLine.Trim());
+                        Rearm();
+                        if (string.IsNullOrWhiteSpace(errLine)) continue;
+                        lock (stderrBuffer)
+                        {
+                            if (stderrBuffer.Length >= ErrorOutputCap) continue;
+                            string trimmed = errLine.Trim();
+                            if (stderrBuffer.Length > 0) stderrBuffer.Append(Environment.NewLine);
+                            stderrBuffer.Append(trimmed, 0, Math.Min(trimmed.Length, Math.Max(0, ErrorOutputCap - stderrBuffer.Length)));
+                        }
                     }
                 }
-                catch (Exception) when (ct.IsCancellationRequested) { }
+                catch (Exception) when (linked.IsCancellationRequested) { }
             });
 
             // Loop on ReadLineAsync returning null rather than testing EndOfStream: that
@@ -865,7 +922,10 @@ public static partial class YtDlpService
                     {
                         if (string.IsNullOrWhiteSpace(line))
                             continue;
-                        if (ct.IsCancellationRequested)
+                        Volatile.Write(ref converting, line.StartsWith("[ExtractAudio] Destination:", StringComparison.OrdinalIgnoreCase));
+                        if (TryParseItemLine(line, total, out int item)) Volatile.Write(ref lastItem, item);
+                        Rearm();
+                        if (linked.IsCancellationRequested)
                             continue; // keep draining, report nothing
 
                         if (line.StartsWith("[download] Destination:", StringComparison.OrdinalIgnoreCase))
@@ -888,44 +948,57 @@ public static partial class YtDlpService
                         }
                     }
                 }
-                catch (Exception) when (ct.IsCancellationRequested) { }
+                catch (Exception) when (linked.IsCancellationRequested) { }
             });
 
             try
             {
-                await stdoutLoop.WaitAsync(ct).ConfigureAwait(false);
-                await process.WaitForExitAsync(ct).ConfigureAwait(false);
-                await stderrLoop.WaitAsync(ct).ConfigureAwait(false);
+                await stdoutLoop.WaitAsync(linked.Token).ConfigureAwait(false);
+                await process.WaitForExitAsync(linked.Token).ConfigureAwait(false);
+                await stderrLoop.WaitAsync(linked.Token).ConfigureAwait(false);
             }
-            catch (Exception) when (ct.IsCancellationRequested)
+            catch (Exception) when (linked.IsCancellationRequested)
             {
                 kill(process);
                 var reads = Task.WhenAll(stdoutLoop, stderrLoop);
                 if (!await EndsWithinGraceAsync(reads).ConfigureAwait(false))
                 {
                     handedOff = true;
-                    HandOff(reads, process);
+                    HandOff(reads, process, stallCts);
                 }
-                throw new OperationCanceledException(ct);
+                if (ct.IsCancellationRequested)
+                    throw new OperationCanceledException(ct);
+                int at = Volatile.Read(ref lastItem);
+                return new YtDlpRunResult(-1, Snapshot(stderrBuffer), Stalled: true, LastItem: at > 0 ? at : null,
+                    ConvertingAtStall: Volatile.Read(ref converting));
             }
-            catch (Exception) when (!ct.IsCancellationRequested)
+            catch (Exception) when (!linked.IsCancellationRequested)
             {
                 // A read fault (e.g. onProgress threw): don't leave yt-dlp running.
                 kill(process);
                 handedOff = true;
-                HandOff(Task.WhenAll(stdoutLoop, stderrLoop), process);
+                HandOff(Task.WhenAll(stdoutLoop, stderrLoop), process, stallCts);
                 throw;
             }
             // An exit that raced the stop still counts as stopped.
             ct.ThrowIfCancellationRequested();
 
-            string err = string.Join(Environment.NewLine, stderrBuffer.Where(x => !string.IsNullOrWhiteSpace(x)));
-            return new YtDlpRunResult(process.ExitCode, err);
+            return new YtDlpRunResult(process.ExitCode, Snapshot(stderrBuffer));
         }
         finally
         {
-            if (!handedOff) process.Dispose();
+            if (!handedOff)
+            {
+                process.Dispose();
+                stallCts.Dispose();
+            }
         }
+    }
+
+    // The stderr loop may still be appending after a hand-off.
+    private static string Snapshot(StringBuilder sb)
+    {
+        lock (sb) return sb.ToString();
     }
 
     private static double? TryParsePercent(string line)

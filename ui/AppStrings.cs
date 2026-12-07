@@ -46,6 +46,13 @@ namespace Pickles_Playlist_Editor
         // YouTube match for SoundCloud tracks that aren't downloadable there.
         public static string Dlg_YouTubeFallback_Title => _r.GetString("Dlg_YouTubeFallback_Title");
         public static string YTFallback_NoneFound => _r.GetString("YTFallback_NoneFound");
+        public static string Dlg_YTTimedOut => _r.GetString("Dlg_YTTimedOut");
+        public static string Dlg_YTTimedOut_Title => _r.GetString("Dlg_YTTimedOut_Title");
+        public static TimedOutReportFormats TimedOutFormats() => new(
+            _r.GetString("YTTimedOut_SkippedHeader"),
+            _r.GetString("YTTimedOut_StoppedEarly"),
+            _r.GetString("YTTimedOut_TrackNumber"),
+            _r.GetString("YTFallback_More"));
         public static string YouTubeFallbackSearching(string title, int current, int total) =>
             string.Format(_r.GetString("Prog_YouTubeFallbackSearching"), title, current, total);
         public static FallbackReportFormats FallbackFormats() => new(

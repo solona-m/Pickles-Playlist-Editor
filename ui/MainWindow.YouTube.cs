@@ -106,8 +106,20 @@ namespace Pickles_Playlist_Editor
             else if (result.IsTrackList)
                 await ShowTextReportAsync(AppStrings.Dlg_TrackList_Title, FallbackReportText.ComposeTrackList(result.Fallbacks, result.TruncatedAt,
                     result.IsList && existed && !result.IsPlaylist ? affectedName : null, AppStrings.TrackListFormats()));
-            else if (result.Fallbacks.Count > 0)
-                await ShowDialogAsync(AppStrings.Dlg_YouTubeFallback_Title, FallbackReportText.Compose(result.Fallbacks, AppStrings.FallbackFormats()));
+            else
+            {
+                string timedOutText = FallbackReportText.ComposeTimedOut(result.TimedOut, result.StoppedEarly, AppStrings.TimedOutFormats());
+                if (result.Fallbacks.Count > 0)
+                {
+                    string fallbackText = FallbackReportText.Compose(result.Fallbacks, AppStrings.FallbackFormats());
+                    if (timedOutText.Length > 0)
+                        await ShowTextReportAsync(AppStrings.Dlg_YouTubeFallback_Title, fallbackText + "\n\n" + timedOutText);
+                    else
+                        await ShowDialogAsync(AppStrings.Dlg_YouTubeFallback_Title, fallbackText);
+                }
+                else if (timedOutText.Length > 0)
+                    await ShowTextReportAsync(AppStrings.Dlg_YTTimedOut_Title, timedOutText);
+            }
         }
 
         // Long reports (a track per line) need to scroll; ShowDialogAsync takes plain text.

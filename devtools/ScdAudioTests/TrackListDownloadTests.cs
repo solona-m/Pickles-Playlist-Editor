@@ -36,7 +36,7 @@ public class TrackListDownloadTests : IDisposable
         public Func<string, CancellationToken, Task<string>>? SearchAsync;
         public Func<string, string, CancellationToken, Task<string?>>? DownloadAsync;
 
-        Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url) { Probes.Add(url); throw new InvalidOperationException("no probe for track lists"); }
+        Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url, CancellationToken ct) { Probes.Add(url); throw new InvalidOperationException("no probe for track lists"); }
         Task<string> IFallbackYtDlp.SearchYouTubeAsync(string query, CancellationToken ct)
         {
             Searches.Add(query);
@@ -815,7 +815,7 @@ public class TrackListDownloadTests : IDisposable
 
     private sealed class BadProbeYtDlp : IFallbackYtDlp
     {
-        public Task<string> ProbeSoundCloudTrackAsync(string url) => Task.FromResult("{\"title\":{\"x\":1},\"duration\":200,\"uploader\":[1]}");
+        public Task<string> ProbeSoundCloudTrackAsync(string url, CancellationToken ct) => Task.FromResult("{\"title\":{\"x\":1},\"duration\":200,\"uploader\":[1]}");
         public Task<string> SearchYouTubeAsync(string query, CancellationToken ct) => Task.FromResult("{\"entries\":[]}");
         public Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct) => Task.FromResult<string?>(null);
     }
@@ -825,7 +825,7 @@ public class TrackListDownloadTests : IDisposable
     {
         var results = await YtDlpService.ApplyDrmFallbackAsync(MediaService.SoundCloud, SoundCloudLinkKind.Set,
             "ERROR: [soundcloud] 7: This video is DRM protected", new List<ProbeEntry> { new("7", "https://api.soundcloud.com/tracks/7", 1) },
-            _dir, true, new BadProbeYtDlp(), null);
+            _dir, true, new BadProbeYtDlp(), null, CancellationToken.None);
         Assert.Single(results);
         Assert.NotEqual(FallbackSkipReason.None, results[0].Reason);
     }

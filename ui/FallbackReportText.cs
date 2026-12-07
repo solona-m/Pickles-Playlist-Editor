@@ -12,6 +12,9 @@ namespace Pickles_Playlist_Editor
     /// <summary>Templates for the Spotify/CSV import report: summary {0} of {1}, truncation {0}, existing playlist {0}.</summary>
     internal sealed record TrackListReportFormats(string Summary, string Truncated, string AddedToExisting, FallbackReportFormats Lists);
 
+    /// <summary>Templates for the skipped-tracks report: header, stopped-early line, "Track {0}", "…and {0} more".</summary>
+    internal sealed record TimedOutReportFormats(string Header, string StoppedEarly, string TrackNumber, string More);
+
     internal static class FallbackReportText
     {
         internal const int MaxPerSection = 15;
@@ -40,6 +43,25 @@ namespace Pickles_Playlist_Editor
                 if (left.Count > maxPerSection) sb.AppendLine(string.Format(f.More, left.Count - maxPerSection));
             }
 
+            return sb.ToString().TrimEnd();
+        }
+
+        /// <summary>Link-set tracks that stopped responding; empty when there is nothing to say.</summary>
+        public static string ComposeTimedOut(IReadOnlyList<TimedOutTrack> tracks, bool stoppedEarly, TimedOutReportFormats f, int maxPerSection = MaxPerSection)
+        {
+            var sb = new StringBuilder();
+            if (tracks.Count > 0)
+            {
+                sb.AppendLine(f.Header);
+                foreach (var t in tracks.Take(maxPerSection))
+                    sb.AppendLine("• " + (string.IsNullOrWhiteSpace(t.Title) ? string.Format(f.TrackNumber, t.Index) : t.Title));
+                if (tracks.Count > maxPerSection) sb.AppendLine(string.Format(f.More, tracks.Count - maxPerSection));
+            }
+            if (stoppedEarly)
+            {
+                if (sb.Length > 0) sb.AppendLine();
+                sb.AppendLine(f.StoppedEarly);
+            }
             return sb.ToString().TrimEnd();
         }
 

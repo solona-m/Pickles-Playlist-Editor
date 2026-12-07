@@ -393,6 +393,11 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>No se pueden descargar de SoundCloud y se omitieron:</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0} ({1})</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>…y {0} más</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>La descarga dejó de responder y se canceló. Inténtalo de nuevo más tarde.</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>Se omitieron algunas pistas</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>Estas pistas dejaron de responder y se omitieron:</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>La descarga dejó de responder antes de obtener el resto de la lista.</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>Pista {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>no hay ninguna subida de YouTube con la misma canción, artista y duración</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud no dio su título o su duración</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>la búsqueda en YouTube no funcionó</value></data>

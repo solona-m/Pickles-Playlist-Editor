@@ -393,6 +393,11 @@ Wil je doorgaan?</value></data>
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>Niet te downloaden van SoundCloud en weggelaten:</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0} ({1})</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>…en nog {0}</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>De download reageerde niet meer en is geannuleerd. Probeer het later opnieuw.</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>Sommige nummers zijn overgeslagen</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>Deze nummers reageerden niet meer en zijn overgeslagen:</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>De download reageerde niet meer voordat de rest van de lijst was opgehaald.</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>Nummer {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>geen YouTube-upload met hetzelfde nummer, dezelfde artiest en lengte</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud gaf geen titel of lengte</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>de YouTube-zoekopdracht werkte niet</value></data>

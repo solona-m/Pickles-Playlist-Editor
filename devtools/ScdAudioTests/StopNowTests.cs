@@ -138,12 +138,12 @@ public class StopNowTests
         Assert.DoesNotMatch(@"\bct\b", core);
         Assert.DoesNotMatch(@"\bCancellationToken\b", core);
         Assert.DoesNotMatch(@"\bKill\(", core);
-        foreach (var s in new[] { "--update-to nightly", "WriteAllBytesAsync", "ExtractToDirectory" })
+        foreach (var s in new[] { "--update-to nightly\", UpdateCheckTimeout", "new DenoUpdater(ToolDirectory).EnsureAsync(DenoUpdateFlight)" })
             Assert.Contains(s, core);
 
         string d = Dialog();
         Assert.Contains("YtDlpService.EnsureUpToDateAsync().WaitAsync(ct)", Method(d, "private async Task<bool> RunTrackListAsync"));
-        Assert.Contains("await YtDlpService.EnsureUpToDateAsync();", Method(d, "private async void DownloadButton_Click"));
+        Assert.Contains("await YtDlpService.EnsureUpToDateAsync().WaitAsync(ct);", Method(d, "private async void DownloadButton_Click"));
     }
 
     [Fact] // [AC-stop-now-3]
@@ -182,15 +182,14 @@ public class StopNowTests
         string d = Dialog();
         string run = Method(d, "private async Task<bool> RunTrackListAsync");
         InOrder(run, "_trackListRun = false", "TrackListStopButton.Visibility = Visibility.Collapsed", "await PostProcessAsync()");
-        InOrder(Method(d, "private void Dialog_Closing"), "if (_trackListRun) RequestStop();");
+        InOrder(Method(d, "private void Dialog_Closing"), "if (_trackListRun || _urlRun) RequestStop();");
         string click = Method(d, "private async void DownloadButton_Click");
         int from = click.IndexOf("var tempDir = NewTempDir();", StringComparison.Ordinal);
         int to = click.IndexOf("catch (Exception ex)", from, StringComparison.Ordinal);
         Assert.True(from > 0 && to > from);
         string legacy = click[from..to];
         Assert.DoesNotContain("_stopCts", legacy);
-        Assert.DoesNotMatch(@"\bct\b", legacy);
-        Assert.Contains("YtDlpService.DownloadAudioAsync(url, tempDir, mode,", legacy);
+        Assert.Matches(@"YtDlpService\.DownloadAudioAsync\(url, tempDir, mode,[^;]*, ct\);", legacy);
     }
 
     // ---- runner and fallback wiring ----
@@ -206,22 +205,22 @@ public class StopNowTests
             InOrder(r, "bool handedOff", "finally", "if (!handedOff)", "process.Dispose()");
         }
         InOrder(plain, "try", "using var linked");
-        InOrder(prog, "try", "using var reg = ct.Register(");
+        InOrder(prog, "try", "using var reg = linked.Token.Register(");
 
-        // The read loops swallow only after a cancel.
+        // The read loops swallow only after a cancel or a stall.
         foreach (Match m in Regex.Matches(prog, @"catch \(Exception\)[^\n{]*\{ \}"))
-            Assert.Equal("catch (Exception) when (ct.IsCancellationRequested) { }", m.Value);
-        Assert.Equal(2, Regex.Matches(prog, @"catch \(Exception\) when \(ct\.IsCancellationRequested\) \{ \}").Count);
+            Assert.Equal("catch (Exception) when (linked.IsCancellationRequested) { }", m.Value);
+        Assert.Equal(2, Regex.Matches(prog, @"catch \(Exception\) when \(linked\.IsCancellationRequested\) \{ \}").Count);
 
         int loopAt = prog.IndexOf("while ((line = await", StringComparison.Ordinal);
         string loop = Block(prog[loopAt..], "while ((line = await");
         Assert.Equal(3, Regex.Matches(loop, @"onProgress\?\.Invoke").Count);
-        Assert.Single(Regex.Matches(loop, @"if \(ct\.IsCancellationRequested\)\s*continue;"));
-        int guard = loop.IndexOf("if (ct.IsCancellationRequested)", StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(loop, @"if \(linked\.IsCancellationRequested\)\s*continue;"));
+        int guard = loop.IndexOf("if (linked.IsCancellationRequested)", StringComparison.Ordinal);
         Assert.True(guard >= 0 && guard < loop.IndexOf("onProgress?.Invoke", StringComparison.Ordinal));
 
-        InOrder(prog, "stdoutLoop.WaitAsync(ct)", "WaitForExitAsync(ct)", "await stderrLoop");
-        InOrder(Block(prog, "catch (Exception) when (!ct.IsCancellationRequested)"), "kill(process)", "handedOff = true", "throw;");
+        InOrder(prog, "stdoutLoop.WaitAsync(linked.Token)", "WaitForExitAsync(linked.Token)", "await stderrLoop");
+        InOrder(Block(prog, "catch (Exception) when (!linked.IsCancellationRequested)"), "kill(process)", "handedOff = true", "throw;");
         string handOff = Method(svc, "private static void HandOff");
         Assert.Contains("catch (Exception)", handOff);
         Assert.Contains("TaskScheduler.Default", handOff);
@@ -232,16 +231,16 @@ public class StopNowTests
     public void LiveFallback_PassesToken()
     {
         string fallback = Src("Tools", "YtDlpService.Fallback.cs");
-        Assert.Single(Regex.Matches(fallback, Regex.Escape("BuildFallbackSearchArgs(query, denoArg), FallbackCallTimeout, ct)")));
+        Assert.Single(Regex.Matches(fallback, Regex.Escape("BuildFallbackSearchArgs(query, denoArg), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap)")));
         Assert.Single(Regex.Matches(fallback, Regex.Escape("MediaService.YouTube, ct)")));
-        Assert.Contains("CancellationToken.None).ConfigureAwait(false)", Method(fallback, "private static async Task<(FallbackTrackResult, FallbackSkipReason?)> MatchOneAsync"));
+        Assert.Contains("$\"SoundCloud track {id}\", ct).ConfigureAwait(false)", Method(fallback, "private static async Task<(FallbackTrackResult, FallbackSkipReason?)> MatchOneAsync"));
 
         string attempt = Method(Service(), "private static async Task<YtDlpDownloadResult> DownloadAudioAttemptAsync");
         Assert.Matches(@"RunYtDlpAsync\(BuildInfoProbeArgs\([^;]*, ct\)", attempt);
         Assert.Matches(@"RunYtDlpWithProgressAsync\([^;]*, ct\)", attempt);
-        // Legacy downloads pass no token.
+        // Link downloads pass the token too.
         foreach (Match m in Regex.Matches(Method(Service(), "public static async Task<YtDlpDownloadResult> DownloadAudioAsync"), @"DownloadAudioAttemptAsync\([^;]*;"))
-            Assert.DoesNotMatch(@"\bct\b", m.Value);
+            Assert.Matches(@"\bct\)", m.Value);
     }
 
     [Fact] // [AC-stop-now-4] [EDGE-stop-now-21]

@@ -26,6 +26,9 @@ namespace Pickles_Playlist_Editor
         public bool IsTrackList { get; init; }
         public bool IsList { get; init; }
         public int? TruncatedAt { get; init; }
+        /// <summary>Tracks of a link set that stopped responding and were skipped.</summary>
+        public List<TimedOutTrack> TimedOut { get; init; } = new();
+        public bool StoppedEarly { get; init; }
     }
 
     public sealed partial class YouTubeDownloadDialog : ContentDialog
@@ -39,6 +42,7 @@ namespace Pickles_Playlist_Editor
         private string? _autoModeKey;
         private bool _running;
         private bool _trackListRun;
+        private bool _urlRun;
         private volatile bool _stopRequested;
         private CancellationTokenSource? _stopCts;
 
@@ -145,10 +149,10 @@ namespace Pickles_Playlist_Editor
 
         private void Dialog_Closing(ContentDialog sender, ContentDialogClosingEventArgs args)
         {
-            // Closing mid-run would orphan the download; a track list stops at once instead.
+            // Closing mid-run would orphan the download; it stops at once instead.
             if (!_running) return;
             args.Cancel = true;
-            if (_trackListRun) RequestStop();
+            if (_trackListRun || _urlRun) RequestStop();
         }
 
         private void SetInputsLocked(bool locked)
@@ -228,12 +232,17 @@ namespace Pickles_Playlist_Editor
                 else
                 {
                     var tempDir = NewTempDir();
+                    _urlRun = true;
+                    TrackListStopButton.Visibility = Visibility.Visible;
+                    TrackListStopButton.IsEnabled = true;
                     try
                     {
-                        await YtDlpService.EnsureUpToDateAsync();
+                        // The update itself is never cancelled; a stop only stops waiting for it.
+                        await YtDlpService.EnsureUpToDateAsync().WaitAsync(ct);
                         var progress = CreateProgress(trackList: false);
                         var dlResult = await YtDlpService.DownloadAudioAsync(url, tempDir, mode,
-                            p => ((IProgress<YtDlpProgressInfo>)progress).Report(p));
+                            p => ((IProgress<YtDlpProgressInfo>)progress).Report(p), ct);
+                        if (_stopRequested) throw new OperationCanceledException();
 
                         DownloadResult = new YouTubeDownloadResult
                         {
@@ -243,13 +252,24 @@ namespace Pickles_Playlist_Editor
                             TargetPlaylistName = mode == YtDownloadMode.Single ? target : null,
                             Service = service,
                             Fallbacks = dlResult.Fallbacks,
+                            TimedOut = dlResult.TimedOut,
+                            StoppedEarly = dlResult.StoppedEarly,
                         };
+                        // Post-processing can't be stopped; Close waits for it.
+                        _urlRun = false;
+                        TrackListStopButton.Visibility = Visibility.Collapsed;
                         await PostProcessAsync();
+                    }
+                    catch (Exception stopped) when (_stopRequested && _urlRun)
+                    {
+                        // Stopped: nothing is imported and the dialog closes.
+                        DownloadResult = null;
+                        Logger.LogInfo("Link import stopped ({Type})", stopped.GetType().Name);
                     }
                     catch (Exception ex)
                     {
                         DownloadResult = null;
-                        StatusLabel.Text = YtDlpService.ClassifyFailure(ex.Message, service) switch
+                        StatusLabel.Text = ex is TimeoutException ? AppStrings.Dlg_YTTimedOut : YtDlpService.ClassifyFailure(ex.Message, service) switch
                         {
                             DownloadFailureKind.YouTubeCookiesExpired =>
                                 "This video requires YouTube sign-in, but the saved cookies have expired. Re-export cookies using the VRCVideoCacher browser extension.",
@@ -265,6 +285,13 @@ namespace Pickles_Playlist_Editor
                         IsPrimaryButtonEnabled = true;
                         SetInputsLocked(false);
                         args.Cancel = true;
+                    }
+                    finally
+                    {
+                        _urlRun = false;
+                        TrackListStopButton.Visibility = Visibility.Collapsed;
+                        if (DownloadResult == null)
+                            await YtDlpService.DeleteDirectoryAsync(tempDir);
                     }
                 }
             }
@@ -367,7 +394,8 @@ namespace Pickles_Playlist_Editor
         {
             if (info.FallbackTitle != null && !trackList)
             {
-                StatusLabel.Text = AppStrings.YouTubeFallbackSearching(info.FallbackTitle, info.Current, info.Total);
+                if (!_stopRequested)
+                    StatusLabel.Text = AppStrings.YouTubeFallbackSearching(info.FallbackTitle, info.Current, info.Total);
                 return;
             }
             if (!_stopRequested)
