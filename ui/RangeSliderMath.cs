@@ -5,7 +5,7 @@ namespace Pickles_Playlist_Editor
 {
     internal enum ThumbPick { Lower, Upper, Undecided }
 
-    /// <summary>Pure maths for the two-thumb BPM slider.</summary>
+    /// <summary>Pure maths for the two-thumb range slider.</summary>
     internal static class RangeSliderMath
     {
         internal static double OffsetOf(int value, int min, int max, double trackPx)

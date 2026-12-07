@@ -474,12 +474,23 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Tonalidad</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Borrar</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Mostrar canciones sin BPM/tonalidad aún</value></data>
+  <data name="FilterEnergyHeader.Text" xml:space="preserve"><value>Energía</value></data>
+  <data name="FilterEnergyMinBox.Header" xml:space="preserve"><value>Mín</value></data>
+  <data name="FilterEnergyMaxBox.Header" xml:space="preserve"><value>Máx</value></data>
+  <data name="FilterIncludeNoEnergyCheckBox.Content" xml:space="preserve"><value>Mostrar canciones sin energía aún</value></data>
+  <data name="Filter_ChipEnergy" xml:space="preserve"><value>Energía {0}–{1}</value></data>
+  <data name="Filter_BpmMinName" xml:space="preserve"><value>BPM mínimo</value></data>
+  <data name="Filter_BpmMaxName" xml:space="preserve"><value>BPM máximo</value></data>
+  <data name="Filter_EnergyMinName" xml:space="preserve"><value>Energía mínima</value></data>
+  <data name="Filter_EnergyMaxName" xml:space="preserve"><value>Energía máxima</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Restablecer</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Quitar filtro {0}</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>BPM mínimo: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>BPM máximo: {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Energía mínima: {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Energía máxima: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Rueda de tonalidades Camelot</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Haz clic en una tonalidad para mostrarla junto con sus tonalidades compatibles. Vuelve a hacer clic para quitarla.</value></data>

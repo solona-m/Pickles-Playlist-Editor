@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Pickles_Playlist_Editor.Utils
@@ -9,7 +10,7 @@ namespace Pickles_Playlist_Editor.Utils
         private static readonly Regex DurationSuffixPattern = new(@" \(\d{2}:\d{2}:\d{2}\)$");
         // A trailing energy tag ("[E7]") is never a key.
         private static readonly Regex KeySuffixPattern = new(@" \[(?![Ee](?:10|[1-9])\])[^\[\]]+\]$");
-        private static readonly Regex EnergyTagAnywhere = new(@"\[[Ee](?:10|[1-9])\]");
+        private static readonly Regex EnergyTagAnywhere = new(@"\[[Ee](10|[1-9])\]");
         private static readonly Regex TrailingEnergyTag = new(@" \[[Ee](?:10|[1-9])\]$");
         private static readonly Regex BpmSuffixPattern = new(@" \(\d+ BPM\)$");
 
@@ -41,6 +42,14 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>An energy tag anywhere in <paramref name="text"/> (hand-placed ones included).</summary>
         internal static bool HasEnergy(string? text) => text != null && EnergyTagAnywhere.IsMatch(text);
+
+        /// <summary>The number in the last energy tag in the name (the trailing one when there is one, which Re-rank rewrites and Cue-cumber reads), or null; agrees with HasEnergy.</summary>
+        internal static int? EnergyOf(string? text)
+        {
+            if (text == null) return null;
+            var all = EnergyTagAnywhere.Matches(text);
+            return all.Count == 0 ? null : int.Parse(all[^1].Groups[1].Value, CultureInfo.InvariantCulture);
+        }
 
         /// <summary>
         /// Which parts of the stats a name carries. Each getter on Settings opens the registry, so

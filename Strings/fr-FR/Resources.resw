@@ -474,12 +474,23 @@ Voulez-vous continuer ?</value></data>
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Tonalité</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Effacer</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Afficher les morceaux sans BPM/tonalité</value></data>
+  <data name="FilterEnergyHeader.Text" xml:space="preserve"><value>Énergie</value></data>
+  <data name="FilterEnergyMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterEnergyMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterIncludeNoEnergyCheckBox.Content" xml:space="preserve"><value>Afficher les morceaux sans énergie</value></data>
+  <data name="Filter_ChipEnergy" xml:space="preserve"><value>Énergie {0}–{1}</value></data>
+  <data name="Filter_BpmMinName" xml:space="preserve"><value>BPM minimum</value></data>
+  <data name="Filter_BpmMaxName" xml:space="preserve"><value>BPM maximum</value></data>
+  <data name="Filter_EnergyMinName" xml:space="preserve"><value>Énergie minimale</value></data>
+  <data name="Filter_EnergyMaxName" xml:space="preserve"><value>Énergie maximale</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Réinitialiser</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Retirer le filtre {0}</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>BPM minimum : {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>BPM maximum : {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Énergie minimale : {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Énergie maximale : {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Roue des tonalités Camelot</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Cliquez sur une tonalité pour l'afficher avec ses tonalités compatibles. Cliquez à nouveau pour l'effacer.</value></data>
