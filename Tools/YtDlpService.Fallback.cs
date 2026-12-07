@@ -99,7 +99,13 @@ public static partial class YtDlpService
             return (new(title, FallbackSkipReason.NoDetails, null), null);
         }
 
-        var info = YouTubeFallbackMatcher.ParseTrackInfo(probeJson);
+        ScTrackInfo? info;
+        try { info = YouTubeFallbackMatcher.ParseTrackInfo(probeJson); }
+        catch (Exception ex)
+        {
+            Logger.LogWarn("SoundCloud track {Id}: YouTube match failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
+            return (new(title, FallbackSkipReason.DownloadFailed, null), null);
+        }
         if (info == null)
         {
             Logger.LogWarn("Could not read yt-dlp's probe output for SoundCloud track {Id}", id);

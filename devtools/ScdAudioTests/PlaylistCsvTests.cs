@@ -77,6 +77,14 @@ public class PlaylistCsvTests : IDisposable
         Assert.Equal(180, list.Tracks[0].DurationSeconds);
     }
 
+    [Fact] // [EDGE-spotify-import-14]
+    public void Parse_DelimiterFromHeaderAfterBlankLines()
+    {
+        var list = Ok(PlaylistCsvParser.Parse("\r\n  \r\nTrack Name;Duration (ms)\r\nA, B;1000\r\n", "p"));
+        Assert.Equal("A, B", list.Tracks[0].Title);
+        Assert.Equal(1, list.Tracks[0].DurationSeconds);
+    }
+
     [Fact] // [AC-spotify-import-7] [EDGE-spotify-import-14]
     public void Parse_QuotedSemicolonInCommaHeader()
     {

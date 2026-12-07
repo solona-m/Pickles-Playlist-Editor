@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Pickles_Playlist_Editor.Tools;
 
-public enum SpotifyLinkKind { Playlist, Album, Track }
+internal enum SpotifyLinkKind { Playlist, Album, Track }
 
 internal sealed record SpotifyLink(SpotifyLinkKind Kind, string Id)
 {

@@ -335,6 +335,13 @@ public class TrackListDownloadTests : IDisposable
         }
         catch (YtDlpDownloadException) { }
 
+        // A matchable hostile title: the placed file name must still be safe.
+        var hostile = new ImportTrackList("L", new[] { new ImportTrack(1, "Song: A/B?*", "Artist", 200) }, true, null);
+        var placed = await YtDlpService.DownloadTrackListAsync(hostile, _dir, new FakeYtDlp { Search = MatchingSearch }, null);
+        Assert.NotEmpty(placed.DownloadedFiles);
+        foreach (var f in placed.DownloadedFiles)
+            Assert.DoesNotContain(Path.GetFileName(f), c => Path.GetInvalidFileNameChars().Contains(c));
+
         string[] exact = { "--allow-unplayable-formats", "--hls-use-mpegts", "--load-info-json", "--external-downloader", "--downloader " };
         foreach (var file in new[] { "YtDlpService.TrackList.cs", "SpotifyEmbedClient.cs", "PlaylistCsvParser.cs" })
             Assert.All(exact, f => Assert.DoesNotContain(f, Src("Tools", file), StringComparison.OrdinalIgnoreCase));
@@ -551,6 +558,10 @@ public class TrackListDownloadTests : IDisposable
         string changed = Method(d, "private void UrlTextBox_TextChanged");
         InOrder(changed, "IsNullOrWhiteSpace(UrlTextBox.Text)", "_csvList = null", "_csvError = null");
         Assert.Contains("x:Uid=\"ImportCsvButton\"", DialogXaml());
+        Assert.Contains("link!.Kind != SpotifyLinkKind.Track", changed);
+        Assert.Contains("if (_autoModeKey == key) return;", Method(d, "private void SwitchToPlaylistOnce"));
+        InOrder(Method(d, "private async void ImportCsvButton_Click"), "PlaylistCsvParser.ParseFile", "if (_running) return;", "_csvList = ");
+        InOrder(Method(d, "private async void DownloadButton_Click"), "args.GetDeferral()", "DownloadResult = null;", "_running = true");
 
         string main = Src("ui", "MainWindow.YouTube.cs");
         foreach (var s in new[] { "MediaService.Spotify => AppStrings.Spotify_DefaultPlaylist", "ComposeTrackList(", "result.IsList && existed", "ShowTextReportAsync(", "ScrollViewer" })
@@ -649,5 +660,22 @@ public class TrackListDownloadTests : IDisposable
         foreach (var text in texts)
             foreach (var word in new[] { "bypass", "circumvent", "workaround" })
                 Assert.DoesNotContain(word, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private sealed class BadProbeYtDlp : IFallbackYtDlp
+    {
+        public Task<string> ProbeSoundCloudTrackAsync(string url) => Task.FromResult("{\"title\":{\"x\":1},\"duration\":200,\"uploader\":[1]}");
+        public Task<string> SearchYouTubeAsync(string query) => Task.FromResult("{\"entries\":[]}");
+        public Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress) => Task.FromResult<string?>(null);
+    }
+
+    [Fact] // [EDGE-spotify-import-28]
+    public async Task SoundCloudFallback_MalformedProbeMarksOneTrack()
+    {
+        var results = await YtDlpService.ApplyDrmFallbackAsync(MediaService.SoundCloud, SoundCloudLinkKind.Set,
+            "ERROR: [soundcloud] 7: This video is DRM protected", new List<ProbeEntry> { new("7", "https://api.soundcloud.com/tracks/7", 1) },
+            _dir, true, new BadProbeYtDlp(), null);
+        Assert.Single(results);
+        Assert.NotEqual(FallbackSkipReason.None, results[0].Reason);
     }
 }

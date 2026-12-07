@@ -44,6 +44,11 @@ internal sealed class SpotifyEmbedClient : IDisposable
             Logger.LogWarn("Spotify {Kind} {Id}: the page could not be fetched: {Error}", link.Kind, link.Id, ex.Message);
             return new(SpotifyFetchStatus.Network, null);
         }
+        catch (InvalidOperationException ex) // e.g. a bad charset in the response
+        {
+            Logger.LogWarn("Spotify {Kind} {Id}: the page could not be read: {Error}", link.Kind, link.Id, ex.Message);
+            return new(SpotifyFetchStatus.Unavailable, null);
+        }
     }
 
     // Status only: page bodies are never logged.

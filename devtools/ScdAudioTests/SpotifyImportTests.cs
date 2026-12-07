@@ -268,6 +268,9 @@ public class SpotifyImportTests
         Assert.Equal(SpotifyFetchStatus.Network, (await a.FetchAsync(Link())).Status);
         using var b = new SpotifyEmbedClient(new FakeHandler(_ => throw new TaskCanceledException("timeout")));
         Assert.Equal(SpotifyFetchStatus.Network, (await b.FetchAsync(Link())).Status);
+        using var c = new SpotifyEmbedClient(new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        { Content = new ByteArrayContent(new byte[] { 0x3C }) { Headers = { { "Content-Type", "text/html; charset=bogus-charset" } } } }));
+        Assert.Equal(SpotifyFetchStatus.Unavailable, (await c.FetchAsync(Link())).Status);
     }
 
     [Fact] // [AC-spotify-import-3] [AC-spotify-import-4] [AC-spotify-import-10]
@@ -289,6 +292,9 @@ public class SpotifyImportTests
     [Fact] // [EDGE-spotify-import-24]
     public void Hygiene_NoTokenUse_FixturesRedacted_GitAttributes()
     {
+        string client = File.ReadAllText(Path.Combine(RepoRoot(), "Tools", "SpotifyEmbedClient.cs"));
+        foreach (var s in new[] { "UseCookies = false", "TimeSpan.FromSeconds(30)", "MaxResponseContentBufferSize = 10 * 1024 * 1024" })
+            Assert.Contains(s, client);
         foreach (var file in new[] { "SpotifyEmbedParser.cs", "SpotifyEmbedClient.cs", "SpotifyLink.cs" })
         {
             string src = File.ReadAllText(Path.Combine(RepoRoot(), "Tools", file));

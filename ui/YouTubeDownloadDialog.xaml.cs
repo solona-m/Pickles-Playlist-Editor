@@ -101,6 +101,7 @@ namespace Pickles_Playlist_Editor
             if (path == null) return;
 
             var parsed = await Task.Run(() => PlaylistCsvParser.ParseFile(path));
+            if (_running) return;
             _csvList = parsed.List;
             _csvError = parsed.Error == CsvImportError.None ? null : parsed.Error;
             UrlTextBox.Text = "";
@@ -196,6 +197,7 @@ namespace Pickles_Playlist_Editor
             var target = TargetPlaylistComboBox.SelectedItem as string;
 
             var deferral = args.GetDeferral();
+            DownloadResult = null;
             _running = true;
             _stopRequested = false;
             SetInputsLocked(true);
@@ -239,6 +241,7 @@ namespace Pickles_Playlist_Editor
                     }
                     catch (Exception ex)
                     {
+                        DownloadResult = null;
                         StatusLabel.Text = YtDlpService.ClassifyFailure(ex.Message, service) switch
                         {
                             DownloadFailureKind.YouTubeCookiesExpired =>
@@ -319,6 +322,7 @@ namespace Pickles_Playlist_Editor
             }
             catch (Exception ex)
             {
+                DownloadResult = null;
                 Logger.LogWarn("Playlist import failed: {Error}", ex.Message);
                 StatusLabel.Text = AppStrings.YTDownloadFailed(ex.Message);
                 return true;

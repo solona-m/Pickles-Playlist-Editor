@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Pickles_Playlist_Editor.Tools;
 
-public enum CsvImportError { None, NoTitleColumn, NoDurationColumn, NoTracks, Unreadable }
+internal enum CsvImportError { None, NoTitleColumn, NoDurationColumn, NoTracks, Unreadable }
 
 internal sealed record CsvImportResult(CsvImportError Error, ImportTrackList? List);
 
@@ -142,7 +142,8 @@ internal static class PlaylistCsvParser
     {
         int comma = 0, semicolon = 0, tab = 0;
         bool quoted = false;
-        foreach (char c in text)
+        // The header is the first non-blank line.
+        foreach (char c in text.TrimStart(' ', '\t', '\r', '\n'))
         {
             if (c == '"') quoted = !quoted;
             else if (quoted) continue;
