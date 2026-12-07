@@ -337,12 +337,18 @@ namespace Pickles_Playlist_Editor
             LoadPlaylists("");
         }
 
-        private void BringNodeIntoView(PlaylistNodeContent node) =>
+        // The tree's list is virtualised: a song under an unrealised playlist isn't listed until that row
+        // is realised (its binding expands it), so scroll to the playlist first and to the song a pass later.
+        private void BringNodeIntoView(PlaylistNodeContent node, PlaylistNodeContent parent) =>
             _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
-                // The tree's list is virtualised: ScrollIntoView realises an off-screen row, then it's brought fully into view.
-                if (FindDescendant<ListView>(PlaylistTreeView) is { } list) list.ScrollIntoView(node);
-                if (PlaylistTreeView.ContainerFromItem(node) is UIElement row) row.StartBringIntoView();
+                if (FindDescendant<ListView>(PlaylistTreeView) is not { } list) return;
+                if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }
+                list.ScrollIntoView(parent);
+                _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);
+                });
             });
 
         private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject

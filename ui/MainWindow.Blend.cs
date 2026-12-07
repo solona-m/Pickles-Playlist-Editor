@@ -82,7 +82,7 @@ namespace Pickles_Playlist_Editor
                 if (playlistNode != null && FindSongNode(playlistNode, songName) is { } songNode)
                 {
                     RestoreSelection(new[] { SelectionKey(2, BlendJob.PlaylistName, songName) });
-                    BringNodeIntoView(songNode);
+                    BringNodeIntoView(songNode, playlistNode);
                 }
                 else
                     ShowStatusNotice(AppStrings.BlendSavedHidden(songName));

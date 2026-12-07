@@ -269,7 +269,7 @@ public class BlendWiringTests
         int clear = At(run, "ClearSearchAndFilters();", saved);
         int add = At(run, "AddCreatedPlaylist(BlendJob.PlaylistName, existed);", clear);
         int select = At(run, "RestoreSelection(new[] { SelectionKey(2, BlendJob.PlaylistName, songName) });", add);
-        At(run, "BringNodeIntoView(songNode);", select);
+        At(run, "BringNodeIntoView(songNode, playlistNode);", select);
 
         string main = Src("ui/MainWindow.cs");
         string clr = Method(main, "private void ClearSearchAndFilters()");
@@ -280,7 +280,9 @@ public class BlendWiringTests
         Assert.Contains("if (!IsFilterActive) return;", clr);
         Assert.Contains("if (_searchClearedInCode) { _searchClearedInCode = false; return; }", Method(main, "private void SearchTextBox_TextChanged("));
         string reveal = Method(main, "private void BringNodeIntoView(");
-        Assert.True(At(reveal, "list.ScrollIntoView(node);") < At(reveal, "row.StartBringIntoView();")); // realise the row first
+        int listed = At(reveal, "if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }");
+        int parentFirst = At(reveal, "list.ScrollIntoView(parent);", listed);
+        At(reveal, "if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);", parentFirst); // a pass later
         Assert.True(At(clr, "_searchDebounce?.Stop();") < At(clr, "if (!IsFilterActive) return;"));
     }
 
