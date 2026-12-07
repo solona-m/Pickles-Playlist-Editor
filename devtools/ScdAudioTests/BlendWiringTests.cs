@@ -281,7 +281,7 @@ public class BlendWiringTests
         Assert.Contains("if (_searchClearedInCode) { _searchClearedInCode = false; return; }", Method(main, "private void SearchTextBox_TextChanged("));
         string reveal = Method(main, "private void BringNodeIntoView(");
         int listed = At(reveal, "if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }");
-        int parentFirst = At(reveal, "list.ScrollIntoView(parent);", listed);
+        int parentFirst = At(reveal, "list.ScrollIntoView(parent, ScrollIntoViewAlignment.Leading);", listed);
         At(reveal, "if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);", parentFirst); // a pass later
         Assert.True(At(clr, "_searchDebounce?.Stop();") < At(clr, "if (!IsFilterActive) return;"));
     }

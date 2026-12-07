@@ -344,7 +344,7 @@ namespace Pickles_Playlist_Editor
             {
                 if (FindDescendant<ListView>(PlaylistTreeView) is not { } list) return;
                 if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }
-                list.ScrollIntoView(parent);
+                list.ScrollIntoView(parent, ScrollIntoViewAlignment.Leading); // its songs show below it even if the retry misses
                 _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
                 {
                     if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);
