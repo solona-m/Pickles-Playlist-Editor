@@ -763,6 +763,8 @@ public class SearchFiltersWiringTests
         Assert.True(At(changed, "_searchFilter.SetEnergyMin(lower);") < At(changed, "_searchFilter.SetEnergyMax(upper);"));
         Assert.True(At(changed, "_searchFilter.SetEnergyMax(upper);") < At(changed, "OnSearchFilterChanged();"));
         Assert.DoesNotContain("SetBpm", changed);
+        Assert.DoesNotContain("Energy", Method(Panel, "private void OnBpmRangeChanging"));
+        Assert.DoesNotContain("Energy", Method(Panel, "private void OnBpmRangeChanged"));
     }
 
     [Fact] // [AC-energy-filter-11] [EDGE-energy-filter-24] [EDGE-energy-filter-26]

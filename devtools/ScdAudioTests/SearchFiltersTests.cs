@@ -670,6 +670,7 @@ public class SearchFiltersTests
         Assert.Equal(ThumbPick.Lower, RangeSliderMath.PickThumb(10, 10, 10, 1, 10));
         Assert.Equal(ThumbPick.Lower, RangeSliderMath.TopThumb(10, 10, 1, 10));
         Assert.Equal(ThumbPick.Upper, RangeSliderMath.PickThumb(1, 1, 1, 1, 10));
+        Assert.Equal(ThumbPick.Upper, RangeSliderMath.TopThumb(1, 1, 1, 10));
     }
 
     [Fact] // [EDGE-energy-filter-30]
