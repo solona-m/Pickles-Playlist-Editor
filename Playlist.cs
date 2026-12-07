@@ -449,7 +449,7 @@ namespace Pickles_Playlist_Editor
 
                         // Filenames carry the song's base name only — the BPM/key/length suffix is
                         // for display, not for disk.
-                        var safeName = SanitizeFileName(OptionStatsNaming.StripSuffix(song.Name));
+                        var safeName = SanitizeFileName(OptionStatsNaming.BaseName(song.Name));
                         if (string.IsNullOrWhiteSpace(safeName))
                             safeName = "audio";
 
@@ -460,7 +460,7 @@ namespace Pickles_Playlist_Editor
                         // suffix was dropped compare equal here and so keep the names they have,
                         // which is what stops this churning an entire existing library. The
                         // collision suffix has to come off first or the anchored strip misses.
-                        string currentBase = OptionStatsNaming.StripSuffix(
+                        string currentBase = OptionStatsNaming.BaseName(
                             Regex.Replace(Path.GetFileNameWithoutExtension(oldPath), @"_\d+$", ""));
                         bool baseChanged = !string.Equals(currentBase, safeName, StringComparison.OrdinalIgnoreCase);
 
@@ -1394,7 +1394,7 @@ namespace Pickles_Playlist_Editor
         /// folded into its name yet. Compared case-insensitively by the caller.
         /// </summary>
         internal static string MergeKey(Option song) =>
-            OptionStatsNaming.StripSuffix(song?.Name ?? string.Empty).Trim();
+            OptionStatsNaming.BaseName(song?.Name ?? string.Empty).Trim();
 
         /// <summary>
         /// True when this playlist's group can actually be located in storage, i.e. Save() will have

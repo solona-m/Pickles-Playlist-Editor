@@ -508,4 +508,6 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La búsqueda en YouTube no funcionó para ninguna canción. Comprueba tu conexión e inténtalo de nuevo.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube pidió iniciar sesión, así que la búsqueda se detuvo y no se importó nada. Inténtalo más tarde.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Esperando a que termine el análisis de la biblioteca…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energía</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Añade [E1]–[E10]. Al desactivarlo no se añaden etiquetas nuevas; las existentes se mantienen.</value></data>
 </root>

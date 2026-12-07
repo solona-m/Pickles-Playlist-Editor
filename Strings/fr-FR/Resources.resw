@@ -508,4 +508,6 @@ Voulez-vous continuer ?</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La recherche YouTube n'a fonctionné pour aucun titre. Vérifiez votre connexion et réessayez.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube a demandé une connexion, la recherche s'est donc arrêtée et rien n'a été importé. Réessayez plus tard.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>En attente de la fin de l’analyse de la bibliothèque…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Énergie</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Ajoute [E1]–[E10]. Le désactiver arrête les nouvelles étiquettes ; celles qui existent restent.</value></data>
 </root>

@@ -508,4 +508,6 @@
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>所有曲目的 YouTube 搜索都失败了。请检查网络连接后重试。</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube 要求登录，因此搜索已停止，未导入任何内容。请稍后重试。</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>正在等待媒体库扫描完成…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>能量</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>添加 [E1]–[E10]。关闭后不再添加新标签；已有标签保留。</value></data>
 </root>

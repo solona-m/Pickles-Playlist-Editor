@@ -508,4 +508,6 @@ Do you want to proceed?</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>The YouTube search didn't work for any track. Check your connection and try again.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube asked for a sign-in, so the search stopped and nothing was imported. Try again later.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Waiting for the library scan to finish…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energy</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Adds [E1]–[E10]. Turning it off stops new tags; existing tags stay.</value></data>
 </root>

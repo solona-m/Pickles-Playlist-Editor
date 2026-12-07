@@ -86,6 +86,7 @@
         <CheckBox x:Name="ShowKeyInNameCheckBox" x:Uid="ShowKeyInNameCheckBox" Content="Musical key" IsChecked="True"/>
         <CheckBox x:Name="ShowCamelotInNameCheckBox" x:Uid="ShowCamelotInNameCheckBox" Content="Camelot number" IsChecked="True"/>
         <CheckBox x:Name="ShowLengthInNameCheckBox" x:Uid="ShowLengthInNameCheckBox" Content="Length" IsChecked="True"/>
+        <CheckBox x:Name="ShowEnergyInNameCheckBox" x:Uid="ShowEnergyInNameCheckBox" Content="Energy" IsChecked="True"/>
 
         <TextBlock x:Uid="AiScoreLabel" Text="AI-likelihood score" FontWeight="SemiBold"/>
         <CheckBox x:Name="AiScoreCheckBox" x:Uid="AiScoreCheckBox" Content="Estimate how likely each song is to be AI-generated"/>

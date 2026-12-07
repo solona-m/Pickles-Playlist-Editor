@@ -508,4 +508,6 @@ Möchtest du fortfahren?</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>Die YouTube-Suche hat für keinen Titel funktioniert. Prüfe deine Verbindung und versuche es erneut.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube hat eine Anmeldung verlangt, daher wurde die Suche gestoppt und nichts importiert. Versuche es später erneut.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Warte, bis der Bibliotheksscan fertig ist…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energie</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Fügt [E1]–[E10] hinzu. Ausschalten stoppt neue Markierungen; vorhandene bleiben.</value></data>
 </root>

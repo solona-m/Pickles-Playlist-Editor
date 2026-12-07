@@ -182,7 +182,7 @@ namespace Pickles_Playlist_Editor
                             ? Path.Combine(outputFolder, SanitizeFileName(playlist.Name))
                             : outputFolder;
                         // Base name only — the stats suffix is for display, not for filenames.
-                        string outPath = GetUniquePath(outputDir, SanitizeFileName(OptionStatsNaming.StripSuffix(option.Name)), ".ogg");
+                        string outPath = GetUniquePath(outputDir, SanitizeFileName(OptionStatsNaming.BaseName(option.Name)), ".ogg");
                         string fullScdPath = Path.Combine(Settings.PenumbraLocation, Settings.ModName, Playlist.GetScdPath(option));
                         ScdOggExtractor.ExtractOgg(fullScdPath, outPath);
                         extracted++;

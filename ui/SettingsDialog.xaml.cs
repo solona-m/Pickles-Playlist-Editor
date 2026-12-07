@@ -40,6 +40,8 @@ namespace Pickles_Playlist_Editor
                 ShowKeyInNameCheckBox.IsChecked = Settings.ShowKeyInName;
                 ShowCamelotInNameCheckBox.IsChecked = Settings.ShowCamelotInName;
                 ShowLengthInNameCheckBox.IsChecked = Settings.ShowLengthInName;
+                ShowEnergyInNameCheckBox.IsChecked = Settings.ShowEnergyInName;
+                ToolTipService.SetToolTip(ShowEnergyInNameCheckBox, AppStrings.Get("ShowEnergyInName_Tip"));
                 AiScoreCheckBox.IsChecked = Settings.AiScoreEnabled;
                 AiScoreHintText.Text = AppStrings.AiScoreHint(AiScoreText.DownloadMb);
                 BusNumberComboBox.SelectedIndex = BusNumberToIndex(Settings.BusNumber);
@@ -457,12 +459,14 @@ namespace Pickles_Playlist_Editor
                 Settings.ShowBpmInName != (ShowBpmInNameCheckBox.IsChecked == true)
                 || Settings.ShowKeyInName != (ShowKeyInNameCheckBox.IsChecked == true)
                 || Settings.ShowCamelotInName != (ShowCamelotInNameCheckBox.IsChecked == true)
-                || Settings.ShowLengthInName != (ShowLengthInNameCheckBox.IsChecked == true);
+                || Settings.ShowLengthInName != (ShowLengthInNameCheckBox.IsChecked == true)
+                || Settings.ShowEnergyInName != (ShowEnergyInNameCheckBox.IsChecked == true);
 
             Settings.ShowBpmInName = ShowBpmInNameCheckBox.IsChecked == true;
             Settings.ShowKeyInName = ShowKeyInNameCheckBox.IsChecked == true;
             Settings.ShowCamelotInName = ShowCamelotInNameCheckBox.IsChecked == true;
             Settings.ShowLengthInName = ShowLengthInNameCheckBox.IsChecked == true;
+            Settings.ShowEnergyInName = ShowEnergyInNameCheckBox.IsChecked == true;
 
             // Unticking turns the AI score off at once (files and cache are kept); ticking only asks,
             // since turning it on needs a download that can't run inside this dialog.
