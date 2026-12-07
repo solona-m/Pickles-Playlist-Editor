@@ -112,7 +112,7 @@ public class YtDlpLimitsTests : IDisposable
         string click = Method(Src("ui", "YouTubeDownloadDialog.xaml.cs"), "private async void DownloadButton_Click");
         int at = click.IndexOf("var tempDir = NewTempDir();", StringComparison.Ordinal);
         string generic = Method(click[at..], "catch (Exception ex)");
-        InOrder(generic, "ex is TimeoutException ? AppStrings.Dlg_YTTimedOut", "IsPrimaryButtonEnabled = true", "SetInputsLocked(false)", "args.Cancel = true");
+        InOrder(generic, "ex is TimeoutException or OperationCanceledException ? AppStrings.Dlg_YTTimedOut", "IsPrimaryButtonEnabled = true", "SetInputsLocked(false)", "args.Cancel = true");
     }
 
     // ---- strings ----
@@ -403,8 +403,8 @@ public class YtDlpLimitsTests : IDisposable
     [Fact] // [AC-ytdlp-limits-stop-deno-4]
     public void Constants_Values()
     {
-        Assert.Equal(TimeSpan.FromSeconds(120), YtDlpService.InfoProbeTimeout);
-        Assert.Equal(TimeSpan.FromSeconds(120), YtDlpService.UpdateCheckTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(5), YtDlpService.InfoProbeTimeout);
+        Assert.Equal(TimeSpan.FromMinutes(10), YtDlpService.UpdateCheckTimeout);
         Assert.Equal(TimeSpan.FromSeconds(180), YtDlpService.DownloadStallTimeout);
         Assert.Equal(TimeSpan.FromMinutes(10), YtDlpService.ConvertStallTimeout);
         Assert.Equal(3, YtDlpService.MaxStallResumes);
@@ -460,7 +460,7 @@ public class YtDlpLimitsTests : IDisposable
         Assert.Single(result.DownloadedFiles);
 
         var dir2 = Path.Combine(_dir, "two");
-        var fake2 = new LimitYtDlp { SearchFails = q => q.Contains("Alpha") ? new InvalidDataException("yt-dlp.exe sent more than 512 KB of output.") : null };
+        var fake2 = new LimitYtDlp { SearchFails = q => q.Contains("Alpha") ? new InvalidDataException("yt-dlp.exe sent more than 524288 characters of output.") : null };
         var result2 = await YtDlpService.DownloadTrackListAsync(List("Alpha", "Bravo"), dir2, fake2, null, CancellationToken.None);
         Assert.Equal(FallbackSkipReason.SearchFailed, result2.Fallbacks[0].Reason);
         Assert.Equal(FallbackSkipReason.None, result2.Fallbacks[1].Reason);

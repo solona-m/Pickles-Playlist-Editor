@@ -827,7 +827,7 @@ public static partial class YtDlpService
                 }
                 ct.ThrowIfCancellationRequested();
                 if (overflowed)
-                    throw new InvalidDataException($"{Path.GetFileName(exe)} sent more than {maxOutputChars / 1024} KB of output.");
+                    throw new InvalidDataException($"{Path.GetFileName(exe)} sent more than {maxOutputChars} characters of output.");
                 throw new TimeoutException($"{Path.GetFileName(exe)} did not finish within {timeout?.TotalSeconds ?? 0:0} s.");
             }
             if (process.ExitCode != 0)

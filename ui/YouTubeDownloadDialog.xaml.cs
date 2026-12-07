@@ -269,7 +269,7 @@ namespace Pickles_Playlist_Editor
                     catch (Exception ex)
                     {
                         DownloadResult = null;
-                        StatusLabel.Text = ex is TimeoutException ? AppStrings.Dlg_YTTimedOut : YtDlpService.ClassifyFailure(ex.Message, service) switch
+                        StatusLabel.Text = ex is TimeoutException or OperationCanceledException ? AppStrings.Dlg_YTTimedOut : YtDlpService.ClassifyFailure(ex.Message, service) switch
                         {
                             DownloadFailureKind.YouTubeCookiesExpired =>
                                 "This video requires YouTube sign-in, but the saved cookies have expired. Re-export cookies using the VRCVideoCacher browser extension.",

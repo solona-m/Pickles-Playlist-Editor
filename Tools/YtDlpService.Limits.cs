@@ -13,8 +13,8 @@ internal sealed class DenoUpdateException(string message) : Exception(message);
 
 public static partial class YtDlpService
 {
-    internal static readonly TimeSpan InfoProbeTimeout = TimeSpan.FromSeconds(120);
-    internal static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromSeconds(120);
+    internal static readonly TimeSpan InfoProbeTimeout = TimeSpan.FromMinutes(5);
+    internal static readonly TimeSpan UpdateCheckTimeout = TimeSpan.FromMinutes(10); // a full ~18 MB self-update on a slow link
     internal static readonly TimeSpan DownloadStallTimeout = TimeSpan.FromSeconds(180);
     internal static readonly TimeSpan ConvertStallTimeout = TimeSpan.FromMinutes(10);
     internal const int MaxStallResumes = 3;
