@@ -37,8 +37,6 @@ namespace Pickles_Playlist_Editor
             AutomationProperties.SetName(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             _blendQueue.Changed += RefreshBlendPane;
-            // handledEventsToo: ListView takes the arrow keys before a plain KeyDown handler
-            BlendQueueList.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(BlendQueueList_KeyDown), true);
             _blendPaneReady = true;
             RefreshBlendPane();
         }
