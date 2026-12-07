@@ -173,7 +173,7 @@ No se ha modificado nada en el disco.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Listas de reproducción</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Este vídeo requiere inicio de sesión en YouTube. Para descargar vídeos con restricción de edad, instala la extensión VRCVideoCacher Cookies Exporter para Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Calcular estadísticas</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>Calculando BPM y tonalidad...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>Calculando BPM, tonalidad y energía...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Cálculo de estadísticas finalizado</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Dar a este mod su propia ruta de sonido</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>El sonido se comparte entre todos los presentes en un local, así que dos DJ cuyos mods usan la misma ruta escuchan la canción equivocada. Cambiar la tuya lo soluciona para todos los oyentes, sean cuales sean sus plugins.</value></data>
@@ -429,7 +429,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Probable humano</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artista: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Álbum: {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calculando BPM y tonalidad {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calculando BPM, tonalidad y energía {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analizando canciones para ordenar {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>No se pudieron leer {0} canción(es); se ordenaron como desconocidas.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Estadísticas listas, esperando para actualizar los nombres...</value></data>

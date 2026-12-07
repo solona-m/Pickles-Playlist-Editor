@@ -96,7 +96,17 @@ public sealed class EnergyDetectorTests : IDisposable
     }
 
     [Fact] // [EDGE-energy-score-4]
-    public void OggAnalysis_SeeksIntoBody()
+    public void OggAnalysis_NeverSeeks()
+    {
+        // Seeking first made NVorbis spin forever in Read on some real songs; the intro is decoded and dropped instead.
+        string src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Tools/EnergyOggAnalysis.cs"));
+        Assert.DoesNotContain("CurrentTime", src);
+        Assert.DoesNotContain("Seek", src);
+        Assert.DoesNotContain(".Position =", src);
+    }
+
+    [Fact] // [EDGE-energy-score-4]
+    public void OggAnalysis_SkipsIntroToBody()
     {
         // A loud intro (first 8 s of 60) is outside the 15–85% body, so it must not lift the loudness.
         string withIntro = Ffmpeg("intro", "-y -v error -f lavfi -i \"aevalsrc='if(lt(t,8),0.9*sin(2*PI*440*t),if(lt(mod(t,0.5),0.03),0.2*sin(2*PI*1000*t),0))':s=44100:d=60\" -ac 2 -c:a libvorbis -q:a 5 {out}");

@@ -173,7 +173,7 @@ Nothing has been changed on disk.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Playlists</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>This video requires YouTube sign-in. To download age-restricted videos, install the VRCVideoCacher Cookies Exporter extension for Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Compute Stats</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>Computing BPM and key...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>Computing BPM, key and energy...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Stats computation finished</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Give this mod its own sound path</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>Sound is shared between everyone in a venue, so two DJs whose mods use the same path hear the wrong song. Renaming yours fixes it for everyone listening, whatever plugins they run.</value></data>
@@ -429,7 +429,7 @@ Do you want to proceed?</value></data>
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Likely human</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artist: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Computing BPM and key {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Computing BPM, key and energy {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analysing songs for sorting {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} song(s) could not be read and were sorted as unknown.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Stats ready, waiting to update song names...</value></data>

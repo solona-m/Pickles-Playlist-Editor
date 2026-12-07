@@ -21,12 +21,7 @@ namespace Pickles_Playlist_Editor.Tools
             if (endFrame <= startFrame) throw new InvalidDataException("no audio decoded");
 
             var buffer = new float[BlockFrames * channels];
-            long position = 0;
-            if (startFrame > 0)
-            {
-                try { reader.CurrentTime = start; position = startFrame; }
-                catch { position = 0; } // seek failed: decode and discard up to the body
-            }
+            long position = 0;   // never seek: on some files NVorbis then never returns from Read; decoding the intro costs about a second
 
             var analyzer = new EnergyAnalyzer(channels, rate);
             while (position < endFrame)
