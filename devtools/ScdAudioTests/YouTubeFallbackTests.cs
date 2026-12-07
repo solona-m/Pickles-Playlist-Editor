@@ -805,7 +805,10 @@ public class YouTubeFallbackTests : IDisposable
     {
         var fake = new FakeYtDlp();
         var result = await Run(fake, Drm("1", "2"), Entries("1", "2"));
-        Assert.Equal(2, result.Count);
+        // Same results as before the token: both substituted and placed.
+        Assert.All(result, r => Assert.Equal(FallbackSkipReason.None, r.Reason));
+        Assert.All(result, r => Assert.Equal("Tonight", r.YouTubeTitle));
+        Assert.Equal(2, Directory.GetFiles(_dir, "*.ogg").Length);
         Assert.NotEmpty(fake.Tokens);
         Assert.All(fake.Tokens, t => Assert.False(t.CanBeCanceled));
     }

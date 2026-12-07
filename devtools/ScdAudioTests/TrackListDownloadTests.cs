@@ -738,7 +738,7 @@ public class TrackListDownloadTests : IDisposable
             "YtDlpService.EnsureUpToDateAsync()", "DownloadTrackListAsync(");
     }
 
-    [Fact] // [AC-spotify-import-11] [EDGE-spotify-import-33] [EDGE-spotify-import-38] [EDGE-spotify-import-39]
+    [Fact] // [AC-spotify-import-11] [EDGE-spotify-import-33] [EDGE-spotify-import-38] [EDGE-spotify-import-39] [AC-stop-now-2] [AC-stop-now-1] [EDGE-stop-now-11]
     public void Wiring_RunLock()
     {
         string xaml = DialogXaml();

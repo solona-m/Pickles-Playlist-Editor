@@ -334,9 +334,10 @@ namespace Pickles_Playlist_Editor
                 StatusLabel.Text = AppStrings.Get(YtDlpService.NoneImportedMessageKey(ex.Fallbacks));
                 return true;
             }
-            catch (Exception) when (_stopRequested && _trackListRun)
+            catch (Exception stopped) when (_stopRequested && _trackListRun)
             {
                 // Anything thrown after Stop, before post-processing, closes quietly.
+                Logger.LogInfo("Playlist import stopped ({Type})", stopped.GetType().Name);
                 return false;
             }
             catch (Exception ex)

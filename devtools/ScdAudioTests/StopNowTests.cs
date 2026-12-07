@@ -125,7 +125,7 @@ public class StopNowTests
         Assert.Contains("FetchAsync(link, ct)", fetch);
         InOrder(fetch, "if (_stopRequested) return null;", "SpotifyEmbedClient.MessageKey(");
         string run = Method(d, "private async Task<bool> RunTrackListAsync");
-        InOrder(run, "catch (YtDlpDownloadException", "catch (Exception) when (_stopRequested && _trackListRun)", "return false", "catch (Exception ex)");
+        InOrder(run, "catch (YtDlpDownloadException", "catch (Exception stopped) when (_stopRequested && _trackListRun)", "return false", "catch (Exception ex)");
         Assert.Contains("ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested)", Src("Tools", "SpotifyEmbedClient.cs"));
     }
 
@@ -152,7 +152,7 @@ public class StopNowTests
         string run = Method(Dialog(), "private async Task<bool> RunTrackListAsync");
         InOrder(run, "DownloadedFiles = dlResult.DownloadedFiles", "await PostProcessAsync();", "return false;");
         InOrder(Block(run, "catch (YtDlpDownloadException"), "if (_stopRequested) return false;");
-        InOrder(Block(run, "catch (Exception) when (_stopRequested && _trackListRun)"), "return false;");
+        InOrder(Block(run, "catch (Exception stopped) when (_stopRequested && _trackListRun)"), "return false;");
         Assert.Contains("[Tools.FallbackSkipReason.Stopped] = _r.GetString(\"TrackList_Reason_Stopped\")", Src("ui", "AppStrings.cs"));
     }
 
@@ -160,8 +160,8 @@ public class StopNowTests
     public void Wiring_PostProcessFailureAfterStopNotSwallowed()
     {
         string run = Method(Dialog(), "private async Task<bool> RunTrackListAsync");
-        Assert.Single(Regex.Matches(run, @"catch \(Exception\) when \("));
-        Assert.Contains("catch (Exception) when (_stopRequested && _trackListRun)", run);
+        Assert.Single(Regex.Matches(run, @"catch \(Exception \w+\) when \("));
+        Assert.Contains("catch (Exception stopped) when (_stopRequested && _trackListRun)", run);
         Assert.DoesNotMatch(@"when \(_stopRequested\)", run);
         InOrder(run, "_trackListRun = false", "await PostProcessAsync()");
         string generic = Block(run, "catch (Exception ex)");

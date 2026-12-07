@@ -176,8 +176,9 @@ public static partial class YtDlpService
             File.Move(file, target);
             return (new(displayTitle, FallbackSkipReason.None, pick.Title), null);
         }
-        catch (Exception) when (ct.IsCancellationRequested)
+        catch (Exception stopped) when (ct.IsCancellationRequested)
         {
+            Logger.LogInfo("{Label}: stopped ({Type})", logLabel, stopped.GetType().Name);
             return (new(displayTitle, FallbackSkipReason.Stopped, null), FallbackSkipReason.Stopped);
         }
         catch (Exception ex)
