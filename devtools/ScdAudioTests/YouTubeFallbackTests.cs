@@ -9,6 +9,7 @@ using M = Pickles_Playlist_Editor.Tools.YouTubeFallbackMatcher;
 
 namespace ScdAudioTests;
 
+[Collection("processes")]
 public class YouTubeFallbackTests : IDisposable
 {
     private static string RepoRoot() => RuntimeTargetTests.RepoRoot();
@@ -52,7 +53,7 @@ public class YouTubeFallbackTests : IDisposable
         public Func<string, string, Action<YtDlpProgressInfo>?, string?>? Download;
         public List<CancellationToken> Tokens = new();
 
-        Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url) { Probes.Add(url); return Task.FromResult(Probe(url)); }
+        Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url, CancellationToken ct) { Tokens.Add(ct); Probes.Add(url); return Task.FromResult(Probe(url)); }
         Task<string> IFallbackYtDlp.SearchYouTubeAsync(string query, CancellationToken ct) { Tokens.Add(ct); Searches.Add(query); return Task.FromResult(Search(query)); }
 
         Task<string?> IFallbackYtDlp.DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
@@ -76,8 +77,8 @@ public class YouTubeFallbackTests : IDisposable
 
     private Task<List<FallbackTrackResult>> Run(FakeYtDlp fake, string stderr, IReadOnlyList<ProbeEntry> entries,
         bool numbered = true, MediaService service = MediaService.SoundCloud, SoundCloudLinkKind kind = SoundCloudLinkKind.Set,
-        Action<YtDlpProgressInfo>? progress = null) =>
-        YtDlpService.ApplyDrmFallbackAsync(service, kind, stderr, entries, _dir, numbered, fake, progress);
+        Action<YtDlpProgressInfo>? progress = null, CancellationToken ct = default) =>
+        YtDlpService.ApplyDrmFallbackAsync(service, kind, stderr, entries, _dir, numbered, fake, progress, ct);
 
     // ---- trigger and parsing ----
 
@@ -830,17 +831,18 @@ public class YouTubeFallbackTests : IDisposable
         }
     }
 
-    [Fact] // [AC-stop-now-8] [EDGE-stop-now-19]
-    public async Task SoundCloudFallback_UsesNoneToken()
+    [Fact] // [AC-stop-now-8] [EDGE-stop-now-19] [EDGE-ytdlp-limits-stop-deno-2]
+    public async Task SoundCloudFallback_PassesToken()
     {
         var fake = new FakeYtDlp();
-        var result = await Run(fake, Drm("1", "2"), Entries("1", "2"));
+        using var cts = new CancellationTokenSource();
+        var result = await Run(fake, Drm("1", "2"), Entries("1", "2"), ct: cts.Token);
         // Same results as before the token: both substituted and placed.
         Assert.All(result, r => Assert.Equal(FallbackSkipReason.None, r.Reason));
         Assert.All(result, r => Assert.Equal("Tonight", r.YouTubeTitle));
         Assert.Equal(2, Directory.GetFiles(_dir, "*.ogg").Length);
         Assert.NotEmpty(fake.Tokens);
-        Assert.All(fake.Tokens, t => Assert.False(t.CanBeCanceled));
+        Assert.All(fake.Tokens, t => Assert.Equal(cts.Token, t));
     }
 
     [Fact] // [AC-sc-youtube-fallback-1] [EDGE-sc-youtube-fallback-4]
@@ -854,7 +856,7 @@ public class YouTubeFallbackTests : IDisposable
 
         string service = File.ReadAllText(Path.Combine(RepoRoot(), "Tools", "YtDlpService.cs"));
         Assert.Contains("ignoreNoFormats: service == MediaService.SoundCloud", service);
-        Assert.Contains("run.ExitCode != 0 && service == MediaService.SoundCloud", service);
+        Assert.Contains("outcome.ExitCode != 0 && service == MediaService.SoundCloud", service);
     }
 
     [Fact] // [EDGE-sc-youtube-fallback-6] [EDGE-sc-youtube-fallback-18]
@@ -891,9 +893,9 @@ public class YouTubeFallbackTests : IDisposable
         Assert.Equal(25, YtDlpService.MaxFallbackTracks);
         Assert.Equal(TimeSpan.FromSeconds(90), YtDlpService.FallbackCallTimeout);
         string fallback = File.ReadAllText(Path.Combine(RepoRoot(), "Tools", "YtDlpService.Fallback.cs"));
-        // Each timeout is an argument of a live yt-dlp call; only the search carries the stop token.
-        Assert.Equal(2, Regex.Matches(fallback, @"RunProcessAsync\(LocalYtDlpPath, Build\w+Args\([^)]*\), FallbackCallTimeout(, ct)?\)").Count);
-        Assert.Single(Regex.Matches(fallback, @"BuildFallbackSearchArgs\(query, denoArg\), FallbackCallTimeout, ct\)"));
+        // Each timeout is an argument of a live yt-dlp call, with the stop token and an output cap.
+        Assert.Equal(2, Regex.Matches(fallback, @"RunProcessAsync\(LocalYtDlpPath, Build\w+Args\([^)]*\), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap\)").Count);
+        Assert.Single(Regex.Matches(fallback, @"BuildFallbackSearchArgs\(query, denoArg\), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap\)"));
     }
 
     [Fact] // [EDGE-sc-youtube-fallback-33]

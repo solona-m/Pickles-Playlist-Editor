@@ -393,6 +393,11 @@ Möchtest du fortfahren?</value></data>
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>Nicht von SoundCloud herunterladbar und ausgelassen:</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0} ({1})</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>…und {0} weitere</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>Der Download hat nicht mehr reagiert und wurde abgebrochen. Bitte versuche es später erneut.</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>Einige Titel wurden übersprungen</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>Diese Titel haben nicht mehr reagiert und wurden übersprungen:</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>Der Download hat nicht mehr reagiert, bevor der Rest der Sammlung geladen war.</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>Titel {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>kein YouTube-Upload mit demselben Song, Interpreten und derselben Länge</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud hat Titel oder Länge nicht geliefert</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>die YouTube-Suche hat nicht funktioniert</value></data>

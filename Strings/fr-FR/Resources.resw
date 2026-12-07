@@ -393,6 +393,11 @@ Voulez-vous continuer ?</value></data>
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>Non téléchargeables depuis SoundCloud et laissés de côté :</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0} ({1})</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>…et {0} de plus</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>Le téléchargement ne répondait plus et a été annulé. Réessayez plus tard.</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>Certains morceaux ont été ignorés</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>Ces morceaux ne répondaient plus et ont été ignorés :</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>Le téléchargement ne répondait plus avant que le reste de la liste soit récupéré.</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>Morceau {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>aucun envoi YouTube avec le même morceau, le même artiste et la même durée</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud n'a pas fourni son titre ou sa durée</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>la recherche YouTube n'a pas fonctionné</value></data>

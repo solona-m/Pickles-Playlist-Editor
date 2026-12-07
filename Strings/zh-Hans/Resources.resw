@@ -393,6 +393,11 @@
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>无法从 SoundCloud 下载，已跳过：</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0}（{1}）</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>……还有 {0} 首</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>下载已停止响应并已取消。请稍后再试。</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>已跳过部分曲目</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>以下曲目停止响应，已跳过：</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>下载在获取列表其余部分之前停止响应。</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>曲目 {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>YouTube 上没有歌曲、艺人和时长都相同的上传</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud 没有提供标题或时长</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>YouTube 搜索失败</value></data>

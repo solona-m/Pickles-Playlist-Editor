@@ -5,7 +5,7 @@ namespace Pickles_Playlist_Editor.Tools;
 /// <summary>The yt-dlp calls the YouTube match makes, behind a seam so tests need no network.</summary>
 internal interface IFallbackYtDlp
 {
-    Task<string> ProbeSoundCloudTrackAsync(string url);
+    Task<string> ProbeSoundCloudTrackAsync(string url, CancellationToken ct);
     Task<string> SearchYouTubeAsync(string query, CancellationToken ct);
     Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct);
 }
@@ -28,7 +28,7 @@ public static partial class YtDlpService
     /// </summary>
     internal static async Task<List<FallbackTrackResult>> ApplyDrmFallbackAsync(
         MediaService service, SoundCloudLinkKind kind, string stderr, IReadOnlyList<ProbeEntry> entries,
-        string outputDirectory, bool numbered, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo>? onProgress)
+        string outputDirectory, bool numbered, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
     {
         var results = new List<FallbackTrackResult>();
         if (service != MediaService.SoundCloud) return results;
@@ -59,7 +59,7 @@ public static partial class YtDlpService
                 result = new(id, reason, null);
             else
             {
-                (result, stop) = await MatchOneAsync(id, byId.GetValueOrDefault(id), i + 1, total, outputDirectory, numbered, ytdlp, onProgress).ConfigureAwait(false);
+                (result, stop) = await MatchOneAsync(id, byId.GetValueOrDefault(id), i + 1, total, outputDirectory, numbered, ytdlp, onProgress, ct).ConfigureAwait(false);
             }
 
             results.Add(result);
@@ -70,7 +70,7 @@ public static partial class YtDlpService
     }
 
     private static async Task<(FallbackTrackResult, FallbackSkipReason?)> MatchOneAsync(string id, ProbeEntry? entry, int n, int total,
-        string outputDirectory, bool numbered, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo>? onProgress)
+        string outputDirectory, bool numbered, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
     {
         string title = id;
         void Report(YtDlpProgressInfo? inner) => onProgress?.Invoke(new YtDlpProgressInfo
@@ -85,11 +85,17 @@ public static partial class YtDlpService
         if (entry == null || !MediaUrlInfo.TryValidate(entry.Url, out var url) || MediaUrlInfo.Classify(url) != MediaService.SoundCloud)
             return (new(title, FallbackSkipReason.NoDetails, null), null);
 
+        if (ct.IsCancellationRequested)
+            return (new(title, FallbackSkipReason.Stopped, null), FallbackSkipReason.Stopped);
         Report(null);
         string probeJson;
         try
         {
-            probeJson = await ytdlp.ProbeSoundCloudTrackAsync(url).ConfigureAwait(false);
+            probeJson = await ytdlp.ProbeSoundCloudTrackAsync(url, ct).ConfigureAwait(false);
+        }
+        catch (Exception) when (ct.IsCancellationRequested)
+        {
+            return (new(title, FallbackSkipReason.Stopped, null), FallbackSkipReason.Stopped);
         }
         catch (Exception ex)
         {
@@ -115,7 +121,7 @@ public static partial class YtDlpService
         Report(null);
 
         return await SearchAndPlaceAsync(info, info.Title, info.Title, entry.Index, numbered, Path.Combine(outputDirectory, $"yt-fallback-{n}"),
-            outputDirectory, ytdlp, Report, $"SoundCloud track {id}", CancellationToken.None).ConfigureAwait(false);
+            outputDirectory, ytdlp, Report, $"SoundCloud track {id}", ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -195,11 +201,11 @@ public static partial class YtDlpService
     /// <summary>The real calls. None of them carries the SoundCloud sign-in or the saved YouTube cookies.</summary>
     private sealed class LiveFallbackYtDlp(string denoArg, string ffmpegArg) : IFallbackYtDlp
     {
-        public Task<string> ProbeSoundCloudTrackAsync(string url) =>
-            RunProcessAsync(LocalYtDlpPath, BuildFallbackProbeArgs(url, denoArg), FallbackCallTimeout);
+        public Task<string> ProbeSoundCloudTrackAsync(string url, CancellationToken ct) =>
+            RunProcessAsync(LocalYtDlpPath, BuildFallbackProbeArgs(url, denoArg), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap);
 
         public Task<string> SearchYouTubeAsync(string query, CancellationToken ct) =>
-            RunProcessAsync(LocalYtDlpPath, BuildFallbackSearchArgs(query, denoArg), FallbackCallTimeout, ct);
+            RunProcessAsync(LocalYtDlpPath, BuildFallbackSearchArgs(query, denoArg), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap);
 
         public async Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
         {
