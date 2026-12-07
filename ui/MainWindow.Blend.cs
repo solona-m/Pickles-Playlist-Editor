@@ -74,9 +74,9 @@ namespace Pickles_Playlist_Editor
                 catch { _blendSaving = false; LoadPlaylists(SearchText); throw; } // a half-finished save may have touched Blends
                 _blendSaving = false; // saved: closing is fine again, even with the summary open
                 saved = true;
-                BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames()); // the queue stays; its old name is taken now
 
                 AddCreatedPlaylist(BlendJob.PlaylistName, existed);
+                BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames()); // after the refresh: the queue stays, its old name is taken now
                 var playlistNode = FindPlaylistNode(BlendJob.PlaylistName);
                 if (playlistNode != null && FindSongNode(playlistNode, songName) != null)
                     RestoreSelection(new[] { SelectionKey(2, BlendJob.PlaylistName, songName) });

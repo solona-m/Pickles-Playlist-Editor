@@ -42,12 +42,13 @@ namespace Pickles_Playlist_Editor
 
         private void SetBlendPaneOpen(bool open)
         {
+            bool opening = open && BlendPane.Visibility != Visibility.Visible;
             BlendPane.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             _syncingBlendToggle = true;
             try { BlendButton.IsChecked = open; }
             finally { _syncingBlendToggle = false; }
             if (open && string.IsNullOrWhiteSpace(BlendNameBox.Text)) BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames());
-            if (open) RefreshBlendPane();
+            if (opening) RefreshBlendPane(); // a reopen picks up stats computed meanwhile
         }
 
         private void BlendButton_Checked(object sender, RoutedEventArgs e) { if (!_syncingBlendToggle) SetBlendPaneOpen(true); }
@@ -153,7 +154,7 @@ namespace Pickles_Playlist_Editor
             }
             catch (Exception ex)
             {
-                Logger.LogError("Add to blend targets: {Error}", ex.Message);
+                Logger.LogError("Add to blend targets: {Error}", ex);
                 return new();
             }
         }

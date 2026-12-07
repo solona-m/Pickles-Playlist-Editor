@@ -131,6 +131,31 @@ public class BlendQueueTests
         Assert.Empty(q.Items);
     }
 
+    [Fact] // [AC-blend-queue-9] [EDGE-blend-queue-8]
+    public void EmptiedQueue_RecordsTheNewRoot()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a") }, Root);
+        q.Remove(q.Items[0]);
+        q.Add(new[] { S("b") }, @"E:\Other");
+        Assert.Equal(@"E:\Other", q.ModRoot);
+        Assert.False(q.ResetIfModRootChanged(@"E:\Other"));
+        Assert.Single(q.Items);
+    }
+
+    [Fact] // [EDGE-blend-queue-2]
+    public void Add_SkipsBlankScdRel()
+    {
+        var q = new BlendQueue();
+        int changed = 0;
+        q.Changed += () => changed++;
+        Assert.Empty(q.Add(new[] { S(""), S("  ") }, Root));
+        Assert.Empty(q.Items);
+        Assert.Null(q.ModRoot);
+        Assert.Equal(0, changed);
+        Assert.Single(q.Add(new[] { S(""), S("a") }, Root));
+    }
+
     [Fact] // [AC-blend-queue-9] [EDGE-blend-queue-23]
     public void SameRoot_IgnoresCaseAndTrailingSeparator()
     {

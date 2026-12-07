@@ -138,11 +138,14 @@ public class BlendQueueWiringTests
         int level2 = At(t, "if (node.Level == 2)");
         int level1 = At(t, "else if (node.Level == 1)");
         Assert.DoesNotContain("ShownBySearch(", t[level2..level1]);
+        // [EDGE-blend-queue-2] both branches go through the no-audio filter
+        Assert.Contains("GetSongTargetsForNode(node)", t[level2..level1]);
+        Assert.Contains("GetSongTargetsForNode(node)", t[level1..]);
         Assert.Contains("(!filtered || ShownBySearch(", t[level1..]);
         Assert.Contains("bool filtered = IsFilterActive;", t);
         Assert.Contains("var seen = new HashSet<Option>();", t);
         Assert.True(At(t, "try") < At(t, "catch (Exception ex)"));
-        Assert.Contains("Logger.LogError(", t);
+        Assert.Contains("Logger.LogError(\"Add to blend targets: {Error}\", ex);", t);
         Assert.Contains("return new();", t[At(t, "catch (Exception ex)")..]);
         string shown = Method(Src("ui/MainWindowCore.cs"), "private bool ShownBySearch(");
         Assert.Contains("PassesSearchFilter(song, scd, modRoot)", shown);
@@ -306,7 +309,8 @@ public class BlendQueueWiringTests
     {
         string run = Method(Blend(), "private async Task DoBlendAsync(BlendRequest request)");
         int saved = At(run, "saved = true;");
-        At(run, "BlendNameBox.Text = BlendPreview.DefaultName(", saved);
+        int refreshed = At(run, "AddCreatedPlaylist(", saved);
+        At(run, "BlendNameBox.Text = BlendPreview.DefaultName(", refreshed);
         Assert.DoesNotContain("_blendQueue.Clear()", run);
     }
 

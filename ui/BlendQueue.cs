@@ -64,6 +64,7 @@ namespace Pickles_Playlist_Editor
         {
             var queued = new HashSet<string>(Items.Select(i => PathKey(i.Source.ScdRel)), StringComparer.OrdinalIgnoreCase);
             var added = new List<BlendQueueItem>();
+            bool wasEmpty = Items.Count == 0;
             Batch(() =>
             {
                 foreach (var s in sources)
@@ -73,7 +74,7 @@ namespace Pickles_Playlist_Editor
                     Items.Add(item);
                     added.Add(item);
                 }
-                if (added.Count > 0) ModRoot ??= modRoot;
+                if (added.Count > 0 && (wasEmpty || ModRoot == null)) ModRoot = modRoot; // an emptied queue starts over
             }, raise: () => added.Count > 0);
             return added;
         }
