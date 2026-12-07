@@ -177,14 +177,24 @@ public class PlaylistCsvTests : IDisposable
     }
 
     [Theory] // [EDGE-spotify-import-18]
-    [InlineData("A\\, B,C", "A, B")]
-    [InlineData("A;B", "A")]
-    [InlineData("A, B", "A")]
-    [InlineData("", null)]
-    public void Artist_SplitAndUnescape(string cell, string? expected)
+    [InlineData("Artist Name(s)", "A\\, B,C", "A, B")]
+    [InlineData("Artist Name(s)", "A, B", "A")]
+    [InlineData("Artist", "A;B", "A")]
+    [InlineData("Artist", "Earth, Wind & Fire", "Earth, Wind & Fire")]
+    [InlineData("Artist Name", "Tyler, The Creator", "Tyler, The Creator")]
+    [InlineData("Artist", "", null)]
+    public void Artist_SplitAndUnescape(string header, string cell, string? expected)
     {
-        string csv = "Track Name\tArtist\tDuration (ms)\nS\t" + cell + "\t1000\n";
+        string csv = "Track Name\t" + header + "\tDuration (ms)\nS\t" + cell + "\t1000\n";
         Assert.Equal(expected, Ok(PlaylistCsvParser.Parse(csv, "p")).Tracks[0].Artist);
+    }
+
+    [Fact] // [EDGE-spotify-import-14]
+    public void Parse_ExcelSepLine()
+    {
+        var list = Ok(PlaylistCsvParser.Parse("sep=;\r\nTrack Name;Artist;Duration\r\nA, B;C;3:00\r\n", "p"));
+        Assert.Equal("A, B", list.Tracks[0].Title);
+        Assert.Equal("C", list.Tracks[0].Artist);
     }
 
     [Fact] // [EDGE-spotify-import-11]

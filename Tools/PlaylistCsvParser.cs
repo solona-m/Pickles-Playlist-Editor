@@ -14,7 +14,7 @@ internal sealed record CsvImportResult(CsvImportError Error, ImportTrackList? Li
 internal static class PlaylistCsvParser
 {
     private static readonly string[] TitleHeaders = { "Track Name", "Title", "Name" };
-    private static readonly string[] ArtistHeaders = { "Artist Name(s)", "Artist", "Artists" };
+    private static readonly string[] ArtistHeaders = { "Artist Name(s)", "Artist Name", "Artist", "Artists" };
     // (header, value is milliseconds)
     private static readonly (string Header, bool Ms)[] DurationHeaders = { ("Duration (ms)", true), ("Track Duration (ms)", true), ("Duration", false) };
 
@@ -56,6 +56,8 @@ internal static class PlaylistCsvParser
         int title = Find(header, TitleHeaders);
         if (title < 0) return new(CsvImportError.NoTitleColumn, null);
         int artist = Find(header, ArtistHeaders);
+        // Only Exportify's "Artist Name(s)" joins artists with commas (escaping "\," inside names).
+        bool commaJoined = artist >= 0 && header[artist].Equals("Artist Name(s)", StringComparison.OrdinalIgnoreCase);
         int duration = -1;
         bool ms = false;
         foreach (var (h, isMs) in DurationHeaders)
@@ -71,7 +73,7 @@ internal static class PlaylistCsvParser
             string Cell(int i) => i >= 0 && i < row.Length ? row[i] : string.Empty;
             string name = Cell(title).Trim();
             if (name.Length == 0) continue;
-            tracks.Add(new ImportTrack(tracks.Count + 1, name, FirstArtist(Cell(artist)), ParseDuration(Cell(duration), ms)));
+            tracks.Add(new ImportTrack(tracks.Count + 1, name, FirstArtist(Cell(artist), commaJoined), ParseDuration(Cell(duration), ms)));
         }
 
         if (tracks.Count == 0) return new(CsvImportError.NoTracks, null);
@@ -91,8 +93,16 @@ internal static class PlaylistCsvParser
     /// <summary>RFC 4180 records with the delimiter taken from the header line. Lenient: an unclosed quote runs to the end.</summary>
     internal static List<string[]> ReadRows(string text)
     {
-        if (text.StartsWith('﻿')) text = text[1..];
+        if (text.StartsWith('\uFEFF')) text = text[1..];
         char delimiter = DetectDelimiter(text);
+        // Excel's "sep=;" first line names the delimiter.
+        string lead = text.TrimStart();
+        if (lead.StartsWith("sep=", StringComparison.OrdinalIgnoreCase) && lead.Length > 4 && lead[4] is not ('\r' or '\n'))
+        {
+            delimiter = lead[4];
+            int eol = lead.IndexOfAny(new[] { '\r', '\n' });
+            text = eol < 0 ? string.Empty : lead[eol..];
+        }
 
         var rows = new List<string[]>();
         var fields = new List<string>();
@@ -190,14 +200,14 @@ internal static class PlaylistCsvParser
     }
 
     // First credited artist; "\," is an escaped comma inside a name.
-    private static string? FirstArtist(string cell)
+    private static string? FirstArtist(string cell, bool commaJoined)
     {
         var sb = new StringBuilder();
         for (int i = 0; i < cell.Length; i++)
         {
             char c = cell[i];
             if (c == '\\' && i + 1 < cell.Length && cell[i + 1] == ',') { sb.Append(','); i++; }
-            else if (c is ',' or ';') break;
+            else if (c == ';' || (c == ',' && commaJoined)) break;
             else sb.Append(c);
         }
         string artist = sb.ToString().Trim();

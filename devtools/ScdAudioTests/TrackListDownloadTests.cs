@@ -415,6 +415,12 @@ public class TrackListDownloadTests : IDisposable
         Assert.Equal(40, all.Split('\n').Count(l => l.StartsWith("• ")));
         Assert.DoesNotContain("more", all);
         Assert.Equal(15, FallbackReportText.Compose(many, Lists).Split('\n').Count(l => l.StartsWith("• ")));
+
+        var capped = many.Concat(Enumerable.Range(1, 5000).Select(i => new FallbackTrackResult($"C{i}", FallbackSkipReason.TooMany, null))).ToList();
+        string cappedText = FallbackReportText.ComposeTrackList(capped, null, null, English);
+        Assert.Equal(41, cappedText.Split('\n').Count(l => l.StartsWith("• ")));
+        Assert.Contains("5000", cappedText);
+        Assert.DoesNotContain("C1 ", cappedText);
     }
 
     // ---- strings ----
@@ -559,6 +565,8 @@ public class TrackListDownloadTests : IDisposable
         InOrder(changed, "IsNullOrWhiteSpace(UrlTextBox.Text)", "_csvList = null", "_csvError = null");
         Assert.Contains("x:Uid=\"ImportCsvButton\"", DialogXaml());
         Assert.Contains("link!.Kind != SpotifyLinkKind.Track", changed);
+        InOrder(Method(d, "private async Task<bool> RunTrackListAsync"), "TruncatedAt = list.TruncatedAt",
+            "_trackListRun = false", "TrackListStopButton.Visibility = Visibility.Collapsed", "await PostProcessAsync()");
         Assert.Contains("if (_autoModeKey == key) return;", Method(d, "private void SwitchToPlaylistOnce"));
         InOrder(Method(d, "private async void ImportCsvButton_Click"), "PlaylistCsvParser.ParseFile", "if (_running) return;", "_csvList = ");
         InOrder(Method(d, "private async void DownloadButton_Click"), "args.GetDeferral()", "DownloadResult = null;", "_running = true");

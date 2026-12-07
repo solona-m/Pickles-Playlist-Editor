@@ -311,6 +311,9 @@ namespace Pickles_Playlist_Editor
                     IsList = list.IsList,
                     TruncatedAt = list.TruncatedAt,
                 };
+                // Post-processing can't be stopped; Close waits for it.
+                _trackListRun = false;
+                TrackListStopButton.Visibility = Visibility.Collapsed;
                 await PostProcessAsync();
                 return false;
             }

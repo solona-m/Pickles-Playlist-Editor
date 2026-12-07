@@ -51,7 +51,14 @@ namespace Pickles_Playlist_Editor
             if (truncatedAt is { } limit) sb.AppendLine(string.Format(f.Truncated, limit));
             if (addedToExisting != null) sb.AppendLine(string.Format(f.AddedToExisting, addedToExisting));
             sb.AppendLine();
-            sb.Append(Compose(results, f.Lists, int.MaxValue));
+            // Tracks over the cap are one line, not thousands.
+            var overCap = results.Where(r => r.Reason == FallbackSkipReason.TooMany).ToList();
+            sb.Append(Compose(results.Where(r => r.Reason != FallbackSkipReason.TooMany).ToList(), f.Lists, int.MaxValue));
+            if (overCap.Count > 0)
+            {
+                string reason = f.Lists.Reasons.TryGetValue(FallbackSkipReason.TooMany, out var r) ? r : nameof(FallbackSkipReason.TooMany);
+                sb.AppendLine().AppendLine().Append(string.Format(f.Lists.SkippedEntry, string.Format(f.Lists.More, overCap.Count), reason));
+            }
             return sb.ToString().TrimEnd();
         }
     }
