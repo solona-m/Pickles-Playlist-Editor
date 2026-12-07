@@ -26,7 +26,8 @@ public enum FallbackSkipReason
     DownloadFailed,
     SoundCloudRateLimited,
     YouTubeBlocked,
-    TooMany
+    TooMany,
+    Stopped
 }
 
 public sealed record FallbackTrackResult(string SoundCloudTitle, FallbackSkipReason Reason, string? YouTubeTitle)

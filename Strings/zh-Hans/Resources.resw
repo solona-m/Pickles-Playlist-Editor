@@ -115,7 +115,7 @@
   <data name="Menu_MoveToPlaylist" xml:space="preserve"><value>移动到播放列表</value></data>
   <data name="Dlg_ErrorMoveSongs" xml:space="preserve"><value>无法移动歌曲：{0}</value></data>
   <data name="Status_MovedHiddenBySearch" xml:space="preserve"><value>已将 {0} 首歌曲移动到 {1}（被当前搜索隐藏）</value></data>
-  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>请输入 YouTube 或 SoundCloud 链接。</value></data>
+  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>请输入 YouTube、SoundCloud 或 Spotify 链接，或导入播放列表 CSV。</value></data>
   <data name="Dlg_UnsupportedUrl" xml:space="preserve"><value>这不像是网址。请粘贴以 https:// 开头的完整链接。</value></data>
   <data name="Prog_PreparingDownload" xml:space="preserve"><value>正在准备下载…</value></data>
   <data name="Prog_PostProcessingAudio" xml:space="preserve"><value>正在后期处理音频…</value></data>
@@ -478,4 +478,33 @@
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot 调性轮</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>点击一个调性以显示它及其兼容调性。再次点击可清除。</value></data>
+  <data name="Dlg_SpotifyUnavailable" xml:space="preserve"><value>Spotify 导入暂时不可用 — 请改用 CSV 导入。</value></data>
+  <data name="Dlg_SpotifyNotFound" xml:space="preserve"><value>未找到此 Spotify 播放列表、专辑或曲目，或者它是私密的。只能导入公开链接。</value></data>
+  <data name="Dlg_SpotifyNetwork" xml:space="preserve"><value>无法连接 Spotify。请检查网络连接后重试。</value></data>
+  <data name="Dlg_SpotifyUnsupportedLink" xml:space="preserve"><value>只能导入 open.spotify.com 的播放列表、专辑和曲目链接。在 Spotify 中使用“分享 &gt; 复制链接”。</value></data>
+  <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>没有可导入的曲目。播放列表为空（或是私密的）。</value></data>
+  <data name="Prog_ReadingSpotify" xml:space="preserve"><value>正在读取 Spotify 页面…</value></data>
+  <data name="Prog_TrackListSearching" xml:space="preserve"><value>正在 YouTube 上查找“{0}”（{1}/{2}）</value></data>
+  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>将在当前曲目完成后停止…</value></data>
+  <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify 播放列表</value></data>
+  <data name="ImportCsvButton.Content" xml:space="preserve"><value>导入播放列表 CSV...</value></data>
+  <data name="OpenExportifyLink.Content" xml:space="preserve"><value>打开 Exportify</value></data>
+  <data name="TrackListStopButton.Content" xml:space="preserve"><value>停止</value></data>
+  <data name="Csv_Selected" xml:space="preserve"><value>{0}：{1} 首曲目。点击“下载”导入。</value></data>
+  <data name="Csv_NoTitleColumn" xml:space="preserve"><value>此 CSV 没有歌曲标题列。需要名为“Track Name”、“Title”或“Name”的表头。</value></data>
+  <data name="Csv_NoDurationColumn" xml:space="preserve"><value>此 CSV 没有歌曲时长列。需要名为“Duration (ms)”、“Track Duration (ms)”或“Duration”的表头。</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>无法读取 CSV 文件。请在其他程序中关闭它后重试。</value></data>
+  <data name="Dlg_TrackList_Title" xml:space="preserve"><value>播放列表导入</value></data>
+  <data name="TrackList_Summary" xml:space="preserve"><value>已导入 {0}/{1} 首曲目。</value></data>
+  <data name="TrackList_Truncated" xml:space="preserve"><value>Spotify 公开页面只显示前 {0} 首曲目，因此只导入了这些。如需完整播放列表，请将其导出为 CSV（例如使用 Exportify）后导入该 CSV。</value></data>
+  <data name="TrackList_AddedToExisting" xml:space="preserve"><value>歌曲已添加到你现有的播放列表“{0}”。</value></data>
+  <data name="TrackList_MatchedHeader" xml:space="preserve"><value>在 YouTube 上找到：</value></data>
+  <data name="TrackList_SkippedHeader" xml:space="preserve"><value>未导入：</value></data>
+  <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>未提供歌曲时长</value></data>
+  <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>只导入前 {0} 首曲目</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>在此曲目之前已停止</value></data>
+  <data name="TrackList_NoneFound" xml:space="preserve"><value>没有任何曲目找到匹配的 YouTube 上传，因此未导入任何内容。</value></data>
+  <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>没有任何曲目有可用的歌曲时长，因此无法匹配。请检查文件的 Duration 列。</value></data>
+  <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>所有曲目的 YouTube 搜索都失败了。请检查网络连接后重试。</value></data>
+  <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube 要求登录，因此搜索已停止，未导入任何内容。请稍后重试。</value></data>
 </root>

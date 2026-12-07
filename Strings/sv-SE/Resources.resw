@@ -114,7 +114,7 @@
   <data name="Menu_MoveToPlaylist" xml:space="preserve"><value>Flytta till spellista</value></data>
   <data name="Dlg_ErrorMoveSongs" xml:space="preserve"><value>Det gick inte att flytta låtar: {0}</value></data>
   <data name="Status_MovedHiddenBySearch" xml:space="preserve"><value>{0} låt(ar) flyttade till {1} (dolda av den aktuella sökningen)</value></data>
-  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Ange en YouTube- eller SoundCloud-URL.</value></data>
+  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Ange en YouTube-, SoundCloud- eller Spotify-URL, eller importera en spellist-CSV.</value></data>
   <data name="Dlg_UnsupportedUrl" xml:space="preserve"><value>Det där ser inte ut som en webbadress. Klistra in en fullständig länk som börjar med https://</value></data>
   <data name="Prog_PreparingDownload" xml:space="preserve"><value>Förbereder nedladdning...</value></data>
   <data name="Prog_PostProcessingAudio" xml:space="preserve"><value>Efterbearbetar ljud...</value></data>
@@ -478,4 +478,33 @@ Vill du fortsätta?</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-tonartshjul</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Klicka på en tonart för att visa den och dess kompatibla tonarter. Klicka igen för att rensa.</value></data>
+  <data name="Dlg_SpotifyUnavailable" xml:space="preserve"><value>Spotify-import är tillfälligt otillgänglig — använd CSV-import i stället.</value></data>
+  <data name="Dlg_SpotifyNotFound" xml:space="preserve"><value>Den här Spotify-spellistan, albumet eller låten hittades inte eller är privat. Bara offentliga länkar kan importeras.</value></data>
+  <data name="Dlg_SpotifyNetwork" xml:space="preserve"><value>Det gick inte att nå Spotify. Kontrollera internetanslutningen och försök igen.</value></data>
+  <data name="Dlg_SpotifyUnsupportedLink" xml:space="preserve"><value>Bara spellist-, album- och låtlänkar från open.spotify.com kan importeras. I Spotify, använd Dela &gt; Kopiera länk.</value></data>
+  <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Inga låtar att importera. Spellistan är tom (eller privat).</value></data>
+  <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Läser Spotify-sidan…</value></data>
+  <data name="Prog_TrackListSearching" xml:space="preserve"><value>Söker efter ”{0}” på YouTube ({1}/{2})</value></data>
+  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Stoppar efter den aktuella låten…</value></data>
+  <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-spellista</value></data>
+  <data name="ImportCsvButton.Content" xml:space="preserve"><value>Importera spellist-CSV...</value></data>
+  <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Öppna Exportify</value></data>
+  <data name="TrackListStopButton.Content" xml:space="preserve"><value>Stoppa</value></data>
+  <data name="Csv_Selected" xml:space="preserve"><value>{0}: {1} låtar. Klicka på Ladda ner för att importera dem.</value></data>
+  <data name="Csv_NoTitleColumn" xml:space="preserve"><value>Den här CSV-filen saknar kolumn för låttitel. En rubrik ”Track Name”, ”Title” eller ”Name” förväntades.</value></data>
+  <data name="Csv_NoDurationColumn" xml:space="preserve"><value>Den här CSV-filen saknar kolumn för låtlängd. En rubrik ”Duration (ms)”, ”Track Duration (ms)” eller ”Duration” förväntades.</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>CSV-filen kunde inte läsas. Stäng den i andra program och försök igen.</value></data>
+  <data name="Dlg_TrackList_Title" xml:space="preserve"><value>Spellistimport</value></data>
+  <data name="TrackList_Summary" xml:space="preserve"><value>Importerade {0} av {1} låtar.</value></data>
+  <data name="TrackList_Truncated" xml:space="preserve"><value>Spotifys offentliga sida visar bara de första {0} låtarna, så bara de importerades. För hela spellistan, exportera den till CSV (till exempel med Exportify) och importera CSV-filen.</value></data>
+  <data name="TrackList_AddedToExisting" xml:space="preserve"><value>Låtarna lades till i din befintliga spellista ”{0}”.</value></data>
+  <data name="TrackList_MatchedHeader" xml:space="preserve"><value>Hittade på YouTube:</value></data>
+  <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Utelämnade:</value></data>
+  <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>ingen låtlängd angiven</value></data>
+  <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>bara de första {0} låtarna importeras</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>stoppades före den här låten</value></data>
+  <data name="TrackList_NoneFound" xml:space="preserve"><value>Ingen av låtarna hade en matchande YouTube-uppladdning, så inget importerades.</value></data>
+  <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Ingen av låtarna hade en användbar låtlängd, så inget kunde matchas. Kontrollera filens Duration-kolumn.</value></data>
+  <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>YouTube-sökningen fungerade inte för någon låt. Kontrollera anslutningen och försök igen.</value></data>
+  <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube bad om inloggning, så sökningen stoppades och inget importerades. Försök igen senare.</value></data>
 </root>

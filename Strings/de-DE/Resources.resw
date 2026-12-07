@@ -114,7 +114,7 @@
   <data name="Menu_MoveToPlaylist" xml:space="preserve"><value>In Wiedergabeliste verschieben</value></data>
   <data name="Dlg_ErrorMoveSongs" xml:space="preserve"><value>Songs konnten nicht verschoben werden: {0}</value></data>
   <data name="Status_MovedHiddenBySearch" xml:space="preserve"><value>{0} Song(s) nach {1} verschoben (durch die aktuelle Suche ausgeblendet)</value></data>
-  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Bitte geben Sie eine YouTube- oder SoundCloud-URL ein.</value></data>
+  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Bitte gib eine YouTube-, SoundCloud- oder Spotify-URL ein oder importiere eine Playlist-CSV.</value></data>
   <data name="Dlg_UnsupportedUrl" xml:space="preserve"><value>Das sieht nicht nach einer Webadresse aus. Fügen Sie einen vollständigen Link ein, der mit https:// beginnt.</value></data>
   <data name="Prog_PreparingDownload" xml:space="preserve"><value>Download wird vorbereitet...</value></data>
   <data name="Prog_PostProcessingAudio" xml:space="preserve"><value>Audio wird nachbearbeitet...</value></data>
@@ -478,4 +478,33 @@ Möchtest du fortfahren?</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-Tonartenrad</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Klicke auf eine Tonart, um sie und ihre kompatiblen Tonarten anzuzeigen. Klicke erneut, um sie zu entfernen.</value></data>
+  <data name="Dlg_SpotifyUnavailable" xml:space="preserve"><value>Der Spotify-Import ist vorübergehend nicht verfügbar — verwende stattdessen den CSV-Import.</value></data>
+  <data name="Dlg_SpotifyNotFound" xml:space="preserve"><value>Diese Spotify-Playlist, dieses Album oder dieser Titel wurde nicht gefunden oder ist privat. Nur öffentliche Links können importiert werden.</value></data>
+  <data name="Dlg_SpotifyNetwork" xml:space="preserve"><value>Spotify ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.</value></data>
+  <data name="Dlg_SpotifyUnsupportedLink" xml:space="preserve"><value>Nur Playlist-, Album- und Titel-Links von open.spotify.com können importiert werden. In Spotify: Teilen &gt; Link kopieren.</value></data>
+  <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Keine Titel zum Importieren. Die Playlist ist leer (oder privat).</value></data>
+  <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Spotify-Seite wird gelesen…</value></data>
+  <data name="Prog_TrackListSearching" xml:space="preserve"><value>Suche „{0}“ auf YouTube ({1}/{2})</value></data>
+  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Wird nach dem aktuellen Titel gestoppt…</value></data>
+  <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-Playlist</value></data>
+  <data name="ImportCsvButton.Content" xml:space="preserve"><value>Playlist-CSV importieren...</value></data>
+  <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Exportify öffnen</value></data>
+  <data name="TrackListStopButton.Content" xml:space="preserve"><value>Stopp</value></data>
+  <data name="Csv_Selected" xml:space="preserve"><value>{0}: {1} Titel. Klicke auf Herunterladen, um sie zu importieren.</value></data>
+  <data name="Csv_NoTitleColumn" xml:space="preserve"><value>Diese CSV hat keine Spalte für den Songtitel. Erwartet wird eine Überschrift „Track Name“, „Title“ oder „Name“.</value></data>
+  <data name="Csv_NoDurationColumn" xml:space="preserve"><value>Diese CSV hat keine Spalte für die Songlänge. Erwartet wird eine Überschrift „Duration (ms)“, „Track Duration (ms)“ oder „Duration“.</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>Die CSV-Datei konnte nicht gelesen werden. Schließe sie in anderen Programmen und versuche es erneut.</value></data>
+  <data name="Dlg_TrackList_Title" xml:space="preserve"><value>Playlist-Import</value></data>
+  <data name="TrackList_Summary" xml:space="preserve"><value>{0} von {1} Titeln importiert.</value></data>
+  <data name="TrackList_Truncated" xml:space="preserve"><value>Die öffentliche Spotify-Seite zeigt nur die ersten {0} Titel, daher wurden nur diese importiert. Für die ganze Playlist exportiere sie als CSV (zum Beispiel mit Exportify) und importiere die CSV.</value></data>
+  <data name="TrackList_AddedToExisting" xml:space="preserve"><value>Die Songs wurden zu deiner bestehenden Playlist „{0}“ hinzugefügt.</value></data>
+  <data name="TrackList_MatchedHeader" xml:space="preserve"><value>Auf YouTube gefunden:</value></data>
+  <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Ausgelassen:</value></data>
+  <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>keine Songlänge angegeben</value></data>
+  <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>nur die ersten {0} Titel werden importiert</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>vor diesem Titel gestoppt</value></data>
+  <data name="TrackList_NoneFound" xml:space="preserve"><value>Für keinen der Titel wurde ein passender YouTube-Upload gefunden, daher wurde nichts importiert.</value></data>
+  <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Keiner der Titel hatte eine brauchbare Songlänge, daher konnte nichts zugeordnet werden. Prüfe die Spalte „Duration“ der Datei.</value></data>
+  <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>Die YouTube-Suche hat für keinen Titel funktioniert. Prüfe deine Verbindung und versuche es erneut.</value></data>
+  <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube hat eine Anmeldung verlangt, daher wurde die Suche gestoppt und nichts importiert. Versuche es später erneut.</value></data>
 </root>
