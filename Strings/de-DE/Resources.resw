@@ -485,7 +485,7 @@ Möchtest du fortfahren?</value></data>
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Keine Titel zum Importieren. Die Playlist ist leer (oder privat).</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Spotify-Seite wird gelesen…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>Suche „{0}“ auf YouTube ({1}/{2})</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Wird nach dem aktuellen Titel gestoppt…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Wird gestoppt…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-Playlist</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>Playlist-CSV importieren...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Exportify öffnen</value></data>
@@ -502,7 +502,7 @@ Möchtest du fortfahren?</value></data>
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Ausgelassen:</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>keine Songlänge angegeben</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>nur die ersten {0} Titel werden importiert</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>vor diesem Titel gestoppt</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>gestoppt, bevor er importiert wurde</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>Für keinen der Titel wurde ein passender YouTube-Upload gefunden, daher wurde nichts importiert.</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Keiner der Titel hatte eine brauchbare Songlänge, daher konnte nichts zugeordnet werden. Prüfe die Spalte „Duration“ der Datei.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>Die YouTube-Suche hat für keinen Titel funktioniert. Prüfe deine Verbindung und versuche es erneut.</value></data>

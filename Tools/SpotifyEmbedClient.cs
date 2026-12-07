@@ -39,7 +39,7 @@ internal sealed class SpotifyEmbedClient : IDisposable
             string html = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return Logged(link, SpotifyEmbedParser.Parse(html), (int)response.StatusCode);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             Logger.LogWarn("Spotify {Kind} {Id}: the page could not be fetched: {Error}", link.Kind, link.Id, ex.Message);
             return new(SpotifyFetchStatus.Network, null);

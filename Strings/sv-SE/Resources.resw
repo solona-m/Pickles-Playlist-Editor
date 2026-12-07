@@ -485,7 +485,7 @@ Vill du fortsätta?</value></data>
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Inga låtar att importera. Spellistan är tom (eller privat).</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Läser Spotify-sidan…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>Söker efter ”{0}” på YouTube ({1}/{2})</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Stoppar efter den aktuella låten…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Stoppar…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-spellista</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>Importera spellist-CSV...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Öppna Exportify</value></data>
@@ -502,7 +502,7 @@ Vill du fortsätta?</value></data>
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Utelämnade:</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>ingen låtlängd angiven</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>bara de första {0} låtarna importeras</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>stoppades före den här låten</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>stoppades innan den importerades</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>Ingen av låtarna hade en matchande YouTube-uppladdning, så inget importerades.</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Ingen av låtarna hade en användbar låtlängd, så inget kunde matchas. Kontrollera filens Duration-kolumn.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>YouTube-sökningen fungerade inte för någon låt. Kontrollera anslutningen och försök igen.</value></data>

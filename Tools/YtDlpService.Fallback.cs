@@ -6,8 +6,8 @@ namespace Pickles_Playlist_Editor.Tools;
 internal interface IFallbackYtDlp
 {
     Task<string> ProbeSoundCloudTrackAsync(string url);
-    Task<string> SearchYouTubeAsync(string query);
-    Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress);
+    Task<string> SearchYouTubeAsync(string query, CancellationToken ct);
+    Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct);
 }
 
 public static partial class YtDlpService
@@ -115,30 +115,34 @@ public static partial class YtDlpService
         Report(null);
 
         return await SearchAndPlaceAsync(info, info.Title, info.Title, entry.Index, numbered, Path.Combine(outputDirectory, $"yt-fallback-{n}"),
-            outputDirectory, ytdlp, Report, $"SoundCloud track {id}").ConfigureAwait(false);
+            outputDirectory, ytdlp, Report, $"SoundCloud track {id}", CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Searches YouTube for one track, downloads the confident match and moves it to its place in
     /// <paramref name="outputDirectory"/>. A YouTube sign-in error is also returned as the stop reason.
+    /// Cancelling <paramref name="ct"/> before the file is moved makes the track Stopped (also returned as the stop reason).
     /// </summary>
     private static async Task<(FallbackTrackResult, FallbackSkipReason?)> SearchAndPlaceAsync(ScTrackInfo info, string fileTitle, string displayTitle,
-        int index, bool numbered, string subdir, string outputDirectory, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo?> report, string logLabel)
+        int index, bool numbered, string subdir, string outputDirectory, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo?> report, string logLabel,
+        CancellationToken ct)
     {
         try
         {
+            ct.ThrowIfCancellationRequested();
             string searchJson;
             try
             {
-                searchJson = await ytdlp.SearchYouTubeAsync(YouTubeFallbackMatcher.BuildSearchQuery(info)).ConfigureAwait(false);
+                searchJson = await ytdlp.SearchYouTubeAsync(YouTubeFallbackMatcher.BuildSearchQuery(info), ct).ConfigureAwait(false);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 if (LooksLikeAuthFailure(ex.Message))
                     return (new(displayTitle, FallbackSkipReason.YouTubeBlocked, null), FallbackSkipReason.YouTubeBlocked);
                 Logger.LogWarn("{Label}: YouTube search failed: {Error}", logLabel, YouTubeFallbackMatcher.RedactUrls(ex.Message));
                 return (new(displayTitle, FallbackSkipReason.SearchFailed, null), null);
             }
+            ct.ThrowIfCancellationRequested();
 
             if (!YouTubeFallbackMatcher.TryParseSearchResults(searchJson, out var candidates))
                 Logger.LogWarn("Could not read yt-dlp's search output for {Label}", logLabel);
@@ -150,15 +154,16 @@ public static partial class YtDlpService
             string? file;
             try
             {
-                file = await ytdlp.DownloadYouTubeAudioAsync($"https://www.youtube.com/watch?v={pick.Id}", subdir, p => report(p)).ConfigureAwait(false);
+                file = await ytdlp.DownloadYouTubeAudioAsync($"https://www.youtube.com/watch?v={pick.Id}", subdir, p => report(p), ct).ConfigureAwait(false);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 if (LooksLikeAuthFailure(ex.Message))
                     return (new(displayTitle, FallbackSkipReason.YouTubeBlocked, null), FallbackSkipReason.YouTubeBlocked);
                 Logger.LogWarn("{Label}: YouTube download failed: {Error}", logLabel, YouTubeFallbackMatcher.RedactUrls(ex.Message));
                 return (new(displayTitle, FallbackSkipReason.DownloadFailed, null), null);
             }
+            ct.ThrowIfCancellationRequested();
             if (file == null || !File.Exists(file))
                 return (new(displayTitle, FallbackSkipReason.DownloadFailed, null), null);
 
@@ -171,6 +176,11 @@ public static partial class YtDlpService
             File.Move(file, target);
             return (new(displayTitle, FallbackSkipReason.None, pick.Title), null);
         }
+        catch (Exception stopped) when (ct.IsCancellationRequested)
+        {
+            Logger.LogInfo("{Label}: stopped ({Type})", logLabel, stopped.GetType().Name);
+            return (new(displayTitle, FallbackSkipReason.Stopped, null), FallbackSkipReason.Stopped);
+        }
         catch (Exception ex)
         {
             Logger.LogWarn("{Label}: YouTube match failed: {Error}", logLabel, YouTubeFallbackMatcher.RedactUrls(ex.Message));
@@ -178,7 +188,7 @@ public static partial class YtDlpService
         }
         finally
         {
-            try { if (Directory.Exists(subdir)) Directory.Delete(subdir, true); } catch (Exception) { }
+            await DeleteDirectoryAsync(subdir).ConfigureAwait(false);
         }
     }
 
@@ -188,14 +198,14 @@ public static partial class YtDlpService
         public Task<string> ProbeSoundCloudTrackAsync(string url) =>
             RunProcessAsync(LocalYtDlpPath, BuildFallbackProbeArgs(url, denoArg), FallbackCallTimeout);
 
-        public Task<string> SearchYouTubeAsync(string query) =>
-            RunProcessAsync(LocalYtDlpPath, BuildFallbackSearchArgs(query, denoArg), FallbackCallTimeout);
+        public Task<string> SearchYouTubeAsync(string query, CancellationToken ct) =>
+            RunProcessAsync(LocalYtDlpPath, BuildFallbackSearchArgs(query, denoArg), FallbackCallTimeout, ct);
 
-        public async Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress)
+        public async Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
         {
             Directory.CreateDirectory(dir);
             var result = await DownloadAudioAttemptAsync(youtubeUrl, dir, YtDownloadMode.Single, denoArg, ffmpegArg,
-                cookiesArg: string.Empty, onProgress, MediaService.YouTube).ConfigureAwait(false);
+                cookiesArg: string.Empty, onProgress, MediaService.YouTube, ct).ConfigureAwait(false);
             return result.DownloadedFiles.FirstOrDefault();
         }
     }

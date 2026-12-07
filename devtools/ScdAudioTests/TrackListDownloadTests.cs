@@ -33,13 +33,20 @@ public class TrackListDownloadTests : IDisposable
         public List<string> Probes = new(), Searches = new(), Downloads = new();
         public Func<string, string> Search = q => SearchJson(("AAAAAAAAAAA", q, "Artist", 200));
         public Func<string, string, string?>? Download;
+        public Func<string, CancellationToken, Task<string>>? SearchAsync;
+        public Func<string, string, CancellationToken, Task<string?>>? DownloadAsync;
 
         Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url) { Probes.Add(url); throw new InvalidOperationException("no probe for track lists"); }
-        Task<string> IFallbackYtDlp.SearchYouTubeAsync(string query) { Searches.Add(query); return Task.FromResult(Search(query)); }
+        Task<string> IFallbackYtDlp.SearchYouTubeAsync(string query, CancellationToken ct)
+        {
+            Searches.Add(query);
+            return SearchAsync != null ? SearchAsync(query, ct) : Task.FromResult(Search(query));
+        }
 
-        Task<string?> IFallbackYtDlp.DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress)
+        Task<string?> IFallbackYtDlp.DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
         {
             Downloads.Add(youtubeUrl);
+            if (DownloadAsync != null) return DownloadAsync(youtubeUrl, dir, ct);
             if (Download != null) return Task.FromResult(Download(youtubeUrl, dir));
             Directory.CreateDirectory(dir);
             string file = Path.Combine(dir, "yt.ogg");
@@ -54,8 +61,8 @@ public class TrackListDownloadTests : IDisposable
     private static ImportTrackList List(bool isList, params (string title, string? artist, double? seconds)[] tracks) =>
         new("My List", tracks.Select((t, i) => new ImportTrack(i + 1, t.title, t.artist, t.seconds)).ToList(), isList, null);
 
-    private Task<YtDlpDownloadResult> Run(ImportTrackList list, FakeYtDlp fake, Action<YtDlpProgressInfo>? progress = null, Func<bool>? stop = null) =>
-        YtDlpService.DownloadTrackListAsync(list, _dir, fake, progress, stop);
+    private Task<YtDlpDownloadResult> Run(ImportTrackList list, FakeYtDlp fake, Action<YtDlpProgressInfo>? progress = null, CancellationToken ct = default) =>
+        YtDlpService.DownloadTrackListAsync(list, _dir, fake, progress, ct);
 
     // ---- orchestration ----
 
@@ -165,30 +172,162 @@ public class TrackListDownloadTests : IDisposable
         Assert.Equal("TrackList_NoneNoDetails", YtDlpService.NoneImportedMessageKey(ex.Fallbacks));
     }
 
-    [Fact] // [AC-spotify-import-11] [EDGE-spotify-import-38]
-    public async Task DownloadTrackList_StopBetweenTracks()
+    // A stop fired in track 2's start report: SearchAndPlaceAsync's entry check stops it, and the halt covers track 3.
+    [Fact] // [AC-spotify-import-11] [EDGE-spotify-import-38] [AC-stop-now-3] [EDGE-stop-now-2]
+    public async Task DownloadTrackList_StopAtNextTrackStart()
     {
-        bool stop = false;
+        using var cts = new CancellationTokenSource();
         var fake = new FakeYtDlp { Search = MatchingSearch };
-        fake.Download = (_, dir) => { stop = true; Directory.CreateDirectory(dir); var f = Path.Combine(dir, "yt.ogg"); File.WriteAllText(f, "ogg"); return f; };
-        int asked = 0;
         var r = await Run(List(true, ("One", "Artist", 200), ("Two", "Artist", 200), ("Three", "Artist", 200)), fake,
-            stop: () => { asked++; bool s = stop; return s; });
+            p => { if (p.Current == 2) cts.Cancel(); }, cts.Token);
         Assert.Equal(new[] { FallbackSkipReason.None, FallbackSkipReason.Stopped, FallbackSkipReason.Stopped }, r.Fallbacks.Select(f => f.Reason));
         Assert.Single(r.DownloadedFiles);
         Assert.Single(fake.Searches);
-        Assert.Equal(2, asked); // latched: not asked again once stopped
+        Assert.Single(fake.Downloads);
     }
 
-    [Fact] // [EDGE-spotify-import-38]
+    [Fact] // [EDGE-spotify-import-38] [AC-stop-now-3] [EDGE-stop-now-1] [EDGE-stop-now-2]
     public async Task DownloadTrackList_StopBeforeFirst()
     {
         var fake = new FakeYtDlp { Search = MatchingSearch };
         var tracks = Enumerable.Range(1, 202).Select(i => ($"T{i}", (string?)"Artist", (double?)200)).ToArray();
-        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(List(true, tracks), fake, stop: () => true));
+        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(List(true, tracks), fake, ct: new CancellationToken(true)));
         Assert.Empty(fake.Searches);
         Assert.All(ex.Fallbacks.Take(200), f => Assert.Equal(FallbackSkipReason.Stopped, f.Reason));
         Assert.All(ex.Fallbacks.Skip(200), f => Assert.Equal(FallbackSkipReason.TooMany, f.Reason));
+    }
+
+    // ---- stop-now ----
+
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
+
+    private ImportTrackList ThreeTracks() => List(true, ("One", "Artist", 200), ("Two", "Artist", 200), ("Three", "Artist", 200));
+
+    [Fact] // [AC-stop-now-1] [EDGE-stop-now-3]
+    public async Task DownloadTrackList_StopDuringSearch_CancelsAtOnce()
+    {
+        using var cts = new CancellationTokenSource();
+        var started = new TaskCompletionSource();
+        var fake = new FakeYtDlp
+        {
+            SearchAsync = async (_, ct) => { started.TrySetResult(); await Task.Delay(Timeout.Infinite, ct); return ""; },
+        };
+        var run = Run(ThreeTracks(), fake, ct: cts.Token);
+        await started.Task.WaitAsync(Limit);
+        cts.Cancel();
+        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => run.WaitAsync(Limit));
+        Assert.All(ex.Fallbacks, f => Assert.Equal(FallbackSkipReason.Stopped, f.Reason));
+        Assert.Single(fake.Searches);
+        Assert.Empty(fake.Downloads);
+        Assert.Empty(Directory.GetDirectories(_dir));
+    }
+
+    [Fact] // [AC-stop-now-1] [AC-stop-now-3] [AC-stop-now-4] [EDGE-stop-now-5]
+    public async Task DownloadTrackList_StopDuringDownload_KeepsFinishedDropsPartial()
+    {
+        using var cts = new CancellationTokenSource();
+        var started = new TaskCompletionSource();
+        var fake = new FakeYtDlp { Search = MatchingSearch };
+        fake.DownloadAsync = async (url, dir, ct) =>
+        {
+            Directory.CreateDirectory(dir);
+            string f = Path.Combine(dir, "yt.ogg");
+            File.WriteAllText(f, "ogg");
+            if (fake.Downloads.Count == 1) return f;
+            started.TrySetResult(); // track 2: a partial file, then hang until killed
+            await Task.Delay(Timeout.Infinite, ct);
+            return f;
+        };
+        var run = Run(ThreeTracks(), fake, ct: cts.Token);
+        await started.Task.WaitAsync(Limit);
+        cts.Cancel();
+        var r = await run.WaitAsync(Limit);
+        Assert.Equal(new[] { "One.ogg" }, r.DownloadedFiles.Select(Path.GetFileName));
+        Assert.Equal(new[] { FallbackSkipReason.None, FallbackSkipReason.Stopped, FallbackSkipReason.Stopped }, r.Fallbacks.Select(f => f.Reason));
+        Assert.Empty(Directory.GetDirectories(_dir));
+        Assert.Equal(new[] { "One.ogg" }, Directory.GetFiles(_dir, "*.ogg", SearchOption.AllDirectories).Select(Path.GetFileName));
+        Assert.Equal(2, fake.Downloads.Count);
+    }
+
+    [Fact] // [EDGE-stop-now-4]
+    public async Task DownloadTrackList_StopAfterSearch_NoDownload()
+    {
+        using var cts = new CancellationTokenSource();
+        var fake = new FakeYtDlp { SearchAsync = (q, _) => { cts.Cancel(); return Task.FromResult(MatchingSearch(q)); } };
+        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(List(false, ("One", "Artist", 200)), fake, ct: cts.Token));
+        Assert.Equal(FallbackSkipReason.Stopped, Assert.Single(ex.Fallbacks).Reason);
+        Assert.Empty(fake.Downloads);
+    }
+
+    [Fact] // [AC-stop-now-4] [EDGE-stop-now-6]
+    public async Task DownloadTrackList_StopAfterDownloadBeforePlace_Discards()
+    {
+        using var cts = new CancellationTokenSource();
+        var fake = new FakeYtDlp { Search = MatchingSearch };
+        fake.DownloadAsync = (_, dir, _) =>
+        {
+            Directory.CreateDirectory(dir);
+            string f = Path.Combine(dir, "yt.ogg");
+            File.WriteAllText(f, "ogg");
+            cts.Cancel();
+            return Task.FromResult<string?>(f);
+        };
+        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(List(false, ("One", "Artist", 200)), fake, ct: cts.Token));
+        Assert.Equal(FallbackSkipReason.Stopped, Assert.Single(ex.Fallbacks).Reason);
+        Assert.Empty(Directory.GetFiles(_dir, "*.ogg", SearchOption.AllDirectories));
+        Assert.Empty(Directory.GetDirectories(_dir));
+    }
+
+    [Fact] // [EDGE-stop-now-7]
+    public async Task DownloadTrackList_ErrorAfterCancelIsStopped()
+    {
+        const string signIn = "yt-dlp failed (1): Sign in to confirm you're not a bot";
+        using (var cts = new CancellationTokenSource())
+        {
+            var fake = new FakeYtDlp { SearchAsync = (_, _) => { cts.Cancel(); throw new InvalidOperationException(signIn); } };
+            var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(List(false, ("One", "Artist", 200)), fake, ct: cts.Token));
+            Assert.Equal(FallbackSkipReason.Stopped, Assert.Single(ex.Fallbacks).Reason);
+        }
+        using (var cts = new CancellationTokenSource())
+        {
+            var fake = new FakeYtDlp { Search = MatchingSearch, DownloadAsync = (_, _, _) => { cts.Cancel(); throw new InvalidOperationException(signIn); } };
+            var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(List(false, ("One", "Artist", 200)), fake, ct: cts.Token));
+            Assert.Equal(FallbackSkipReason.Stopped, Assert.Single(ex.Fallbacks).Reason);
+        }
+    }
+
+    // Only the loop's own ct branch can make a no-duration track Stopped instead of NoDetails.
+    [Fact] // [EDGE-stop-now-15] [EDGE-stop-now-2]
+    public async Task DownloadTrackList_LoopBranchStopsBeforeDetails()
+    {
+        var fake = new FakeYtDlp();
+        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() =>
+            Run(List(true, ("A", "Artist", null), ("B", "Artist", 200)), fake, ct: new CancellationToken(true)));
+        Assert.Equal(new[] { FallbackSkipReason.Stopped, FallbackSkipReason.Stopped }, ex.Fallbacks.Select(f => f.Reason));
+        Assert.Empty(fake.Searches);
+    }
+
+    [Fact] // [EDGE-stop-now-17]
+    public async Task DownloadTrackList_BlockedCarriesThrough_HaltBeforeCt()
+    {
+        var fake = new FakeYtDlp { SearchAsync = (_, _) => throw new InvalidOperationException("yt-dlp failed (1): Sign in to confirm you're not a bot") };
+        var ex = await Assert.ThrowsAsync<YtDlpDownloadException>(() => Run(ThreeTracks(), fake));
+        Assert.All(ex.Fallbacks, f => Assert.Equal(FallbackSkipReason.YouTubeBlocked, f.Reason));
+        Assert.Single(fake.Searches);
+
+        string loop = Method(Src("Tools", "YtDlpService.TrackList.cs"), "internal static async Task<YtDlpDownloadResult> DownloadTrackListAsync");
+        InOrder(loop, "halt is { } reason", "ct.IsCancellationRequested");
+        string caught = Method(Dialog(), "private async Task<bool> RunTrackListAsync");
+        InOrder(caught, "catch (YtDlpDownloadException", "if (_stopRequested) return false;", "NoneImportedMessageKey(");
+    }
+
+    [Fact] // [AC-stop-now-4] [EDGE-stop-now-14]
+    public void CollectDownloadedFiles_IgnoresPartialInSubfolder()
+    {
+        Directory.CreateDirectory(Path.Combine(_dir, "yt-track-2"));
+        File.WriteAllText(Path.Combine(_dir, "yt-track-2", "partial.ogg"), "x");
+        File.WriteAllText(Path.Combine(_dir, "00001 - One.ogg"), "x");
+        Assert.Equal(new[] { "One.ogg" }, YtDlpService.CollectDownloadedFiles(_dir, true).Select(Path.GetFileName));
     }
 
     [Fact] // [AC-spotify-import-1]
@@ -329,7 +468,7 @@ public class TrackListDownloadTests : IDisposable
         var list = new ImportTrackList("L", new[] { new ImportTrack(1, title, null, 200) }, true, null);
         try
         {
-            var r = await YtDlpService.DownloadTrackListAsync(list, _dir, fake, null);
+            var r = await YtDlpService.DownloadTrackListAsync(list, _dir, fake, null, CancellationToken.None);
             foreach (var f in r.DownloadedFiles)
                 Assert.DoesNotContain(Path.GetFileName(f), c => Path.GetInvalidFileNameChars().Contains(c));
         }
@@ -337,7 +476,7 @@ public class TrackListDownloadTests : IDisposable
 
         // A matchable hostile title: the placed file name must still be safe.
         var hostile = new ImportTrackList("L", new[] { new ImportTrack(1, "Song: A/B?*", "Artist", 200) }, true, null);
-        var placed = await YtDlpService.DownloadTrackListAsync(hostile, _dir, new FakeYtDlp { Search = MatchingSearch }, null);
+        var placed = await YtDlpService.DownloadTrackListAsync(hostile, _dir, new FakeYtDlp { Search = MatchingSearch }, null, CancellationToken.None);
         Assert.NotEmpty(placed.DownloadedFiles);
         foreach (var f in placed.DownloadedFiles)
             Assert.DoesNotContain(Path.GetFileName(f), c => Path.GetInvalidFileNameChars().Contains(c));
@@ -428,7 +567,7 @@ public class TrackListDownloadTests : IDisposable
     internal static readonly string[] NewKeys =
     {
         "Dlg_SpotifyUnavailable", "Dlg_SpotifyNotFound", "Dlg_SpotifyNetwork", "Dlg_SpotifyUnsupportedLink", "Dlg_TrackListEmpty",
-        "Prog_ReadingSpotify", "Prog_TrackListSearching", "Prog_StoppingAfterCurrent", "Spotify_DefaultPlaylist",
+        "Prog_ReadingSpotify", "Prog_TrackListSearching", "Prog_Stopping", "Spotify_DefaultPlaylist",
         "ImportCsvButton.Content", "OpenExportifyLink.Content", "TrackListStopButton.Content",
         "Csv_Selected", "Csv_NoTitleColumn", "Csv_NoDurationColumn", "Csv_ReadFailed",
         "Dlg_TrackList_Title", "TrackList_Summary", "TrackList_Truncated", "TrackList_AddedToExisting",
@@ -599,7 +738,7 @@ public class TrackListDownloadTests : IDisposable
             "YtDlpService.EnsureUpToDateAsync()", "DownloadTrackListAsync(");
     }
 
-    [Fact] // [AC-spotify-import-11] [EDGE-spotify-import-33] [EDGE-spotify-import-38] [EDGE-spotify-import-39]
+    [Fact] // [AC-spotify-import-11] [EDGE-spotify-import-33] [EDGE-spotify-import-38] [EDGE-spotify-import-39] [AC-stop-now-2] [AC-stop-now-1] [EDGE-stop-now-11]
     public void Wiring_RunLock()
     {
         string xaml = DialogXaml();
@@ -611,8 +750,8 @@ public class TrackListDownloadTests : IDisposable
         string closing = Method(d, "private void Dialog_Closing");
         InOrder(closing, "_running", "args.Cancel = true", "_trackListRun", "RequestStop()");
         string stop = Method(d, "private void RequestStop");
-        foreach (var s in new[] { "_stopRequested = true", "TrackListStopButton.IsEnabled = false", "Prog_StoppingAfterCurrent" })
-            Assert.Contains(s, stop);
+        InOrder(stop, "if (_stopRequested) return;", "_stopRequested = true", "TrackListStopButton.IsEnabled = false", "Prog_Stopping",
+            "Task.Run(", ".Cancel()", "catch (Exception)");
 
         string run = Method(d, "private async Task<bool> RunTrackListAsync");
         int tryAt = run.IndexOf("try", StringComparison.Ordinal);
@@ -622,10 +761,14 @@ public class TrackListDownloadTests : IDisposable
         Assert.True(fin > tryAt);
         Assert.True(run.IndexOf("_trackListRun = false", fin, StringComparison.Ordinal) > fin);
         Assert.True(run.IndexOf("TrackListStopButton.Visibility = Visibility.Collapsed", fin, StringComparison.Ordinal) > fin);
-        Assert.Contains("() => _stopRequested", run);
+        Assert.Matches(@"DownloadTrackListAsync\([^;]*, ct\);", run);
+        Assert.DoesNotContain("() => _stopRequested", run);
 
         string click = Method(d, "private async void DownloadButton_Click");
         InOrder(click, "_running = false", "deferral.Complete()");
+        InOrder(click, "_running = false", "_stopCts = null");
+        Assert.DoesNotContain("_stopCts.Dispose", d);
+        Assert.DoesNotContain("_stopCts?.Dispose", d);
         foreach (Match m in Regex.Matches(click, @"if \(await RunTrackListAsync\([^\n]*\)\)\s*\{[^}]*\}"))
         {
             Assert.Contains("args.Cancel = true", m.Value);
@@ -673,8 +816,8 @@ public class TrackListDownloadTests : IDisposable
     private sealed class BadProbeYtDlp : IFallbackYtDlp
     {
         public Task<string> ProbeSoundCloudTrackAsync(string url) => Task.FromResult("{\"title\":{\"x\":1},\"duration\":200,\"uploader\":[1]}");
-        public Task<string> SearchYouTubeAsync(string query) => Task.FromResult("{\"entries\":[]}");
-        public Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress) => Task.FromResult<string?>(null);
+        public Task<string> SearchYouTubeAsync(string query, CancellationToken ct) => Task.FromResult("{\"entries\":[]}");
+        public Task<string?> DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct) => Task.FromResult<string?>(null);
     }
 
     [Fact] // [EDGE-spotify-import-28]

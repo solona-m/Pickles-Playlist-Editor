@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Pickles_Playlist_Editor
@@ -39,6 +40,7 @@ namespace Pickles_Playlist_Editor
         private bool _running;
         private bool _trackListRun;
         private volatile bool _stopRequested;
+        private CancellationTokenSource? _stopCts;
 
         public YouTubeDownloadDialog() : this(null)
         {
@@ -132,14 +134,18 @@ namespace Pickles_Playlist_Editor
 
         private void RequestStop()
         {
+            if (_stopRequested) return;
             _stopRequested = true;
             TrackListStopButton.IsEnabled = false;
-            StatusLabel.Text = AppStrings.Prog_StoppingAfterCurrent;
+            StatusLabel.Text = AppStrings.Prog_Stopping;
+            // Cancel runs the process kills synchronously; keep them off the UI thread.
+            var cts = _stopCts;
+            if (cts != null) _ = Task.Run(() => { try { cts.Cancel(); } catch (Exception) { } });
         }
 
         private void Dialog_Closing(ContentDialog sender, ContentDialogClosingEventArgs args)
         {
-            // Closing mid-run would orphan the download; a track list stops after the current track instead.
+            // Closing mid-run would orphan the download; a track list stops at once instead.
             if (!_running) return;
             args.Cancel = true;
             if (_trackListRun) RequestStop();
@@ -200,6 +206,7 @@ namespace Pickles_Playlist_Editor
             DownloadResult = null;
             _running = true;
             _stopRequested = false;
+            var ct = (_stopCts = new CancellationTokenSource()).Token;
             SetInputsLocked(true);
             IsPrimaryButtonEnabled = false;
             StatusLabel.Text = AppStrings.Prog_PreparingDownload;
@@ -209,13 +216,13 @@ namespace Pickles_Playlist_Editor
             {
                 if (csv)
                 {
-                    if (await RunTrackListAsync(() => Task.FromResult<ImportTrackList?>(_csvList), mode, target, MediaService.Unknown))
+                    if (await RunTrackListAsync(() => Task.FromResult<ImportTrackList?>(_csvList), mode, target, MediaService.Unknown, ct))
                     { args.Cancel = true; IsPrimaryButtonEnabled = true; SetInputsLocked(false); }
                 }
                 else if (spotify != null)
                 {
                     var link = spotify;
-                    if (await RunTrackListAsync(() => FetchSpotifyAsync(link), mode, target, MediaService.Spotify))
+                    if (await RunTrackListAsync(() => FetchSpotifyAsync(link, ct), mode, target, MediaService.Spotify, ct))
                     { args.Cancel = true; IsPrimaryButtonEnabled = true; SetInputsLocked(false); }
                 }
                 else
@@ -264,22 +271,25 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 _running = false;
+                _stopCts = null; // not disposed: no timer or handle, and a pooled Cancel may still be running
                 deferral.Complete();
             }
         }
 
-        private async Task<ImportTrackList?> FetchSpotifyAsync(SpotifyLink link)
+        private async Task<ImportTrackList?> FetchSpotifyAsync(SpotifyLink link, CancellationToken ct)
         {
             StatusLabel.Text = AppStrings.Prog_ReadingSpotify;
             using var client = new SpotifyEmbedClient();
-            var result = await client.FetchAsync(link);
+            var result = await client.FetchAsync(link, ct);
             if (result.Status == SpotifyFetchStatus.Ok) return result.List;
+            if (_stopRequested) return null;
             StatusLabel.Text = AppStrings.Get(SpotifyEmbedClient.MessageKey(result.Status));
             return null;
         }
 
         /// <summary>Runs a Spotify or CSV import. True keeps the dialog open (nothing to import, error shown).</summary>
-        private async Task<bool> RunTrackListAsync(Func<Task<ImportTrackList?>> loadList, YtDownloadMode mode, string? target, MediaService service)
+        private async Task<bool> RunTrackListAsync(Func<Task<ImportTrackList?>> loadList, YtDownloadMode mode, string? target, MediaService service,
+            CancellationToken ct)
         {
             _trackListRun = true;
             TrackListStopButton.Visibility = Visibility.Visible;
@@ -291,13 +301,14 @@ namespace Pickles_Playlist_Editor
                 if (_stopRequested) return false;
                 if (list == null) return true;
 
-                await YtDlpService.EnsureUpToDateAsync();
+                // The update itself is never cancelled; a stop only stops waiting for it.
+                await YtDlpService.EnsureUpToDateAsync().WaitAsync(ct);
                 if (_stopRequested) return false;
 
                 tempDir = NewTempDir();
                 var progress = CreateProgress(trackList: true);
                 var dlResult = await YtDlpService.DownloadTrackListAsync(list, tempDir,
-                    p => ((IProgress<YtDlpProgressInfo>)progress).Report(p), () => _stopRequested);
+                    p => ((IProgress<YtDlpProgressInfo>)progress).Report(p), ct);
 
                 DownloadResult = new YouTubeDownloadResult
                 {
@@ -323,6 +334,12 @@ namespace Pickles_Playlist_Editor
                 StatusLabel.Text = AppStrings.Get(YtDlpService.NoneImportedMessageKey(ex.Fallbacks));
                 return true;
             }
+            catch (Exception stopped) when (_stopRequested && _trackListRun)
+            {
+                // Anything thrown after Stop, before post-processing, closes quietly.
+                Logger.LogInfo("Playlist import stopped ({Type})", stopped.GetType().Name);
+                return false;
+            }
             catch (Exception ex)
             {
                 DownloadResult = null;
@@ -335,7 +352,7 @@ namespace Pickles_Playlist_Editor
                 _trackListRun = false;
                 TrackListStopButton.Visibility = Visibility.Collapsed;
                 if (DownloadResult == null && tempDir != null)
-                    try { Directory.Delete(tempDir, true); } catch (Exception) { }
+                    await YtDlpService.DeleteDirectoryAsync(tempDir);
             }
         }
 

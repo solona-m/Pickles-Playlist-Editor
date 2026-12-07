@@ -360,7 +360,12 @@ public static partial class YtDlpService
         }
     }
 
-    public static async Task EnsureUpToDateAsync()
+    private static readonly SingleFlight UpdateFlight = new();
+
+    /// <summary>Install/update yt-dlp and deno. Concurrent callers share one run; it is never cancelled (a killed write could leave a broken exe).</summary>
+    public static Task EnsureUpToDateAsync() => UpdateFlight.RunAsync(EnsureUpToDateCoreAsync);
+
+    private static async Task EnsureUpToDateCoreAsync()
     {
         Directory.CreateDirectory(ToolDirectory);
         MigrateLegacyToolDirectory();
@@ -559,7 +564,7 @@ public static partial class YtDlpService
     internal static string BuildDownloadArgs(string url, YtDownloadMode mode, string itemsArg, string outputArg, string denoArg, string ffmpegArg, string cookiesArg) =>
         $"-f bestaudio/best -x --audio-format vorbis --audio-quality 5 --newline --no-warnings {denoArg} {ffmpegArg} {PlaylistFlag(mode)} {itemsArg} {cookiesArg} {outputArg} -- \"{url}\"";
 
-    private static async Task<YtDlpDownloadResult> DownloadAudioAttemptAsync(string url, string outputDirectory, YtDownloadMode mode, string denoArg, string ffmpegArg, string cookiesArg, Action<YtDlpProgressInfo>? onProgress, MediaService service)
+    private static async Task<YtDlpDownloadResult> DownloadAudioAttemptAsync(string url, string outputDirectory, YtDownloadMode mode, string denoArg, string ffmpegArg, string cookiesArg, Action<YtDlpProgressInfo>? onProgress, MediaService service, CancellationToken ct = default)
     {
 
         // Two things going on in the arguments below:
@@ -571,7 +576,7 @@ public static partial class YtDlpService
         //    entry before the download even starts; on a SoundCloud user page or a large
         //    YouTube playlist that's hundreds of API calls against a rate-limited endpoint.
         //    _type, title and a countable entries array are all still present under it.
-        var infoJson = await RunYtDlpAsync(BuildInfoProbeArgs(url, mode, denoArg, cookiesArg, ignoreNoFormats: service == MediaService.SoundCloud)).ConfigureAwait(false);
+        var infoJson = await RunYtDlpAsync(BuildInfoProbeArgs(url, mode, denoArg, cookiesArg, ignoreNoFormats: service == MediaService.SoundCloud), ct).ConfigureAwait(false);
         var parsed = JObject.Parse(infoJson);
         var title = parsed.Value<string>("title") ?? "Download";
         bool isPlaylist = string.Equals(parsed.Value<string>("_type"), "playlist", StringComparison.OrdinalIgnoreCase);
@@ -602,7 +607,7 @@ public static partial class YtDlpService
         bool numbered = isPlaylist && !capToFirstItem;
         string template = numbered ? "%(playlist_index)05d - %(title)s.%(ext)s" : "%(title)s.%(ext)s";
         string outputArg = $"-o \"{Path.Combine(outputDirectory, template)}\"";
-        var run = await RunYtDlpWithProgressAsync(BuildDownloadArgs(url, mode, itemsArg, outputArg, denoArg, ffmpegArg, cookiesArg), totalItems, onProgress).ConfigureAwait(false);
+        var run = await RunYtDlpWithProgressAsync(BuildDownloadArgs(url, mode, itemsArg, outputArg, denoArg, ffmpegArg, cookiesArg), totalItems, onProgress, ct).ConfigureAwait(false);
 
         // Tracks SoundCloud won't serve get a matching YouTube upload, slotted in before the
         // files are collected so the ordering prefix places them.
@@ -699,41 +704,108 @@ public static partial class YtDlpService
         return result;
     }
 
-    private static Task<string> RunYtDlpAsync(string arguments) => RunProcessAsync(LocalYtDlpPath, arguments, null);
+    private static Task<string> RunYtDlpAsync(string arguments, CancellationToken ct = default) => RunProcessAsync(LocalYtDlpPath, arguments, null, ct);
 
-    /// <summary>Runs a process and returns stdout; a timeout kills the whole tree and throws <see cref="TimeoutException"/>.</summary>
-    internal static async Task<string> RunProcessAsync(string exe, string arguments, TimeSpan? timeout)
+    /// <summary>How long a runner waits for its pipes to close after a kill before returning anyway.</summary>
+    internal static readonly TimeSpan KillGrace = TimeSpan.FromSeconds(2);
+
+    private static void KillTree(Process p)
     {
-        using var process = new Process();
-        process.StartInfo.FileName = exe;
-        process.StartInfo.Arguments = arguments;
-        process.StartInfo.UseShellExecute = false;
-        process.StartInfo.CreateNoWindow = true;
-        process.StartInfo.RedirectStandardOutput = true;
-        process.StartInfo.RedirectStandardError = true;
+        try { p.Kill(entireProcessTree: true); } catch (Exception) { }
+    }
 
-        process.Start();
-        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
-        Task<string> stderrTask = process.StandardError.ReadToEndAsync();
-        using (var cts = timeout is { } t ? new CancellationTokenSource(t) : new CancellationTokenSource())
+    // Reads still pending after a kill: dispose the process once they end, and observe their faults.
+    private static void HandOff(Task reads, Process process)
+    {
+        reads.ContinueWith(t =>
+        {
+            try { _ = t.Exception; process.Dispose(); } catch (Exception) { }
+        }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    // True when the reads finished within KillGrace.
+    private static async Task<bool> EndsWithinGraceAsync(Task reads)
+    {
+        if (await Task.WhenAny(reads, Task.Delay(KillGrace)).ConfigureAwait(false) != reads) return false;
+        _ = reads.Exception;
+        return true;
+    }
+
+    /// <summary>Deletes a folder, retrying briefly while a dying child process still holds a file. Never throws.</summary>
+    internal static async Task DeleteDirectoryAsync(string dir)
+    {
+        for (int attempt = 1; ; attempt++)
         {
             try
             {
-                await process.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                return;
+            }
+            catch (Exception ex)
+            {
+                if (attempt >= 3)
+                {
+                    Logger.LogWarn("Could not delete temp folder {Folder}: {Error}", Path.GetFileName(dir), ex.GetType().Name);
+                    return;
+                }
+            }
+            await Task.Delay(250).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Runs a process and returns stdout. A timeout kills the whole tree and throws <see cref="TimeoutException"/>;
+    /// cancelling <paramref name="ct"/> kills it and throws <see cref="OperationCanceledException"/>.
+    /// </summary>
+    internal static async Task<string> RunProcessAsync(string exe, string arguments, TimeSpan? timeout, CancellationToken ct = default, Action<Process>? kill = null)
+    {
+        kill ??= KillTree;
+        ct.ThrowIfCancellationRequested();
+        var process = new Process();
+        bool handedOff = false;
+        try
+        {
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            if (timeout is { } t) linked.CancelAfter(t);
+            process.StartInfo.FileName = exe;
+            process.StartInfo.Arguments = arguments;
+            process.StartInfo.UseShellExecute = false;
+            process.StartInfo.CreateNoWindow = true;
+            process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
+
+            process.Start();
+            Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
+            Task<string> stderrTask = process.StandardError.ReadToEndAsync();
+            string stdout, stderr;
+            try
+            {
+                await process.WaitForExitAsync(linked.Token).ConfigureAwait(false);
+                // A child that outlives the parent can hold the pipes open; keep honouring Stop and the timeout.
+                stdout = await stdoutTask.WaitAsync(linked.Token).ConfigureAwait(false);
+                stderr = await stderrTask.WaitAsync(linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                try { process.Kill(entireProcessTree: true); } catch (Exception) { }
+                kill(process);
+                var reads = Task.WhenAll(stdoutTask, stderrTask);
+                if (!await EndsWithinGraceAsync(reads).ConfigureAwait(false))
+                {
+                    handedOff = true;
+                    HandOff(reads, process);
+                }
+                ct.ThrowIfCancellationRequested();
                 throw new TimeoutException($"{Path.GetFileName(exe)} did not finish within {timeout!.Value.TotalSeconds:0} s.");
             }
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"{(exe == LocalYtDlpPath ? "yt-dlp" : Path.GetFileName(exe))} failed ({process.ExitCode}): {stderr}");
+
+            return stdout;
         }
-        string stdout = await stdoutTask.ConfigureAwait(false);
-        string stderr = await stderrTask.ConfigureAwait(false);
-
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException($"{(exe == LocalYtDlpPath ? "yt-dlp" : Path.GetFileName(exe))} failed ({process.ExitCode}): {stderr}");
-
-        return stdout;
+        finally
+        {
+            if (!handedOff) process.Dispose();
+        }
     }
 
     /// <summary>
@@ -741,69 +813,119 @@ public static partial class YtDlpService
     /// whether a non-zero exit actually cost anything — a part-failed set still leaves
     /// usable files behind.
     /// </summary>
-    private sealed record YtDlpRunResult(int ExitCode, string Error);
+    internal sealed record YtDlpRunResult(int ExitCode, string Error);
 
-    private static async Task<YtDlpRunResult> RunYtDlpWithProgressAsync(string arguments, int totalItems, Action<YtDlpProgressInfo>? onProgress)
+    private static Task<YtDlpRunResult> RunYtDlpWithProgressAsync(string arguments, int totalItems, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct = default) =>
+        RunProcessWithProgressAsync(LocalYtDlpPath, arguments, totalItems, onProgress, ct);
+
+    /// <summary>Runs a yt-dlp style download, reporting progress from stdout. Cancelling kills the tree and throws <see cref="OperationCanceledException"/>.</summary>
+    internal static async Task<YtDlpRunResult> RunProcessWithProgressAsync(string exe, string arguments, int totalItems, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct, Action<Process>? kill = null)
     {
-        using var process = new Process();
-        process.StartInfo.FileName = LocalYtDlpPath;
-        process.StartInfo.Arguments = arguments;
-        process.StartInfo.UseShellExecute = false;
-        process.StartInfo.CreateNoWindow = true;
-        process.StartInfo.RedirectStandardOutput = true;
-        process.StartInfo.RedirectStandardError = true;
-
-        var stderrBuffer = new List<string>();
-        int currentItem = 0;
-        int total = Math.Max(1, totalItems);
-
-        process.Start();
-        Task stderrTask = Task.Run(async () =>
+        kill ??= KillTree;
+        ct.ThrowIfCancellationRequested();
+        var process = new Process();
+        bool handedOff = false;
+        try
         {
-            string? errLine;
-            while ((errLine = await process.StandardError.ReadLineAsync().ConfigureAwait(false)) != null)
-            {
-                if (!string.IsNullOrWhiteSpace(errLine))
-                    stderrBuffer.Add(errLine.Trim());
-            }
-        });
+            process.StartInfo.FileName = exe;
+            process.StartInfo.Arguments = arguments;
+            process.StartInfo.UseShellExecute = false;
+            process.StartInfo.CreateNoWindow = true;
+            process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
 
-        // Loop on ReadLineAsync returning null rather than testing EndOfStream: that
-        // property does a *synchronous* Peek on the pipe, so it blocks whichever thread
-        // asks — and this runs from an async void click handler, i.e. the UI thread.
-        // Combined with the missing ConfigureAwait below it froze the whole window for
-        // the length of the download.
-        string? line;
-        while ((line = await process.StandardOutput.ReadLineAsync().ConfigureAwait(false)) != null)
-        {
-            if (string.IsNullOrWhiteSpace(line))
-                continue;
+            var stderrBuffer = new List<string>();
+            int currentItem = 0;
+            int total = Math.Max(1, totalItems);
 
-            if (line.StartsWith("[download] Destination:", StringComparison.OrdinalIgnoreCase))
+            process.Start();
+            using var reg = ct.Register(() => kill(process));
+            Task stderrLoop = Task.Run(async () =>
             {
-                currentItem = Math.Min(total, currentItem + 1);
-                onProgress?.Invoke(new YtDlpProgressInfo { Stage = "Downloading", Current = currentItem, Total = total });
-                continue;
-            }
+                try
+                {
+                    string? errLine;
+                    while ((errLine = await process.StandardError.ReadLineAsync().ConfigureAwait(false)) != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(errLine))
+                            stderrBuffer.Add(errLine.Trim());
+                    }
+                }
+                catch (Exception) when (ct.IsCancellationRequested) { }
+            });
 
-            if (line.StartsWith("[download]", StringComparison.OrdinalIgnoreCase) && line.Contains('%'))
+            // Loop on ReadLineAsync returning null rather than testing EndOfStream: that
+            // property does a *synchronous* Peek on the pipe and blocks the asking thread.
+            Task stdoutLoop = Task.Run(async () =>
             {
-                double? percent = TryParsePercent(line);
-                onProgress?.Invoke(new YtDlpProgressInfo { Stage = "Downloading", Current = Math.Max(1, currentItem), Total = total, Percent = percent });
-                continue;
-            }
+                try
+                {
+                    string? line;
+                    while ((line = await process.StandardOutput.ReadLineAsync().ConfigureAwait(false)) != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(line))
+                            continue;
+                        if (ct.IsCancellationRequested)
+                            continue; // keep draining, report nothing
 
-            if (line.StartsWith("[ExtractAudio]", StringComparison.OrdinalIgnoreCase))
+                        if (line.StartsWith("[download] Destination:", StringComparison.OrdinalIgnoreCase))
+                        {
+                            currentItem = Math.Min(total, currentItem + 1);
+                            onProgress?.Invoke(new YtDlpProgressInfo { Stage = "Downloading", Current = currentItem, Total = total });
+                            continue;
+                        }
+
+                        if (line.StartsWith("[download]", StringComparison.OrdinalIgnoreCase) && line.Contains('%'))
+                        {
+                            double? percent = TryParsePercent(line);
+                            onProgress?.Invoke(new YtDlpProgressInfo { Stage = "Downloading", Current = Math.Max(1, currentItem), Total = total, Percent = percent });
+                            continue;
+                        }
+
+                        if (line.StartsWith("[ExtractAudio]", StringComparison.OrdinalIgnoreCase))
+                        {
+                            onProgress?.Invoke(new YtDlpProgressInfo { Stage = "Converting", Current = Math.Max(1, currentItem), Total = total });
+                        }
+                    }
+                }
+                catch (Exception) when (ct.IsCancellationRequested) { }
+            });
+
+            try
             {
-                onProgress?.Invoke(new YtDlpProgressInfo { Stage = "Converting", Current = Math.Max(1, currentItem), Total = total });
+                await stdoutLoop.WaitAsync(ct).ConfigureAwait(false);
+                await process.WaitForExitAsync(ct).ConfigureAwait(false);
+                await stderrLoop.WaitAsync(ct).ConfigureAwait(false);
             }
+            catch (Exception) when (ct.IsCancellationRequested)
+            {
+                kill(process);
+                var reads = Task.WhenAll(stdoutLoop, stderrLoop);
+                if (!await EndsWithinGraceAsync(reads).ConfigureAwait(false))
+                {
+                    handedOff = true;
+                    HandOff(reads, process);
+                }
+                throw new OperationCanceledException(ct);
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                // A read fault (e.g. onProgress threw): don't leave yt-dlp running.
+                kill(process);
+                handedOff = true;
+                HandOff(Task.WhenAll(stdoutLoop, stderrLoop), process);
+                throw;
+            }
+            // An exit that raced the stop still counts as stopped.
+            ct.ThrowIfCancellationRequested();
+
+            string err = string.Join(Environment.NewLine, stderrBuffer.Where(x => !string.IsNullOrWhiteSpace(x)));
+            return new YtDlpRunResult(process.ExitCode, err);
         }
-
-        await process.WaitForExitAsync().ConfigureAwait(false);
-        await stderrTask.ConfigureAwait(false);
-
-        string err = string.Join(Environment.NewLine, stderrBuffer.Where(x => !string.IsNullOrWhiteSpace(x)));
-        return new YtDlpRunResult(process.ExitCode, err);
+        finally
+        {
+            if (!handedOff) process.Dispose();
+        }
     }
 
     private static double? TryParsePercent(string line)

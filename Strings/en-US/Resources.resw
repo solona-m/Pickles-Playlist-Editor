@@ -485,7 +485,7 @@ Do you want to proceed?</value></data>
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>No tracks to import. The playlist is empty (or private).</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Reading the Spotify page…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>Finding "{0}" on YouTube ({1}/{2})</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Stopping after the current track…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Stopping…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify Playlist</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>Import playlist CSV...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Open Exportify</value></data>
@@ -502,7 +502,7 @@ Do you want to proceed?</value></data>
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Left out:</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>no song length given</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>only the first {0} tracks are imported</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>stopped before this track</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>stopped before it was imported</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>None of the tracks had a matching YouTube upload, so nothing was imported.</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>None of the tracks had a usable song length, so nothing could be matched. Check the file's Duration column.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>The YouTube search didn't work for any track. Check your connection and try again.</value></data>

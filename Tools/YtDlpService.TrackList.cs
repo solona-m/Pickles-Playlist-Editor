@@ -8,17 +8,16 @@ public static partial class YtDlpService
 
     /// <summary>Finds each track of a Spotify page or CSV on YouTube and downloads it, in source order.</summary>
     internal static Task<YtDlpDownloadResult> DownloadTrackListAsync(ImportTrackList list, string outputDirectory,
-        Action<YtDlpProgressInfo>? onProgress, Func<bool>? shouldStop = null) =>
-        DownloadTrackListAsync(list, outputDirectory, new LiveFallbackYtDlp(DenoArg, FfmpegArg), onProgress, shouldStop);
+        Action<YtDlpProgressInfo>? onProgress, CancellationToken ct) =>
+        DownloadTrackListAsync(list, outputDirectory, new LiveFallbackYtDlp(DenoArg, FfmpegArg), onProgress, ct);
 
     internal static async Task<YtDlpDownloadResult> DownloadTrackListAsync(ImportTrackList list, string outputDirectory,
-        IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo>? onProgress, Func<bool>? shouldStop = null)
+        IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
     {
         Directory.CreateDirectory(outputDirectory);
         var results = new List<FallbackTrackResult>();
         int total = Math.Min(list.Tracks.Count, MaxTrackListTracks);
-        FallbackSkipReason? blocked = null;
-        bool stopped = false;
+        FallbackSkipReason? halt = null; // YouTubeBlocked or Stopped: every later track gets it
 
         for (int i = 0; i < list.Tracks.Count; i++)
         {
@@ -29,10 +28,13 @@ public static partial class YtDlpService
 
             if (i >= MaxTrackListTracks)
                 result = new(display, FallbackSkipReason.TooMany, null);
-            else if (blocked is { } reason)
+            else if (halt is { } reason)
                 result = new(display, reason, null);
-            else if (stopped || (stopped = shouldStop?.Invoke() == true))
+            else if (ct.IsCancellationRequested)
+            {
                 result = new(display, FallbackSkipReason.Stopped, null);
+                halt = FallbackSkipReason.Stopped;
+            }
             else if ((info = track.ToTrackInfo()) == null)
                 result = new(display, FallbackSkipReason.NoDetails, null);
             else
@@ -47,8 +49,8 @@ public static partial class YtDlpService
                     FallbackTitle = display,
                 });
                 Report(null);
-                (result, blocked) = await SearchAndPlaceAsync(info, track.Title, display, track.Index, list.IsList,
-                    Path.Combine(outputDirectory, $"yt-track-{n}"), outputDirectory, ytdlp, Report, $"Playlist track {track.Index}").ConfigureAwait(false);
+                (result, halt) = await SearchAndPlaceAsync(info, track.Title, display, track.Index, list.IsList,
+                    Path.Combine(outputDirectory, $"yt-track-{n}"), outputDirectory, ytdlp, Report, $"Playlist track {track.Index}", ct).ConfigureAwait(false);
             }
 
             results.Add(result);

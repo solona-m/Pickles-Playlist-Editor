@@ -485,7 +485,7 @@
   <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>没有可导入的曲目。播放列表为空（或是私密的）。</value></data>
   <data name="Prog_ReadingSpotify" xml:space="preserve"><value>正在读取 Spotify 页面…</value></data>
   <data name="Prog_TrackListSearching" xml:space="preserve"><value>正在 YouTube 上查找“{0}”（{1}/{2}）</value></data>
-  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>将在当前曲目完成后停止…</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>正在停止…</value></data>
   <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify 播放列表</value></data>
   <data name="ImportCsvButton.Content" xml:space="preserve"><value>导入播放列表 CSV...</value></data>
   <data name="OpenExportifyLink.Content" xml:space="preserve"><value>打开 Exportify</value></data>
@@ -502,7 +502,7 @@
   <data name="TrackList_SkippedHeader" xml:space="preserve"><value>未导入：</value></data>
   <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>未提供歌曲时长</value></data>
   <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>只导入前 {0} 首曲目</value></data>
-  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>在此曲目之前已停止</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>在导入前已停止</value></data>
   <data name="TrackList_NoneFound" xml:space="preserve"><value>没有任何曲目找到匹配的 YouTube 上传，因此未导入任何内容。</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>没有任何曲目有可用的歌曲时长，因此无法匹配。请检查文件的 Duration 列。</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>所有曲目的 YouTube 搜索都失败了。请检查网络连接后重试。</value></data>
