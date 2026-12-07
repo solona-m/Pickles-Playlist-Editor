@@ -43,11 +43,13 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>An energy tag anywhere in <paramref name="text"/> (hand-placed ones included).</summary>
         internal static bool HasEnergy(string? text) => text != null && EnergyTagAnywhere.IsMatch(text);
 
-        /// <summary>The number in the first energy tag anywhere in the name, or null; agrees with HasEnergy.</summary>
-        internal static int? EnergyOf(string? text) =>
-            text != null && EnergyTagAnywhere.Match(text) is { Success: true } m
-                ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)
-                : null;
+        /// <summary>The number in the last energy tag in the name (the one Re-rank rewrites and Cue-cumber reads), or null; agrees with HasEnergy.</summary>
+        internal static int? EnergyOf(string? text)
+        {
+            if (text == null) return null;
+            var all = EnergyTagAnywhere.Matches(text);
+            return all.Count == 0 ? null : int.Parse(all[^1].Groups[1].Value, CultureInfo.InvariantCulture);
+        }
 
         /// <summary>
         /// Which parts of the stats a name carries. Each getter on Settings opens the registry, so

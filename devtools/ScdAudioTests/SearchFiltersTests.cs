@@ -633,11 +633,15 @@ public class SearchFiltersTests
     }
 
     [Fact] // [EDGE-energy-filter-3]
-    public void EnergyOf_FirstTagWins()
+    public void EnergyOf_LastTagWins()
     {
-        Assert.Equal(3, OptionStatsNaming.EnergyOf("[E3] Song [E7]"));
-        Assert.False(Energy(7, 7).Passes("[E3] Song [E7]", null, null));
-        Assert.True(Energy(3, 3).Passes("[E3] Song [E7]", null, null));
+        // The last tag is the one Re-rank rewrites (StatsNameParts.ReplaceEnergy) and Cue-cumber reads.
+        Assert.Equal(7, OptionStatsNaming.EnergyOf("[E3] Song [E7]"));
+        Assert.True(Energy(7, 7).Passes("[E3] Song [E7]", null, null));
+        Assert.False(Energy(3, 3).Passes("[E3] Song [E7]", null, null));
+        var (reranked, _) = Pickles_Playlist_Editor.Tools.StatsNameParts.ReplaceEnergy(Pickles_Playlist_Editor.Tools.StatsNameParts.Parse("Song [E3] [E7] (128 BPM)"), 128, null, null, 5,
+            new OptionStatsNaming.Parts(Bpm: true, Key: false, Camelot: false, Length: false));
+        Assert.Equal(5, OptionStatsNaming.EnergyOf(reranked));
     }
 
     [Fact] // [EDGE-energy-filter-5]
