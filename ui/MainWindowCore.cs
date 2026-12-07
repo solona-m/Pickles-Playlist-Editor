@@ -616,6 +616,7 @@ namespace Pickles_Playlist_Editor
                                         {
                                             Utils.AiScoreCache.Default.Forget(scdFull);
                                             Utils.SongTagCache.Default.Forget(scdFull);
+                                            Utils.EnergyDetector.Forget(scdFull);
                                         }
                                     }
                                     catch { /* best-effort; a leftover file is harmless and Cleanup reclaims it */ }

@@ -9,8 +9,9 @@ namespace Pickles_Playlist_Editor.Tools
     /// automatic run, which only ever adds missing parts: hand-corrected values and tags like "[Remix]" survive.
     /// </summary>
     internal readonly record struct StatsNameParts(string Base, string? BpmText, string? KeyText, string? LengthText,
-        bool HasBpm, bool HasKey, bool HasLength)
+        bool HasBpm, bool HasKey, bool HasLength, string? EnergyText = null, bool HasEnergy = false)
     {
+        private static readonly Regex TrailingEnergy = new(@" \[[Ee](?:10|[1-9])\]$");
         private static readonly Regex TrailingLength = new(@" \(\d{2}:\d{2}:\d{2}\)$");
         private static readonly Regex TrailingBracket = new(@" \[([^\[\]]+)\]$");
         private static readonly Regex TrailingBpm = new(@" \(\d+ BPM\)$");
@@ -30,12 +31,16 @@ namespace Pickles_Playlist_Editor.Tools
             if (m.Success && IsKeyBracket(m.Groups[1].Value)) { key = m.Value; s = s[..m.Index]; }
             m = TrailingBpm.Match(s);
             if (m.Success) { bpm = m.Value; s = s[..m.Index]; }
+            string? energy = null;
+            m = TrailingEnergy.Match(s);
+            if (m.Success) { energy = m.Value; s = s[..m.Index]; }
 
             bool keyInBase = false;
             foreach (Match b in AnyBracket.Matches(s))
                 if (IsKeyBracket(b.Groups[1].Value)) { keyInBase = true; break; }
             return new StatsNameParts(s, bpm, key, length,
-                bpm != null || AnyBpm.IsMatch(s), key != null || keyInBase, length != null || AnyLength.IsMatch(s));
+                bpm != null || AnyBpm.IsMatch(s), key != null || keyInBase, length != null || AnyLength.IsMatch(s),
+                energy, energy != null || OptionStatsNaming.HasEnergy(s));
         }
 
         /// <summary>"8A Am", "3B C# Major", "Am" or "11A" read as a key; "Remix" and "Official Video" don't.</summary>
@@ -53,9 +58,29 @@ namespace Pickles_Playlist_Editor.Tools
 
         /// <summary>The name with only the missing (enabled, known) parts added, in their usual places.</summary>
         public static string AddMissing(StatsNameParts p, int? bpm, string? key, TimeSpan? length, OptionStatsNaming.Parts parts) =>
-            p.Base
-            + (p.BpmText ?? (p.HasBpm ? "" : OptionStatsNaming.BpmPart(bpm, parts)))
+            AddMissing(p, bpm, key, length, null, parts);
+
+        /// <summary>As above, with the energy tag added only when the name has none anywhere.</summary>
+        public static string AddMissing(StatsNameParts p, int? bpm, string? key, TimeSpan? length, int? energy, OptionStatsNaming.Parts parts) =>
+            p.Base + (p.EnergyText ?? (p.HasEnergy ? "" : OptionStatsNaming.EnergyPart(energy, parts))) + Rest(p, bpm, key, length, parts);
+
+        private static string Rest(StatsNameParts p, int? bpm, string? key, TimeSpan? length, OptionStatsNaming.Parts parts) =>
+            (p.BpmText ?? (p.HasBpm ? "" : OptionStatsNaming.BpmPart(bpm, parts)))
             + (p.KeyText ?? (p.HasKey ? "" : OptionStatsNaming.KeyPart(key, parts)))
             + (p.LengthText ?? (p.HasLength ? "" : OptionStatsNaming.LengthPart(length, parts)));
+
+        /// <summary>
+        /// Re-rank: replaces a tag at the end of the base, or adds one when the name has none. A tag placed elsewhere
+        /// by hand is kept (KeptHandPlaced). Other parts are kept as written; missing ones are added.
+        /// </summary>
+        public static (string Name, bool KeptHandPlaced) ReplaceEnergy(StatsNameParts p, int? bpm, string? key, TimeSpan? length,
+            int? energy, OptionStatsNaming.Parts parts)
+        {
+            string tag = OptionStatsNaming.EnergyPart(energy, parts);
+            if (tag.Length == 0) return (AddMissing(p, bpm, key, length, null, parts), false);
+            if (p.EnergyText != null) return (p.Base + tag + Rest(p, bpm, key, length, parts), false);
+            if (p.HasEnergy) return (AddMissing(p, bpm, key, length, null, parts), true);
+            return (p.Base + tag + Rest(p, bpm, key, length, parts), false);
+        }
     }
 }

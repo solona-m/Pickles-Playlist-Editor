@@ -43,6 +43,9 @@ namespace Pickles_Playlist_Editor
             var computeStats = new MenuFlyoutItem { Text = AppStrings.Menu_ComputeStats };
             computeStats.Click += ComputeStatsMenuItem_Click;
             flyout.Items.Add(computeStats);
+            var rerank = new MenuFlyoutItem { Text = AppStrings.Menu_RerankEnergy };
+            rerank.Click += RerankEnergyMenuItem_Click;
+            flyout.Items.Add(rerank);
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
@@ -58,6 +61,9 @@ namespace Pickles_Playlist_Editor
             var computeStats = new MenuFlyoutItem { Text = AppStrings.Menu_ComputeStats };
             computeStats.Click += ComputeStatsMenuItem_Click;
             flyout.Items.Add(computeStats);
+            var rerank = new MenuFlyoutItem { Text = AppStrings.Menu_RerankEnergy };
+            rerank.Click += RerankEnergyMenuItem_Click;
+            flyout.Items.Add(rerank);
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
@@ -182,7 +188,7 @@ namespace Pickles_Playlist_Editor
                             ? Path.Combine(outputFolder, SanitizeFileName(playlist.Name))
                             : outputFolder;
                         // Base name only — the stats suffix is for display, not for filenames.
-                        string outPath = GetUniquePath(outputDir, SanitizeFileName(OptionStatsNaming.StripSuffix(option.Name)), ".ogg");
+                        string outPath = GetUniquePath(outputDir, SanitizeFileName(OptionStatsNaming.BaseName(option.Name)), ".ogg");
                         string fullScdPath = Path.Combine(Settings.PenumbraLocation, Settings.ModName, Playlist.GetScdPath(option));
                         ScdOggExtractor.ExtractOgg(fullScdPath, outPath);
                         extracted++;
@@ -208,15 +214,30 @@ namespace Pickles_Playlist_Editor
             int normalized = 0;
             var errors = new List<string>();
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            bool cancelled = false;
             await Task.Run(() =>
             {
                 foreach (var (playlist, option) in targetSongs)
                 {
-                    try { NormalizeSongAudio(option, modRoot); normalized++; }
+                    // One reader of the library at a time, so a stats analysis can't store features of the old audio.
+                    bool waited = !LibraryReadGate.Shared.IsFree;
+                    if (waited) SetProgressBarText(AppStrings.Prog_WaitingForLibraryScan);
+                    try { LibraryReadGate.Shared.Enter(_closingCts.Token, "rewrite"); }
+                    catch (OperationCanceledException) { cancelled = true; break; }
+                    try
+                    {
+                        if (waited) SetProgressBarText(AppStrings.Prog_NormalizingAudio);
+                        NormalizeSongAudio(option, modRoot); normalized++;
+                    }
                     catch (Exception ex) { errors.Add($"{playlist.Name}/{option.Name}: {ex.Message}"); }
-                    finally { SetProgressBarPercent((int)((normalized + errors.Count) / (double)targetSongs.Count * 100)); }
+                    finally
+                    {
+                        LibraryReadGate.Shared.Exit();
+                        SetProgressBarPercent((int)((normalized + errors.Count) / (double)targetSongs.Count * 100));
+                    }
                 }
             });
+            if (cancelled) return;
             SetProgressBarPercent(100);
             RecomputePlaylistDurations();
             ShowOperationSummary(AppStrings.Summary_NormalizeAudio, normalized, targetSongs.Count, errors);
@@ -300,12 +321,16 @@ namespace Pickles_Playlist_Editor
             var errors = new List<string>();
             string filterChain = settings.ToFilterChain();
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            bool cancelled = false;
             await Task.Run(() =>
             {
                 int total = targets.Count, current = 0;
                 foreach (var (playlist, option) in targets)
                 {
                     current++;
+                    if (!LibraryReadGate.Shared.IsFree) SetProgressBarText(AppStrings.Prog_WaitingForLibraryScan);
+                    try { LibraryReadGate.Shared.Enter(_closingCts.Token, "rewrite"); }
+                    catch (OperationCanceledException) { cancelled = true; break; }
                     try
                     {
                         SetProgressBarText(AppStrings.ApplyingEQ(current, total));
@@ -313,9 +338,14 @@ namespace Pickles_Playlist_Editor
                         updated++;
                     }
                     catch (Exception ex) { errors.Add($"{playlist.Name}/{option.Name}: {ex.Message}"); }
-                    finally { SetProgressBarPercent((int)((updated + errors.Count) / (double)total * 100)); }
+                    finally
+                    {
+                        LibraryReadGate.Shared.Exit();
+                        SetProgressBarPercent((int)((updated + errors.Count) / (double)total * 100));
+                    }
                 }
             });
+            if (cancelled) return;
             SetProgressBarPercent(100);
             RecomputePlaylistDurations();
             ShowOperationSummary(AppStrings.Summary_ApplyEQ, updated, targets.Count, errors);
@@ -345,6 +375,7 @@ namespace Pickles_Playlist_Editor
                     scd.Replace(old, ScdVorbis.ImportOgg(ogg, old));
                     using var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None));
                     scd.Write(w);
+                    EnergyDetector.Forget(fullScdPath); // new audio, new measurement
                 }
                 finally { Settings.NormalizeVolume = oldNorm; }
             }
@@ -379,6 +410,7 @@ namespace Pickles_Playlist_Editor
                 scd.Replace(old, ScdVorbis.ImportOgg(ogg, old));
                 using var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None));
                 scd.Write(w);
+                EnergyDetector.Forget(fullScdPath); // new audio, new measurement
             }
             finally { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); }
         }

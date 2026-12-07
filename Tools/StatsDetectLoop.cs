@@ -31,7 +31,13 @@ namespace Pickles_Playlist_Editor.Tools
     internal static class StatsDetectLoop
     {
         /// <returns>The songs whose analysis did not complete, then any left unattempted after too many timeouts.</returns>
-        public static async Task<List<string>> RunAsync(IReadOnlyList<string> rels, Func<string, bool> detect, Func<bool> isIdle,
+        public static Task<List<string>> RunAsync(IReadOnlyList<string> rels, Func<string, bool> detect, Func<bool> isIdle,
+            Func<CancellationToken, Task> waitUntilIdle, LibraryReadGate gate, CancellationToken ct, Action<int, int>? progress = null,
+            StatsDetectLimits? limits = null, StatsDetectHooks? hooks = null) =>
+            RunAsync(rels, (rel, _) => detect(rel), isIdle, waitUntilIdle, gate, ct, progress, limits, hooks);
+
+        /// <summary>As above; each song gets a token linked to <paramref name="ct"/> that is cancelled when it times out.</summary>
+        public static async Task<List<string>> RunAsync(IReadOnlyList<string> rels, Func<string, CancellationToken, bool> detect, Func<bool> isIdle,
             Func<CancellationToken, Task> waitUntilIdle, LibraryReadGate gate, CancellationToken ct, Action<int, int>? progress = null,
             StatsDetectLimits? limits = null, StatsDetectHooks? hooks = null)
         {
@@ -69,10 +75,13 @@ namespace Pickles_Playlist_Editor.Tools
                     await turn;
                 }
 
+                var songCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                bool abandoned = false;
                 try
                 {
                     sw.Restart();
-                    var work = Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel); });
+                    var songToken = songCts.Token;
+                    var work = Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel, songToken); });
                     bool slow = false, timedOut = false;
                     using (var timer = new CancellationTokenSource())
                     {
@@ -91,7 +100,10 @@ namespace Pickles_Playlist_Editor.Tools
                     {
                         // Abandoned: a thread can't be stopped safely; any later fault is observed here.
                         timeouts++;
-                        _ = work.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                        abandoned = true;
+                        songCts.Cancel(); // a detector that checks the token stops at its next block
+                        var cts = songCts;
+                        _ = work.ContinueWith(t => { _ = t.Exception; cts.Dispose(); });
                         Safe(() => hooks?.Note?.Invoke(rel, l.Timeout, StatsSongNote.TimedOut));
                     }
                     else
@@ -106,7 +118,11 @@ namespace Pickles_Playlist_Editor.Tools
                     }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { ok = false; }
-                finally { gate.Exit(); }
+                finally
+                {
+                    gate.Exit();
+                    if (!abandoned) songCts.Dispose();
+                }
                 if (!ok) failed.Add(rel);
                 progress?.Invoke(i + 1, rels.Count);
                 if (timeouts >= l.MaxTimeouts)

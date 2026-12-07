@@ -507,4 +507,15 @@ Do you want to proceed?</value></data>
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>None of the tracks had a usable song length, so nothing could be matched. Check the file's Duration column.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>The YouTube search didn't work for any track. Check your connection and try again.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube asked for a sign-in, so the search stopped and nothing was imported. Try again later.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Waiting for the library scan to finish…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energy</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Adds [E1]–[E10]. Turning it off stops new tags; existing tags stay.</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>Re-rank energy</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Re-rank energy</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>Re-rank energy for {0} song(s) against the current library? An energy tag at the end of the name is replaced; one placed elsewhere by hand is kept.</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>Energy re-ranked</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} song(s) kept their hand-placed energy tag.</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Energy tags need about 90% of the library analysed: {0} of {1} so far.</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energy needs at least 10 measured songs: {0} so far.</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energy is off. Turn on Energy under Show In Song Names in Settings to re-rank.</value></data>
 </root>

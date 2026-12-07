@@ -1021,13 +1021,15 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        private void ShowOperationSummary(string title, int successCount, int totalCount, System.Collections.Generic.List<string> errors)
+        private void ShowOperationSummary(string title, int successCount, int totalCount, System.Collections.Generic.List<string> errors,
+            System.Collections.Generic.IReadOnlyList<string>? notes = null)
         {
             string content = errors.Count == 0
                 ? AppStrings.Processed(successCount, totalCount)
                 : AppStrings.Processed(successCount, totalCount) +
                   AppStrings.ProcessedErrors(string.Join("\n", System.Linq.Enumerable.Take(errors, 10)) +
                   (errors.Count > 10 ? "\n" + AppStrings.AndMore(errors.Count - 10) : ""));
+            if (notes is { Count: > 0 }) content += "\n\n" + string.Join("\n", notes);
 
             _ = ShowDialogAsync(title, content);
         }

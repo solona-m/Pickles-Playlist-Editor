@@ -33,7 +33,7 @@ public class BackgroundComputeStatsWiringTests
 
     private static string Stats() => Src("ui/MainWindow.Stats.cs");
     private static string Run() => Method(Stats(), "private async Task RunStatsPassAsync");
-    private static string Apply() => Method(Stats(), "private async Task<(int Renamed, int Saved)> ApplyStatsNamesAsync");
+    private static string Apply() => Method(Stats(), "private async Task<(int Renamed, int Saved, int KeptHandPlaced, EnergyLibraryState? Energy)> ApplyStatsNamesAsync");
 
     private static IEnumerable<string> AppSources() =>
         Directory.GetFiles(Root(), "*.cs", SearchOption.AllDirectories)
@@ -70,14 +70,14 @@ public class BackgroundComputeStatsWiringTests
         string run = Run();
         int detect = At(run, "StatsDetectLoop.RunAsync(");
         int apply = At(run, "ApplyStatsNamesAsync(");
-        int summary = At(run, "ShowOperationSummary(AppStrings.Summary_ComputeStats");
+        int summary = At(run, "ShowOperationSummary(rerankEnergy ? AppStrings.Get(\"Summary_RerankEnergy\") : AppStrings.Summary_ComputeStats");
         int end = At(run, "_statsGate.End(ticket)");
         int phase2 = At(run, "RunAiScorePhaseAsync(targets)");
         Assert.True(detect < apply && apply < end && end < summary && summary < phase2);
         Assert.True(At(run, "if (end != StatsPassEnd.Finished) return;") < summary);
         Assert.True(At(run, "if (ticket.Kind == StatsPassKind.Manual)\n            {") < summary);
-        Assert.Contains("if (Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);", run);
-        Assert.Contains("ticket.Kind == StatsPassKind.Manual ? StatsRenameMode.Rebuild : StatsRenameMode.Additive", run);
+        Assert.Contains("if (!rerankEnergy && Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);", run);
+        Assert.Contains(": ticket.Kind == StatsPassKind.Manual ? StatsRenameMode.Rebuild : StatsRenameMode.Additive", run);
         Assert.Contains("ticket.Kind == StatsPassKind.Manual ? targets.Select(t => t.playlist.Name ?? \"\").ToHashSet() : null", run);
         string applySrc = Apply();
         Assert.Contains("onlyPlaylists == null || onlyPlaylists.Contains(n)", applySrc);
@@ -165,8 +165,8 @@ public class BackgroundComputeStatsWiringTests
         string loop = Src("Tools/StatsDetectLoop.cs");
         int enter = At(loop, "await gate.EnterAsync(ct, \"stats\");");
         Assert.True(enter < At(loop, "if (isIdle()) break;"));
-        Assert.Contains("Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel); })", loop);
-        Assert.Contains("finally { gate.Exit(); }", loop);
+        Assert.Contains("Task.Run(() => { using (ThreadPriorityScope.Background()) return detect(rel, songToken); })", loop);
+        Assert.Matches(@"finally\s*\{\s*gate\.Exit\(\);", loop);
         Assert.Contains("LibraryReadGate.Shared, ct,", Run());
         string detect = Method(Stats(), "private static bool DetectOne");
         Assert.Contains("BPMDetector.GetBPMFromSCD(rel);", detect);
@@ -219,7 +219,7 @@ public class BackgroundComputeStatsWiringTests
     {
         string apply = Apply();
         string compute = apply[At(apply, "async Task<Dictionary<StatsEntry, string>> Compute()")..At(apply, "do expected = await Compute();")];
-        Assert.True(At(compute, "StatsRename.ExpectedNames(") < compute.LastIndexOf("CheckMod(modKey);", StringComparison.Ordinal));
+        Assert.True(At(compute, "StatsRename.ExpectedNamesWithCounts(") < compute.LastIndexOf("CheckMod(modKey);", StringComparison.Ordinal));
         string loop = apply[At(apply, "foreach (string name in Playlists.Keys.Where(")..];
         int tick = At(loop, "await NextTickAsync();");
         Assert.Matches(@"await NextTickAsync\(\);\s*ct\.ThrowIfCancellationRequested\(\);", loop);
@@ -299,11 +299,12 @@ public class BackgroundComputeStatsWiringTests
     [Fact] // [EDGE-background-compute-stats-18] [EDGE-background-compute-stats-46]
     public void CacheWrites_OnlyThroughStatsCacheWrites()
     {
-        foreach (var f in new[] { "Utils/BPMDetector.cs", "Utils/KeyDetector.cs" })
+        // [EDGE-energy-score-14] energy's cache follows the same rule.
+        foreach (var f in new[] { "Utils/BPMDetector.cs", "Utils/KeyDetector.cs", "Utils/EnergyDetector.cs" })
         {
             foreach (string line in Src(f).Split('\n'))
             {
-                bool write = Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache)\[[^\]]+\]\s*=[^=]") || Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache)\.Remove\(");
+                bool write = Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache|energyCache)\[[^\]]+\]\s*=[^=]") || Regex.IsMatch(line, @"\b(bpmCache|durationCache|keyCache|energyCache)\.Remove\(");
                 if (write) Assert.Contains("StatsCacheWrites.Write(() =>", line);
             }
         }

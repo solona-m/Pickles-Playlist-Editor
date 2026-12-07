@@ -507,4 +507,15 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Ninguna canción tenía una duración utilizable, así que no se pudo emparejar nada. Revisa la columna Duration del archivo.</value></data>
   <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>La búsqueda en YouTube no funcionó para ninguna canción. Comprueba tu conexión e inténtalo de nuevo.</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube pidió iniciar sesión, así que la búsqueda se detuvo y no se importó nada. Inténtalo más tarde.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Esperando a que termine el análisis de la biblioteca…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energía</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Añade [E1]–[E10]. Al desactivarlo no se añaden etiquetas nuevas; las existentes se mantienen.</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>Reclasificar energía</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Reclasificar energía</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>¿Reclasificar la energía de {0} canción(es) según la biblioteca actual? Se sustituye la etiqueta de energía al final del nombre; una colocada a mano en otro sitio se mantiene.</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>Energía reclasificada</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} canción(es) mantuvieron su etiqueta de energía puesta a mano.</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Las etiquetas de energía necesitan analizada cerca del 90 % de la biblioteca: {0} de {1} por ahora.</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>La energía necesita al menos 10 canciones medidas: {0} por ahora.</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>La energía está desactivada. Activa Energía en Mostrar en nombres de canciones, en Ajustes, para reclasificar.</value></data>
 </root>

@@ -847,6 +847,13 @@ namespace Pickles_Playlist_Editor
             set => WriteNameFlag("ShowLengthInName", value);
         }
 
+        /// <summary>Adds [E1]–[E10]. Off stops new tags; existing tags stay.</summary>
+        public static bool ShowEnergyInName
+        {
+            get => ReadNameFlag("ShowEnergyInName");
+            set => WriteNameFlag("ShowEnergyInName", value);
+        }
+
         private static bool ReadNameFlag(string name)
         {
             try
