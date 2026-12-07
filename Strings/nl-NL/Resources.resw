@@ -173,7 +173,7 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Afspeellijsten</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Deze video vereist YouTube-aanmelding. Om leeftijdsbeperkte video's te downloaden, installeer de VRCVideoCacher Cookies Exporter-extensie voor Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Statistieken berekenen</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM en toonsoort berekenen...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM, toonsoort en energie berekenen...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Berekening van statistieken voltooid</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Deze mod een eigen geluidspad geven</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>Geluid wordt gedeeld door iedereen in een venue, dus twee dj's van wie de mods hetzelfde pad gebruiken horen het verkeerde nummer. Het jouwe hernoemen lost dat op voor alle luisteraars, welke plug-ins ze ook draaien.</value></data>
@@ -429,7 +429,7 @@ Wil je doorgaan?</value></data>
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Waarschijnlijk menselijk</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artiest: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>BPM en toonsoort berekenen {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>BPM, toonsoort en energie berekenen {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Nummers analyseren om te sorteren {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} nummer(s) konden niet worden gelezen en zijn als onbekend gesorteerd.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistieken klaar, wachten om de nummernamen bij te werken...</value></data>

@@ -173,7 +173,7 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Spellistor</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Den här videon kräver YouTube-inloggning. För att ladda ner åldersbegränsade videor, installera tillägget VRCVideoCacher Cookies Exporter för Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Beräkna statistik</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>Beräknar BPM och tonart...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>Beräknar BPM, tonart och energi...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Beräkning av statistik klar</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Ge den här modden en egen ljudsökväg</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>Ljud delas mellan alla i en venue, så två DJ:s vars moddar använder samma sökväg hör fel låt. Att byta namn på din löser det för alla som lyssnar, oavsett vilka plugins de kör.</value></data>
@@ -429,7 +429,7 @@ Vill du fortsätta?</value></data>
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Troligen mänsklig</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artist: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Beräknar BPM och tonart {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Beräknar BPM, tonart och energi {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analyserar låtar för sortering {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} låt(ar) kunde inte läsas och sorterades som okända.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistiken är klar, väntar på att uppdatera låtnamnen...</value></data>

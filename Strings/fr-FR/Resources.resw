@@ -173,7 +173,7 @@ Rien n'a été modifié sur le disque.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Listes de lecture</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Cette vidéo nécessite une connexion YouTube. Pour télécharger des vidéos avec restriction d'âge, installez l'extension VRCVideoCacher Cookies Exporter pour Chrome : https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Calculer les statistiques</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>Calcul du BPM et de la tonalité...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>Calcul du BPM, de la tonalité et de l'énergie...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Calcul des statistiques terminé</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Donner à ce mod sa propre piste sonore</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>Le son est partagé par tout le monde dans un lieu : deux DJ dont les mods utilisent le même chemin entendent donc le mauvais morceau. Renommer le vôtre corrige cela pour tous les auditeurs, quels que soient leurs plugins.</value></data>
@@ -429,7 +429,7 @@ Voulez-vous continuer ?</value></data>
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Probablement humain</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artiste : {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album : {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calcul du BPM et de la tonalité {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calcul du BPM, de la tonalité et de l'énergie {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analyse des morceaux pour le tri {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} morceau(x) illisible(s), trié(s) comme inconnu(s).</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistiques prêtes, mise à jour des noms en attente...</value></data>
