@@ -895,7 +895,7 @@ public static partial class YtDlpService
             {
                 await stdoutLoop.WaitAsync(ct).ConfigureAwait(false);
                 await process.WaitForExitAsync(ct).ConfigureAwait(false);
-                await stderrLoop.ConfigureAwait(false);
+                await stderrLoop.WaitAsync(ct).ConfigureAwait(false);
             }
             catch (Exception) when (ct.IsCancellationRequested)
             {

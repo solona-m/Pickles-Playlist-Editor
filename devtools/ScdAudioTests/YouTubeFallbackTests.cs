@@ -701,6 +701,20 @@ public class YouTubeFallbackTests : IDisposable
         finally { KillPings(started); }
     }
 
+    [Fact] // [EDGE-stop-now-10] [EDGE-stop-now-20]
+    public async Task RunProcessAsync_TimeoutAfterParentExit_ChildHoldsPipe()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            await Assert.ThrowsAsync<TimeoutException>(() =>
+                YtDlpService.RunProcessAsync("cmd.exe", "/c start /b ping -n 12 127.0.0.1", TimeSpan.FromSeconds(1)));
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1) + YtDlpService.KillGrace + TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        }
+        finally { KillPings(started); }
+    }
+
     [Fact] // [EDGE-stop-now-9]
     public async Task RunProcessAsync_CancelledBeforeStart_NoProcess()
     {
