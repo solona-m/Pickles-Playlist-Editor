@@ -244,7 +244,7 @@ namespace Pickles_Playlist_Editor
                 var p = parts;
                 // The library is read here, on the UI thread; the ranking is built off it.
                 string modRoot = Path.Combine(Settings.PenumbraLocation, Settings.ModName);
-                var library = Playlists.Values.Where(p => p.Options != null).SelectMany(p => p.Options).ToList();
+                var library = Playlists.Values.Where(pl => pl.Options != null).SelectMany(pl => pl.Options).ToList();
                 string baseline = Settings.BaselineScdKey;
                 var result = await Task.Run(() =>
                 {

@@ -138,7 +138,7 @@ public sealed class EnergyWiringTests
         Assert.Contains("&& EnergyDetector.TryGetCached(rel).IsDone;", Method(stats, "private static bool HasAllStats("));
         Assert.Contains("(Func<string, CancellationToken, bool>)DetectOne", stats);
         string apply = Method(stats, "private async Task<(int Renamed, int Saved, int KeptHandPlaced, EnergyLibraryState? Energy)> ApplyStatsNamesAsync(");
-        Assert.True(At(apply, "Playlists.Values.Where(p => p.Options != null).SelectMany(p => p.Options).ToList()") < At(apply, "await Task.Run("), "library read on the UI thread");
+        Assert.True(At(apply, "Playlists.Values.Where(pl => pl.Options != null).SelectMany(pl => pl.Options).ToList()") < At(apply, "await Task.Run("), "library read on the UI thread");
         Assert.DoesNotContain("SongTargets", apply); // no per-song registry reads
         // Only songs the run actually tried can leave the coverage total.
         string run = Method(stats, "private async Task RunStatsPassAsync");

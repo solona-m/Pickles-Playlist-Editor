@@ -21,6 +21,11 @@ namespace Pickles_Playlist_Editor.Utils
             return name;
         }
 
+        // Only real stats count: a trailing "[Remix]" is part of the name, not a key.
+        private static bool EndsWithStat(string s) =>
+            DurationSuffixPattern.IsMatch(s) || BpmSuffixPattern.IsMatch(s)
+            || (KeySuffixPattern.Match(s) is { Success: true } m && Pickles_Playlist_Editor.Tools.StatsNameParts.IsKeyBracket(m.Value[2..^1]));
+
         /// <summary>The name without stats or a trailing energy tag: what file names and de-duplication use.</summary>
         internal static string BaseName(string name) => TrailingEnergyTag.Replace(StripSuffix(name), "").TrimEnd();
 
@@ -55,7 +60,7 @@ namespace Pickles_Playlist_Editor.Utils
             string name = option.Name ?? "", b = StripSuffix(name);
             // A tag typed after the stats ("Song (128 BPM) [E7]") moves to its place rather than doubling the stats.
             var tail = TrailingEnergyTag.Match(name);
-            if (tail.Success && StripSuffix(name[..tail.Index]) is var head && head != name[..tail.Index]) b = head + tail.Value;
+            if (tail.Success && EndsWithStat(name[..tail.Index])) b = StripSuffix(name[..tail.Index]) + tail.Value;
             option.Name = b + (HasEnergy(b) ? "" : EnergyPart(energy, parts)) + BpmPart(bpm, parts) + KeyPart(key, parts) + LengthPart(duration, parts);
         }
 
