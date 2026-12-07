@@ -30,7 +30,7 @@ internal static class YouTubeFallbackMatcher
 
     private static readonly HashSet<string> NoiseGroupWords = new() { "free", "download", "dl", "premiere", "official" };
     private static readonly HashSet<string> VersionGroupWords = new() { "remix", "edit", "vip", "flip", "bootleg", "version", "mix", "rework" };
-    private static readonly HashSet<string> VersionOnlyWords = new()
+    internal static readonly HashSet<string> VersionOnlyWords = new()
     {
         "original", "radio", "extended", "club", "mix", "edit", "remix", "vip", "live", "version", "rework", "dub",
         "instrumental", "acoustic", "remaster", "remastered", "flip", "bootleg", "demo", "cut",
@@ -351,7 +351,7 @@ internal static class YouTubeFallbackMatcher
         return redacted.Length > 200 ? redacted[..200] : redacted;
     }
 
-    public static string FormatOutcomeLog(string scId, FallbackTrackResult r) =>
-        RedactUrls($"SoundCloud track {scId} '{r.SoundCloudTitle}': {r.Reason}" +
+    public static string FormatOutcomeLog(string scId, FallbackTrackResult r, string label = "SoundCloud track") =>
+        RedactUrls($"{label} {scId} '{r.SoundCloudTitle}': {r.Reason}" +
             (r.YouTubeTitle != null ? $" '{r.YouTubeTitle}'" : string.Empty)).Replace("{", "(").Replace("}", ")");
 }

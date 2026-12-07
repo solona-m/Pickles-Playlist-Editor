@@ -177,7 +177,9 @@ namespace Pickles_Playlist_Editor
             finally { _nativeModalOpen--; }
         }
 
-        public Task<string?> PickSingleFileAsync(params string[] extensions)
+        public Task<string?> PickSingleFileAsync(params string[] extensions) => PickSingleFileFromAsync(null, extensions);
+
+        public Task<string?> PickSingleFileFromAsync(string? initialDirectory, params string[] extensions)
         {
             using var dialog = new System.Windows.Forms.OpenFileDialog
             {
@@ -185,6 +187,7 @@ namespace Pickles_Playlist_Editor
                 CheckFileExists = true,
                 Multiselect = false
             };
+            if (initialDirectory != null) dialog.InitialDirectory = initialDirectory;
 
             _nativeModalOpen++; // its message loop can run dispatcher work; stats names wait
             try

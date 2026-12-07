@@ -7,7 +7,9 @@ public enum MediaService
     YouTube,
     SoundCloud,
     /// <summary>A well-formed URL on some other host. yt-dlp may still support it.</summary>
-    Other
+    Other,
+    /// <summary>Spotify: read from its public embed page, never by yt-dlp.</summary>
+    Spotify
 }
 
 /// <summary>
@@ -82,6 +84,9 @@ public static class MediaUrlInfo
 
         if (Matches(host, "soundcloud.com") || Matches(host, "snd.sc"))
             return MediaService.SoundCloud;
+
+        if (Matches(host, "spotify.com") || Matches(host, "spotify.link"))
+            return MediaService.Spotify;
 
         return MediaService.Other;
     }

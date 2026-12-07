@@ -64,6 +64,35 @@ namespace Pickles_Playlist_Editor
                 [Tools.FallbackSkipReason.YouTubeBlocked] = _r.GetString("YTFallback_Reason_YouTubeBlocked"),
                 [Tools.FallbackSkipReason.TooMany] = string.Format(_r.GetString("YTFallback_Reason_TooMany"), Tools.YtDlpService.MaxFallbackTracks),
             });
+        // Spotify and CSV playlist import
+        public static string Spotify_DefaultPlaylist => _r.GetString("Spotify_DefaultPlaylist");
+        public static string Dlg_SpotifyUnsupportedLink => _r.GetString("Dlg_SpotifyUnsupportedLink");
+        public static string Prog_ReadingSpotify => _r.GetString("Prog_ReadingSpotify");
+        public static string Prog_StoppingAfterCurrent => _r.GetString("Prog_StoppingAfterCurrent");
+        public static string TrackListSearching(string title, int current, int total) =>
+            string.Format(_r.GetString("Prog_TrackListSearching"), title, current, total);
+        public static string CsvSelected(string file, int count) => string.Format(_r.GetString("Csv_Selected"), file, count);
+        public static string Dlg_TrackList_Title => _r.GetString("Dlg_TrackList_Title");
+        public static TrackListReportFormats TrackListFormats() => new(
+            _r.GetString("TrackList_Summary"),
+            _r.GetString("TrackList_Truncated"),
+            _r.GetString("TrackList_AddedToExisting"),
+            new FallbackReportFormats(
+                _r.GetString("TrackList_MatchedHeader"),
+                _r.GetString("YTFallback_SubstitutedEntry"),
+                _r.GetString("TrackList_SkippedHeader"),
+                _r.GetString("YTFallback_SkippedEntry"),
+                _r.GetString("YTFallback_More"),
+                new System.Collections.Generic.Dictionary<Tools.FallbackSkipReason, string>
+                {
+                    [Tools.FallbackSkipReason.NoConfidentMatch] = _r.GetString("YTFallback_Reason_NoMatch"),
+                    [Tools.FallbackSkipReason.NoDetails] = _r.GetString("TrackList_Reason_NoDetails"),
+                    [Tools.FallbackSkipReason.SearchFailed] = _r.GetString("YTFallback_Reason_SearchFailed"),
+                    [Tools.FallbackSkipReason.DownloadFailed] = _r.GetString("YTFallback_Reason_DownloadFailed"),
+                    [Tools.FallbackSkipReason.YouTubeBlocked] = _r.GetString("YTFallback_Reason_YouTubeBlocked"),
+                    [Tools.FallbackSkipReason.TooMany] = string.Format(_r.GetString("TrackList_Reason_TooMany"), Tools.YtDlpService.MaxTrackListTracks),
+                    [Tools.FallbackSkipReason.Stopped] = _r.GetString("TrackList_Reason_Stopped"),
+                }));
         public static string Dlg_SCNotFound => _r.GetString("Dlg_SCNotFound");
         public static string Dlg_SCRateLimited => _r.GetString("Dlg_SCRateLimited");
         public static string Prog_ExtractingAudio => _r.GetString("Prog_ExtractingAudio");

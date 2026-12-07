@@ -86,31 +86,47 @@ public static partial class YtDlpService
             return (new(title, FallbackSkipReason.NoDetails, null), null);
 
         Report(null);
-        string subdir = Path.Combine(outputDirectory, $"yt-fallback-{n}");
+        string probeJson;
         try
         {
-            string probeJson;
-            try
-            {
-                probeJson = await ytdlp.ProbeSoundCloudTrackAsync(url).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                if (ClassifySoundCloudFailure(ex.Message) == DownloadFailureKind.SoundCloudRateLimited)
-                    return (new(title, FallbackSkipReason.SoundCloudRateLimited, null), FallbackSkipReason.SoundCloudRateLimited);
-                Logger.LogWarn("SoundCloud track {Id}: reading its details failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
-                return (new(title, FallbackSkipReason.NoDetails, null), null);
-            }
+            probeJson = await ytdlp.ProbeSoundCloudTrackAsync(url).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            if (ClassifySoundCloudFailure(ex.Message) == DownloadFailureKind.SoundCloudRateLimited)
+                return (new(title, FallbackSkipReason.SoundCloudRateLimited, null), FallbackSkipReason.SoundCloudRateLimited);
+            Logger.LogWarn("SoundCloud track {Id}: reading its details failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
+            return (new(title, FallbackSkipReason.NoDetails, null), null);
+        }
 
-            var info = YouTubeFallbackMatcher.ParseTrackInfo(probeJson);
-            if (info == null)
-            {
-                Logger.LogWarn("Could not read yt-dlp's probe output for SoundCloud track {Id}", id);
-                return (new(title, FallbackSkipReason.NoDetails, null), null);
-            }
-            title = info.Title;
-            Report(null);
+        ScTrackInfo? info;
+        try { info = YouTubeFallbackMatcher.ParseTrackInfo(probeJson); }
+        catch (Exception ex)
+        {
+            Logger.LogWarn("SoundCloud track {Id}: YouTube match failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
+            return (new(title, FallbackSkipReason.DownloadFailed, null), null);
+        }
+        if (info == null)
+        {
+            Logger.LogWarn("Could not read yt-dlp's probe output for SoundCloud track {Id}", id);
+            return (new(title, FallbackSkipReason.NoDetails, null), null);
+        }
+        title = info.Title;
+        Report(null);
 
+        return await SearchAndPlaceAsync(info, info.Title, info.Title, entry.Index, numbered, Path.Combine(outputDirectory, $"yt-fallback-{n}"),
+            outputDirectory, ytdlp, Report, $"SoundCloud track {id}").ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Searches YouTube for one track, downloads the confident match and moves it to its place in
+    /// <paramref name="outputDirectory"/>. A YouTube sign-in error is also returned as the stop reason.
+    /// </summary>
+    private static async Task<(FallbackTrackResult, FallbackSkipReason?)> SearchAndPlaceAsync(ScTrackInfo info, string fileTitle, string displayTitle,
+        int index, bool numbered, string subdir, string outputDirectory, IFallbackYtDlp ytdlp, Action<YtDlpProgressInfo?> report, string logLabel)
+    {
+        try
+        {
             string searchJson;
             try
             {
@@ -119,46 +135,46 @@ public static partial class YtDlpService
             catch (Exception ex)
             {
                 if (LooksLikeAuthFailure(ex.Message))
-                    return (new(title, FallbackSkipReason.YouTubeBlocked, null), FallbackSkipReason.YouTubeBlocked);
-                Logger.LogWarn("SoundCloud track {Id}: YouTube search failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
-                return (new(title, FallbackSkipReason.SearchFailed, null), null);
+                    return (new(displayTitle, FallbackSkipReason.YouTubeBlocked, null), FallbackSkipReason.YouTubeBlocked);
+                Logger.LogWarn("{Label}: YouTube search failed: {Error}", logLabel, YouTubeFallbackMatcher.RedactUrls(ex.Message));
+                return (new(displayTitle, FallbackSkipReason.SearchFailed, null), null);
             }
 
             if (!YouTubeFallbackMatcher.TryParseSearchResults(searchJson, out var candidates))
-                Logger.LogWarn("Could not read yt-dlp's search output for SoundCloud track {Id}", id);
+                Logger.LogWarn("Could not read yt-dlp's search output for {Label}", logLabel);
 
             var pick = YouTubeFallbackMatcher.SelectCandidate(info, candidates);
             if (pick == null)
-                return (new(title, FallbackSkipReason.NoConfidentMatch, null), null);
+                return (new(displayTitle, FallbackSkipReason.NoConfidentMatch, null), null);
 
             string? file;
             try
             {
-                file = await ytdlp.DownloadYouTubeAudioAsync($"https://www.youtube.com/watch?v={pick.Id}", subdir, Report).ConfigureAwait(false);
+                file = await ytdlp.DownloadYouTubeAudioAsync($"https://www.youtube.com/watch?v={pick.Id}", subdir, p => report(p)).ConfigureAwait(false);
             }
             catch (Exception ex)
             {
                 if (LooksLikeAuthFailure(ex.Message))
-                    return (new(title, FallbackSkipReason.YouTubeBlocked, null), FallbackSkipReason.YouTubeBlocked);
-                Logger.LogWarn("SoundCloud track {Id}: YouTube download failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
-                return (new(title, FallbackSkipReason.DownloadFailed, null), null);
+                    return (new(displayTitle, FallbackSkipReason.YouTubeBlocked, null), FallbackSkipReason.YouTubeBlocked);
+                Logger.LogWarn("{Label}: YouTube download failed: {Error}", logLabel, YouTubeFallbackMatcher.RedactUrls(ex.Message));
+                return (new(displayTitle, FallbackSkipReason.DownloadFailed, null), null);
             }
             if (file == null || !File.Exists(file))
-                return (new(title, FallbackSkipReason.DownloadFailed, null), null);
+                return (new(displayTitle, FallbackSkipReason.DownloadFailed, null), null);
 
             // The ordering prefix puts it back at the track's place in the set.
-            string name = YouTubeFallbackMatcher.SafeFileName(info.Title, pick.Title);
-            string baseName = numbered ? $"{entry.Index:D5} - {name}" : name;
+            string name = YouTubeFallbackMatcher.SafeFileName(fileTitle, pick.Title);
+            string baseName = numbered ? $"{index:D5} - {name}" : name;
             string target = Path.Combine(outputDirectory, baseName + ".ogg");
             for (int k = 2; File.Exists(target); k++)
                 target = Path.Combine(outputDirectory, $"{baseName} ({k}).ogg");
             File.Move(file, target);
-            return (new(title, FallbackSkipReason.None, pick.Title), null);
+            return (new(displayTitle, FallbackSkipReason.None, pick.Title), null);
         }
         catch (Exception ex)
         {
-            Logger.LogWarn("SoundCloud track {Id}: YouTube match failed: {Error}", id, YouTubeFallbackMatcher.RedactUrls(ex.Message));
-            return (new(title, FallbackSkipReason.DownloadFailed, null), null);
+            Logger.LogWarn("{Label}: YouTube match failed: {Error}", logLabel, YouTubeFallbackMatcher.RedactUrls(ex.Message));
+            return (new(displayTitle, FallbackSkipReason.DownloadFailed, null), null);
         }
         finally
         {

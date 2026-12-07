@@ -115,7 +115,7 @@
   <data name="Menu_MoveToPlaylist" xml:space="preserve"><value>Move to playlist</value></data>
   <data name="Dlg_ErrorMoveSongs" xml:space="preserve"><value>Could not move songs: {0}</value></data>
   <data name="Status_MovedHiddenBySearch" xml:space="preserve"><value>Moved {0} song(s) to {1} (hidden by the current search)</value></data>
-  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Please enter a YouTube or SoundCloud URL.</value></data>
+  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Please enter a YouTube, SoundCloud or Spotify URL, or import a playlist CSV.</value></data>
   <data name="Dlg_UnsupportedUrl" xml:space="preserve"><value>That doesn't look like a web address. Paste a full link starting with https://</value></data>
   <data name="Prog_PreparingDownload" xml:space="preserve"><value>Preparing download...</value></data>
   <data name="Prog_PostProcessingAudio" xml:space="preserve"><value>Post-processing audio...</value></data>
@@ -478,4 +478,33 @@ Do you want to proceed?</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot key wheel</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Click a key to show it and its compatible keys. Click it again to clear.</value></data>
+  <data name="Dlg_SpotifyUnavailable" xml:space="preserve"><value>Spotify import is temporarily unavailable — use CSV import instead.</value></data>
+  <data name="Dlg_SpotifyNotFound" xml:space="preserve"><value>This Spotify playlist, album or track was not found or is private. Only public links can be imported.</value></data>
+  <data name="Dlg_SpotifyNetwork" xml:space="preserve"><value>Couldn't reach Spotify. Check your internet connection and try again.</value></data>
+  <data name="Dlg_SpotifyUnsupportedLink" xml:space="preserve"><value>Only open.spotify.com playlist, album and track links can be imported. In Spotify use Share &gt; Copy link.</value></data>
+  <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>No tracks to import. The playlist is empty (or private).</value></data>
+  <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Reading the Spotify page…</value></data>
+  <data name="Prog_TrackListSearching" xml:space="preserve"><value>Finding "{0}" on YouTube ({1}/{2})</value></data>
+  <data name="Prog_StoppingAfterCurrent" xml:space="preserve"><value>Stopping after the current track…</value></data>
+  <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify Playlist</value></data>
+  <data name="ImportCsvButton.Content" xml:space="preserve"><value>Import playlist CSV...</value></data>
+  <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Open Exportify</value></data>
+  <data name="TrackListStopButton.Content" xml:space="preserve"><value>Stop</value></data>
+  <data name="Csv_Selected" xml:space="preserve"><value>{0}: {1} tracks. Click Download to import them.</value></data>
+  <data name="Csv_NoTitleColumn" xml:space="preserve"><value>This CSV has no song title column. Expected a header named "Track Name", "Title" or "Name".</value></data>
+  <data name="Csv_NoDurationColumn" xml:space="preserve"><value>This CSV has no song length column. Expected a header named "Duration (ms)", "Track Duration (ms)" or "Duration".</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>The CSV file couldn't be read. Close it in any other program and try again.</value></data>
+  <data name="Dlg_TrackList_Title" xml:space="preserve"><value>Playlist import</value></data>
+  <data name="TrackList_Summary" xml:space="preserve"><value>Imported {0} of {1} tracks.</value></data>
+  <data name="TrackList_Truncated" xml:space="preserve"><value>Spotify's public page only shows the first {0} tracks, so only those were imported. For the full playlist, export it to CSV (for example with Exportify) and import the CSV.</value></data>
+  <data name="TrackList_AddedToExisting" xml:space="preserve"><value>The songs were added to your existing playlist "{0}".</value></data>
+  <data name="TrackList_MatchedHeader" xml:space="preserve"><value>Found on YouTube:</value></data>
+  <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Left out:</value></data>
+  <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>no song length given</value></data>
+  <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>only the first {0} tracks are imported</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>stopped before this track</value></data>
+  <data name="TrackList_NoneFound" xml:space="preserve"><value>None of the tracks had a matching YouTube upload, so nothing was imported.</value></data>
+  <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>None of the tracks had a usable song length, so nothing could be matched. Check the file's Duration column.</value></data>
+  <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>The YouTube search didn't work for any track. Check your connection and try again.</value></data>
+  <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube asked for a sign-in, so the search stopped and nothing was imported. Try again later.</value></data>
 </root>
