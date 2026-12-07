@@ -315,7 +315,32 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Utils.Logger.LogError("First-run setup failed: {Error}", ex); }
         }
 
-        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) => ScheduleSearchRefresh();
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_searchClearedInCode) { _searchClearedInCode = false; return; } // the tree was already rebuilt
+            ScheduleSearchRefresh();
+        }
+
+        private bool _searchClearedInCode;
+
+        /// <summary>Empties the search box and the filter panel and rebuilds the tree once, unfiltered.</summary>
+        private void ClearSearchAndFilters()
+        {
+            if (!IsFilterActive) return;
+            _searchFilter.Reset();
+            SyncFilterUi();
+            RenderFilterIndicators();
+            if (!string.IsNullOrEmpty(SearchTextBox.Text)) { _searchClearedInCode = true; SearchTextBox.Text = ""; }
+            ScheduleSearchRefresh(); // feeds the expansion memory, as a typed change would
+            _searchDebounce?.Stop();
+            LoadPlaylists("");
+        }
+
+        private void BringNodeIntoView(PlaylistNodeContent node) =>
+            _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (PlaylistTreeView.ContainerFromItem(node) is UIElement row) row.StartBringIntoView();
+            });
 
         // Text box and filter panel both land here.
         private void ScheduleSearchRefresh()

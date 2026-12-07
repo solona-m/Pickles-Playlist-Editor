@@ -75,11 +75,15 @@ namespace Pickles_Playlist_Editor
                 _blendSaving = false; // saved: closing is fine again, even with the summary open
                 saved = true;
 
+                ClearSearchAndFilters(); // the new mix shows whatever the queue filtered the library to
                 AddCreatedPlaylist(BlendJob.PlaylistName, existed);
                 BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames()); // after the refresh: the queue stays, its old name is taken now
                 var playlistNode = FindPlaylistNode(BlendJob.PlaylistName);
-                if (playlistNode != null && FindSongNode(playlistNode, songName) != null)
+                if (playlistNode != null && FindSongNode(playlistNode, songName) is { } songNode)
+                {
                     RestoreSelection(new[] { SelectionKey(2, BlendJob.PlaylistName, songName) });
+                    BringNodeIntoView(songNode);
+                }
                 else
                     ShowStatusNotice(AppStrings.BlendSavedHidden(songName));
                 UpdateSelectionCommands();

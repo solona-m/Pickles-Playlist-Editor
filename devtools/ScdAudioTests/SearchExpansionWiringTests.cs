@@ -33,7 +33,8 @@ public class SearchExpansionWiringTests
     public void TextChanged_CallsMemoryNow_LoadsAfterDebounce()
     {
         string src = Src("ui/MainWindow.cs");
-        Assert.Contains("private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) => ScheduleSearchRefresh();", src);
+        string changed = Method(src, "private void SearchTextBox_TextChanged(");
+        Assert.True(At(changed, "if (_searchClearedInCode) { _searchClearedInCode = false; return; }") < At(changed, "ScheduleSearchRefresh();"));
         string body = Method(src, "private void ScheduleSearchRefresh()");
         Assert.True(At(body, "_searchExpansion.OnFilterChanged(IsFilterActive, _playlistExpandedStates, Playlists.Keys);")
             < At(body, "_searchDebounce.Start();"));
@@ -47,7 +48,7 @@ public class SearchExpansionWiringTests
     {
         string src = Src("ui/MainWindow.cs");
         Assert.Contains("private DispatcherQueueTimer? _searchDebounce;", src);
-        Assert.Contains("TextChangedEventArgs e) => ScheduleSearchRefresh();", src);
+        Assert.Contains("ScheduleSearchRefresh();", Method(src, "private void SearchTextBox_TextChanged("));
         string body = Method(src, "private void ScheduleSearchRefresh()");
         Assert.True(At(body, "_searchDebounce = _uiDispatcherQueue.CreateTimer();") < At(body, "_searchDebounce.Stop();"));
         Assert.Contains("_searchDebounce.IsRepeating = false;", body);
