@@ -57,6 +57,8 @@ public class BlendQueueWiringTests
         string open = Method(Pane(), "private void SetBlendPaneOpen(bool open)");
         Assert.Contains("BlendPane.Visibility =", open);
         Assert.Contains("BlendButton.IsChecked = open;", open);
+        Assert.True(At(open, "bool opening = open && BlendPane.Visibility != Visibility.Visible;") < At(open, "BlendPane.Visibility ="));
+        Assert.Contains("if (opening) RefreshBlendPane();", open); // [EDGE-blend-queue-18] a reopen picks up new stats
         Assert.Contains("SetBlendPaneOpen(true);", Method(Pane(), "private void AddToBlendMenuItem_Click"));
 
         var doc = XDocument.Parse(xaml);
