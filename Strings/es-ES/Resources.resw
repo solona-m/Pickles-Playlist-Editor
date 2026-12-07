@@ -489,6 +489,8 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Quitar filtro {0}</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>BPM mínimo: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>BPM máximo: {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Energía mínima: {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Energía máxima: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Rueda de tonalidades Camelot</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Haz clic en una tonalidad para mostrarla junto con sus tonalidades compatibles. Vuelve a hacer clic para quitarla.</value></data>

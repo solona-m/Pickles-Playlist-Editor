@@ -15,6 +15,7 @@ namespace Pickles_Playlist_Editor
     {
         private readonly SearchFilterState _searchFilter = new();
         private RangeSlider? _bpmRange;
+        private RangeSlider? _energyRange;
         private CamelotWheel? _keyWheel;
         private bool _filtersReady;
         private bool _syncingFilterUi;
@@ -32,6 +33,11 @@ namespace Pickles_Playlist_Editor
             _bpmRange.RangeChanging += OnBpmRangeChanging;
             _bpmRange.RangeChanged += OnBpmRangeChanged;
             BpmRangeHost.Child = _bpmRange;
+
+            _energyRange = new RangeSlider(SearchFilterState.EnergyFloor, SearchFilterState.EnergyCeiling);
+            _energyRange.RangeChanging += OnEnergyRangeChanging;
+            _energyRange.RangeChanged += OnEnergyRangeChanged;
+            EnergyRangeHost.Child = _energyRange;
 
             _keyWheel = new CamelotWheel();
             _keyWheel.KeyClicked += OnWheelKeyClicked;
@@ -83,6 +89,8 @@ namespace Pickles_Playlist_Editor
                 FilterBpmMaxBox.Value = _searchFilter.BpmMax;
                 FilterHalfDoubleCheckBox.IsChecked = _searchFilter.HalfDoubleTime;
                 FilterIncludeUnanalysedCheckBox.IsChecked = _searchFilter.IncludeUnanalysed;
+                _energyRange?.SetRange(_searchFilter.EnergyMin, _searchFilter.EnergyMax);
+                _energyRange?.SetThumbNames(AppStrings.FilterEnergyMinThumb(_searchFilter.EnergyMin), AppStrings.FilterEnergyMaxThumb(_searchFilter.EnergyMax));
                 FilterEnergyMinBox.Value = _searchFilter.EnergyMin;
                 FilterEnergyMaxBox.Value = _searchFilter.EnergyMax;
                 FilterIncludeNoEnergyCheckBox.IsChecked = _searchFilter.IncludeNoEnergy;
@@ -195,6 +203,27 @@ namespace Pickles_Playlist_Editor
             if (!_filtersReady || _syncingFilterUi) return;
             _searchFilter.SetBpmMin(lower);
             _searchFilter.SetBpmMax(upper);
+            OnSearchFilterChanged();
+        }
+
+        private void OnEnergyRangeChanging(int lower, int upper)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            _syncingFilterUi = true;
+            try
+            {
+                FilterEnergyMinBox.Value = lower;
+                FilterEnergyMaxBox.Value = upper;
+                _energyRange?.SetThumbNames(AppStrings.FilterEnergyMinThumb(lower), AppStrings.FilterEnergyMaxThumb(upper));
+            }
+            finally { _syncingFilterUi = false; }
+        }
+
+        private void OnEnergyRangeChanged(int lower, int upper)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            _searchFilter.SetEnergyMin(lower);
+            _searchFilter.SetEnergyMax(upper);
             OnSearchFilterChanged();
         }
 

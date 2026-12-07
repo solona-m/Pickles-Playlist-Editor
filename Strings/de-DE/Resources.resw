@@ -489,6 +489,8 @@ Möchtest du fortfahren?</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Filter {0} entfernen</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>Minimale BPM: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>Maximale BPM: {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Minimale Energie: {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Maximale Energie: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-Tonartenrad</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Klicke auf eine Tonart, um sie und ihre kompatiblen Tonarten anzuzeigen. Klicke erneut, um sie zu entfernen.</value></data>

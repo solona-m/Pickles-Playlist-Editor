@@ -178,12 +178,12 @@ public class SearchFiltersWiringTests
         Assert.Matches("x:Name=\"FilterPanel\"[^>]*Visibility=\"Collapsed\"", Row1());
     }
 
-    [Fact] // [EDGE-bpm-key-search-filters-27]
+    [Fact] // [EDGE-bpm-key-search-filters-27] [AC-energy-filter-11]
     public void Init_ReadyFlagLast()
     {
         string init = Method(Panel, "private void InitSearchFilters()");
         int ready = At(init, "_filtersReady = true;");
-        foreach (var before in new[] { "BpmRangeHost.Child =", "KeyWheelHost.Child =", "SearchTextBox.AddHandler(", "SyncFilterUi();", "RenderFilterIndicators();" })
+        foreach (var before in new[] { "BpmRangeHost.Child =", "EnergyRangeHost.Child =", "KeyWheelHost.Child =", "SearchTextBox.AddHandler(", "SyncFilterUi();", "RenderFilterIndicators();" })
             Assert.True(At(init, before) < ready, before);
         Assert.Equal("_filtersReady = true;", init[..init.LastIndexOf('}')].TrimEnd().Split('\n')[^1].Trim());
     }
@@ -196,10 +196,10 @@ public class SearchFiltersWiringTests
         "private void FilterKeyClearButton_Click", "private void FilterIncludeUnanalysedCheckBox_Click",
         "private void FilterResetButton_Click", "private void OnFilterChipClick",
         "private void FilterEnergyMinBox_ValueChanged", "private void FilterEnergyMaxBox_ValueChanged",
-        "private void FilterIncludeNoEnergyCheckBox_Click",
+        "private void FilterIncludeNoEnergyCheckBox_Click", "private void OnEnergyRangeChanging", "private void OnEnergyRangeChanged",
     };
 
-    [Fact] // [EDGE-bpm-key-search-filters-9] [EDGE-bpm-key-search-filters-27] [EDGE-energy-filter-21]
+    [Fact] // [EDGE-bpm-key-search-filters-9] [EDGE-bpm-key-search-filters-27] [EDGE-energy-filter-21] [EDGE-energy-filter-24]
     public void Handlers_Guarded()
     {
         foreach (var sig in GuardedHandlers)
@@ -498,6 +498,8 @@ public class SearchFiltersWiringTests
         ["Filter_BpmMaxName"] = "Max BPM",
         ["Filter_EnergyMinName"] = "Min energy",
         ["Filter_EnergyMaxName"] = "Max energy",
+        ["Filter_EnergyMinThumb"] = "Minimum energy: {0}",
+        ["Filter_EnergyMaxThumb"] = "Maximum energy: {0}",
     };
 
     private static Dictionary<string, string> Resw(string lang) =>
@@ -506,7 +508,7 @@ public class SearchFiltersWiringTests
 
     private static string Placeholders(string v) => string.Join(",", Regex.Matches(v, @"\{\d+\}").Select(m => m.Value).OrderBy(s => s));
 
-    [Fact] // [AC-bpm-key-search-filters-10] [AC-energy-filter-7] [AC-energy-filter-10]
+    [Fact] // [AC-bpm-key-search-filters-10] [AC-energy-filter-7] [AC-energy-filter-10] [AC-energy-filter-12]
     public void Strings_AllLanguages()
     {
         var en = Resw("en-US");
@@ -545,15 +547,15 @@ public class SearchFiltersWiringTests
     private static string N(string s) => s.Replace("\r\n", "\n");
     private static string State => N(Src("ui/SearchFilterState.cs"));
 
-    [Fact] // [AC-energy-filter-1] [AC-energy-filter-2]
+    [Fact] // [AC-energy-filter-1] [AC-energy-filter-2] [AC-energy-filter-13]
     public void EnergyControls_Wired()
     {
         string row = Row1();
         Assert.Matches("x:Name=\"FilterEnergyMinBox\"[^>]*Minimum=\"1\" Maximum=\"10\"[^>]*ValueChanged=\"FilterEnergyMinBox_ValueChanged\"", row);
         Assert.Matches("x:Name=\"FilterEnergyMaxBox\"[^>]*Minimum=\"1\" Maximum=\"10\"[^>]*ValueChanged=\"FilterEnergyMaxBox_ValueChanged\"", row);
         Assert.Matches("x:Name=\"FilterIncludeNoEnergyCheckBox\"[^>]*Click=\"FilterIncludeNoEnergyCheckBox_Click\"", row);
-        Assert.True(At(row, "x:Name=\"FilterIncludeUnanalysedCheckBox\"") < At(row, "x:Uid=\"FilterEnergyHeader\""));
-        Assert.True(At(row, "x:Uid=\"FilterEnergyHeader\"") < At(row, "x:Name=\"FilterResetButton\""));
+        Assert.True(At(row, "x:Name=\"FilterKeyClearButton\"") < At(row, "x:Uid=\"FilterEnergyHeader\""));
+        Assert.True(At(row, "x:Name=\"FilterIncludeNoEnergyCheckBox\"") < At(row, "x:Uid=\"FilterBpmHeader\""));
         foreach (var (sig, set) in new[] { ("private void FilterEnergyMinBox_ValueChanged", "_searchFilter.SetEnergyMin("),
                      ("private void FilterEnergyMaxBox_ValueChanged", "_searchFilter.SetEnergyMax("),
                      ("private void FilterIncludeNoEnergyCheckBox_Click", "_searchFilter.IncludeNoEnergy = ") })
@@ -617,23 +619,26 @@ public class SearchFiltersWiringTests
     {
         "FilterEnergyHeader.Text", "FilterEnergyMinBox.Header", "FilterEnergyMaxBox.Header", "FilterIncludeNoEnergyCheckBox.Content",
         "Filter_ChipEnergy", "Filter_BpmMinName", "Filter_BpmMaxName", "Filter_EnergyMinName", "Filter_EnergyMaxName",
+        "Filter_EnergyMinThumb", "Filter_EnergyMaxThumb",
     };
 
     private static readonly Dictionary<string, string[]> EnergyStrings = new()
     {
-        ["en-US"] = new[] { "Energy", "Min", "Max", "Show songs with no energy yet", "Energy {0}–{1}", "Min BPM", "Max BPM", "Min energy", "Max energy" },
-        ["de-DE"] = new[] { "Energie", "Min", "Max", "Songs ohne Energie anzeigen", "Energie {0}–{1}", "Min BPM", "Max BPM", "Min Energie", "Max Energie" },
-        ["es-ES"] = new[] { "Energía", "Mín", "Máx", "Mostrar canciones sin energía aún", "Energía {0}–{1}", "BPM mínimo", "BPM máximo", "Energía mínima", "Energía máxima" },
-        ["fr-FR"] = new[] { "Énergie", "Min", "Max", "Afficher les morceaux sans énergie", "Énergie {0}–{1}", "BPM minimum", "BPM maximum", "Énergie minimale", "Énergie maximale" },
-        ["nl-NL"] = new[] { "Energie", "Min", "Max", "Nummers zonder energie tonen", "Energie {0}–{1}", "Min BPM", "Max BPM", "Min energie", "Max energie" },
-        ["sv-SE"] = new[] { "Energi", "Min", "Max", "Visa låtar utan energi än", "Energi {0}–{1}", "Min BPM", "Max BPM", "Min energi", "Max energi" },
-        ["zh-Hans"] = new[] { "能量", "最小", "最大", "显示尚无能量的歌曲", "能量 {0}–{1}", "最小 BPM", "最大 BPM", "最小能量", "最大能量" },
+        ["en-US"] = new[] { "Energy", "Min", "Max", "Show songs with no energy yet", "Energy {0}–{1}", "Min BPM", "Max BPM", "Min energy", "Max energy", "Minimum energy: {0}", "Maximum energy: {0}" },
+        ["de-DE"] = new[] { "Energie", "Min", "Max", "Songs ohne Energie anzeigen", "Energie {0}–{1}", "Min BPM", "Max BPM", "Min Energie", "Max Energie", "Minimale Energie: {0}", "Maximale Energie: {0}" },
+        ["es-ES"] = new[] { "Energía", "Mín", "Máx", "Mostrar canciones sin energía aún", "Energía {0}–{1}", "BPM mínimo", "BPM máximo", "Energía mínima", "Energía máxima", "Energía mínima: {0}", "Energía máxima: {0}" },
+        ["fr-FR"] = new[] { "Énergie", "Min", "Max", "Afficher les morceaux sans énergie", "Énergie {0}–{1}", "BPM minimum", "BPM maximum", "Énergie minimale", "Énergie maximale", "Énergie minimale : {0}", "Énergie maximale : {0}" },
+        ["nl-NL"] = new[] { "Energie", "Min", "Max", "Nummers zonder energie tonen", "Energie {0}–{1}", "Min BPM", "Max BPM", "Min energie", "Max energie", "Minimale energie: {0}", "Maximale energie: {0}" },
+        ["sv-SE"] = new[] { "Energi", "Min", "Max", "Visa låtar utan energi än", "Energi {0}–{1}", "Min BPM", "Max BPM", "Min energi", "Max energi", "Lägsta energi: {0}", "Högsta energi: {0}" },
+        ["zh-Hans"] = new[] { "能量", "最小", "最大", "显示尚无能量的歌曲", "能量 {0}–{1}", "最小 BPM", "最大 BPM", "最小能量", "最大能量", "最小能量：{0}", "最大能量：{0}" },
     };
 
-    [Fact] // [AC-energy-filter-7] [AC-energy-filter-10]
+    [Fact] // [AC-energy-filter-7] [AC-energy-filter-10] [AC-energy-filter-12]
     public void EnergyStrings_Translations()
     {
         Assert.Equal(7, EnergyStrings.Count);
+        Assert.Equal(11, EnergyKeys.Length);
+        Assert.All(EnergyStrings.Values, v => Assert.Equal(11, v.Length));
         foreach (var (lang, values) in EnergyStrings)
         {
             var r = Resw(lang);
@@ -702,6 +707,11 @@ public class SearchFiltersWiringTests
         Assert.True(section < phrase && phrase < next);
         Assert.Contains("are hidden while a BPM or key filter is on, unless you tick \"Show songs with no BPM/key yet\"", readme);
         Assert.DoesNotContain("hidden while a filter is on", readme);
+        int layout = At(readme, "The panel shows Key, Energy and BPM side by side");
+        Assert.True(section < layout && layout < At(readme, "Drag the BPM range slider (or type Min and Max)"));
+        int slider = At(readme, "Drag the Energy range slider (or type Min and Max, 1 to 10)");
+        Assert.True(section < slider && slider < next);
+        Assert.DoesNotContain("Set the Energy Min and Max", readme);
     }
 
     [Fact] // [EDGE-energy-filter-7] [EDGE-energy-filter-8]
@@ -725,5 +735,155 @@ public class SearchFiltersWiringTests
         Assert.DoesNotContain("EnergyActive", core);
         string move = Src("ui/MainWindow.ContextMenu.cs");
         Assert.True(At(move, "SongMove.CountHiddenBySearch(") < At(move, "song => PassesSearchFilter(song, Playlist.GetScdPath(song), modRoot)"));
+    }
+
+    // ---- Energy slider and Key | Energy | BPM layout ----
+
+    private static readonly XNamespace Ns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+    private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+    private static XElement Named(XDocument d, string name) => d.Descendants().Single(e => (string?)e.Attribute(X + "Name") == name);
+    private static string? Id(XElement e) => (string?)e.Attribute(X + "Name") ?? (string?)e.Attribute(X + "Uid");
+
+    [Fact] // [AC-energy-filter-11] [EDGE-energy-filter-23]
+    public void EnergySlider_CommitsOnRelease()
+    {
+        string init = Method(Panel, "private void InitSearchFilters()");
+        int at = At(init, "BpmRangeHost.Child = _bpmRange;");
+        foreach (var line in new[] { "_energyRange = new RangeSlider(SearchFilterState.EnergyFloor, SearchFilterState.EnergyCeiling);",
+                     "_energyRange.RangeChanging += OnEnergyRangeChanging;", "_energyRange.RangeChanged += OnEnergyRangeChanged;", "EnergyRangeHost.Child = _energyRange;" })
+            at = At(init, line, at + 1);
+        Assert.Equal(2, Count(Panel, "new RangeSlider("));
+        string changing = Method(Panel, "private void OnEnergyRangeChanging");
+        Assert.True(At(changing, "_syncingFilterUi = true;") < At(changing, "FilterEnergyMinBox.Value = lower;"));
+        Assert.Contains("FilterEnergyMaxBox.Value = upper;", changing);
+        Assert.Contains("finally { _syncingFilterUi = false; }", changing);
+        foreach (var banned in new[] { "_searchFilter.Set", "OnSearchFilterChanged", "ScheduleSearchRefresh", "FilterBpm", "_bpmRange" })
+            Assert.DoesNotContain(banned, changing);
+        string changed = Method(Panel, "private void OnEnergyRangeChanged");
+        Assert.True(At(changed, "_searchFilter.SetEnergyMin(lower);") < At(changed, "_searchFilter.SetEnergyMax(upper);"));
+        Assert.True(At(changed, "_searchFilter.SetEnergyMax(upper);") < At(changed, "OnSearchFilterChanged();"));
+        Assert.DoesNotContain("SetBpm", changed);
+    }
+
+    [Fact] // [AC-energy-filter-11] [EDGE-energy-filter-24] [EDGE-energy-filter-26]
+    public void EnergySlider_FollowsState()
+    {
+        string sync = Method(Panel, "private void SyncFilterUi()");
+        int set = At(sync, "_energyRange?.SetRange(_searchFilter.EnergyMin, _searchFilter.EnergyMax);");
+        Assert.True(At(sync, "_syncingFilterUi = true;") < set && set < At(sync, "finally { _syncingFilterUi = false; }"));
+        Assert.Contains("SyncFilterUi();", Method(Panel, "private void OnSearchFilterChanged()"));
+        foreach (var sig in new[] { "private void FilterEnergyMinBox_ValueChanged", "private void FilterEnergyMaxBox_ValueChanged",
+                     "private void FilterResetButton_Click", "private void OnFilterChipClick" })
+            Assert.Contains("OnSearchFilterChanged();", Method(Panel, sig));
+        Assert.Contains("Upper = Math.Clamp(upper, Lower, _max);", Src("ui/RangeSlider.cs"));
+    }
+
+    [Fact] // [AC-energy-filter-12]
+    public void EnergyThumbNames_CarryValue()
+    {
+        Assert.Contains("_energyRange?.SetThumbNames(AppStrings.FilterEnergyMinThumb(_searchFilter.EnergyMin), AppStrings.FilterEnergyMaxThumb(_searchFilter.EnergyMax));",
+            Method(Panel, "private void SyncFilterUi()"));
+        string changing = Method(Panel, "private void OnEnergyRangeChanging");
+        Assert.Contains("_energyRange?.SetThumbNames(AppStrings.FilterEnergyMinThumb(lower), AppStrings.FilterEnergyMaxThumb(upper));", changing);
+        string app = Src("ui/AppStrings.cs");
+        Assert.Contains("public static string FilterEnergyMinThumb(int value) => string.Format(_r.GetString(\"Filter_EnergyMinThumb\"), value);", app);
+        Assert.Contains("public static string FilterEnergyMaxThumb(int value) => string.Format(_r.GetString(\"Filter_EnergyMaxThumb\"), value);", app);
+        var en = Resw("en-US");
+        Assert.Equal("Minimum energy: 3", string.Format(en["Filter_EnergyMinThumb"], 3));
+        Assert.Equal("Maximum energy: 8", string.Format(en["Filter_EnergyMaxThumb"], 8));
+        foreach (var lang in EnergyStrings.Keys)
+        {
+            var r = Resw(lang);
+            foreach (var k in new[] { "Filter_EnergyMinThumb", "Filter_EnergyMaxThumb" })
+            {
+                Assert.True(r[k].Contains(r["FilterEnergyHeader.Text"], StringComparison.OrdinalIgnoreCase), $"{lang}: {k}");
+                Assert.Equal("{0}", Placeholders(r[k]));
+            }
+            Assert.Equal(4, new[] { r["Filter_EnergyMinThumb"], r["Filter_EnergyMaxThumb"], r["Filter_MinThumb"], r["Filter_MaxThumb"] }.Distinct().Count());
+        }
+        Assert.DoesNotContain("FilterMinThumb(", changing);
+        Assert.DoesNotContain("FilterEnergyMinThumb(", Method(Panel, "private void OnBpmRangeChanging"));
+    }
+
+    [Fact] // [AC-energy-filter-13] [EDGE-energy-filter-27]
+    public void FilterPanel_KeyEnergyBpmLayout()
+    {
+        var d = XDocument.Parse(Xaml);
+        var panel = Named(d, "FilterPanel");
+        var scroller = Assert.Single(panel.Elements());
+        Assert.Equal(Ns + "ScrollViewer", scroller.Name);
+        Assert.Equal("FilterPanelScroller", (string?)scroller.Attribute(X + "Name"));
+        var grid = Assert.Single(scroller.Elements());
+        Assert.Equal(Ns + "Grid", grid.Name);
+        Assert.Equal("24", (string?)grid.Attribute("ColumnSpacing"));
+        Assert.Null(grid.Element(Ns + "Grid.RowDefinitions"));
+        var cols = grid.Element(Ns + "Grid.ColumnDefinitions")!.Elements(Ns + "ColumnDefinition").ToList();
+        Assert.Equal(3, cols.Count);
+        Assert.Equal(new[] { "Auto", "Auto", "*" }, cols.Select(c => (string?)c.Attribute("Width")));
+        Assert.Equal(new string?[] { null, null, "420" }, cols.Select(c => (string?)c.Attribute("MaxWidth")));
+        var sections = grid.Elements().Where(e => e.Name != Ns + "Grid.ColumnDefinitions").ToList();
+        Assert.Equal(3, sections.Count);
+        Assert.All(sections, e => Assert.Equal(Ns + "StackPanel", e.Name));
+        Assert.Equal(new[] { "0", "1", "2" }, sections.Select(e => (string?)e.Attribute("Grid.Column")));
+        Assert.All(sections, e => Assert.Equal("6", (string?)e.Attribute("Spacing")));
+        string[][] expected =
+        {
+            new[] { "FilterKeyHeader", "KeyWheelHost", "FilterKeyClearButton" },
+            new[] { "FilterEnergyHeader", "EnergyRangeHost", "FilterEnergyMinBox", "FilterEnergyMaxBox", "FilterIncludeNoEnergyCheckBox" },
+            new[] { "FilterBpmHeader", "BpmRangeHost", "FilterBpmMinBox", "FilterBpmMaxBox", "FilterHalfDoubleCheckBox", "FilterIncludeUnanalysedCheckBox", "FilterResetButton" },
+        };
+        for (int i = 0; i < 3; i++)
+            Assert.Equal(expected[i], sections[i].Descendants().Select(Id).Where(n => n != null));
+        Assert.Equal("FilterResetButton", (string?)sections[2].Elements().Last().Attribute(X + "Name"));
+        var host = Named(d, "EnergyRangeHost");
+        Assert.Equal(Ns + "Border", host.Name);
+        Assert.Single(host.Attributes());
+    }
+
+    [Fact] // [AC-energy-filter-13] [EDGE-energy-filter-29]
+    public void FilterPanel_TabOrderFollowsLayout()
+    {
+        string row = Row1();
+        int last = -1;
+        foreach (var name in new[] { "FilterKeyClearButton", "EnergyRangeHost", "FilterEnergyMinBox", "FilterEnergyMaxBox", "FilterIncludeNoEnergyCheckBox",
+                     "BpmRangeHost", "FilterBpmMinBox", "FilterBpmMaxBox", "FilterHalfDoubleCheckBox", "FilterIncludeUnanalysedCheckBox", "FilterResetButton" })
+        {
+            int at = At(row, $"x:Name=\"{name}\"");
+            Assert.True(at > last, name);
+            last = at;
+        }
+        Assert.DoesNotContain("TabIndex", row);
+        Assert.DoesNotContain("IsTabStop", row);
+        var d = XDocument.Parse(Xaml);
+        Assert.Contains(Named(d, "FilterPanelScroller").Ancestors(), a => (string?)a.Attribute(X + "Name") == "FilterPanel");
+        Assert.Contains(Named(d, "FilterPanel").Ancestors(), a => (string?)a.Attribute(X + "Name") == "SearchArea");
+    }
+
+    [Fact] // [AC-energy-filter-14] [EDGE-energy-filter-27]
+    public void FilterPanel_ScrollsSidewaysWhenNarrow()
+    {
+        string row = Row1();
+        Assert.Matches("<ScrollViewer x:Name=\"FilterPanelScroller\" HorizontalScrollMode=\"Enabled\" HorizontalScrollBarVisibility=\"Auto\"\\s+VerticalScrollMode=\"Disabled\" VerticalScrollBarVisibility=\"Disabled\">", row);
+        Assert.Equal(2, Count(row, "<ScrollViewer"));
+        var d = XDocument.Parse(Xaml);
+        var scroller = Named(d, "FilterPanelScroller");
+        var grid = scroller.Element(Ns + "Grid")!;
+        var sized = new List<XElement> { Named(d, "FilterPanel"), scroller };
+        sized.AddRange(grid.Elements(Ns + "StackPanel"));
+        foreach (var e in sized)
+            foreach (var a in new[] { "Width", "MinWidth", "MaxWidth" })
+                Assert.Null(e.Attribute(a));
+        foreach (var a in new[] { "Width", "MinWidth", "MaxWidth", "HorizontalAlignment" })
+            Assert.Null(grid.Attribute(a));   // the BPM * column needs the Grid to stretch
+        Assert.Matches("x:Name=\"FilterEnergyMinBox\"[^>]*Width=\"110\"", row);
+        Assert.Matches("x:Name=\"FilterEnergyMaxBox\"[^>]*Width=\"110\"", row);
+    }
+
+    [Fact] // [EDGE-energy-filter-28]
+    public void RangeSlider_TouchDragNotPanned()
+    {
+        string src = Src("ui/RangeSlider.cs");
+        Assert.Contains("ManipulationMode = ManipulationModes.TranslateX;", Method(src, "internal RangeSlider(int minimum, int maximum)"));
+        Assert.DoesNotContain("ManipulationModes.System", src);
     }
 }

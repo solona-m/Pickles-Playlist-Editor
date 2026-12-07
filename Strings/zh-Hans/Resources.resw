@@ -489,6 +489,8 @@
   <data name="Filter_ChipRemove" xml:space="preserve"><value>移除筛选 {0}</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>最小 BPM：{0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>最大 BPM：{0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>最小能量：{0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>最大能量：{0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot 调性轮</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>点击一个调性以显示它及其兼容调性。再次点击可清除。</value></data>

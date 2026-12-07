@@ -307,6 +307,8 @@ namespace Pickles_Playlist_Editor
         public static string FilterChipRemove(string what) => string.Format(_r.GetString("Filter_ChipRemove"), what);
         public static string FilterMinThumb(int value) => string.Format(_r.GetString("Filter_MinThumb"), value);
         public static string FilterMaxThumb(int value) => string.Format(_r.GetString("Filter_MaxThumb"), value);
+        public static string FilterEnergyMinThumb(int value) => string.Format(_r.GetString("Filter_EnergyMinThumb"), value);
+        public static string FilterEnergyMaxThumb(int value) => string.Format(_r.GetString("Filter_EnergyMaxThumb"), value);
         public static string MovedHiddenBySearch(int count, string playlist) => string.Format(_r.GetString("Status_MovedHiddenBySearch"), count, playlist);
         public static string PostProcessingFile(string file) => string.Format(_r.GetString("Prog_PostProcessingFile"), file);
         public static string YTDownloadFailed(string msg) => string.Format(_r.GetString("Dlg_YTDownloadFailed"), msg);

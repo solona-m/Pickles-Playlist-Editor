@@ -649,6 +649,44 @@ public class SearchFiltersTests
         Assert.False(s.Passes("S [E8]", null, null));
     }
 
+    [Fact] // [AC-energy-filter-11] [EDGE-energy-filter-25]
+    public void RangeMath_EnergyScale()
+    {
+        const double track = 212, step = track / 9.0;
+        for (int v = 1; v <= 10; v++)
+            Assert.Equal(v, RangeSliderMath.ValueAt(RangeSliderMath.OffsetOf(v, 1, 10, track), 1, 10, track));
+        Assert.Equal(1, RangeSliderMath.ValueAt(-50, 1, 10, track));
+        Assert.Equal(10, RangeSliderMath.ValueAt(500, 1, 10, track));
+        Assert.Equal(4, RangeSliderMath.ValueAt(RangeSliderMath.OffsetOf(4, 1, 10, track) + 0.4 * step, 1, 10, track));
+        Assert.Equal(5, RangeSliderMath.ValueAt(RangeSliderMath.OffsetOf(4, 1, 10, track) + 0.6 * step, 1, 10, track));
+        Assert.Equal(1, RangeSliderMath.KeyTarget(VirtualKey.Left, 1, 1, 5));
+        Assert.Equal(5, RangeSliderMath.KeyTarget(VirtualKey.Right, 5, 1, 5));
+        Assert.Equal(4, RangeSliderMath.KeyTarget(VirtualKey.Right, 3, 1, 5));
+        Assert.Equal(10, RangeSliderMath.KeyTarget(VirtualKey.PageUp, 3, 3, 10));
+        Assert.Equal(1, RangeSliderMath.KeyTarget(VirtualKey.PageDown, 8, 1, 8));
+        Assert.Equal(2, RangeSliderMath.KeyTarget(VirtualKey.Home, 6, 2, 9));
+        Assert.Equal(9, RangeSliderMath.KeyTarget(VirtualKey.End, 6, 2, 9));
+        Assert.Equal(ThumbPick.Undecided, RangeSliderMath.PickThumb(7, 7, 7, 1, 10));
+        Assert.Equal(ThumbPick.Lower, RangeSliderMath.PickThumb(10, 10, 10, 1, 10));
+        Assert.Equal(ThumbPick.Lower, RangeSliderMath.TopThumb(10, 10, 1, 10));
+        Assert.Equal(ThumbPick.Upper, RangeSliderMath.PickThumb(1, 1, 1, 1, 10));
+    }
+
+    [Fact] // [EDGE-energy-filter-30]
+    public void Energy_SliderBackToEnds_TurnsOff()
+    {
+        var s = new SearchFilterState();
+        s.SetEnergyMin(3);
+        s.SetEnergyMax(8);
+        Assert.True(s.IsActive);
+        s.SetEnergyMin(1);
+        s.SetEnergyMax(10);
+        Assert.False(s.EnergyActive);
+        Assert.False(s.IsActive);
+        Assert.Empty(s.Chips());
+        Assert.True(s.Passes("Song (128 BPM)", 128, "Am"));
+    }
+
     [Fact] // [EDGE-energy-filter-6]
     public void SetEnergy_Clamps()
     {

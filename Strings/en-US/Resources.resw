@@ -489,6 +489,8 @@ Do you want to proceed?</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Remove filter {0}</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>Minimum BPM: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>Maximum BPM: {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Minimum energy: {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Maximum energy: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot key wheel</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Click a key to show it and its compatible keys. Click it again to clear.</value></data>

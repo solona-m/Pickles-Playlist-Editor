@@ -38,6 +38,7 @@ namespace Pickles_Playlist_Editor
             Upper = maximum;
             Height = 32;
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); // hit-testable track area
+            ManipulationMode = ManipulationModes.TranslateX; // touch drags stay with the thumb inside a scroller
 
             _track.Fill = Brush("ControlStrongFillColorDefaultBrush");
             _range.Fill = Brush("AccentFillColorDefaultBrush");
