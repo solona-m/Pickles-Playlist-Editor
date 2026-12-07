@@ -22,6 +22,12 @@ internal sealed class BlendTrack
     public double PeakDb { get; init; } = -3;
     public bool Mono { get; init; }
     public bool NoBeat { get; init; }
+    /// <summary>A steady sine over the beat span (a sustained "harmonic" layer).</summary>
+    public double? PadHz { get; init; }
+    public double PadAmp { get; init; } = 0.3;
+    /// <summary>Beat only in L, pad only in R, plus an anti-phase side sine (+L, -R).</summary>
+    public bool StereoSplit { get; init; }
+    public double SideHz { get; init; } = 550;
 
     public List<double> BeatTimes { get; } = new();
 
@@ -68,12 +74,38 @@ internal sealed class BlendTrack
             _ = fs;
         }
 
+        if (PadHz != null || StereoSplit) return RenderLayers(mono, frames, ch, beatsEnd);
         double peak = 0;
         foreach (var v in mono) peak = Math.Max(peak, Math.Abs(v));
         double g = peak > 0 ? Math.Pow(10, PeakDb / 20) / peak : 1;
         var outp = new float[frames * ch];
         for (int i = 0; i < frames; i++)
             for (int c = 0; c < ch; c++) outp[i * ch + c] = (float)(mono[i] * g);
+        return outp;
+    }
+
+    private float[] RenderLayers(double[] beat, int frames, int ch, double beatsEnd)
+    {
+        var l = new double[frames];
+        var r = new double[frames];
+        int s0 = (int)(BeatStartSec * Rate), s1 = Math.Min(frames, (int)(beatsEnd * Rate));
+        for (int i = 0; i < frames; i++)
+        {
+            double pad = PadHz is double hz && i >= s0 && i < s1 ? PadAmp * Math.Sin(2 * Math.PI * hz * i / Rate) : 0;
+            double side = StereoSplit && i >= s0 && i < s1 ? PadAmp * Math.Sin(2 * Math.PI * SideHz * i / Rate) : 0;
+            l[i] = StereoSplit ? beat[i] + side : beat[i] + pad;
+            r[i] = StereoSplit ? pad - side : beat[i] + pad;
+        }
+        double peak = 0;
+        for (int i = 0; i < frames; i++) peak = Math.Max(peak, Math.Max(Math.Abs(l[i]), Math.Abs(r[i])));
+        double g = peak > 0 ? Math.Pow(10, PeakDb / 20) / peak : 1;
+        var outp = new float[frames * ch];
+        for (int i = 0; i < frames; i++)
+        {
+            if (ch == 1) { outp[i] = (float)((l[i] + r[i]) / 2 * g); continue; }
+            outp[i * 2] = (float)(l[i] * g);
+            outp[i * 2 + 1] = (float)(r[i] * g);
+        }
         return outp;
     }
 
@@ -171,6 +203,64 @@ internal static class BlendWav
             }
         }
         return onsets;
+    }
+
+    /// <summary>Level (dB) of a tone at <paramref name="hz"/>: Hann-windowed Goertzel over one channel, or the L/R mean (-1).</summary>
+    public static double ToneDb(float[] stereo, int rate, double hz, long fromFrame, int frames, int channel = -1)
+    {
+        double w = 2 * Math.Cos(2 * Math.PI * hz / rate), s1 = 0, s2 = 0, wsum = 0;
+        int total = stereo.Length / 2;
+        for (int i = 0; i < frames; i++)
+        {
+            long f = fromFrame + i;
+            double x = f < 0 || f >= total ? 0
+                : channel < 0 ? (stereo[f * 2] + stereo[f * 2 + 1]) / 2 : stereo[f * 2 + channel];
+            double win = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / frames);
+            wsum += win;
+            double s0 = x * win + w * s1 - s2;
+            s2 = s1; s1 = s0;
+        }
+        double mag = Math.Sqrt(Math.Max(0, s1 * s1 + s2 * s2 - w * s1 * s2));
+        return 20 * Math.Log10(2 * mag / Math.Max(wsum, 1e-12) + 1e-12);
+    }
+
+    /// <summary>Channels a and b of an interleaved buffer as stereo, times <paramref name="scale"/>.</summary>
+    public static float[] Pair(float[] interleaved, int channels, int a, int b, float scale = 1f)
+    {
+        int n = interleaved.Length / channels;
+        var o = new float[n * 2];
+        for (int i = 0; i < n; i++)
+        {
+            o[i * 2] = interleaved[i * channels + a] * scale;
+            o[i * 2 + 1] = interleaved[i * channels + b] * scale;
+        }
+        return o;
+    }
+}
+
+/// <summary>An in-memory interleaved source for the stretcher; silence outside the array.</summary>
+internal sealed class ArraySource : Pickles_Playlist_Editor.Utils.Blend.IStretchSource
+{
+    private readonly float[] _data;
+
+    public ArraySource(float[] data, int channels) { _data = data; Channels = channels; }
+
+    public int Channels { get; }
+    public long Position => _data.Length / Channels;
+    public bool Ended => true;
+
+    public int ReadAt(long fromFrame, Span<float> frames)
+    {
+        int n = frames.Length / Channels, real = 0;
+        frames.Clear();
+        for (int i = 0; i < n; i++)
+        {
+            long f = fromFrame + i;
+            if (f < 0 || f >= Position) continue;
+            for (int c = 0; c < Channels; c++) frames[i * Channels + c] = _data[f * Channels + c];
+            real++;
+        }
+        return real;
     }
 }
 
