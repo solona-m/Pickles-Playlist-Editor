@@ -156,6 +156,8 @@ namespace Pickles_Playlist_Editor
             {
                 _ = ShowDialogAsync(AppStrings.Dlg_Error, AppStrings.ErrorLoadingPlaylists(ex.Message));
             }
+
+            RefreshBlendPane(); // stats, renames and moves since the last pass
         }
 
         private void RecomputePlaylistDurations(bool checkUI = true)

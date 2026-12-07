@@ -585,7 +585,7 @@
   <data name="BlendGoButton.Content" xml:space="preserve"><value>混音</value></data>
   <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>筛选兼容歌曲</value></data>
   <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>显示与这首歌搭配的歌曲：BPM 相差不超过 15，调性相同或兼容。搜索文字和能量筛选保持不变。</value></data>
-  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>这首歌还没有 BPM 或调性。请先运行“计算统计”。</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>这首歌还没有 BPM 或调性。请先运行“计算统计信息”。</value></data>
   <data name="BlendQueue_MoveUp" xml:space="preserve"><value>上移</value></data>
   <data name="BlendQueue_MoveDown" xml:space="preserve"><value>下移</value></data>
   <data name="BlendQueue_Remove" xml:space="preserve"><value>移除</value></data>

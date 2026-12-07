@@ -274,7 +274,7 @@ public class BlendQueueWiringTests
     [Fact] // [AC-blend-queue-7] [EDGE-blend-queue-11] [EDGE-blend-queue-12]
     public void BlendGo_GatingAndRequest()
     {
-        Assert.Contains("BlendGoButton.IsEnabled = error == NameError.None && !_blendTooLong && _blendQueue.Items.Count >= 2 && !_blendRunning;",
+        Assert.Contains("BlendGoButton.IsEnabled = error == NameError.None && !_blendTooLong && _blendPlayable >= 2 && !_blendRunning;",
             Method(Pane(), "private void RefreshBlendGate()"));
         Assert.Contains("_blendTooLong = BlendPreview.IsTooLong(", Method(Pane(), "private void RefreshBlendPane()"));
         string go = Method(Pane(), "private void BlendGoButton_Click");
@@ -329,6 +329,40 @@ public class BlendQueueWiringTests
         Assert.Contains("TrimEnd('\\\\', '/')", q);
         Assert.Contains("StringComparison.OrdinalIgnoreCase", q);
         Assert.DoesNotContain("BlendQueue", Src("Settings.cs"));
+    }
+
+    [Fact] // [EDGE-blend-queue-9] QA: a missing file doesn't count toward the 2 songs
+    public void Gate_CountsOnlyPresentFiles()
+    {
+        string r = Method(Pane(), "private void RefreshBlendPane()");
+        Assert.True(At(r, "if (modRoot == null || exists) playable++;") < At(r, "_blendPlayable = playable;"));
+        Assert.True(At(r, "_blendPlayable = playable;") < At(r, "RefreshBlendGate();"));
+    }
+
+    [Fact] // [EDGE-blend-queue-18] QA: stats, renames and moves show without touching the queue
+    public void TreeReload_RefreshesPane()
+    {
+        string load = Method(Src("ui/MainWindowCore.cs"), "private void LoadPlaylists(string filter, string? forceExpandedPlaylistName)");
+        Assert.EndsWith("RefreshBlendPane(); // stats, renames and moves since the last pass\n        }", load);
+    }
+
+    [Fact] // [EDGE-blend-queue-2] QA: Off/Default are skipped even when they carry audio
+    public void BlendTargets_SkipPlaceholders()
+    {
+        string t = Method(Pane(), "private List<(Playlist playlist, Option option)> BlendTargets()");
+        Assert.Equal(2, Count(t, "!IsPlaceholder(t.option) &&"));
+        string ph = Pane()[At(Pane(), "private static bool IsPlaceholder(Option o)")..];
+        Assert.Contains("\"Off\", StringComparison.OrdinalIgnoreCase", ph[..300]);
+        Assert.Contains("\"Default\", StringComparison.OrdinalIgnoreCase", ph[..300]);
+    }
+
+    [Fact] // [AC-blend-queue-5] QA: keyboard reorder and a readable row name
+    public void Queue_KeyboardReorder_AndRowName()
+    {
+        string key = Method(Pane(), "private void BlendQueueList_KeyDown");
+        Assert.Contains("if (e.Key == VirtualKey.Delete) _blendQueue.Remove(item);", key);
+        Assert.Contains("_blendQueue.Move(item, e.Key == VirtualKey.Up ? -1 : +1)", key);
+        Assert.Contains("public override string ToString() => Label;", Src("ui/BlendQueue.cs"));
     }
 
     [Fact] // [EDGE-blend-queue-9]

@@ -22,7 +22,8 @@ namespace Pickles_Playlist_Editor
         private readonly BlendQueue _blendQueue = new();
         private MenuFlyoutItem _addToBlendMenuItem = null!;
         private bool _blendPaneReady;   // pane events fire during InitializeComponent
-        private bool _blendTooLong;     // the last estimate, for the gate
+        private bool _blendTooLong;
+        private int _blendPlayable; // queued rows whose file is there     // the last estimate, for the gate
         private bool _syncingBlendToggle;
         private BlendQueueItem? _blendRowTarget;
 
@@ -72,6 +73,7 @@ namespace Pickles_Playlist_Editor
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
             var durations = new List<TimeSpan?>();
             var bpms = new List<int?>();
+            int playable = 0;
             foreach (var item in _blendQueue.Items)
             {
                 string rel = item.Source.ScdRel;
@@ -82,9 +84,11 @@ namespace Pickles_Playlist_Editor
                 item.Label = AppStrings.BlendTrackEntry(item.Position, item.Source.DisplayName);
                 item.StatsText = modRoot != null && !exists ? AppStrings.BlendQueue_FileMissing
                     : AppStrings.BlendTrackStats(bpm is > 0 ? bpm.Value.ToString() : "?", Camelot.Code(key) ?? "?");
+                if (modRoot == null || exists) playable++;
                 durations.Add(full == null ? null : BPMDetector.TryGetCachedDurationAt(full));
                 bpms.Add(bpm);
             }
+            _blendPlayable = playable;
             BlendQueueEmptyText.Visibility = _blendQueue.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             var estimate = BlendPreview.EstimateLength(durations, bpms, BlendOptionsFromPane());
@@ -110,7 +114,7 @@ namespace Pickles_Playlist_Editor
                 _ => "",
             };
             BlendNameError.Visibility = error == NameError.None ? Visibility.Collapsed : Visibility.Visible;
-            BlendGoButton.IsEnabled = error == NameError.None && !_blendTooLong && _blendQueue.Items.Count >= 2 && !_blendRunning;
+            BlendGoButton.IsEnabled = error == NameError.None && !_blendTooLong && _blendPlayable >= 2 && !_blendRunning;
             BlendPane.IsEnabled = !_blendRunning;
         }
 
@@ -141,12 +145,12 @@ namespace Pickles_Playlist_Editor
                     if (node.Level == 2)
                     {
                         foreach (var t in GetSongTargetsForNode(node))
-                            if (seen.Add(t.option)) results.Add(t);
+                            if (!IsPlaceholder(t.option) && seen.Add(t.option)) results.Add(t);
                     }
                     else if (node.Level == 1)
                     {
                         foreach (var t in GetSongTargetsForNode(node))
-                            if ((!filtered || ShownBySearch(t.playlist, t.option, Playlist.GetScdPath(t.option), modRoot, filter)) && seen.Add(t.option))
+                            if (!IsPlaceholder(t.option) && (!filtered || ShownBySearch(t.playlist, t.option, Playlist.GetScdPath(t.option), modRoot, filter)) && seen.Add(t.option))
                                 results.Add(t);
                     }
                 }
@@ -158,6 +162,10 @@ namespace Pickles_Playlist_Editor
                 return new();
             }
         }
+
+        // Off/Default are never songs, even when a mod gives them audio.
+        private static bool IsPlaceholder(Option o) =>
+            string.Equals(o.Name, "Off", StringComparison.OrdinalIgnoreCase) || string.Equals(o.Name, "Default", StringComparison.OrdinalIgnoreCase);
 
         private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e)
         {
@@ -224,8 +232,15 @@ namespace Pickles_Playlist_Editor
 
         private void BlendQueueList_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key != VirtualKey.Delete || BlendQueueList.SelectedItem is not BlendQueueItem item) return;
-            _blendQueue.Remove(item);
+            if (BlendQueueList.SelectedItem is not BlendQueueItem item) return;
+            bool alt = (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu) & Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+            if (e.Key == VirtualKey.Delete) _blendQueue.Remove(item);
+            else if (alt && e.Key is VirtualKey.Up or VirtualKey.Down)
+            {
+                // keyboard reorder; drag is mouse-only
+                if (_blendQueue.Move(item, e.Key == VirtualKey.Up ? -1 : +1)) BlendQueueList.SelectedItem = item;
+            }
+            else return;
             e.Handled = true;
         }
 

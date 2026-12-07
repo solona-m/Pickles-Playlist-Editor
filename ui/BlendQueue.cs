@@ -26,6 +26,8 @@ namespace Pickles_Playlist_Editor
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
+        public override string ToString() => Label; // what Narrator reads for the row
+
         private void Set<T>(ref T field, T value, string name)
         {
             if (EqualityComparer<T>.Default.Equals(field, value)) return;
