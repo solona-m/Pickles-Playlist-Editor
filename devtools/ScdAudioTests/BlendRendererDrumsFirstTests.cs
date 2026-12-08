@@ -324,7 +324,8 @@ public sealed partial class BlendRendererTests
         foreach (string bad in new[] { "PercussiveSource", "DrumSwapBeat", "LayerWeights", "MixLayeredBeat" }) Assert.DoesNotContain(bad, bm);
         Assert.Contains("float wa = (float)Math.Cos(Math.PI / 2 * x) * ga, wb = (float)Math.Sin(Math.PI / 2 * x) * gb;", bm);
         string lay = Body("private void BeatMatchedLayered(TransitionPlan t, long extraA)");
-        foreach (string need in new[] { "new TempoStretcher(_rate, 4)", "new PercussiveSource(", "carryFrom * stA.Channels", "carry.Count / stA.Channels * fA" })
+        foreach (string need in new[] { "new TempoStretcher(_rate, 4)", "new PercussiveSource(", "carryFrom * stA.Channels", "carry.Count / stA.Channels * fA",
+                     "if (swap) shelfB.RampTo(KillDb, 0);", "shelfA.RampTo(KillDb, len);" })
             Assert.Contains(need, lay);
         Assert.Contains("* 256", Body("internal static float[] MixLayeredBeat("));
         Assert.DoesNotContain("PercussiveSource", Body("private void Crossfade(TransitionPlan t)"));

@@ -48,6 +48,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return (ah, (float)Math.Cos(Math.PI / 2 * v), (float)Math.Sin(Math.PI / 2 * v), 1f);
         }
 
+        // One beat of layered A and B (4-channel stretched) mixed to stereo; beatOff is the beat's frame in the transition.
         internal static float[] MixLayeredBeat(float[] a4, float[] b4, long beatOff, long swapStart, long swapEnd, long fadeEnd,
             LowShelf shelfA, LowShelf shelfB, float ga, float gb)
         {
@@ -420,7 +421,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 _rawLag[t.To] = lagB;
             }
 
-            // One beat of layered A and B (4-channel stretched) mixed to stereo; beatOff is the beat's frame in the transition.
+            // The full-signal pair (channels 0-1) of a 4-channel buffer.
             private static float[] Full(float[] four)
             {
                 var o = new float[four.Length / 2];
