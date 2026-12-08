@@ -362,8 +362,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
                 var shelfA = new LowShelf(_rate);
                 var shelfB = new LowShelf(_rate);
-                bool swap = t.BassSwapBeat is int;
-                if (swap) shelfB.RampTo(KillDb, 0);
+                // The splitter leaves a kick's body in the rest layer, so the lows swap with the drums, bass swap or not.
+                shelfB.RampTo(KillDb, 0);
                 long s0 = t.BeatOutOffsets[sw], s1 = t.BeatOutOffsets[sw + 1], q = t.BeatOutOffsets[n * 3 / 4];
                 float peak = 0;
 
@@ -381,7 +381,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     if (c < bufA.Length) stA.Read(bufA.AsSpan(c));
                     var bufB = new float[len * stB.Channels];
                     stB.Read(bufB);
-                    if (swap && k == t.BassSwapBeat)
+                    if (k == sw)
                     {
                         shelfA.RampTo(KillDb, len);
                         shelfB.RampTo(0, len);
