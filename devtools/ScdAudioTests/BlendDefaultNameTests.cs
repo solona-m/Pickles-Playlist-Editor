@@ -251,9 +251,10 @@ public class BlendDefaultNameTests
         { new[] { "A - ...", "..." }, new string[0] },
         { new[] { AtLimit }, new[] { AtLimit } },
         { new[] { "A - S." }, new[] { "A - S", "A - S 2" } },
+        { new[] { "??? - S - T", "B - " + new string('t', BlendPreview.MaxNameLength) }, new string[0] },
     };
 
-    [Theory] // [AC-blend-default-name-6] [EDGE-blend-default-name-27]
+    [Theory] // [AC-blend-default-name-6] [EDGE-blend-default-name-27] [EDGE-blend-default-name-38]
     [MemberData(nameof(HostileQueues))]
     public void DefaultName_AlwaysValid(string[] songs, string[] names)
     {
