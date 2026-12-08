@@ -255,10 +255,13 @@
                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
                     </StackPanel>
                     <ComboBox x:Name="BlendBarsBox" x:Uid="BlendBarsBox" Grid.Row="2" Header="Transition length" MinWidth="140" SelectionChanged="BlendOptions_Changed"/>
-                    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12">
-                        <CheckBox x:Name="BlendBeatMatchCheckBox" x:Uid="BlendBeatMatchCheckBox" Content="Match beats" IsChecked="True"
-                                  Checked="BlendOptions_Changed" Unchecked="BlendOptions_Changed"/>
-                        <CheckBox x:Name="BlendBassSwapCheckBox" x:Uid="BlendBassSwapCheckBox" Content="Swap basslines" IsChecked="True"/>
+                    <StackPanel Grid.Row="3" Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <CheckBox x:Name="BlendBeatMatchCheckBox" x:Uid="BlendBeatMatchCheckBox" Content="Match beats" IsChecked="True"
+                                      Checked="BlendOptions_Changed" Unchecked="BlendOptions_Changed"/>
+                            <CheckBox x:Name="BlendBassSwapCheckBox" x:Uid="BlendBassSwapCheckBox" Content="Swap basslines" IsChecked="True"/>
+                        </StackPanel>
+                        <CheckBox x:Name="BlendDrumsFirstCheckBox" x:Uid="BlendDrumsFirstCheckBox" Content="Drums first" IsChecked="True"/>
                     </StackPanel>
                     <Grid Grid.Row="4">
                         <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"

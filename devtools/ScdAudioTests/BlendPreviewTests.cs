@@ -86,4 +86,13 @@ public class BlendPreviewTests
         Assert.False(BlendPreview.IsTooLong(TimeSpan.FromMinutes(59)));
         Assert.False(BlendPreview.IsTooLong(null));
     }
+
+    [Fact] // [AC-blend-drums-first-8] [EDGE-blend-drums-first-24]
+    public void BlendPreview_Estimate_IgnoresDrumsFirst()
+    {
+        var d = new TimeSpan?[] { TimeSpan.FromSeconds(65), TimeSpan.FromSeconds(65) };
+        foreach (var bpms in new[] { new int?[] { 120, 120 }, new int?[] { 100, 128 }, new int?[] { 124, 110 }, new int?[] { null, 120 } })
+            foreach (var o in new[] { new BlendOptions(), new BlendOptions(BeatMatch: false), new BlendOptions(Bars: 32, BassSwap: false) })
+                Assert.Equal(BlendPreview.EstimateLength(d, bpms, o), BlendPreview.EstimateLength(d, bpms, o with { DrumsFirst = true }));
+    }
 }

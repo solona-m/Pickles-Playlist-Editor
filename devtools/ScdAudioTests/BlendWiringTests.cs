@@ -70,6 +70,7 @@ public class BlendWiringTests
         "Blend_NotEnoughSongs", "Blend_NoDiskSpace", "Blend_BlendsNotPlaylist", "Blend_Reason_Matched", "Blend_Reason_KeyClash", "Blend_Reason_BarPhase",
         "Blend_Reason_TempoFar", "Blend_Reason_BeatUnclear", "Blend_Reason_BeatMatchOff", "Blend_Reason_TooShort", "Blend_Reason_CutTooShort",
         "Blend_SkipOutsideMod", "Blend_SkipSilent", "Blend_TrackTooShort", "Blend_BarPhaseNote",
+        "BlendDrumsFirstCheckBox.Content", "BlendDrumsFirst_Tip", "Blend_DrumsFirst",
     };
 
     private static Dictionary<string, string> Resw(string lang) =>
@@ -237,11 +238,15 @@ public class BlendWiringTests
         Assert.True(At(end, "_blendRunning = false;") < At(end, "if (_updateOfferDeferred) { _updateOfferDeferred = false; _ = CheckForUpdatesAsync(); }"));
     }
 
-    [Fact] // [AC-dj-blend-10] [AC-blend-drag-17]
+    [Fact] // [AC-dj-blend-10] [AC-blend-drag-17] [AC-blend-drums-first-7]
     public void BlendWiring_SummaryListsTransitionsSkippedAndBarPhase()
     {
         string summary = Method(Blend(), "private static string Summary(");
-        Assert.Contains("AppStrings.BlendTransitionLine(from, to, AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode))", summary);
+        int loop = At(summary, "foreach (var (from, to, t) in render.Transitions)");
+        Assert.StartsWith("{", summary[(loop + "foreach (var (from, to, t) in render.Transitions)".Length)..].TrimStart());
+        int line = At(summary, "string reason = AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode);", loop);
+        int df = At(summary, "if (t.DrumSwapBeat != null) reason = AppStrings.BlendDrumsFirst(reason);", line);
+        At(summary, "sb.AppendLine(AppStrings.BlendTransitionLine(from, to, reason));", df);
         // A key clash takes the reason slot; the bar-phase note is still added.
         string withNote = Method(Src("ui/AppStrings.cs"), "public static string BlendReason(");
         Assert.Contains("barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain", withNote);
@@ -337,5 +342,40 @@ public class BlendWiringTests
     {
         foreach (var (file, text) in BlendSources())
             Assert.False(Regex.IsMatch(text, @"\.(Position|CurrentTime)\s*=[^=]"), file + " seeks a reader");
+    }
+
+    [Fact] // [AC-blend-drums-first-1] [AC-blend-drums-first-7]
+    public void DrumsFirstStrings_AllLanguages()
+    {
+        foreach (var k in new[] { "BlendDrumsFirstCheckBox.Content", "BlendDrumsFirst_Tip", "Blend_DrumsFirst" }) Assert.Contains(k, Keys);
+        foreach (var lang in Languages)
+        {
+            var r = Resw(lang);
+            foreach (var k in new[] { "BlendDrumsFirstCheckBox.Content", "BlendDrumsFirst_Tip", "Blend_DrumsFirst" })
+                Assert.False(string.IsNullOrWhiteSpace(r[k]), $"{lang}: {k}");
+            Assert.Contains("{0}", r["Blend_DrumsFirst"]);
+        }
+        var en = Resw("en-US");
+        Assert.Equal("Drums first", en["BlendDrumsFirstCheckBox.Content"]);
+        Assert.Equal("On beat-matched transitions, the next song's drums come in first under the current song; halfway through, the current song's drums drop out and the rest of the next song comes in.", en["BlendDrumsFirst_Tip"]);
+        Assert.Equal("{0}, drums first", en["Blend_DrumsFirst"]);
+        Assert.Contains("public static string BlendDrumsFirst(string reason) => string.Format(_r.GetString(\"Blend_DrumsFirst\"), reason);", Src("ui/AppStrings.cs"));
+    }
+
+    [Fact] // [AC-blend-drums-first-9]
+    public void NoNewDependency()
+    {
+        var expected = new[]
+        {
+            "Microsoft.WindowsAppSDK", "Microsoft.Extensions.Logging", "NAudio", "NAudio.Vorbis", "Newtonsoft.Json", "PersistentCollection", "SharpDX",
+            "SharpDX.Mathematics", "SoundTouch.Net", "System.Security.Cryptography.ProtectedData", "Velopack",
+            "Microsoft.NET.Test.Sdk", "xunit", "xunit.runner.visualstudio", "Xunit.SkippableFact",
+        };
+        var refs = new[] { "Pickles Playlist Editor.csproj", "devtools/ScdAudioTests/ScdAudioTests.csproj" }
+            .SelectMany(f => Regex.Matches(Src(f), "PackageReference Include=\"([^\"]+)\"").Select(m => m.Groups[1].Value)).ToList();
+        Assert.Equal(expected.OrderBy(x => x), refs.OrderBy(x => x));
+        string hpss = Src("Utils/Blend/Hpss.cs");
+        Assert.Contains("using NAudio.Dsp;", hpss);
+        Assert.Contains("FastFourierTransform.FFT(", hpss);
     }
 }

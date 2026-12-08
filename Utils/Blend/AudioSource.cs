@@ -10,7 +10,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// A prepared .ogg or .wav as stereo float at the output rate. Forward-only: it never seeks the decoder
     /// (NVorbis can hang after a seek, see EnergyOggAnalysis); skipping decodes, and the history ring is the only way back.
     /// </summary>
-    internal sealed class AudioSource : IDisposable
+    internal sealed class AudioSource : IStretchSource, IDisposable
     {
         internal const double HistorySec = 4;
         private readonly IDisposable _reader;
@@ -30,6 +30,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         }
 
         public int Rate { get; }
+
+        public int Channels => 2;
 
         /// <summary>Frames decoded so far.</summary>
         public long Position { get; private set; }

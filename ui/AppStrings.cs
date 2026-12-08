@@ -488,6 +488,8 @@ namespace Pickles_Playlist_Editor
         public static string Dlg_BlendComplete_Title => _r.GetString("Dlg_BlendComplete_Title");
         public static string BlendComplete(string song, string playlist) => string.Format(_r.GetString("Blend_Complete"), song, playlist);
         public static string BlendTransitionLine(string from, string to, string how) => string.Format(_r.GetString("Blend_TransitionLine"), from, to, how);
+        public static string BlendDrumsFirst(string reason) => string.Format(_r.GetString("Blend_DrumsFirst"), reason);
+        public static string BlendDrumsFirst_Tip => _r.GetString("BlendDrumsFirst_Tip");
         public static string Blend_SkippedHeader => _r.GetString("Blend_SkippedHeader");
         public static string Blend_Cancelled => _r.GetString("Blend_Cancelled");
         public static string Blend_WaitSaving => _r.GetString("Blend_WaitSaving");

@@ -541,6 +541,9 @@
   <data name="Blend_Bars" xml:space="preserve"><value>{0} 小节</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>对齐节拍</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>交换低音线</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>鼓点先入</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>在节拍对齐的过渡中，下一首歌的鼓点先在当前歌曲下方进入；过渡到一半时，当前歌曲的鼓点退出，下一首歌的其余部分进入。</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}，鼓点先入</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>这些歌曲会像 DJ 一样按此顺序混成 Blends 播放列表中的一首新歌。原始歌曲不会被修改。</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>

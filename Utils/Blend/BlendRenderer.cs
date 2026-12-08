@@ -21,12 +21,54 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
         internal static List<int> LastPadEvents { get; } = new();
 
+        /// <summary>Pre-limiter peak of each drums-first transition body in the last render, for tests.</summary>
+        internal static List<float> LastLayeredPeaks { get; } = new();
+
         public static void Render(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct)
         {
             LastSplices.Clear();
             LastPadEvents.Clear();
+            LastLayeredPeaks.Clear();
             using var job = new Job(plan, sources, wavPath, percent, ct);
             job.Run();
+        }
+
+        /// <summary>
+        /// Drums-first layer weights at transition frame <paramref name="i"/>: A's rest and drums, B's rest and drums.
+        /// B's drums fade in until the swap beat; across it A's drums and B's rest swap (equal power); A's rest fades
+        /// from the swap beat's start to <paramref name="fadeEnd"/>. Power stays within 0..+3 dB for uncorrelated songs.
+        /// </summary>
+        internal static (float AH, float AP, float BH, float BP) LayerWeights(long i, long swapStart, long swapEnd, long fadeEnd)
+        {
+            if (i >= fadeEnd) return (0f, 0f, 1f, 1f);
+            if (i < swapStart) return (1f, 1f, 0f, (float)Math.Sin(Math.PI / 2 * i / swapStart));
+            float ah = (float)Math.Cos(Math.PI / 2 * (i - swapStart) / (fadeEnd - swapStart));
+            if (i >= swapEnd) return (ah, 0f, 1f, 1f);
+            double v = (i - swapStart) / (double)(swapEnd - swapStart);
+            return (ah, (float)Math.Cos(Math.PI / 2 * v), (float)Math.Sin(Math.PI / 2 * v), 1f);
+        }
+
+        // One beat of layered A and B (4-channel stretched) mixed to stereo; beatOff is the beat's frame in the transition.
+        internal static float[] MixLayeredBeat(float[] a4, float[] b4, long beatOff, long swapStart, long swapEnd, long fadeEnd,
+            LowShelf shelfA, LowShelf shelfB, float ga, float gb)
+        {
+            int len = a4.Length / 4;
+            var a = new float[len * 2];
+            var b = new float[len * 2];
+            for (int f = 0; f < len; f++)
+            {
+                var (ah, ap, bh, bp) = LayerWeights(beatOff + f, swapStart, swapEnd, fadeEnd);
+                for (int c = 0; c < 2; c++)
+                {
+                    // full·H + drums·(P − H) = rest·H + drums·P
+                    a[f * 2 + c] = ah * a4[f * 4 + c] + (ap - ah) * a4[f * 4 + 2 + c] * 256f;
+                    b[f * 2 + c] = bh * b4[f * 4 + c] + (bp - bh) * b4[f * 4 + 2 + c] * 256f;
+                }
+            }
+            shelfA.Process(a);
+            shelfB.Process(b);
+            for (int i = 0; i < a.Length; i++) a[i] = a[i] * ga + b[i] * gb;
+            return a;
         }
 
         private sealed class Job : IDisposable
@@ -81,7 +123,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     long from = span.SoloSrcStart + _consumed[j], to = span.SoloSrcEnd - extraA;
                     EmitRaw(j, from, to);
                     if (next == null) break;
-                    if (next.Mode == TransitionMode.BeatMatched) BeatMatched(next, extraA);
+                    if (next is { Mode: TransitionMode.BeatMatched, DrumSwapBeat: int }) BeatMatchedLayered(next, extraA);
+                    else if (next.Mode == TransitionMode.BeatMatched) BeatMatched(next, extraA);
                     else if (next.Mode == TransitionMode.Cut) Cut(next);
                     else Crossfade(next);
                     Close(j);
@@ -273,6 +316,121 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 Emit(outB);
                 _consumed[t.To] = extraB;
                 _rawLag[t.To] = lagB;
+            }
+
+            // Drums first: both songs as [full, drums] through 4-channel stretchers. Before the swap beat B's drums
+            // come in under all of A; on it A's drums leave as B's rest enters; A's rest is gone by 3/4 of the way.
+            // The splices on either side are full-signal, as in BeatMatched.
+            private void BeatMatchedLayered(TransitionPlan t, long extraA)
+            {
+                var a = Reader(t.From);
+                var b = Reader(t.To);
+                float ga = Gain(t.From), gb = Gain(t.To);
+                int n = t.Bars * 4, sw = t.DrumSwapBeat!.Value;
+                double srcBeatA = 60.0 / t.TempoFrom * _rate, srcBeatB = 60.0 / t.TempoTo * _rate;
+                int margin = (int)Frames(SpliceSearchSec);
+
+                var stA = new TempoStretcher(_rate, 4);
+                long aExtraStart = t.ASrcStart - extraA;
+                stA.Begin(new PercussiveSource(a), aExtraStart, 1.0);
+                var sA = new float[(extraA + margin) * stA.Channels];
+                stA.Read(sA);
+                var xA = Full(sA);
+                var rA = new float[extraA * 2];
+                a.ReadAt(aExtraStart + _rawLag[t.From], rA);
+                int splice = QuietestPoint(rA, (int)extraA);
+                int lag = BestLag(xA, rA, splice, margin);
+                var outA = new float[extraA * 2];
+                int fade = (int)Frames(SpliceFadeSec);
+                for (int f = 0; f < extraA; f++)
+                {
+                    int si = f - lag;
+                    bool inS = si >= 0 && si < xA.Length / 2;
+                    float sl = inS ? xA[si * 2] : 0, sr = inS ? xA[si * 2 + 1] : 0;
+                    float w = f < splice ? 0 : f >= splice + fade ? 1 : (float)(f - splice) / fade;
+                    outA[f * 2] = (rA[f * 2] * (1 - w) + sl * w) * ga;
+                    outA[f * 2 + 1] = (rA[f * 2 + 1] * (1 - w) + sr * w) * ga;
+                }
+                LastSplices.Add(_emitted + splice);
+                Emit(outA);
+                int carryFrom = (int)extraA - lag;
+                var carry = new Queue<float>();
+                for (int i = carryFrom * stA.Channels; i < sA.Length; i++) carry.Enqueue(sA[i]);
+
+                var stB = new TempoStretcher(_rate, 4);
+                stB.Begin(new PercussiveSource(b), t.BSrcStart, BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, 0, n) / t.TempoTo);
+
+                var shelfA = new LowShelf(_rate);
+                var shelfB = new LowShelf(_rate);
+                // The splitter leaves a kick's body in the rest layer: A's lows always leave with its drums.
+                if (t.BassSwapBeat is int) shelfB.RampTo(KillDb, 0);
+                long s0 = t.BeatOutOffsets[sw], s1 = t.BeatOutOffsets[sw + 1], q = t.BeatOutOffsets[n * 3 / 4];
+                float peak = 0;
+
+                for (int k = 0; k < n; k++)
+                {
+                    _ct.ThrowIfCancellationRequested();
+                    int len = (int)(t.BeatOutOffsets[k + 1] - t.BeatOutOffsets[k]);
+                    double tempo = BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, k, n);
+                    double fA = tempo / t.TempoFrom, fB = tempo / t.TempoTo;
+                    stA.SetBeat(fA, t.ASrcStart + k * srcBeatA + carry.Count / stA.Channels * fA, srcBeatA);
+                    stB.SetBeat(fB, t.BSrcStart + k * srcBeatB, srcBeatB);
+                    var bufA = new float[len * stA.Channels];
+                    int c = 0;
+                    while (c < bufA.Length && carry.Count > 0) bufA[c++] = carry.Dequeue();
+                    if (c < bufA.Length) stA.Read(bufA.AsSpan(c));
+                    var bufB = new float[len * stB.Channels];
+                    stB.Read(bufB);
+                    if (k == sw)
+                    {
+                        shelfA.RampTo(KillDb, len);
+                        shelfB.RampTo(0, len);
+                    }
+                    var mixed = MixLayeredBeat(bufA, bufB, t.BeatOutOffsets[k], s0, s1, q, shelfA, shelfB, ga, gb);
+                    foreach (float v in mixed) peak = Math.Max(peak, Math.Abs(v));
+                    Emit(mixed);
+                }
+                LastPadEvents.Add(stA.PadEvents + stB.PadEvents);
+                LastLayeredPeaks.Add(peak);
+
+                long extraB = Frames(60.0 / t.TempoTo);
+                stB.SetBeat(1.0, t.BSrcEnd, 0); // exactly 1.0: no nudge on the splice-out beat
+                var sB4 = new float[(extraB + margin) * stB.Channels];
+                stB.Read(sB4);
+                var sB = Full(sB4);
+                shelfB.Process(sB);
+                var rB = new float[(extraB + 2 * margin) * 2];
+                b.ReadAt(t.BSrcEnd - margin, rB);
+                var rBView = new float[extraB * 2];
+                Array.Copy(rB, margin * 2, rBView, 0, rBView.Length);
+                int spliceB = QuietestPoint(rBView, (int)extraB);
+                int lagB = BestLag(sB, rBView, spliceB, margin);
+                var outB = new float[extraB * 2];
+                for (int f = 0; f < extraB; f++)
+                {
+                    int ri = f + lagB + margin;
+                    bool inR = ri >= 0 && ri < rB.Length / 2;
+                    float rl = inR ? rB[ri * 2] : 0, rr = inR ? rB[ri * 2 + 1] : 0;
+                    float w = f < spliceB ? 0 : f >= spliceB + fade ? 1 : (float)(f - spliceB) / fade;
+                    outB[f * 2] = (sB[f * 2] * (1 - w) + rl * w) * gb;
+                    outB[f * 2 + 1] = (sB[f * 2 + 1] * (1 - w) + rr * w) * gb;
+                }
+                LastSplices.Add(_emitted + spliceB);
+                Emit(outB);
+                _consumed[t.To] = extraB;
+                _rawLag[t.To] = lagB;
+            }
+
+            // The full-signal pair (channels 0-1) of a 4-channel buffer.
+            private static float[] Full(float[] four)
+            {
+                var o = new float[four.Length / 2];
+                for (int f = 0; f < o.Length / 2; f++)
+                {
+                    o[f * 2] = four[f * 4];
+                    o[f * 2 + 1] = four[f * 4 + 1];
+                }
+                return o;
             }
 
             // Start of the lowest-energy 25 ms window between 20 % and 80 % of the beat.

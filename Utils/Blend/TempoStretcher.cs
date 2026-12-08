@@ -3,31 +3,43 @@ using System;
 
 namespace Pickles_Playlist_Editor.Utils.Blend
 {
+    /// <summary>A forward-read source of interleaved frames for <see cref="TempoStretcher"/>.</summary>
+    internal interface IStretchSource
+    {
+        int Channels { get; }
+        long Position { get; }
+        bool Ended { get; }
+        int ReadAt(long fromFrame, Span<float> frames);
+    }
+
     /// <summary>
-    /// Pitch-preserving tempo change of one source over a span, fed ahead from a forward-only <see cref="AudioSource"/>.
+    /// Pitch-preserving tempo change of one source over a span, fed ahead from a forward-only <see cref="IStretchSource"/>.
     /// SoundTouch settings are fixed so its latency doesn't move with tempo; the start is compensated, and per-beat
     /// factors are nudged (at most ±0.5 %) to keep the consumed source on the plan. Pads only past the source's end.
+    /// Channel-agnostic: SoundTouch splices every channel at the same offsets.
     /// </summary>
     internal sealed class TempoStretcher
     {
         internal const int SequenceMs = 40, SeekWindowMs = 15, OverlapMs = 8;
         internal const double PrerollSec = 0.25, MaxNudge = 0.005;
-        private const int FeedFrames = 1024;
+        private const int FeedFrames = 1024; // 4-ch overflows above this on a 256 KB stack (2048); 1 MB: 8192
 
         private readonly SoundTouchProcessor _st = new();
         private readonly int _rate;
-        private AudioSource? _src;
+        private IStretchSource? _src;
         private long _cursor;              // next source frame to feed
         private float[] _queue = new float[1 << 16];
         private int _queued;               // frames received but not yet handed out
-        private readonly float[] _feed = new float[FeedFrames * 2];
+        private readonly float[] _feed;
         private bool _flushed;
         private double _factor = 1, _offset0;
 
-        public TempoStretcher(int rate)
+        public TempoStretcher(int rate, int channels = 2)
         {
             _rate = rate;
-            _st.Channels = 2;
+            Channels = channels;
+            _feed = new float[FeedFrames * channels];
+            _st.Channels = channels;
             _st.SampleRate = rate;
             _st.SetSetting(SettingId.UseQuickSeek, 0);
             _st.SetSetting(SettingId.SequenceDurationMs, SequenceMs);
@@ -35,13 +47,16 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             _st.SetSetting(SettingId.OverlapDurationMs, OverlapMs);
         }
 
+        internal int Channels { get; }
+
         internal int PadEvents { get; private set; }
         internal double CurrentFactor => _factor;
         internal int GetSetting(SettingId id) => _st.GetSetting(id);
 
         /// <summary>Starts so that the next output frame corresponds to source frame <paramref name="srcStart"/>.</summary>
-        public void Begin(AudioSource src, long srcStart, double factor)
+        public void Begin(IStretchSource src, long srcStart, double factor)
         {
+            if (src.Channels != Channels) throw new ArgumentException($"source has {src.Channels} channels, stretcher {Channels}", nameof(src));
             _src = src;
             _st.Clear();
             _queued = 0;
@@ -71,16 +86,16 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
         internal double DriftFrames(double plannedSrc) => EstimateSourceAtNextOutput() - plannedSrc;
 
-        /// <summary>Exactly <c>dst.Length/2</c> frames of stretched output.</summary>
+        /// <summary>Exactly <c>dst.Length/Channels</c> frames of stretched output.</summary>
         public void Read(Span<float> dst)
         {
-            int frames = dst.Length / 2;
+            int frames = dst.Length / Channels;
             Fill(frames);
             int take = Math.Min(frames, _queued);
-            _queue.AsSpan(0, take * 2).CopyTo(dst);
+            _queue.AsSpan(0, take * Channels).CopyTo(dst);
             if (take < frames)
             {
-                dst.Slice(take * 2).Clear();
+                dst.Slice(take * Channels).Clear();
                 PadEvents++;
             }
             Dequeue(take);
@@ -123,16 +138,16 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         {
             int avail = _st.AvailableSamples;
             if (avail <= 0) return;
-            if ((_queued + avail) * 2 > _queue.Length)
-                Array.Resize(ref _queue, Math.Max(_queue.Length * 2, (_queued + avail) * 2));
-            int got = _st.ReceiveSamples(_queue.AsSpan(_queued * 2, avail * 2), avail);
+            if ((_queued + avail) * Channels > _queue.Length)
+                Array.Resize(ref _queue, Math.Max(_queue.Length * 2, (_queued + avail) * Channels));
+            int got = _st.ReceiveSamples(_queue.AsSpan(_queued * Channels, avail * Channels), avail);
             _queued += got;
         }
 
         private void Dequeue(int frames)
         {
             if (frames <= 0) return;
-            _queue.AsSpan(frames * 2, (_queued - frames) * 2).CopyTo(_queue);
+            _queue.AsSpan(frames * Channels, (_queued - frames) * Channels).CopyTo(_queue);
             _queued -= frames;
         }
 
