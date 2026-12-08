@@ -138,6 +138,11 @@ public class BlendDefaultNameTests
         Assert.Equal(string.Join(" x ", Enumerable.Range(0, 5).Select(i => $"Artist{i:D2}abcdefgh")), name);
         Assert.DoesNotContain(" - ", name);
         Assert.DoesNotContain("…", name);
+
+        // The artists alone at exactly the cap: all kept, no "…".
+        int n = (BlendPreview.MaxNameLength - 3) / 2;
+        string a = new('a', n), b = new('b', BlendPreview.MaxNameLength - 3 - n);
+        Assert.Equal($"{a} x {b}", Name($"{a} - Title one", $"{b} - Title two"));
     }
 
     [Fact] // [AC-blend-default-name-2] [EDGE-blend-default-name-32] [EDGE-blend-default-name-37]
@@ -164,6 +169,13 @@ public class BlendDefaultNameTests
         Assert.DoesNotContain(" - ", name);
         int k = (BlendPreview.MaxNameLength - 1) / 19; // 16 + " x " each, plus " x …"
         Assert.Equal(string.Join(" x ", Enumerable.Range(0, k).Select(i => $"Artist{i:D2}abcdefgh")) + " x …", name);
+
+        // The leading artists plus " x …" at exactly the cap.
+        int n = (BlendPreview.MaxNameLength - 7) / 2;
+        string a = new('a', n), b = new('b', BlendPreview.MaxNameLength - 7 - n);
+        string exact = Name($"{a} - T", $"{b} - T", "ccccc - T");
+        Assert.Equal($"{a} x {b} x …", exact);
+        Assert.Equal(BlendPreview.MaxNameLength, exact.Length);
     }
 
     [Fact] // [AC-blend-default-name-5] [EDGE-blend-default-name-30]
@@ -191,7 +203,7 @@ public class BlendDefaultNameTests
         foreach (string song in new[] { new string('t', max + 40), new string('a', max + 10) + " - S" })
         {
             string name = Name(song);
-            Assert.True(name.Length <= max);
+            Assert.Equal(max, name.Length);
             Assert.EndsWith("…", name);
             Assert.NotEqual(' ', name[^2]);
             Assert.NotEqual('.', name[^2]);

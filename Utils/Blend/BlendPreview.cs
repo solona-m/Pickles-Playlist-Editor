@@ -8,7 +8,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// <summary>Pure helpers for the Blend pane: default name, name validation, length estimate.</summary>
     internal static class BlendPreview
     {
-        internal const int MaxNameLength = 120; // mod folder + playlist folder + name + .scd stays under 260
+        internal const int MaxNameLength = 120; // keeps typical paths (mod folder + playlist folder + name + .scd) under 260
         internal const double ImportPaddingSec = 5;
 
         private static HashSet<string> Taken(IEnumerable<string> names) =>

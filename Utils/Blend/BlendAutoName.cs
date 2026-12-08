@@ -59,8 +59,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return list;
         }
 
-        /// <summary>The full name if it fits; else the artists alone (a song without one gives its title), as many as fit,
-        /// then " x …"; else the first of those cut with "…".</summary>
+        /// <summary>The full name if it fits; else the artists (or titles) alone, as many as fit + " x …"; else the first cut with "…".</summary>
         public static string Fit(IReadOnlyList<BlendSongName> songs, int maxLength)
         {
             if (songs.Count == 0) return "";
