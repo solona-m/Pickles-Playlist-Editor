@@ -42,6 +42,7 @@ namespace Pickles_Playlist_Editor
             this.InitializeComponent();
             _uiDispatcherQueue = DispatcherQueue;
             InitSearchFilters();
+            InitBlendPane();
             InitializePlaybackTimer();
 
             // Apply system dark/light theme — WinUI 3 doesn't do this automatically
@@ -79,6 +80,7 @@ namespace Pickles_Playlist_Editor
 
             // Clear decoded previews orphaned by a previous crash or hard kill.
             Player.PurgeStalePlaybackFiles();
+            _ = Task.Run(() => Utils.Blend.BlendTemp.PurgeStale(DateTime.UtcNow, Utils.Blend.BlendTemp.StaleAge));
 
             WireModFolderNotices();
 
@@ -89,8 +91,9 @@ namespace Pickles_Playlist_Editor
             var (w, h) = Settings.WindowSize;
             this.AppWindow.Resize(new Windows.Graphics.SizeInt32(w, h));
 
-            this.AppWindow.Closing += (_, _) =>
+            this.AppWindow.Closing += (_, args) =>
             {
+                if (_blendSaving) { args.Cancel = true; ShowStatusNotice(AppStrings.Blend_WaitSaving); return; }
                 var size = this.AppWindow.Size;
                 Settings.WindowSize = (size.Width, size.Height);
                 // Don't let a debounced Penumbra reload get dropped by closing mid-countdown.
@@ -177,7 +180,9 @@ namespace Pickles_Playlist_Editor
             finally { _nativeModalOpen--; }
         }
 
-        public Task<string?> PickSingleFileAsync(params string[] extensions)
+        public Task<string?> PickSingleFileAsync(params string[] extensions) => PickSingleFileFromAsync(null, extensions);
+
+        public Task<string?> PickSingleFileFromAsync(string? initialDirectory, params string[] extensions)
         {
             using var dialog = new System.Windows.Forms.OpenFileDialog
             {
@@ -185,6 +190,7 @@ namespace Pickles_Playlist_Editor
                 CheckFileExists = true,
                 Multiselect = false
             };
+            if (initialDirectory != null) dialog.InitialDirectory = initialDirectory;
 
             _nativeModalOpen++; // its message loop can run dispatcher work; stats names wait
             try
@@ -309,7 +315,52 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { Utils.Logger.LogError("First-run setup failed: {Error}", ex); }
         }
 
-        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) => ScheduleSearchRefresh();
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_searchClearedInCode) { _searchClearedInCode = false; return; } // the tree was already rebuilt
+            ScheduleSearchRefresh();
+        }
+
+        private bool _searchClearedInCode;
+
+        /// <summary>Empties the search box and the filter panel and rebuilds the tree once, unfiltered.</summary>
+        private void ClearSearchAndFilters()
+        {
+            _searchDebounce?.Stop(); // a pending rebuild would drop the selection that follows
+            if (!IsFilterActive) return;
+            _searchFilter.Reset();
+            SyncFilterUi();
+            RenderFilterIndicators();
+            if (!string.IsNullOrEmpty(SearchTextBox.Text)) { _searchClearedInCode = true; SearchTextBox.Text = ""; }
+            ScheduleSearchRefresh(); // feeds the expansion memory, as a typed change would
+            _searchDebounce?.Stop();
+            LoadPlaylists("");
+        }
+
+        // The tree's list is virtualised: a song under an unrealised playlist isn't listed until that row
+        // is realised (its binding expands it), so scroll to the playlist first and to the song a pass later.
+        private void BringNodeIntoView(PlaylistNodeContent node, PlaylistNodeContent parent) =>
+            _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (FindDescendant<ListView>(PlaylistTreeView) is not { } list) return;
+                if (list.Items.IndexOf(node) >= 0) { list.ScrollIntoView(node); return; }
+                list.ScrollIntoView(parent, ScrollIntoViewAlignment.Leading); // its songs show below it even if the retry misses
+                _uiDispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (list.Items.IndexOf(node) >= 0) list.ScrollIntoView(node);
+                });
+            });
+
+        private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (int i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+                if (child is T hit) return hit;
+                if (FindDescendant<T>(child) is { } deeper) return deeper;
+            }
+            return null;
+        }
 
         // Text box and filter panel both land here.
         private void ScheduleSearchRefresh()
@@ -611,6 +662,7 @@ namespace Pickles_Playlist_Editor
                 bool valid = level == 1 || level == 2;
                 foreach (var item in _treeContextMenu.Items)
                     item.IsEnabled = valid;
+                _addToBlendMenuItem.IsEnabled = valid && BlendTargets().Count >= 1;
 
                 // Renaming is one node at a time by nature; there is no sensible new name to give a
                 // batch, so it stays off while several rows are selected.
@@ -1018,13 +1070,15 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        private void ShowOperationSummary(string title, int successCount, int totalCount, System.Collections.Generic.List<string> errors)
+        private void ShowOperationSummary(string title, int successCount, int totalCount, System.Collections.Generic.List<string> errors,
+            System.Collections.Generic.IReadOnlyList<string>? notes = null)
         {
             string content = errors.Count == 0
                 ? AppStrings.Processed(successCount, totalCount)
                 : AppStrings.Processed(successCount, totalCount) +
                   AppStrings.ProcessedErrors(string.Join("\n", System.Linq.Enumerable.Take(errors, 10)) +
                   (errors.Count > 10 ? "\n" + AppStrings.AndMore(errors.Count - 10) : ""));
+            if (notes is { Count: > 0 }) content += "\n\n" + string.Join("\n", notes);
 
             _ = ShowDialogAsync(title, content);
         }

@@ -5,12 +5,15 @@ using System.Linq;
 
 namespace Pickles_Playlist_Editor.Tools
 {
-    /// <summary>Manual runs rebuild the stats suffix as today; the automatic run only adds what is missing.</summary>
-    internal enum StatsRenameMode { Additive, Rebuild }
+    /// <summary>
+    /// Manual runs rebuild the stats suffix as today; the automatic run only adds what is missing. Both only add an
+    /// energy tag. RerankEnergy is the one mode that replaces one (only at the end of the base).
+    /// </summary>
+    internal enum StatsRenameMode { Additive, Rebuild, RerankEnergy }
 
-    internal readonly record struct CachedStats(int? Bpm, string? Key, TimeSpan? Length)
+    internal readonly record struct CachedStats(int? Bpm, string? Key, TimeSpan? Length, int? Energy = null)
     {
-        public bool IsEmpty => !Bpm.HasValue && string.IsNullOrEmpty(Key) && !Length.HasValue;
+        public bool IsEmpty => !Bpm.HasValue && string.IsNullOrEmpty(Key) && !Length.HasValue && !Energy.HasValue;
     }
 
     internal sealed record StatsRenameChange(Playlist Playlist, Option Option, string OldName, string NewName);
@@ -19,23 +22,36 @@ namespace Pickles_Playlist_Editor.Tools
     {
         /// <summary>What each song should be called. Songs with no cached stats at all are left out, so a missing cache never strips a name.</summary>
         public static Dictionary<StatsEntry, string> ExpectedNames(IEnumerable<StatsEntry> entries, Func<string, CachedStats> cached,
-            OptionStatsNaming.Parts parts, StatsRenameMode mode)
+            OptionStatsNaming.Parts parts, StatsRenameMode mode) => ExpectedNamesWithCounts(entries, cached, parts, mode).Names;
+
+        /// <summary>As above, with how many names kept a hand-placed energy tag in a re-rank.</summary>
+        public static (Dictionary<StatsEntry, string> Names, int KeptHandPlaced) ExpectedNamesWithCounts(IEnumerable<StatsEntry> entries,
+            Func<string, CachedStats> cached, OptionStatsNaming.Parts parts, StatsRenameMode mode)
         {
             var result = new Dictionary<StatsEntry, string>();
+            int kept = 0;
             foreach (var e in entries)
             {
                 var c = cached(e.Rel);
                 if (c.IsEmpty) continue;
-                if (mode == StatsRenameMode.Additive)
-                    result[e] = StatsNameParts.AddMissing(StatsNameParts.Parse(e.Name), c.Bpm, c.Key, c.Length, parts);
-                else
+                switch (mode)
                 {
-                    var scratch = new Option { Name = e.Name };
-                    OptionStatsNaming.UpdateName(scratch, c.Bpm, c.Key, c.Length, parts);
-                    result[e] = scratch.Name;
+                    case StatsRenameMode.Additive:
+                        result[e] = StatsNameParts.AddMissing(StatsNameParts.Parse(e.Name), c.Bpm, c.Key, c.Length, c.Energy, parts);
+                        break;
+                    case StatsRenameMode.RerankEnergy:
+                        var (name, handPlaced) = StatsNameParts.ReplaceEnergy(StatsNameParts.Parse(e.Name), c.Bpm, c.Key, c.Length, c.Energy, parts);
+                        result[e] = name;
+                        if (handPlaced) kept++;
+                        break;
+                    default:
+                        var scratch = new Option { Name = e.Name };
+                        OptionStatsNaming.UpdateName(scratch, c.Bpm, c.Key, c.Length, c.Energy, parts);
+                        result[e] = scratch.Name;
+                        break;
                 }
             }
-            return result;
+            return (result, kept);
         }
 
         /// <summary>

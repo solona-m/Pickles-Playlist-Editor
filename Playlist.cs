@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Pickles_Playlist_Editor.Tools;
 using Pickles_Playlist_Editor.Utils;
 using System;
 using System.Collections.Generic;
@@ -91,14 +92,16 @@ namespace Pickles_Playlist_Editor
                 // progress bar would drift; one list cannot disagree with itself.
                 var files = EnumerateImportableFiles(dir);
                 var referenced = ReferencedScdPaths();
+                var energy = EnergyContext();
 
                 int count = 0;
                 foreach (string file in files)
                 {
-                    AddFiles(playlistName, group, file, referenced);
+                    AddFiles(playlistName, group, file, referenced, energy);
                     if (callback != null)
                         callback((int)((float)(++count) / files.Count * 100));
                 }
+                ApplyEnergyTags(energy);
             }
 
             group.Upsert();
@@ -198,19 +201,31 @@ namespace Pickles_Playlist_Editor
             return string.IsNullOrWhiteSpace(s) ? "" : s;
         }
 
+        private static EnergyImportContext EnergyContext() =>
+            EnergyImportContext.ForCurrentMod(GetAll().Values.Where(p => p.Options != null).SelectMany(p => p.Options));
+
+        // Once per batch, before the save; never fails the import.
+        private static void ApplyEnergyTags(EnergyImportContext energy)
+        {
+            try { energy.ApplyTags(OptionStatsNaming.Parts.FromSettings()); }
+            catch (Exception ex) { Logger.LogWarn("Energy: tags not added to this import: {Error}", ex.Message); }
+        }
+
+        // modRoot: a long job's pinned mod (null = the configured one). options: see ImportOptions.
         static Option AddFiles(string playlistName, Playlist group, string file,
-            HashSet<string> referencedScdPaths = null)
+            HashSet<string> referencedScdPaths = null, EnergyImportContext? energy = null,
+            string? modRoot = null, ImportOptions? options = null)
         {
             Option opt = null;
             try
             {
-                ScdFile scdFile = ScdFile.Import(file);
-                string filenameroot = ImportSongName(file);
+                ScdFile scdFile = ScdFile.Import(file, options?.TrimSilence ?? true);
+                string filenameroot = options?.SongName ?? ImportSongName(file);
                 string playlistScdDirectory = ResolvePlaylistScdDirectory(playlistName, group);
-                string outDir = ModPath.ResolveInside(SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName), playlistScdDirectory) ?? throw new InvalidOperationException("Playlist folder is outside the mod folder.");
+                string outDir = ModPath.ResolveInside(modRoot ?? SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName), playlistScdDirectory) ?? throw new InvalidOperationException("Playlist folder is outside the mod folder.");
                 Directory.CreateDirectory(outDir);
 
-                string safeFileName = ImportScdStem(file);
+                string safeFileName = options?.SongName is { } named ? AvoidDeviceName(SanitizeFileName(named)) : ImportScdStem(file);
                 if (string.IsNullOrWhiteSpace(safeFileName))
                     safeFileName = "audio";
 
@@ -258,6 +273,7 @@ namespace Pickles_Playlist_Editor
                         stream.Write(encoded, 0, encoded.Length);
                     AiScoreCache.Default.Forget(targetPath); // a new song at a path a deleted one had
                     SongTagCache.Default.Forget(targetPath);
+                    EnergyDetector.Forget(targetPath);
                 }
 
                 // From the bytes just encoded, so the new song needs no tag read; never fails the import.
@@ -284,10 +300,12 @@ namespace Pickles_Playlist_Editor
                     Logger.LogInfo("Imported '{Source}' -> {Target} (playlist '{Playlist}')",
                         Path.GetFileName(file), Path.GetFileName(targetPath), playlistName);
 
+                int? foundBpm = null;
                 try
                 {
                     string scdPath = Playlist.GetScdPath(opt);
                     int bpm = BPMDetector.GetBPMFromSCD(scdPath);
+                    foundBpm = bpm;
                     string key = KeyDetector.GetKeyFromSCD(scdPath);
                     TimeSpan duration = BPMDetector.GetDuration(scdPath);
                     OptionStatsNaming.UpdateName(opt, bpm, key, duration);
@@ -295,6 +313,18 @@ namespace Pickles_Playlist_Editor
                 catch
                 {
                     // Stats detection failure must not block import.
+                }
+
+                // Measured now, tagged once the batch is in (ApplyEnergyTags).
+                if (energy != null)
+                {
+                    string id = AiScoreCache.Key(targetPath);
+                    try
+                    {
+                        var e = EnergyDetector.GetFromSCD(targetRelative, CancellationToken.None);
+                        if (e.IsDone) energy.Add(opt, id, e, foundBpm); else energy.Failed(opt, id);
+                    }
+                    catch { energy.Failed(opt, id); }
                 }
             }
             catch (Exception ex)
@@ -448,7 +478,7 @@ namespace Pickles_Playlist_Editor
 
                         // Filenames carry the song's base name only — the BPM/key/length suffix is
                         // for display, not for disk.
-                        var safeName = SanitizeFileName(OptionStatsNaming.StripSuffix(song.Name));
+                        var safeName = SanitizeFileName(OptionStatsNaming.BaseName(song.Name));
                         if (string.IsNullOrWhiteSpace(safeName))
                             safeName = "audio";
 
@@ -459,7 +489,7 @@ namespace Pickles_Playlist_Editor
                         // suffix was dropped compare equal here and so keep the names they have,
                         // which is what stops this churning an entire existing library. The
                         // collision suffix has to come off first or the anchored strip misses.
-                        string currentBase = OptionStatsNaming.StripSuffix(
+                        string currentBase = OptionStatsNaming.BaseName(
                             Regex.Replace(Path.GetFileNameWithoutExtension(oldPath), @"_\d+$", ""));
                         bool baseChanged = !string.Equals(currentBase, safeName, StringComparison.OrdinalIgnoreCase);
 
@@ -497,6 +527,7 @@ namespace Pickles_Playlist_Editor
                             KeyDetector.UpdateCacheForSCD(oldPath, newPath);
                             AiScoreCache.Default.UpdateCacheForSCD(oldPath, newPath);
                             SongTagCache.Default.UpdateCacheForSCD(oldPath, newPath);
+                            EnergyDetector.UpdateCacheForSCD(oldPath, newPath);
                             foreach (var (key, _) in keys)
                                 song.Files[key] = newRel;
                             renamed.Add((song, keys, oldPath, newPath));
@@ -548,6 +579,7 @@ namespace Pickles_Playlist_Editor
                             KeyDetector.UpdateCacheForSCD(newPath, oldPath);
                             AiScoreCache.Default.UpdateCacheForSCD(newPath, oldPath);
                             SongTagCache.Default.UpdateCacheForSCD(newPath, oldPath);
+                            EnergyDetector.UpdateCacheForSCD(newPath, oldPath);
                         }
                         foreach (var (key, oldRel) in keys)
                             song.Files[key] = oldRel;
@@ -573,6 +605,7 @@ namespace Pickles_Playlist_Editor
             KeyDetector.UpdateCacheForSCD(oldFull, newFull);
             AiScoreCache.Default.UpdateCacheForSCD(oldFull, newFull);
             SongTagCache.Default.UpdateCacheForSCD(oldFull, newFull);
+            EnergyDetector.UpdateCacheForSCD(oldFull, newFull);
         }
 
         internal static string GetNonCollidingPath(string path)
@@ -808,8 +841,9 @@ namespace Pickles_Playlist_Editor
             : string.Equals(type, "Combining", StringComparison.OrdinalIgnoreCase) ? 8 // MaxCombiningOptions
             : int.MaxValue;                                     // Single, Imc, and anything newer
 
-        public void Add(string[] fileNames, Action<int>? callback = null)
+        public void Add(string[] fileNames, Action<int>? callback = null, string? expectedModRoot = null, ImportOptions? options = null)
         {
+            if (expectedModRoot != null) PenumbraMeta.AssertModRootUnchanged(expectedModRoot);
             Logger.LogInfo("Add: {Count} file(s) into '{Name}' (currently {Existing} options)",
                 fileNames?.Length ?? 0, Name, Options?.Count ?? 0);
 
@@ -829,21 +863,23 @@ namespace Pickles_Playlist_Editor
             // Importing runs for tens of seconds per track, and the mod folder is changeable from the
             // Settings dialog the whole time. Pin the one we started against so the save at the end
             // can refuse rather than write this playlist into whichever mod is selected by then.
-            string modAtStart = PenumbraMeta.ModRoot;
+            string modAtStart = expectedModRoot ?? PenumbraMeta.ModRoot;
 
             var referenced = ReferencedScdPaths();
+            var energy = EnergyContext();
 
             int count = 0;
             foreach (string file in fileNames)
             {
                 if (Settings.SupportedFileTypes.Contains(Path.GetExtension(file).ToLower())
                     && !SkipPlaybackPreview(file, Name))
-                    AddFiles(Name, this, file, referenced);
+                    AddFiles(Name, this, file, referenced, options?.MeasureEnergy == false ? null : energy, expectedModRoot, options);
                 if (callback != null)
                     callback((int)((float)(++count)/fileNames.Length*100));
             }
 
             PenumbraMeta.AssertModRootUnchanged(modAtStart);
+            ApplyEnergyTags(energy);
             Save();
         }
 
@@ -877,6 +913,7 @@ namespace Pickles_Playlist_Editor
 
             string modAtStart = PenumbraMeta.ModRoot;
             var referenced = ReferencedScdPaths();
+            var energy = EnergyContext();
 
             int count = 0;
             foreach (string file in fileNames)
@@ -891,7 +928,7 @@ namespace Pickles_Playlist_Editor
                     continue;
                 }
 
-                Option opt = AddFiles(Name, this, file, referenced);
+                Option opt = AddFiles(Name, this, file, referenced, energy);
                 Options.RemoveAt(Options.Count - 1);
                 Options.Insert(index, opt);
                 index++;
@@ -900,6 +937,7 @@ namespace Pickles_Playlist_Editor
             }
 
             PenumbraMeta.AssertModRootUnchanged(modAtStart);
+            ApplyEnergyTags(energy);
             Save();
         }
 
@@ -1390,7 +1428,7 @@ namespace Pickles_Playlist_Editor
         /// folded into its name yet. Compared case-insensitively by the caller.
         /// </summary>
         internal static string MergeKey(Option song) =>
-            OptionStatsNaming.StripSuffix(song?.Name ?? string.Empty).Trim();
+            OptionStatsNaming.BaseName(song?.Name ?? string.Empty).Trim();
 
         /// <summary>
         /// True when this playlist's group can actually be located in storage, i.e. Save() will have
@@ -1639,6 +1677,7 @@ namespace Pickles_Playlist_Editor
                 {
                     AiScoreCache.Default.Forget(Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel));
                     SongTagCache.Default.Forget(Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel));
+                    EnergyDetector.Forget(Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel));
                 }
             }
             DeleteGroupOnly();

@@ -42,6 +42,9 @@
             <AppBarButton x:Name="MergeButton" x:Uid="MergeButton" Label="Merge" IsEnabled="False" Click="MergeButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8C4;"/></AppBarButton.Icon>
             </AppBarButton>
+            <AppBarToggleButton x:Name="BlendButton" x:Uid="BlendButton" Label="Blend" Checked="BlendButton_Checked" Unchecked="BlendButton_Unchecked">
+                <AppBarToggleButton.Icon><FontIcon Glyph="&#xE8D6;"/></AppBarToggleButton.Icon>
+            </AppBarToggleButton>
             <AppBarButton x:Name="SortByBPMButton" x:Uid="SortByBPMButton" Label="Sort" IsEnabled="False">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8CB;"/></AppBarButton.Icon>
                 <AppBarButton.Flyout>
@@ -70,7 +73,7 @@
             </CommandBar.SecondaryCommands>
         </CommandBar>
 
-        <!-- Clicking in the search box opens the BPM/key filter panel; it closes when focus leaves this area or on Esc. -->
+        <!-- Clicking in the search box opens the BPM/energy/key filter panel; it closes when focus leaves this area or on Esc. -->
         <StackPanel x:Name="SearchArea" Grid.Row="1" Margin="4,4,4,0" Spacing="4"
                     LostFocus="SearchArea_LostFocus">
             <Grid>
@@ -92,32 +95,49 @@
             <Border x:Name="FilterPanel" Visibility="Collapsed" Padding="8" CornerRadius="4"
                     Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                <Grid ColumnSpacing="24">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MaxWidth="420"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Spacing="6">
-                        <TextBlock x:Uid="FilterBpmHeader" Text="BPM" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                        <Border x:Name="BpmRangeHost"/>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <NumberBox x:Name="FilterBpmMinBox" x:Uid="FilterBpmMinBox" Header="Min" Minimum="40" Maximum="170" Width="110"
-                                       SpinButtonPlacementMode="Compact" ValueChanged="FilterBpmMinBox_ValueChanged"/>
-                            <NumberBox x:Name="FilterBpmMaxBox" x:Uid="FilterBpmMaxBox" Header="Max" Minimum="40" Maximum="170" Width="110"
-                                       SpinButtonPlacementMode="Compact" ValueChanged="FilterBpmMaxBox_ValueChanged"/>
+                <!-- Scrolls sideways when the window is too narrow for the three sections. -->
+                <ScrollViewer x:Name="FilterPanelScroller" HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <Grid ColumnSpacing="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*" MaxWidth="420"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="6">
+                            <TextBlock x:Uid="FilterKeyHeader" Text="Key" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                            <Border x:Name="KeyWheelHost"/>
+                            <Button x:Name="FilterKeyClearButton" x:Uid="FilterKeyClearButton" Content="Clear" Click="FilterKeyClearButton_Click"/>
                         </StackPanel>
-                        <CheckBox x:Name="FilterHalfDoubleCheckBox" x:Uid="FilterHalfDoubleCheckBox" Content="Include half/double time"
-                                  Click="FilterHalfDoubleCheckBox_Click"/>
-                        <CheckBox x:Name="FilterIncludeUnanalysedCheckBox" x:Uid="FilterIncludeUnanalysedCheckBox" Content="Show songs with no BPM/key yet"
-                                  Click="FilterIncludeUnanalysedCheckBox_Click"/>
-                        <Button x:Name="FilterResetButton" x:Uid="FilterResetButton" Content="Reset" Click="FilterResetButton_Click"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="6">
-                        <TextBlock x:Uid="FilterKeyHeader" Text="Key" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
-                        <Border x:Name="KeyWheelHost"/>
-                        <Button x:Name="FilterKeyClearButton" x:Uid="FilterKeyClearButton" Content="Clear" Click="FilterKeyClearButton_Click"/>
-                    </StackPanel>
-                </Grid>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock x:Uid="FilterEnergyHeader" Text="Energy" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                            <Border x:Name="EnergyRangeHost"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox x:Name="FilterEnergyMinBox" x:Uid="FilterEnergyMinBox" Header="Min" Minimum="1" Maximum="10" Width="110"
+                                           SpinButtonPlacementMode="Compact" ValueChanged="FilterEnergyMinBox_ValueChanged"/>
+                                <NumberBox x:Name="FilterEnergyMaxBox" x:Uid="FilterEnergyMaxBox" Header="Max" Minimum="1" Maximum="10" Width="110"
+                                           SpinButtonPlacementMode="Compact" ValueChanged="FilterEnergyMaxBox_ValueChanged"/>
+                            </StackPanel>
+                            <CheckBox x:Name="FilterIncludeNoEnergyCheckBox" x:Uid="FilterIncludeNoEnergyCheckBox" Content="Show songs with no energy yet"
+                                      Click="FilterIncludeNoEnergyCheckBox_Click"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="6">
+                            <TextBlock x:Uid="FilterBpmHeader" Text="BPM" Style="{ThemeResource BodyStrongTextBlockStyle}"/>
+                            <Border x:Name="BpmRangeHost"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox x:Name="FilterBpmMinBox" x:Uid="FilterBpmMinBox" Header="Min" Minimum="40" Maximum="170" Width="110"
+                                           SpinButtonPlacementMode="Compact" ValueChanged="FilterBpmMinBox_ValueChanged"/>
+                                <NumberBox x:Name="FilterBpmMaxBox" x:Uid="FilterBpmMaxBox" Header="Max" Minimum="40" Maximum="170" Width="110"
+                                           SpinButtonPlacementMode="Compact" ValueChanged="FilterBpmMaxBox_ValueChanged"/>
+                            </StackPanel>
+                            <CheckBox x:Name="FilterHalfDoubleCheckBox" x:Uid="FilterHalfDoubleCheckBox" Content="Include half/double time"
+                                      Click="FilterHalfDoubleCheckBox_Click"/>
+                            <CheckBox x:Name="FilterIncludeUnanalysedCheckBox" x:Uid="FilterIncludeUnanalysedCheckBox" Content="Show songs with no BPM/key yet"
+                                      Click="FilterIncludeUnanalysedCheckBox_Click"/>
+                            <Button x:Name="FilterResetButton" x:Uid="FilterResetButton" Content="Reset" Click="FilterResetButton_Click"/>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
             </Border>
         </StackPanel>
 
@@ -137,6 +157,11 @@
 
         <!-- Playlist tree -->
         <Grid Grid.Row="3" Margin="4,4,4,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+        <Grid Grid.Column="0">
             <Grid.Background>
                 <ImageBrush x:Name="TreeViewBackgroundBrush" ImageSource="picklebackground.png" Stretch="UniformToFill" Opacity="0.15"/>
             </Grid.Background>
@@ -200,6 +225,79 @@
                 </DataTemplate>
             </TreeView.ItemTemplate>
         </TreeView>
+        </Grid>
+
+        <!-- Blend pane: the queue and the mix options. A ContentControl so the whole pane can be disabled during a run. -->
+        <ContentControl x:Name="BlendPane" Grid.Column="1" IsTabStop="False" Visibility="Collapsed" Width="340"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <Border x:Name="BlendPaneDropArea" AllowDrop="True" Background="Transparent"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0" Padding="12,4,8,8">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                        <TextBlock x:Uid="BlendPaneTitle" Text="Blend" Style="{ThemeResource SubtitleTextBlockStyle}" VerticalAlignment="Center"/>
+                        <Button x:Name="BlendPaneCloseButton" HorizontalAlignment="Right" Click="BlendPaneCloseButton_Click"
+                                Background="Transparent" BorderThickness="0" Padding="6">
+                            <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                        </Button>
+                    </Grid>
+                    <StackPanel Grid.Row="1" Spacing="4">
+                        <TextBox x:Name="BlendNameBox" x:Uid="BlendNameBox" Header="Mix name" MaxLength="120" TextChanged="BlendNameBox_TextChanged"/>
+                        <TextBlock x:Name="BlendNameError" TextWrapping="Wrap" Visibility="Collapsed"
+                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
+                    </StackPanel>
+                    <ComboBox x:Name="BlendBarsBox" x:Uid="BlendBarsBox" Grid.Row="2" Header="Transition length" MinWidth="140" SelectionChanged="BlendOptions_Changed"/>
+                    <StackPanel Grid.Row="3" Spacing="4">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <CheckBox x:Name="BlendBeatMatchCheckBox" x:Uid="BlendBeatMatchCheckBox" Content="Match beats" IsChecked="True"
+                                      Checked="BlendOptions_Changed" Unchecked="BlendOptions_Changed"/>
+                            <CheckBox x:Name="BlendBassSwapCheckBox" x:Uid="BlendBassSwapCheckBox" Content="Swap basslines" IsChecked="True"/>
+                        </StackPanel>
+                        <CheckBox x:Name="BlendDrumsFirstCheckBox" x:Uid="BlendDrumsFirstCheckBox" Content="Drums first" IsChecked="True"/>
+                    </StackPanel>
+                    <Grid Grid.Row="4">
+                        <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"
+                                  CanReorderItems="True" CanDragItems="True" AllowDrop="True" PreviewKeyDown="BlendQueueList_KeyDown">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="local:BlendQueueItem">
+                                    <StackPanel Background="Transparent" Padding="0,2,0,2">
+                                        <StackPanel.ContextFlyout>
+                                            <MenuFlyout Opening="BlendRowMenu_Opening">
+                                                <MenuFlyoutItem Tag="Filter" Click="BlendRowMenuItem_Click"/>
+                                                <MenuFlyoutItem Tag="MoveUp" Click="BlendRowMenuItem_Click"/>
+                                                <MenuFlyoutItem Tag="MoveDown" Click="BlendRowMenuItem_Click"/>
+                                                <MenuFlyoutItem Tag="Remove" Click="BlendRowMenuItem_Click"/>
+                                            </MenuFlyout>
+                                        </StackPanel.ContextFlyout>
+                                        <TextBlock Text="{x:Bind Label, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{x:Bind StatsText, Mode=OneWay}" Opacity="0.7"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <TextBlock x:Name="BlendQueueEmptyText" x:Uid="BlendQueueEmptyText" Text="Right-click songs and choose Add to blend, or drag them here."
+                                   Opacity="0.7" TextWrapping="Wrap" Margin="4,8,4,0" VerticalAlignment="Top"/>
+                    </Grid>
+                    <StackPanel Grid.Row="5" Spacing="4">
+                        <TextBlock x:Name="BlendLengthText" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="BlendHint" x:Uid="BlendHint" Opacity="0.7" TextWrapping="Wrap" FontSize="12"
+                                   Text="The songs are mixed DJ-style, in this order, into one new song in the Blends playlist. Your original songs aren't changed."/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="6" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button x:Name="BlendClearButton" x:Uid="BlendClearButton" Content="Clear" Click="BlendClearButton_Click"/>
+                        <Button x:Name="BlendGoButton" x:Uid="BlendGoButton" Content="Blend" Style="{ThemeResource AccentButtonStyle}" Click="BlendGoButton_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </ContentControl>
         </Grid>
 
         <!-- Progress bar -->
@@ -298,6 +396,7 @@
                                    TextWrapping="WrapWholeWords"/>
                         <ProgressBar x:Name="BusyProgressBar" Minimum="0" Maximum="100" Value="0" Height="14"/>
                     </StackPanel>
+                    <Button x:Name="BusyCancelButton" x:Uid="BusyCancelButton" Content="Cancel" Visibility="Collapsed" HorizontalAlignment="Center" Click="BusyCancelButton_Click"/>
                 </StackPanel>
             </Border>
         </Grid>

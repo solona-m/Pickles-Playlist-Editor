@@ -152,13 +152,19 @@ namespace Pickles_Playlist_Editor.Utils
         {
             try
             {
-                string path = Path.Combine(Settings.PenumbraLocation, Settings.ModName, scdFile);
-                return durationCache.ContainsKey(path) ? new TimeSpan(0, 0, durationCache[path]) : (TimeSpan?)null;
+                return TryGetCachedDurationAt(Path.Combine(Settings.PenumbraLocation, Settings.ModName, scdFile));
             }
             catch
             {
                 return null;
             }
+        }
+
+        /// <summary>Cache-only, by full path: no Settings reads, for per-song loops.</summary>
+        internal static TimeSpan? TryGetCachedDurationAt(string fullPath)
+        {
+            try { return durationCache.ContainsKey(fullPath) ? new TimeSpan(0, 0, durationCache[fullPath]) : (TimeSpan?)null; }
+            catch { return null; }
         }
     }
 }

@@ -11,11 +11,12 @@ namespace Pickles_Playlist_Editor.Utils
         // Tags are dropped: large ones (e.g. Serato DJ data) bloat the Vorbis header and play silent in game.
         // Artist, album and comment-type tags are read into SongTagCache instead (#20).
         // The loop tags ImportOgg reads are carried over.
-        public static void ConvertToOgg(string sourcePath, string oggName, bool normalize)
+        // allowTrimSilence=false: the caller has already trimmed (a blend), so skip the whole-stream areverse pass.
+        public static void ConvertToOgg(string sourcePath, string oggName, bool normalize, bool allowTrimSilence = true)
         {
             // Padding goes last, or Trim Silence strips it straight back off.
             string filter = "apad=pad_dur=5";
-            if (normalize) filter = BuildNormalizeFilter(sourcePath) + "," + filter;
+            if (normalize) filter = BuildNormalizeFilter(sourcePath, allowTrimSilence) + "," + filter;
             Run($"-i \"{sourcePath}\" -vn -map_metadata -1{LoopTagArgs(sourcePath)} -acodec libvorbis -f ogg -q:a 7 -af \"{filter}\" \"{oggName}\"");
         }
 
@@ -113,7 +114,11 @@ namespace Pickles_Playlist_Editor.Utils
             File.Move(tmp, oggName, true);
         }
 
-        private static string BuildNormalizeFilter(string inputPath)
+        /// <summary>Lossless PCM decode (for ADPCM sources a blend reads), bounded by <paramref name="timeout"/>.</summary>
+        internal static void DecodeToWav(string src, string dst, TimeSpan timeout) =>
+            Run($"-y -i \"{src}\" -vn -c:a pcm_s16le \"{dst}\"", timeout);
+
+        private static string BuildNormalizeFilter(string inputPath, bool allowTrimSilence = true)
         {
             var ci = CultureInfo.InvariantCulture;
             double targetLufs = Settings.NormalizationLoudnessLufs;
@@ -159,17 +164,18 @@ namespace Pickles_Playlist_Editor.Utils
                 filter = $"loudnorm=I={lufs}:LRA=11:TP={tp}";
             }
 
-            // Optionally strip leading and trailing digital silence. silenceremove only
-            // trims from the front, so trailing silence is removed by reversing the
-            // stream, trimming its (now-leading) tail, then reversing back. Done before
-            // the gain stage so the audible content starts on sample zero.
-            if (Settings.TrimSilence)
-            {
-                const string trim = "silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB:detection=peak";
-                filter = $"{trim},areverse,{trim},areverse,{filter}";
-            }
+            return WithTrim(filter, allowTrimSilence && Settings.TrimSilence);
+        }
 
-            return filter;
+        // Optionally strip leading and trailing digital silence. silenceremove only
+        // trims from the front, so trailing silence is removed by reversing the
+        // stream, trimming its (now-leading) tail, then reversing back. Done before
+        // the gain stage so the audible content starts on sample zero.
+        internal static string WithTrim(string filter, bool trim)
+        {
+            if (!trim) return filter;
+            const string trimStage = "silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB:detection=peak";
+            return $"{trimStage},areverse,{trimStage},areverse,{filter}";
         }
 
         private static bool TryParseMeasuredLoudness(string ffmpegStderr, out double inputI)

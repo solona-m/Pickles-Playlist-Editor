@@ -218,8 +218,8 @@ namespace VfxEditor.ScdFormat.Music.Data {
             }
         }
 
-        public static ScdAudioEntry ImportWav( string path, ScdAudioEntry oldEntry ) {
-            string oggPath = ScdUtils.ConvertWavToOgg(path, Settings.NormalizeVolume);
+        public static ScdAudioEntry ImportWav( string path, ScdAudioEntry oldEntry, bool trimSilence = true ) {
+            string oggPath = ScdUtils.ConvertWavToOgg(path, Settings.NormalizeVolume, trimSilence);
             try { return ImportOggAsIs(oggPath, oldEntry); }
             finally { DeleteIntermediateOgg(oggPath); }
         }

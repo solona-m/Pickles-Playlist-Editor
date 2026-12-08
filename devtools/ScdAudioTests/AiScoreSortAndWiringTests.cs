@@ -56,8 +56,8 @@ public class AiScoreSortAndWiringTests
         string handler = Method(Src("ui/MainWindow.ContextMenu.cs"), "private async void ComputeStatsMenuItem_Click");
         Assert.Contains("StartStatsRun(targetSongs, StatsPassKind.Manual)", handler);
         string run = Method(Src("ui/MainWindow.Stats.cs"), "private async Task RunStatsPassAsync");
-        Assert.Contains("if (Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);", run); // no AI work while off
-        int summary = run.IndexOf("ShowOperationSummary(AppStrings.Summary_ComputeStats", StringComparison.Ordinal);
+        Assert.Contains("if (!rerankEnergy && Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);", run); // no AI work while off, or after a re-rank
+        int summary = run.IndexOf("ShowOperationSummary(rerankEnergy ? AppStrings.Get(\"Summary_RerankEnergy\") : AppStrings.Summary_ComputeStats", StringComparison.Ordinal);
         int phase2 = run.IndexOf("RunAiScorePhaseAsync(", StringComparison.Ordinal);
         Assert.True(summary > 0 && phase2 > summary, "phase 2 runs after the phase 1 summary");
         int phase1Run = run.IndexOf("StatsDetectLoop.RunAsync(", StringComparison.Ordinal);

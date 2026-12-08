@@ -7,12 +7,18 @@
     PrimaryButtonText="Download"
     CloseButtonText="Close"
     PrimaryButtonClick="DownloadButton_Click"
+    Closing="Dialog_Closing"
     DefaultButton="Primary">
 
     <StackPanel Spacing="8" MinWidth="480">
 
         <TextBlock x:Uid="YouTubeUrlLabel" Text="Track, playlist or set URL:"/>
-        <TextBox x:Name="UrlTextBox" PlaceholderText="https://soundcloud.com/... or https://youtube.com/..."/>
+        <TextBox x:Name="UrlTextBox" PlaceholderText="https://open.spotify.com/..., https://soundcloud.com/... or https://youtube.com/..." TextChanged="UrlTextBox_TextChanged"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="ImportCsvButton" x:Uid="ImportCsvButton" Content="Import playlist CSV..." Click="ImportCsvButton_Click"/>
+            <HyperlinkButton x:Name="OpenExportifyLink" x:Uid="OpenExportifyLink" Content="Open Exportify" Click="OpenExportifyLink_Click"/>
+        </StackPanel>
+        <TextBlock x:Name="CsvFileLabel" Visibility="Collapsed" TextWrapping="Wrap"/>
 
         <TextBlock x:Uid="ModeLabel" Text="Mode:"/>
         <ComboBox x:Name="ModeComboBox" SelectedIndex="0" HorizontalAlignment="Stretch" SelectionChanged="ModeComboBox_SelectionChanged">
@@ -25,6 +31,7 @@
 
         <ProgressBar x:Name="ProgressBar1" Minimum="0" Maximum="100" Value="0" Height="16" Margin="0,8,0,0"/>
         <TextBlock x:Name="StatusLabel" Text="" TextWrapping="Wrap"/>
+        <Button x:Name="TrackListStopButton" x:Uid="TrackListStopButton" Content="Stop" Visibility="Collapsed" Click="TrackListStopButton_Click"/>
 
     </StackPanel>
 </ContentDialog>

@@ -46,6 +46,13 @@ namespace Pickles_Playlist_Editor
         // YouTube match for SoundCloud tracks that aren't downloadable there.
         public static string Dlg_YouTubeFallback_Title => _r.GetString("Dlg_YouTubeFallback_Title");
         public static string YTFallback_NoneFound => _r.GetString("YTFallback_NoneFound");
+        public static string Dlg_YTTimedOut => _r.GetString("Dlg_YTTimedOut");
+        public static string Dlg_YTTimedOut_Title => _r.GetString("Dlg_YTTimedOut_Title");
+        public static TimedOutReportFormats TimedOutFormats() => new(
+            _r.GetString("YTTimedOut_SkippedHeader"),
+            _r.GetString("YTTimedOut_StoppedEarly"),
+            _r.GetString("YTTimedOut_TrackNumber"),
+            _r.GetString("YTFallback_More"));
         public static string YouTubeFallbackSearching(string title, int current, int total) =>
             string.Format(_r.GetString("Prog_YouTubeFallbackSearching"), title, current, total);
         public static FallbackReportFormats FallbackFormats() => new(
@@ -64,10 +71,40 @@ namespace Pickles_Playlist_Editor
                 [Tools.FallbackSkipReason.YouTubeBlocked] = _r.GetString("YTFallback_Reason_YouTubeBlocked"),
                 [Tools.FallbackSkipReason.TooMany] = string.Format(_r.GetString("YTFallback_Reason_TooMany"), Tools.YtDlpService.MaxFallbackTracks),
             });
+        // Spotify and CSV playlist import
+        public static string Spotify_DefaultPlaylist => _r.GetString("Spotify_DefaultPlaylist");
+        public static string Dlg_SpotifyUnsupportedLink => _r.GetString("Dlg_SpotifyUnsupportedLink");
+        public static string Prog_ReadingSpotify => _r.GetString("Prog_ReadingSpotify");
+        public static string Prog_Stopping => _r.GetString("Prog_Stopping");
+        public static string TrackListSearching(string title, int current, int total) =>
+            string.Format(_r.GetString("Prog_TrackListSearching"), title, current, total);
+        public static string CsvSelected(string file, int count) => string.Format(_r.GetString("Csv_Selected"), file, count);
+        public static string Dlg_TrackList_Title => _r.GetString("Dlg_TrackList_Title");
+        public static TrackListReportFormats TrackListFormats() => new(
+            _r.GetString("TrackList_Summary"),
+            _r.GetString("TrackList_Truncated"),
+            _r.GetString("TrackList_AddedToExisting"),
+            new FallbackReportFormats(
+                _r.GetString("TrackList_MatchedHeader"),
+                _r.GetString("YTFallback_SubstitutedEntry"),
+                _r.GetString("TrackList_SkippedHeader"),
+                _r.GetString("YTFallback_SkippedEntry"),
+                _r.GetString("YTFallback_More"),
+                new System.Collections.Generic.Dictionary<Tools.FallbackSkipReason, string>
+                {
+                    [Tools.FallbackSkipReason.NoConfidentMatch] = _r.GetString("YTFallback_Reason_NoMatch"),
+                    [Tools.FallbackSkipReason.NoDetails] = _r.GetString("TrackList_Reason_NoDetails"),
+                    [Tools.FallbackSkipReason.SearchFailed] = _r.GetString("YTFallback_Reason_SearchFailed"),
+                    [Tools.FallbackSkipReason.DownloadFailed] = _r.GetString("YTFallback_Reason_DownloadFailed"),
+                    [Tools.FallbackSkipReason.YouTubeBlocked] = _r.GetString("YTFallback_Reason_YouTubeBlocked"),
+                    [Tools.FallbackSkipReason.TooMany] = string.Format(_r.GetString("TrackList_Reason_TooMany"), Tools.YtDlpService.MaxTrackListTracks),
+                    [Tools.FallbackSkipReason.Stopped] = _r.GetString("TrackList_Reason_Stopped"),
+                }));
         public static string Dlg_SCNotFound => _r.GetString("Dlg_SCNotFound");
         public static string Dlg_SCRateLimited => _r.GetString("Dlg_SCRateLimited");
         public static string Prog_ExtractingAudio => _r.GetString("Prog_ExtractingAudio");
         public static string Prog_NormalizingAudio => _r.GetString("Prog_NormalizingAudio");
+        public static string Prog_WaitingForLibraryScan => _r.GetString("Prog_WaitingForLibraryScan");
         public static string Prog_IncreasingVolume => _r.GetString("Prog_IncreasingVolume");
         public static string Prog_ApplyingEQSettings => _r.GetString("Prog_ApplyingEQSettings");
         public static string Menu_ExtractAudio => _r.GetString("Menu_ExtractAudio");
@@ -247,6 +284,11 @@ namespace Pickles_Playlist_Editor
         public static string UpdateAvailableContent(string version) => string.Format(_r.GetString("Dlg_UpdateAvailable_Content"), version);
         public static string NormalizeConfirm(int count) => string.Format(_r.GetString("Dlg_NormalizeConfirm"), count);
         public static string ApplyEQConfirm(int count) => string.Format(_r.GetString("Dlg_ApplyEQConfirm"), count);
+        public static string Menu_RerankEnergy => _r.GetString("Menu_RerankEnergy");
+        public static string RerankEnergyConfirm(int count) => string.Format(_r.GetString("Dlg_RerankEnergy_Content"), count);
+        public static string RerankKeptHandPlaced(int count) => string.Format(_r.GetString("Rerank_KeptHandPlaced"), count);
+        public static string RerankNeedsCoverage(int cached, int needed) => string.Format(_r.GetString("Rerank_NeedsCoverage"), cached, needed);
+        public static string RerankLibraryTooSmall(int ranked) => string.Format(_r.GetString("Rerank_LibraryTooSmall"), ranked);
         public static string ApplyingEQ(int current, int total) => string.Format(_r.GetString("Prog_ApplyingEQ"), current, total);
         public static string FileNotFoundContent(string path) => string.Format(_r.GetString("Dlg_FileNotFound_Content"), path);
         public static string ErrorFileDrop(string msg) => string.Format(_r.GetString("Dlg_ErrorFileDrop"), msg);
@@ -257,9 +299,16 @@ namespace Pickles_Playlist_Editor
         public static string Filter_Wheel => _r.GetString("Filter_Wheel");
         public static string FilterChipBpm(int min, int max, bool halfDouble) =>
             string.Format(_r.GetString(halfDouble ? "Filter_ChipBpmHalfDouble" : "Filter_ChipBpm"), min, max);
+        public static string FilterChipEnergy(int min, int max) => string.Format(_r.GetString("Filter_ChipEnergy"), min, max);
+        public static string Filter_BpmMinName => _r.GetString("Filter_BpmMinName");
+        public static string Filter_BpmMaxName => _r.GetString("Filter_BpmMaxName");
+        public static string Filter_EnergyMinName => _r.GetString("Filter_EnergyMinName");
+        public static string Filter_EnergyMaxName => _r.GetString("Filter_EnergyMaxName");
         public static string FilterChipRemove(string what) => string.Format(_r.GetString("Filter_ChipRemove"), what);
         public static string FilterMinThumb(int value) => string.Format(_r.GetString("Filter_MinThumb"), value);
         public static string FilterMaxThumb(int value) => string.Format(_r.GetString("Filter_MaxThumb"), value);
+        public static string FilterEnergyMinThumb(int value) => string.Format(_r.GetString("Filter_EnergyMinThumb"), value);
+        public static string FilterEnergyMaxThumb(int value) => string.Format(_r.GetString("Filter_EnergyMaxThumb"), value);
         public static string MovedHiddenBySearch(int count, string playlist) => string.Format(_r.GetString("Status_MovedHiddenBySearch"), count, playlist);
         public static string PostProcessingFile(string file) => string.Format(_r.GetString("Prog_PostProcessingFile"), file);
         public static string YTDownloadFailed(string msg) => string.Format(_r.GetString("Dlg_YTDownloadFailed"), msg);
@@ -408,5 +457,68 @@ namespace Pickles_Playlist_Editor
             message == Utils.AnimationMessage.Orphaned
                 ? TexturesAnimationOrphaned
                 : string.Format(_r.GetString("Anim_" + message), arg);
+        // ─── Blend ───
+        public static string Menu_AddToBlend => _r.GetString("Menu_AddToBlend");
+        public static string BlendPane_Close => _r.GetString("BlendPane_Close");
+        public static string BlendQueue_FilterCompatible => _r.GetString("BlendQueue_FilterCompatible");
+        public static string BlendQueueFilterCompatibleHint(int percent) => string.Format(_r.GetString("BlendQueue_FilterCompatibleHint"), percent);
+        public static string BlendQueue_FilterCompatibleBlocked => _r.GetString("BlendQueue_FilterCompatibleBlocked");
+        public static string BlendQueue_MoveUp => _r.GetString("BlendQueue_MoveUp");
+        public static string BlendQueue_MoveDown => _r.GetString("BlendQueue_MoveDown");
+        public static string BlendQueue_Remove => _r.GetString("BlendQueue_Remove");
+        public static string BlendQueue_ListName => _r.GetString("BlendQueue_ListName");
+        public static string BlendQueue_FileMissing => _r.GetString("BlendQueue_FileMissing");
+        public static string Blend_AlreadyQueued => _r.GetString("Blend_AlreadyQueued");
+        public static string BlendFilterNoStats(string song) => string.Format(_r.GetString("Blend_FilterNoStats"), song);
+        public static string Blend_QueueClearedModChanged => _r.GetString("Blend_QueueClearedModChanged");
+        public static string BlendBars(int bars) => string.Format(_r.GetString("Blend_Bars"), bars);
+        public static string BlendTrackEntry(int n, string name) => string.Format(_r.GetString("Blend_TrackEntry"), n, name);
+        public static string BlendTrackStats(string bpm, string key) => string.Format(_r.GetString("Blend_TrackStats"), bpm, key);
+        public static string BlendEstimatedLength(string length) => string.Format(_r.GetString("Blend_EstimatedLength"), length);
+        public static string BlendTooLong(string length) => string.Format(_r.GetString("Blend_TooLong"), length);
+        public static string Blend_NameEmpty => _r.GetString("Blend_NameEmpty");
+        public static string BlendNameInvalid(string chars) => string.Format(_r.GetString("Blend_NameInvalid"), chars);
+        public static string Blend_NameTrailingDot => _r.GetString("Blend_NameTrailingDot");
+        public static string BlendNameTooLong(int max) => string.Format(_r.GetString("Blend_NameTooLong"), max);
+        public static string BlendNameTaken(string name) => string.Format(_r.GetString("Blend_NameTaken"), name);
+        public static string ProgBlendPreparing(int done, int total) => string.Format(_r.GetString("Prog_BlendPreparing"), done, total);
+        public static string ProgBlendAnalysing(int done, int total) => string.Format(_r.GetString("Prog_BlendAnalysing"), done, total);
+        public static string Prog_BlendRendering => _r.GetString("Prog_BlendRendering");
+        public static string Prog_BlendSaving => _r.GetString("Prog_BlendSaving");
+        public static string Dlg_BlendComplete_Title => _r.GetString("Dlg_BlendComplete_Title");
+        public static string BlendComplete(string song, string playlist) => string.Format(_r.GetString("Blend_Complete"), song, playlist);
+        public static string BlendTransitionLine(string from, string to, string how) => string.Format(_r.GetString("Blend_TransitionLine"), from, to, how);
+        public static string BlendDrumsFirst(string reason) => string.Format(_r.GetString("Blend_DrumsFirst"), reason);
+        public static string BlendDrumsFirst_Tip => _r.GetString("BlendDrumsFirst_Tip");
+        public static string Blend_SkippedHeader => _r.GetString("Blend_SkippedHeader");
+        public static string Blend_Cancelled => _r.GetString("Blend_Cancelled");
+        public static string Blend_WaitSaving => _r.GetString("Blend_WaitSaving");
+        public static string BlendSavedHidden(string song) => string.Format(_r.GetString("Blend_SavedHidden"), song);
+        public static string ErrorBlend(string error) => string.Format(_r.GetString("Error_Blend"), error);
+        public static string Blend_NotEnoughSongs => _r.GetString("Blend_NotEnoughSongs");
+        public static string BlendNoDiskSpace(string needed) => string.Format(_r.GetString("Blend_NoDiskSpace"), needed);
+        public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");
+        public static string Blend_SkipOutsideMod => _r.GetString("Blend_SkipOutsideMod");
+        public static string Blend_SkipSilent => _r.GetString("Blend_SkipSilent");
+        public static string BlendTrackTooShort(string song) => string.Format(_r.GetString("Blend_TrackTooShort"), song);
+
+        /// <summary>The transition's wording, with the bar-phase note added when another reason took the slot.</summary>
+        public static string BlendReason(Utils.Blend.TransitionReason reason, int bars, bool barPhaseUncertain, Utils.Blend.TransitionMode mode)
+        {
+            string text = BlendReasonText(reason, bars, mode);
+            return barPhaseUncertain && reason != Utils.Blend.TransitionReason.BarPhaseUncertain
+                ? string.Format(_r.GetString("Blend_BarPhaseNote"), text) : text;
+        }
+
+        private static string BlendReasonText(Utils.Blend.TransitionReason reason, int bars, Utils.Blend.TransitionMode mode) => reason switch
+        {
+            Utils.Blend.TransitionReason.Matched => string.Format(_r.GetString("Blend_Reason_Matched"), bars),
+            Utils.Blend.TransitionReason.KeyClashShortened => string.Format(_r.GetString("Blend_Reason_KeyClash"), bars),
+            Utils.Blend.TransitionReason.BarPhaseUncertain => string.Format(_r.GetString("Blend_Reason_BarPhase"), bars),
+            Utils.Blend.TransitionReason.TempoTooFar => _r.GetString("Blend_Reason_TempoFar"),
+            Utils.Blend.TransitionReason.BeatUnclear => _r.GetString("Blend_Reason_BeatUnclear"),
+            Utils.Blend.TransitionReason.TooShort => _r.GetString(mode == Utils.Blend.TransitionMode.Cut ? "Blend_Reason_CutTooShort" : "Blend_Reason_TooShort"),
+            _ => _r.GetString("Blend_Reason_BeatMatchOff"),
+        };
     }
 }

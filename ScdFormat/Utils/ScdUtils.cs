@@ -12,10 +12,10 @@ namespace VfxEditor.Formats.ScdFormat.Utils {
     public static class ScdUtils {
         public static string VorbisHeader => Path.Combine( Plugin.RootLocation, "Files", "vorbis_header.bin" );
 
-        public static string ConvertWavToOgg( string wavPath, bool normalize ) {
+        public static string ConvertWavToOgg( string wavPath, bool normalize, bool trimSilence = true ) {
             string oggName = GetOggPath(wavPath);
 
-            FFMpeg.ConvertToOgg(wavPath, oggName, normalize);
+            FFMpeg.ConvertToOgg(wavPath, oggName, normalize, trimSilence);
             return oggName;
         }
 

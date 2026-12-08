@@ -9,6 +9,7 @@ using M = Pickles_Playlist_Editor.Tools.YouTubeFallbackMatcher;
 
 namespace ScdAudioTests;
 
+[Collection("processes")]
 public class YouTubeFallbackTests : IDisposable
 {
     private static string RepoRoot() => RuntimeTargetTests.RepoRoot();
@@ -50,12 +51,14 @@ public class YouTubeFallbackTests : IDisposable
         public Func<string, string> Probe = _ => Fixture("sc-probe-drm.json");
         public Func<string, string> Search = _ => Fixture("yt-search.json");
         public Func<string, string, Action<YtDlpProgressInfo>?, string?>? Download;
+        public List<CancellationToken> Tokens = new();
 
-        Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url) { Probes.Add(url); return Task.FromResult(Probe(url)); }
-        Task<string> IFallbackYtDlp.SearchYouTubeAsync(string query) { Searches.Add(query); return Task.FromResult(Search(query)); }
+        Task<string> IFallbackYtDlp.ProbeSoundCloudTrackAsync(string url, CancellationToken ct) { Tokens.Add(ct); Probes.Add(url); return Task.FromResult(Probe(url)); }
+        Task<string> IFallbackYtDlp.SearchYouTubeAsync(string query, CancellationToken ct) { Tokens.Add(ct); Searches.Add(query); return Task.FromResult(Search(query)); }
 
-        Task<string?> IFallbackYtDlp.DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress)
+        Task<string?> IFallbackYtDlp.DownloadYouTubeAudioAsync(string youtubeUrl, string dir, Action<YtDlpProgressInfo>? onProgress, CancellationToken ct)
         {
+            Tokens.Add(ct);
             Downloads.Add(youtubeUrl);
             if (Download != null) return Task.FromResult(Download(youtubeUrl, dir, onProgress));
             Directory.CreateDirectory(dir);
@@ -74,8 +77,8 @@ public class YouTubeFallbackTests : IDisposable
 
     private Task<List<FallbackTrackResult>> Run(FakeYtDlp fake, string stderr, IReadOnlyList<ProbeEntry> entries,
         bool numbered = true, MediaService service = MediaService.SoundCloud, SoundCloudLinkKind kind = SoundCloudLinkKind.Set,
-        Action<YtDlpProgressInfo>? progress = null) =>
-        YtDlpService.ApplyDrmFallbackAsync(service, kind, stderr, entries, _dir, numbered, fake, progress);
+        Action<YtDlpProgressInfo>? progress = null, CancellationToken ct = default) =>
+        YtDlpService.ApplyDrmFallbackAsync(service, kind, stderr, entries, _dir, numbered, fake, progress, ct);
 
     // ---- trigger and parsing ----
 
@@ -271,6 +274,16 @@ public class YouTubeFallbackTests : IDisposable
         Assert.Null(M.SelectCandidate(Track("Run", "Artist", 200), new[] { Cand("Running Up", "Artist", 200) }));
         // Glued CJK and Latin is one token, so the song rule alone rejects it (D25), artist present.
         Assert.Null(M.SelectCandidate(Track("夜に駆ける", "YOASOBI", 260), new[] { Cand("YOASOBI夜に駆ける", "YOASOBI", 261) }));
+    }
+
+    [Fact]
+    public void SelectCandidate_FeatBeforeTheDashKeepsTheSong()
+    {
+        var t = Track("1, 2 Step", "1111", 173);
+        Assert.NotNull(M.SelectCandidate(t, new[] { Cand("1111 ft. Yizzy - 1, 2 Step (Visualiser)", "1111musicuk and GOTTA MOVE", 173) }));
+        Assert.NotNull(M.SelectCandidate(t, new[] { Cand("1111 feat. Yizzy - 1, 2 Step", "Label", 173) }));
+        Assert.Null(M.SelectCandidate(t, new[] { Cand("1111 ft. Yizzy - Other Song", "Label", 173) }));
+        Assert.Null(M.SelectCandidate(t, new[] { Cand("1, 2 Step", "Release - Topic", 173) }));
     }
 
     [Fact] // [EDGE-sc-youtube-fallback-34]
@@ -657,6 +670,191 @@ public class YouTubeFallbackTests : IDisposable
         Assert.Empty(survivors);
     }
 
+    // ---- stop-now: process cancel ----
+
+    private static List<Process> PingsSince(DateTime started) => Process.GetProcessesByName("PING").Where(p =>
+    {
+        try { return !p.HasExited && p.StartTime >= started; } catch (Exception) { return false; }
+    }).ToList();
+
+    private static void KillPings(DateTime started)
+    {
+        foreach (var p in PingsSince(started)) try { p.Kill(); } catch (Exception) { }
+    }
+
+    [Fact] // [AC-stop-now-1] [EDGE-stop-now-3] [EDGE-stop-now-10]
+    public async Task RunProcessAsync_CancelKillsTree()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        using var cts = new CancellationTokenSource(500);
+        var sw = Stopwatch.StartNew();
+        var ex = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            YtDlpService.RunProcessAsync("cmd.exe", "/c ping -n 30 127.0.0.1", TimeSpan.FromSeconds(90), cts.Token));
+        Assert.IsNotType<TimeoutException>(ex);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(10), $"took {sw.Elapsed}");
+        await Task.Delay(500);
+        Assert.Empty(PingsSince(started));
+    }
+
+    // QA: the parent exits but a child keeps its stdout open; Stop must still return promptly.
+    [Fact] // [AC-stop-now-1] [EDGE-stop-now-20]
+    public async Task RunProcessAsync_CancelAfterParentExit_ChildHoldsPipe()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            using var cts = new CancellationTokenSource(800);
+            var sw = Stopwatch.StartNew();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.RunProcessAsync("cmd.exe", "/c start /b ping -n 12 127.0.0.1", TimeSpan.FromSeconds(90), cts.Token));
+            Assert.True(sw.Elapsed < YtDlpService.KillGrace + TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        }
+        finally { KillPings(started); }
+    }
+
+    [Fact] // [EDGE-stop-now-10] [EDGE-stop-now-20]
+    public async Task RunProcessAsync_TimeoutAfterParentExit_ChildHoldsPipe()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            var sw = Stopwatch.StartNew();
+            await Assert.ThrowsAsync<TimeoutException>(() =>
+                YtDlpService.RunProcessAsync("cmd.exe", "/c start /b ping -n 12 127.0.0.1", TimeSpan.FromSeconds(1)));
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1) + YtDlpService.KillGrace + TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        }
+        finally { KillPings(started); }
+    }
+
+    [Fact] // [EDGE-stop-now-9]
+    public async Task RunProcessAsync_CancelledBeforeStart_NoProcess()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        var sw = Stopwatch.StartNew();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            YtDlpService.RunProcessAsync("cmd.exe", "/c ping -n 30 127.0.0.1", null, new CancellationToken(true)));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            YtDlpService.RunProcessWithProgressAsync("cmd.exe", "/c ping -n 30 127.0.0.1", 1, null, new CancellationToken(true)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(1), $"took {sw.Elapsed}");
+        Assert.Empty(PingsSince(started));
+    }
+
+    [Fact] // [AC-stop-now-1] [EDGE-stop-now-5]
+    public async Task RunProcessWithProgressAsync_CancelKillsTree()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        using var cts = new CancellationTokenSource(500);
+        var sw = Stopwatch.StartNew();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            YtDlpService.RunProcessWithProgressAsync("cmd.exe", "/c ping -n 30 127.0.0.1", 1, null, cts.Token));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(10), $"took {sw.Elapsed}");
+        await Task.Delay(500);
+        Assert.Empty(PingsSince(started));
+    }
+
+    // Doesn't claim whether cmd exited by itself or was killed: a cancel seen during the run always throws.
+    [Fact] // [EDGE-stop-now-8] [EDGE-stop-now-16]
+    public async Task RunProcessWithProgressAsync_CancelFromProgress_Throws()
+    {
+        using var cts = new CancellationTokenSource();
+        int calls = 0;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            YtDlpService.RunProcessWithProgressAsync("cmd.exe", "/c \"echo [download] Destination: a& echo [download] Destination: b\"", 2,
+                _ => { calls++; cts.Cancel(); }, cts.Token).WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(1, calls);
+    }
+
+    [Fact] // [EDGE-stop-now-20]
+    public async Task RunProcessAsync_KillMisfire_ReturnsWithinGrace()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            Assert.Equal(TimeSpan.FromSeconds(2), YtDlpService.KillGrace);
+            using var cts = new CancellationTokenSource(500);
+            var sw = Stopwatch.StartNew();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.RunProcessAsync("cmd.exe", "/c ping -n 30 127.0.0.1", null, cts.Token, kill: _ => { }));
+            Assert.True(sw.Elapsed < YtDlpService.KillGrace + TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        }
+        finally { KillPings(started); }
+    }
+
+    [Fact] // [EDGE-stop-now-20]
+    public async Task RunProcessWithProgressAsync_KillMisfire_ReturnsWithinGrace()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            using var cts = new CancellationTokenSource(500);
+            var sw = Stopwatch.StartNew();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                YtDlpService.RunProcessWithProgressAsync("cmd.exe", "/c ping -n 30 127.0.0.1", 1, null, cts.Token, kill: _ => { }));
+            Assert.True(sw.Elapsed < YtDlpService.KillGrace + TimeSpan.FromSeconds(3), $"took {sw.Elapsed}");
+        }
+        finally { KillPings(started); }
+    }
+
+    [Fact] // [EDGE-stop-now-23]
+    public async Task RunProcessAsync_NormalPathsUnchanged()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => YtDlpService.RunProcessAsync("cmd.exe", "/c exit 3", null));
+        Assert.Contains("cmd.exe failed (3)", ex.Message);
+        await Assert.ThrowsAsync<System.ComponentModel.Win32Exception>(() =>
+            YtDlpService.RunProcessAsync(Path.Combine(_dir, "missing-" + Guid.NewGuid().ToString("N") + ".exe"), "", null));
+        var run = await YtDlpService.RunProcessWithProgressAsync("cmd.exe", "/c exit 3", 1, null, CancellationToken.None);
+        Assert.Equal(3, run.ExitCode);
+    }
+
+    [Fact] // [EDGE-stop-now-24]
+    public async Task RunProcessWithProgressAsync_ProgressThrows_KillsAndSurfaces()
+    {
+        var started = DateTime.Now.AddSeconds(-1);
+        try
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                YtDlpService.RunProcessWithProgressAsync("cmd.exe", "/c \"echo [download] Destination: a& ping -n 30 127.0.0.1\"", 1,
+                    _ => throw new InvalidOperationException("boom"), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal("boom", ex.Message);
+            await Task.Delay(500);
+            Assert.Empty(PingsSince(started));
+        }
+        finally { KillPings(started); }
+    }
+
+    [Fact] // [AC-stop-now-4] [EDGE-stop-now-21]
+    public async Task DeleteDirectoryAsync_RetriesBrieflyLocked()
+    {
+        string brief = Path.Combine(_dir, "brief");
+        Directory.CreateDirectory(brief);
+        var lockA = new FileStream(Path.Combine(brief, "a.ogg"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
+        _ = Task.Run(async () => { await Task.Delay(50); lockA.Dispose(); });
+        await YtDlpService.DeleteDirectoryAsync(brief);
+        Assert.False(Directory.Exists(brief));
+
+        string held = Path.Combine(_dir, "held");
+        Directory.CreateDirectory(held);
+        using (new FileStream(Path.Combine(held, "b.ogg"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            await YtDlpService.DeleteDirectoryAsync(held); // never throws
+            Assert.True(Directory.Exists(held));
+        }
+    }
+
+    [Fact] // [AC-stop-now-8] [EDGE-stop-now-19] [EDGE-ytdlp-limits-stop-deno-2]
+    public async Task SoundCloudFallback_PassesToken()
+    {
+        var fake = new FakeYtDlp();
+        using var cts = new CancellationTokenSource();
+        var result = await Run(fake, Drm("1", "2"), Entries("1", "2"), ct: cts.Token);
+        // Same results as before the token: both substituted and placed.
+        Assert.All(result, r => Assert.Equal(FallbackSkipReason.None, r.Reason));
+        Assert.All(result, r => Assert.Equal("Tonight", r.YouTubeTitle));
+        Assert.Equal(2, Directory.GetFiles(_dir, "*.ogg").Length);
+        Assert.NotEmpty(fake.Tokens);
+        Assert.All(fake.Tokens, t => Assert.Equal(cts.Token, t));
+    }
+
     [Fact] // [AC-sc-youtube-fallback-1] [EDGE-sc-youtube-fallback-4]
     public void InfoProbe_LetsALoneDrmTrackThroughOnSoundCloudOnly()
     {
@@ -668,7 +866,7 @@ public class YouTubeFallbackTests : IDisposable
 
         string service = File.ReadAllText(Path.Combine(RepoRoot(), "Tools", "YtDlpService.cs"));
         Assert.Contains("ignoreNoFormats: service == MediaService.SoundCloud", service);
-        Assert.Contains("run.ExitCode != 0 && service == MediaService.SoundCloud", service);
+        Assert.Contains("outcome.ExitCode != 0 && service == MediaService.SoundCloud", service);
     }
 
     [Fact] // [EDGE-sc-youtube-fallback-6] [EDGE-sc-youtube-fallback-18]
@@ -705,7 +903,9 @@ public class YouTubeFallbackTests : IDisposable
         Assert.Equal(25, YtDlpService.MaxFallbackTracks);
         Assert.Equal(TimeSpan.FromSeconds(90), YtDlpService.FallbackCallTimeout);
         string fallback = File.ReadAllText(Path.Combine(RepoRoot(), "Tools", "YtDlpService.Fallback.cs"));
-        Assert.Equal(2, Regex.Matches(fallback, @"FallbackCallTimeout\)").Count);
+        // Each timeout is an argument of a live yt-dlp call, with the stop token and an output cap.
+        Assert.Equal(2, Regex.Matches(fallback, @"RunProcessAsync\(LocalYtDlpPath, Build\w+Args\([^)]*\), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap\)").Count);
+        Assert.Single(Regex.Matches(fallback, @"BuildFallbackSearchArgs\(query, denoArg\), FallbackCallTimeout, ct, maxOutputChars: SmallOutputCap\)"));
     }
 
     [Fact] // [EDGE-sc-youtube-fallback-33]

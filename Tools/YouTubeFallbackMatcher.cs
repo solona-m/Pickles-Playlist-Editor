@@ -30,14 +30,14 @@ internal static class YouTubeFallbackMatcher
 
     private static readonly HashSet<string> NoiseGroupWords = new() { "free", "download", "dl", "premiere", "official" };
     private static readonly HashSet<string> VersionGroupWords = new() { "remix", "edit", "vip", "flip", "bootleg", "version", "mix", "rework" };
-    private static readonly HashSet<string> VersionOnlyWords = new()
+    internal static readonly HashSet<string> VersionOnlyWords = new()
     {
         "original", "radio", "extended", "club", "mix", "edit", "remix", "vip", "live", "version", "rework", "dub",
         "instrumental", "acoustic", "remaster", "remastered", "flip", "bootleg", "demo", "cut",
     };
     private static readonly HashSet<string> CandidateNoise = new()
     {
-        "official", "audio", "video", "music", "lyric", "lyrics", "visualizer", "hd", "hq", "mv", "topic",
+        "official", "audio", "video", "music", "lyric", "lyrics", "visualizer", "visualiser","hd", "hq", "mv", "topic",
     };
     private static readonly HashSet<string> FeatWords = new() { "feat", "ft", "featuring" };
     private static readonly Regex FeatTail = new(@"\s(?:feat\.?|ft\.?|featuring)\s.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -249,9 +249,14 @@ internal static class YouTubeFallbackMatcher
     /// <summary>The candidate title with brackets, a feat. tail, noise words, the artist and the version words removed.</summary>
     public static string CandidateCore(string candidateTitle, ScTitleParts parts, bool removeArtists = true)
     {
-        var tokens = Tokens(Normalize(BracketGroup.Replace(candidateTitle, " "))).ToList();
-        int feat = tokens.FindIndex(FeatWords.Contains);
-        if (feat >= 0) tokens = tokens.Take(feat).ToList();
+        // A feat. tail ends at the dash: "A ft. B - Song" keeps "Song".
+        var tokens = new List<string>();
+        foreach (var segment in SplitAtFirstDash(BracketGroup.Replace(candidateTitle, " ")))
+        {
+            var seg = Tokens(Normalize(segment)).ToList();
+            int feat = seg.FindIndex(FeatWords.Contains);
+            tokens.AddRange(feat >= 0 ? seg.Take(feat) : seg);
+        }
 
         string core = string.Join(' ', tokens.Where(t => !CandidateNoise.Contains(t)));
         if (removeArtists)
@@ -260,6 +265,17 @@ internal static class YouTubeFallbackMatcher
             if (parts.RequiredSequence != null) core = RemoveWhole(core, parts.RequiredSequence);
         }
         return string.Join(' ', Tokens(core).Where(t => !parts.VersionTokens.Contains(t)));
+    }
+
+    private static string[] SplitAtFirstDash(string text)
+    {
+        int dash = -1, dashLen = 0;
+        foreach (var d in Dashes)
+        {
+            int at = text.IndexOf(d, StringComparison.Ordinal);
+            if (at >= 0 && (dash < 0 || at < dash)) { dash = at; dashLen = d.Length; }
+        }
+        return dash < 0 ? new[] { text } : new[] { text[..dash], text[(dash + dashLen)..] };
     }
 
     public static YtCandidate? SelectCandidate(ScTrackInfo track, IReadOnlyList<YtCandidate> candidates)
@@ -351,7 +367,7 @@ internal static class YouTubeFallbackMatcher
         return redacted.Length > 200 ? redacted[..200] : redacted;
     }
 
-    public static string FormatOutcomeLog(string scId, FallbackTrackResult r) =>
-        RedactUrls($"SoundCloud track {scId} '{r.SoundCloudTitle}': {r.Reason}" +
+    public static string FormatOutcomeLog(string scId, FallbackTrackResult r, string label = "SoundCloud track") =>
+        RedactUrls($"{label} {scId} '{r.SoundCloudTitle}': {r.Reason}" +
             (r.YouTubeTitle != null ? $" '{r.YouTubeTitle}'" : string.Empty)).Replace("{", "(").Replace("}", ")");
 }

@@ -10,11 +10,12 @@ using Windows.System;
 
 namespace Pickles_Playlist_Editor
 {
-    // The search box's BPM/key filter panel. Session only; nothing is saved.
+    // The search box's BPM/energy/key filter panel. Session only; nothing is saved.
     public sealed partial class MainWindow
     {
         private readonly SearchFilterState _searchFilter = new();
         private RangeSlider? _bpmRange;
+        private RangeSlider? _energyRange;
         private CamelotWheel? _keyWheel;
         private bool _filtersReady;
         private bool _syncingFilterUi;
@@ -33,9 +34,20 @@ namespace Pickles_Playlist_Editor
             _bpmRange.RangeChanged += OnBpmRangeChanged;
             BpmRangeHost.Child = _bpmRange;
 
+            _energyRange = new RangeSlider(SearchFilterState.EnergyFloor, SearchFilterState.EnergyCeiling);
+            _energyRange.RangeChanging += OnEnergyRangeChanging;
+            _energyRange.RangeChanged += OnEnergyRangeChanged;
+            EnergyRangeHost.Child = _energyRange;
+
             _keyWheel = new CamelotWheel();
             _keyWheel.KeyClicked += OnWheelKeyClicked;
             KeyWheelHost.Child = _keyWheel;
+
+            // Two Min/Max pairs: give each box its own screen-reader name.
+            AutomationProperties.SetName(FilterBpmMinBox, AppStrings.Filter_BpmMinName);
+            AutomationProperties.SetName(FilterBpmMaxBox, AppStrings.Filter_BpmMaxName);
+            AutomationProperties.SetName(FilterEnergyMinBox, AppStrings.Filter_EnergyMinName);
+            AutomationProperties.SetName(FilterEnergyMaxBox, AppStrings.Filter_EnergyMaxName);
 
             // A click in a box that already has focus raises no GotFocus (e.g. reopening after Esc).
             SearchTextBox.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(SearchTextBox_PointerPressedAlways), true);
@@ -77,6 +89,11 @@ namespace Pickles_Playlist_Editor
                 FilterBpmMaxBox.Value = _searchFilter.BpmMax;
                 FilterHalfDoubleCheckBox.IsChecked = _searchFilter.HalfDoubleTime;
                 FilterIncludeUnanalysedCheckBox.IsChecked = _searchFilter.IncludeUnanalysed;
+                _energyRange?.SetRange(_searchFilter.EnergyMin, _searchFilter.EnergyMax);
+                _energyRange?.SetThumbNames(AppStrings.FilterEnergyMinThumb(_searchFilter.EnergyMin), AppStrings.FilterEnergyMaxThumb(_searchFilter.EnergyMax));
+                FilterEnergyMinBox.Value = _searchFilter.EnergyMin;
+                FilterEnergyMaxBox.Value = _searchFilter.EnergyMax;
+                FilterIncludeNoEnergyCheckBox.IsChecked = _searchFilter.IncludeNoEnergy;
                 _keyWheel?.SetSelection(_searchFilter.Keys, _searchFilter.PickedKey);
             }
             finally { _syncingFilterUi = false; }
@@ -189,6 +206,27 @@ namespace Pickles_Playlist_Editor
             OnSearchFilterChanged();
         }
 
+        private void OnEnergyRangeChanging(int lower, int upper)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            _syncingFilterUi = true;
+            try
+            {
+                FilterEnergyMinBox.Value = lower;
+                FilterEnergyMaxBox.Value = upper;
+                _energyRange?.SetThumbNames(AppStrings.FilterEnergyMinThumb(lower), AppStrings.FilterEnergyMaxThumb(upper));
+            }
+            finally { _syncingFilterUi = false; }
+        }
+
+        private void OnEnergyRangeChanged(int lower, int upper)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            _searchFilter.SetEnergyMin(lower);
+            _searchFilter.SetEnergyMax(upper);
+            OnSearchFilterChanged();
+        }
+
         private void FilterBpmMinBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
         {
             if (!_filtersReady || _syncingFilterUi) return;
@@ -216,6 +254,29 @@ namespace Pickles_Playlist_Editor
         {
             if (!_filtersReady || _syncingFilterUi) return;
             _searchFilter.IncludeUnanalysed = FilterIncludeUnanalysedCheckBox.IsChecked == true;
+            OnSearchFilterChanged();
+        }
+
+        private void FilterEnergyMinBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            if (double.IsNaN(sender.Value)) { SyncFilterUi(); return; }
+            _searchFilter.SetEnergyMin((int)Math.Round(sender.Value));
+            OnSearchFilterChanged();
+        }
+
+        private void FilterEnergyMaxBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            if (double.IsNaN(sender.Value)) { SyncFilterUi(); return; }
+            _searchFilter.SetEnergyMax((int)Math.Round(sender.Value));
+            OnSearchFilterChanged();
+        }
+
+        private void FilterIncludeNoEnergyCheckBox_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_filtersReady || _syncingFilterUi) return;
+            _searchFilter.IncludeNoEnergy = FilterIncludeNoEnergyCheckBox.IsChecked == true;
             OnSearchFilterChanged();
         }
 
@@ -251,9 +312,12 @@ namespace Pickles_Playlist_Editor
 
             foreach (var chip in _searchFilter.Chips())
             {
-                string text = chip.Kind == FilterChipKind.Bpm
-                    ? AppStrings.FilterChipBpm(_searchFilter.BpmMin, _searchFilter.BpmMax, _searchFilter.HalfDoubleTime)
-                    : AppStrings.FilterChipKey(chip.Code!);
+                string text = chip.Kind switch
+                {
+                    FilterChipKind.Bpm => AppStrings.FilterChipBpm(_searchFilter.BpmMin, _searchFilter.BpmMax, _searchFilter.HalfDoubleTime),
+                    FilterChipKind.Energy => AppStrings.FilterChipEnergy(_searchFilter.EnergyMin, _searchFilter.EnergyMax),
+                    _ => AppStrings.FilterChipKey(chip.Code!),
+                };
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
                 content.Children.Add(new FontIcon { Glyph = "\uE711", FontSize = 10, VerticalAlignment = VerticalAlignment.Center });

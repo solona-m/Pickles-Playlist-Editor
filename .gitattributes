@@ -3,3 +3,7 @@
 
 # Licence texts ship byte-for-byte (tests pin their bytes), whatever the checkout line-ending settings.
 licenses/*.txt -text
+
+# Test fixtures keep their exact bytes (CRLF, BOM, code page) so the parsers see what exporters write.
+devtools/ScdAudioTests/Fixtures/playlist-csv/*.csv -text
+devtools/ScdAudioTests/Fixtures/spotify/*.html -text

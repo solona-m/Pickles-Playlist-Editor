@@ -114,7 +114,7 @@
   <data name="Menu_MoveToPlaylist" xml:space="preserve"><value>In Wiedergabeliste verschieben</value></data>
   <data name="Dlg_ErrorMoveSongs" xml:space="preserve"><value>Songs konnten nicht verschoben werden: {0}</value></data>
   <data name="Status_MovedHiddenBySearch" xml:space="preserve"><value>{0} Song(s) nach {1} verschoben (durch die aktuelle Suche ausgeblendet)</value></data>
-  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Bitte geben Sie eine YouTube- oder SoundCloud-URL ein.</value></data>
+  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Bitte gib eine YouTube-, SoundCloud- oder Spotify-URL ein oder importiere eine Playlist-CSV.</value></data>
   <data name="Dlg_UnsupportedUrl" xml:space="preserve"><value>Das sieht nicht nach einer Webadresse aus. Fügen Sie einen vollständigen Link ein, der mit https:// beginnt.</value></data>
   <data name="Prog_PreparingDownload" xml:space="preserve"><value>Download wird vorbereitet...</value></data>
   <data name="Prog_PostProcessingAudio" xml:space="preserve"><value>Audio wird nachbearbeitet...</value></data>
@@ -173,7 +173,7 @@ Auf der Festplatte wurde nichts geändert.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Playlists</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Dieses Video erfordert eine YouTube-Anmeldung. Um altersbeschränkte Videos herunterzuladen, installiere die VRCVideoCacher Cookies Exporter-Erweiterung für Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Statistiken berechnen</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM und Tonart werden berechnet...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM, Tonart und Energie werden berechnet...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Berechnung der Statistiken abgeschlossen</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Diesem Mod einen eigenen Sound-Pfad geben</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>Sound wird von allen in einer Venue geteilt, deshalb hören zwei DJs, deren Mods denselben Pfad verwenden, das falsche Lied. Deinen umzubenennen behebt das für alle Zuhörer, unabhängig von ihren Plugins.</value></data>
@@ -393,6 +393,11 @@ Möchtest du fortfahren?</value></data>
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>Nicht von SoundCloud herunterladbar und ausgelassen:</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0} ({1})</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>…und {0} weitere</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>Der Download hat nicht mehr reagiert und wurde abgebrochen. Bitte versuche es später erneut.</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>Einige Titel wurden übersprungen</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>Diese Titel haben nicht mehr reagiert und wurden übersprungen:</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>Der Download hat nicht mehr reagiert, bevor der Rest der Sammlung geladen war.</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>Titel {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>kein YouTube-Upload mit demselben Song, Interpreten und derselben Länge</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud hat Titel oder Länge nicht geliefert</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>die YouTube-Suche hat nicht funktioniert</value></data>
@@ -429,7 +434,7 @@ Möchtest du fortfahren?</value></data>
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Wahrscheinlich menschlich</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Interpret: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>BPM und Tonart werden berechnet {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>BPM, Tonart und Energie werden berechnet {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Songs werden für die Sortierung analysiert {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} Song(s) konnten nicht gelesen werden und wurden als unbekannt einsortiert.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistik fertig, Songnamen werden gleich aktualisiert...</value></data>
@@ -469,13 +474,128 @@ Möchtest du fortfahren?</value></data>
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Tonart</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Leeren</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Songs ohne BPM/Tonart anzeigen</value></data>
+  <data name="FilterEnergyHeader.Text" xml:space="preserve"><value>Energie</value></data>
+  <data name="FilterEnergyMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterEnergyMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterIncludeNoEnergyCheckBox.Content" xml:space="preserve"><value>Songs ohne Energie anzeigen</value></data>
+  <data name="Filter_ChipEnergy" xml:space="preserve"><value>Energie {0}–{1}</value></data>
+  <data name="Filter_BpmMinName" xml:space="preserve"><value>Min BPM</value></data>
+  <data name="Filter_BpmMaxName" xml:space="preserve"><value>Max BPM</value></data>
+  <data name="Filter_EnergyMinName" xml:space="preserve"><value>Min Energie</value></data>
+  <data name="Filter_EnergyMaxName" xml:space="preserve"><value>Max Energie</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Zurücksetzen</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Filter {0} entfernen</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>Minimale BPM: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>Maximale BPM: {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Minimale Energie: {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Maximale Energie: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-Tonartenrad</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Klicke auf eine Tonart, um sie und ihre kompatiblen Tonarten anzuzeigen. Klicke erneut, um sie zu entfernen.</value></data>
+  <data name="Dlg_SpotifyUnavailable" xml:space="preserve"><value>Der Spotify-Import ist vorübergehend nicht verfügbar — verwende stattdessen den CSV-Import.</value></data>
+  <data name="Dlg_SpotifyNotFound" xml:space="preserve"><value>Diese Spotify-Playlist, dieses Album oder dieser Titel wurde nicht gefunden oder ist privat. Nur öffentliche Links können importiert werden.</value></data>
+  <data name="Dlg_SpotifyNetwork" xml:space="preserve"><value>Spotify ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.</value></data>
+  <data name="Dlg_SpotifyUnsupportedLink" xml:space="preserve"><value>Nur Playlist-, Album- und Titel-Links von open.spotify.com können importiert werden. In Spotify: Teilen &gt; Link kopieren.</value></data>
+  <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Keine Titel zum Importieren. Die Playlist ist leer (oder privat).</value></data>
+  <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Spotify-Seite wird gelesen…</value></data>
+  <data name="Prog_TrackListSearching" xml:space="preserve"><value>Suche „{0}“ auf YouTube ({1}/{2})</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Wird gestoppt…</value></data>
+  <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-Playlist</value></data>
+  <data name="ImportCsvButton.Content" xml:space="preserve"><value>Playlist-CSV importieren...</value></data>
+  <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Exportify öffnen</value></data>
+  <data name="TrackListStopButton.Content" xml:space="preserve"><value>Stopp</value></data>
+  <data name="Csv_Selected" xml:space="preserve"><value>{0}: {1} Titel. Klicke auf Herunterladen, um sie zu importieren.</value></data>
+  <data name="Csv_NoTitleColumn" xml:space="preserve"><value>Diese CSV hat keine Spalte für den Songtitel. Erwartet wird eine Überschrift „Track Name“, „Title“ oder „Name“.</value></data>
+  <data name="Csv_NoDurationColumn" xml:space="preserve"><value>Diese CSV hat keine Spalte für die Songlänge. Erwartet wird eine Überschrift „Duration (ms)“, „Track Duration (ms)“ oder „Duration“.</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>Die CSV-Datei konnte nicht gelesen werden. Schließe sie in anderen Programmen und versuche es erneut.</value></data>
+  <data name="Dlg_TrackList_Title" xml:space="preserve"><value>Playlist-Import</value></data>
+  <data name="TrackList_Summary" xml:space="preserve"><value>{0} von {1} Titeln importiert.</value></data>
+  <data name="TrackList_Truncated" xml:space="preserve"><value>Die öffentliche Spotify-Seite zeigt nur die ersten {0} Titel, daher wurden nur diese importiert. Für die ganze Playlist exportiere sie als CSV (zum Beispiel mit Exportify) und importiere die CSV.</value></data>
+  <data name="TrackList_AddedToExisting" xml:space="preserve"><value>Die Songs wurden zu deiner bestehenden Playlist „{0}“ hinzugefügt.</value></data>
+  <data name="TrackList_MatchedHeader" xml:space="preserve"><value>Auf YouTube gefunden:</value></data>
+  <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Ausgelassen:</value></data>
+  <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>keine Songlänge angegeben</value></data>
+  <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>nur die ersten {0} Titel werden importiert</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>gestoppt, bevor er importiert wurde</value></data>
+  <data name="TrackList_NoneFound" xml:space="preserve"><value>Für keinen der Titel wurde ein passender YouTube-Upload gefunden, daher wurde nichts importiert.</value></data>
+  <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Keiner der Titel hatte eine brauchbare Songlänge, daher konnte nichts zugeordnet werden. Prüfe die Spalte „Duration“ der Datei.</value></data>
+  <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>Die YouTube-Suche hat für keinen Titel funktioniert. Prüfe deine Verbindung und versuche es erneut.</value></data>
+  <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube hat eine Anmeldung verlangt, daher wurde die Suche gestoppt und nichts importiert. Versuche es später erneut.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Warte, bis der Bibliotheksscan fertig ist…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energie</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Fügt [E1]–[E10] hinzu. Ausschalten stoppt neue Markierungen; vorhandene bleiben.</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>Energie neu einstufen</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Energie neu einstufen</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>Energie für {0} Song(s) nach der aktuellen Bibliothek neu einstufen? Eine Energie-Markierung am Ende des Namens wird ersetzt; eine an anderer Stelle von Hand gesetzte bleibt.</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>Energie neu eingestuft</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} Song(s) behielten ihre von Hand gesetzte Energie-Markierung.</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Energie-Markierungen brauchen etwa 90 % der Bibliothek analysiert: bisher {0} von {1}.</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energie braucht mindestens 10 gemessene Songs: bisher {0}.</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energie ist aus. Schalte in den Einstellungen unter „In Songnamen anzeigen“ „Energie“ ein, um neu einzustufen.</value></data>
+  <data name="BlendButton.Label" xml:space="preserve"><value>Mischen</value></data>
+  <data name="BusyCancelButton.Content" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="BlendNameBox.Header" xml:space="preserve"><value>Name des Mixes</value></data>
+  <data name="BlendBarsBox.Header" xml:space="preserve"><value>Übergangslänge</value></data>
+  <data name="Blend_Bars" xml:space="preserve"><value>{0} Takte</value></data>
+  <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Beats angleichen</value></data>
+  <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Basslines tauschen</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums zuerst</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Bei beat-angeglichenen Übergängen kommen zuerst die Drums des nächsten Songs unter dem aktuellen Song hinzu; nach der Hälfte fallen die Drums des aktuellen Songs weg und der Rest des nächsten Songs setzt ein.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, Drums zuerst</value></data>
+  <data name="BlendHint.Text" xml:space="preserve"><value>Die Songs werden wie von einem DJ in dieser Reihenfolge zu einem neuen Song in der Playlist „Blends“ gemischt. Deine Original-Songs bleiben unverändert.</value></data>
+  <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
+  <data name="Blend_EstimatedLength" xml:space="preserve"><value>Geschätzte Länge: {0}</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>Der Mix wäre {0} lang; das Limit ist 1 Stunde. Entferne einige Songs aus der Warteschlange.</value></data>
+  <data name="Blend_NameEmpty" xml:space="preserve"><value>Gib einen Namen für den Mix ein.</value></data>
+  <data name="Blend_NameInvalid" xml:space="preserve"><value>Der Name darf {0} nicht enthalten.</value></data>
+  <data name="Blend_NameTrailingDot" xml:space="preserve"><value>Der Name darf nicht mit einem Punkt oder Leerzeichen enden.</value></data>
+  <data name="Blend_NameTooLong" xml:space="preserve"><value>Der Name darf höchstens {0} Zeichen lang sein.</value></data>
+  <data name="Blend_NameTaken" xml:space="preserve"><value>In „Blends“ gibt es bereits einen Song namens „{0}“.</value></data>
+  <data name="Prog_BlendPreparing" xml:space="preserve"><value>Songs werden vorbereitet ({0}/{1})…</value></data>
+  <data name="Prog_BlendAnalysing" xml:space="preserve"><value>Beats werden gesucht ({0}/{1})…</value></data>
+  <data name="Prog_BlendRendering" xml:space="preserve"><value>Wird gemischt…</value></data>
+  <data name="Prog_BlendSaving" xml:space="preserve"><value>Mix wird in „Blends“ gespeichert – dieser Schritt kann nicht abgebrochen werden…</value></data>
+  <data name="Dlg_BlendComplete_Title" xml:space="preserve"><value>Mix fertig</value></data>
+  <data name="Blend_Complete" xml:space="preserve"><value>„{0}“ wurde zu {1} hinzugefügt.</value></data>
+  <data name="Blend_TransitionLine" xml:space="preserve"><value>{0} → {1}: {2}</value></data>
+  <data name="Blend_SkippedHeader" xml:space="preserve"><value>Übersprungen (nicht lesbar):</value></data>
+  <data name="Blend_Cancelled" xml:space="preserve"><value>Mischen abgebrochen. Es wurde nichts gespeichert.</value></data>
+  <data name="Blend_WaitSaving" xml:space="preserve"><value>Der Mix wird gespeichert. Schließe das Fenster erneut, sobald das fertig ist.</value></data>
+  <data name="Blend_SavedHidden" xml:space="preserve"><value>„{0}“ wurde in „Blends“ gespeichert, wird aber vom aktuellen Suchfilter ausgeblendet.</value></data>
+  <data name="Error_Blend" xml:space="preserve"><value>Das Mischen ist fehlgeschlagen: {0}</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Weniger als 2 der Songs in der Warteschlange konnten gelesen werden, daher gibt es nichts zu mischen.</value></data>
+  <data name="Blend_NoDiskSpace" xml:space="preserve"><value>Nicht genug freier Speicherplatz für den Mix ({0} benötigt).</value></data>
+  <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Es gibt bereits eine Gruppe namens „Blends“, die keine Playlist ist. Benenne sie um und versuche es erneut.</value></data>
+  <data name="Blend_Reason_Matched" xml:space="preserve"><value>beat-angeglichen, {0} Takte</value></data>
+  <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beat-angeglichen, {0} Takte (gekürzt: die Tonarten passen nicht)</value></data>
+  <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beat-angeglichen, {0} Takte (Taktphase unsicher)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>Schnitt auf den Beat (Tempi zu unterschiedlich)</value></data>
+  <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>schnelle Überblendung (kein klarer Beat)</value></data>
+  <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>schnelle Überblendung</value></data>
+  <data name="Blend_Reason_TooShort" xml:space="preserve"><value>schnelle Überblendung (Song zu kurz)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>Schnitt auf den Beat (Song zu kurz)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>die Datei liegt außerhalb des Mod-Ordners</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>der Song ist stumm</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>„{0}“ ist zu kurz zum Mischen. Lass ihn weg und versuche es erneut.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; Taktphase unsicher</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>Zum Mix hinzufügen</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mischen</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>Mix-Bereich schließen</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klicke Songs mit der rechten Maustaste an und wähle „Zum Mix hinzufügen“ – oder zieh sie hierher.</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>Leeren</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>Mischen</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Passende filtern</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Zeigt Songs, die gut zu diesem passen: im Tempo nah genug zum Beatmatching (höchstens {0} %), in derselben oder einer kompatiblen Tonart. Suchtext und Energiefilter bleiben.</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Dieser Song hat noch keine BPM oder Tonart. Führe zuerst „Statistiken berechnen“ aus.</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Nach unten</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>Mix-Warteschlange</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>Datei fehlt – wird übersprungen</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Diese Songs sind schon in der Mix-Warteschlange.</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>„{0}“ hat noch keine BPM oder Tonart, daher wurde die Bibliothek nicht gefiltert.</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>Der Mod-Ordner hat sich geändert, daher wurde die Mix-Warteschlange geleert.</value></data>
 </root>

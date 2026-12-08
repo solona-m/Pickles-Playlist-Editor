@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Pickles_Playlist_Editor.Utils;
 using Pickles_Playlist_Editor.Tools;
 
@@ -23,6 +24,8 @@ namespace Pickles_Playlist_Editor
             // user who is still staring at a "Please Wait" spinner behind it.
             string? errorMessage = null;
             bool imported = false;
+            bool existed = false;
+            string? affectedName = null;
 
             try
             {
@@ -39,7 +42,6 @@ namespace Pickles_Playlist_Editor
 
                 var toImport = result.DownloadedFiles.ToArray();
 
-                string affectedName;
                 if (result.IsPlaylist)
                 {
                     string playlistName = GetUniquePlaylistName(result.Title, fallbackName);
@@ -57,7 +59,8 @@ namespace Pickles_Playlist_Editor
                         targetPlaylist = fallbackName;
 
                     var playlists = Playlist.GetAll();
-                    if (!playlists.ContainsKey(targetPlaylist))
+                    existed = playlists.ContainsKey(targetPlaylist);
+                    if (!existed)
                     {
                         await Task.Run(() => Playlist.Create(targetPlaylist, string.Empty, null));
                         _searchExpansion.Forget(targetPlaylist);
@@ -100,8 +103,41 @@ namespace Pickles_Playlist_Editor
             if (imported) RequestAiScanAfterImport(); // before the reports, so scoring runs while they are read
             if (errorMessage != null)
                 await ShowDialogAsync(AppStrings.Dlg_Error, errorMessage);
-            else if (result.Fallbacks.Count > 0)
-                await ShowDialogAsync(AppStrings.Dlg_YouTubeFallback_Title, FallbackReportText.Compose(result.Fallbacks, AppStrings.FallbackFormats()));
+            else if (result.IsTrackList)
+                await ShowTextReportAsync(AppStrings.Dlg_TrackList_Title, FallbackReportText.ComposeTrackList(result.Fallbacks, result.TruncatedAt,
+                    result.IsList && existed && !result.IsPlaylist ? affectedName : null, AppStrings.TrackListFormats()));
+            else
+            {
+                string timedOutText = FallbackReportText.ComposeTimedOut(result.TimedOut, result.StoppedEarly, AppStrings.TimedOutFormats());
+                if (result.Fallbacks.Count > 0)
+                {
+                    string fallbackText = FallbackReportText.Compose(result.Fallbacks, AppStrings.FallbackFormats());
+                    if (timedOutText.Length > 0)
+                        await ShowTextReportAsync(AppStrings.Dlg_YouTubeFallback_Title, fallbackText + "\n\n" + timedOutText);
+                    else
+                        await ShowDialogAsync(AppStrings.Dlg_YouTubeFallback_Title, fallbackText);
+                }
+                else if (timedOutText.Length > 0)
+                    await ShowTextReportAsync(AppStrings.Dlg_YTTimedOut_Title, timedOutText);
+            }
+        }
+
+        // Long reports (a track per line) need to scroll; ShowDialogAsync takes plain text.
+        private Task<ContentDialogResult> ShowTextReportAsync(string title, string text)
+        {
+            var dialog = new ContentDialog
+            {
+                Title = title,
+                Content = new ScrollViewer
+                {
+                    MaxHeight = 480,
+                    Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true },
+                },
+                PrimaryButtonText = "OK",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = this.Content.XamlRoot
+            };
+            return ShowGatedAsync(dialog);
         }
 
         private static void CleanupYtTempFiles(List<string> files)
@@ -124,6 +160,7 @@ namespace Pickles_Playlist_Editor
         {
             MediaService.YouTube => AppStrings.YT_DefaultPlaylist,
             MediaService.SoundCloud => AppStrings.SC_DefaultPlaylist,
+            MediaService.Spotify => AppStrings.Spotify_DefaultPlaylist,
             _ => AppStrings.URL_DefaultPlaylist,
         };
 

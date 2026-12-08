@@ -114,7 +114,7 @@
   <data name="Menu_MoveToPlaylist" xml:space="preserve"><value>Verplaatsen naar afspeellijst</value></data>
   <data name="Dlg_ErrorMoveSongs" xml:space="preserve"><value>Kon nummers niet verplaatsen: {0}</value></data>
   <data name="Status_MovedHiddenBySearch" xml:space="preserve"><value>{0} nummer(s) verplaatst naar {1} (verborgen door de huidige zoekopdracht)</value></data>
-  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Voer een YouTube- of SoundCloud-URL in.</value></data>
+  <data name="Dlg_EnterYouTubeUrl" xml:space="preserve"><value>Voer een YouTube-, SoundCloud- of Spotify-URL in, of importeer een playlist-CSV.</value></data>
   <data name="Dlg_UnsupportedUrl" xml:space="preserve"><value>Dat lijkt geen webadres. Plak een volledige link die begint met https://</value></data>
   <data name="Prog_PreparingDownload" xml:space="preserve"><value>Download voorbereiden...</value></data>
   <data name="Prog_PostProcessingAudio" xml:space="preserve"><value>Audio nabewerken...</value></data>
@@ -173,7 +173,7 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Afspeellijsten</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Deze video vereist YouTube-aanmelding. Om leeftijdsbeperkte video's te downloaden, installeer de VRCVideoCacher Cookies Exporter-extensie voor Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Statistieken berekenen</value></data>
-  <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM en toonsoort berekenen...</value></data>
+  <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM, toonsoort en energie berekenen...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Berekening van statistieken voltooid</value></data>
   <data name="SoundPathHeaderLabel.Text" xml:space="preserve"><value>Deze mod een eigen geluidspad geven</value></data>
   <data name="SoundPathHint.Text" xml:space="preserve"><value>Geluid wordt gedeeld door iedereen in een venue, dus twee dj's van wie de mods hetzelfde pad gebruiken horen het verkeerde nummer. Het jouwe hernoemen lost dat op voor alle luisteraars, welke plug-ins ze ook draaien.</value></data>
@@ -393,6 +393,11 @@ Wil je doorgaan?</value></data>
   <data name="YTFallback_SkippedHeader" xml:space="preserve"><value>Niet te downloaden van SoundCloud en weggelaten:</value></data>
   <data name="YTFallback_SkippedEntry" xml:space="preserve"><value>• {0} ({1})</value></data>
   <data name="YTFallback_More" xml:space="preserve"><value>…en nog {0}</value></data>
+  <data name="Dlg_YTTimedOut" xml:space="preserve"><value>De download reageerde niet meer en is geannuleerd. Probeer het later opnieuw.</value></data>
+  <data name="Dlg_YTTimedOut_Title" xml:space="preserve"><value>Sommige nummers zijn overgeslagen</value></data>
+  <data name="YTTimedOut_SkippedHeader" xml:space="preserve"><value>Deze nummers reageerden niet meer en zijn overgeslagen:</value></data>
+  <data name="YTTimedOut_StoppedEarly" xml:space="preserve"><value>De download reageerde niet meer voordat de rest van de lijst was opgehaald.</value></data>
+  <data name="YTTimedOut_TrackNumber" xml:space="preserve"><value>Nummer {0}</value></data>
   <data name="YTFallback_Reason_NoMatch" xml:space="preserve"><value>geen YouTube-upload met hetzelfde nummer, dezelfde artiest en lengte</value></data>
   <data name="YTFallback_Reason_NoDetails" xml:space="preserve"><value>SoundCloud gaf geen titel of lengte</value></data>
   <data name="YTFallback_Reason_SearchFailed" xml:space="preserve"><value>de YouTube-zoekopdracht werkte niet</value></data>
@@ -429,7 +434,7 @@ Wil je doorgaan?</value></data>
   <data name="AiScore_Band_Human" xml:space="preserve"><value>Waarschijnlijk menselijk</value></data>
   <data name="SongTip_Artist" xml:space="preserve"><value>Artiest: {0}</value></data>
   <data name="SongTip_Album" xml:space="preserve"><value>Album: {0}</value></data>
-  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>BPM en toonsoort berekenen {0}/{1}...</value></data>
+  <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>BPM, toonsoort en energie berekenen {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Nummers analyseren om te sorteren {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} nummer(s) konden niet worden gelezen en zijn als onbekend gesorteerd.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistieken klaar, wachten om de nummernamen bij te werken...</value></data>
@@ -469,13 +474,128 @@ Wil je doorgaan?</value></data>
   <data name="FilterKeyHeader.Text" xml:space="preserve"><value>Toonsoort</value></data>
   <data name="FilterKeyClearButton.Content" xml:space="preserve"><value>Wissen</value></data>
   <data name="FilterIncludeUnanalysedCheckBox.Content" xml:space="preserve"><value>Nummers zonder BPM/toonsoort tonen</value></data>
+  <data name="FilterEnergyHeader.Text" xml:space="preserve"><value>Energie</value></data>
+  <data name="FilterEnergyMinBox.Header" xml:space="preserve"><value>Min</value></data>
+  <data name="FilterEnergyMaxBox.Header" xml:space="preserve"><value>Max</value></data>
+  <data name="FilterIncludeNoEnergyCheckBox.Content" xml:space="preserve"><value>Nummers zonder energie tonen</value></data>
+  <data name="Filter_ChipEnergy" xml:space="preserve"><value>Energie {0}–{1}</value></data>
+  <data name="Filter_BpmMinName" xml:space="preserve"><value>Min BPM</value></data>
+  <data name="Filter_BpmMaxName" xml:space="preserve"><value>Max BPM</value></data>
+  <data name="Filter_EnergyMinName" xml:space="preserve"><value>Min energie</value></data>
+  <data name="Filter_EnergyMaxName" xml:space="preserve"><value>Max energie</value></data>
   <data name="FilterResetButton.Content" xml:space="preserve"><value>Herstellen</value></data>
   <data name="Filter_ChipBpm" xml:space="preserve"><value>BPM {0}–{1}</value></data>
   <data name="Filter_ChipBpmHalfDouble" xml:space="preserve"><value>BPM {0}–{1} (½×/2×)</value></data>
   <data name="Filter_ChipRemove" xml:space="preserve"><value>Filter {0} verwijderen</value></data>
   <data name="Filter_MinThumb" xml:space="preserve"><value>Minimale BPM: {0}</value></data>
   <data name="Filter_MaxThumb" xml:space="preserve"><value>Maximale BPM: {0}</value></data>
+  <data name="Filter_EnergyMinThumb" xml:space="preserve"><value>Minimale energie: {0}</value></data>
+  <data name="Filter_EnergyMaxThumb" xml:space="preserve"><value>Maximale energie: {0}</value></data>
   <data name="Filter_Wheel" xml:space="preserve"><value>Camelot-toonsoortwiel</value></data>
   <data name="Filter_ChipKey" xml:space="preserve"><value>{0} ±</value></data>
   <data name="Filter_WheelTooltip" xml:space="preserve"><value>Klik op een toonsoort om die en de compatibele toonsoorten te tonen. Klik nogmaals om te wissen.</value></data>
+  <data name="Dlg_SpotifyUnavailable" xml:space="preserve"><value>Spotify-import is tijdelijk niet beschikbaar — gebruik in plaats daarvan CSV-import.</value></data>
+  <data name="Dlg_SpotifyNotFound" xml:space="preserve"><value>Deze Spotify-playlist, dit album of dit nummer is niet gevonden of is privé. Alleen openbare links kunnen worden geïmporteerd.</value></data>
+  <data name="Dlg_SpotifyNetwork" xml:space="preserve"><value>Spotify is niet bereikbaar. Controleer je internetverbinding en probeer het opnieuw.</value></data>
+  <data name="Dlg_SpotifyUnsupportedLink" xml:space="preserve"><value>Alleen playlist-, album- en nummerlinks van open.spotify.com kunnen worden geïmporteerd. Gebruik in Spotify Delen &gt; Link kopiëren.</value></data>
+  <data name="Dlg_TrackListEmpty" xml:space="preserve"><value>Geen nummers om te importeren. De playlist is leeg (of privé).</value></data>
+  <data name="Prog_ReadingSpotify" xml:space="preserve"><value>Spotify-pagina wordt gelezen…</value></data>
+  <data name="Prog_TrackListSearching" xml:space="preserve"><value>"{0}" zoeken op YouTube ({1}/{2})</value></data>
+  <data name="Prog_Stopping" xml:space="preserve"><value>Bezig met stoppen…</value></data>
+  <data name="Spotify_DefaultPlaylist" xml:space="preserve"><value>Spotify-playlist</value></data>
+  <data name="ImportCsvButton.Content" xml:space="preserve"><value>Playlist-CSV importeren...</value></data>
+  <data name="OpenExportifyLink.Content" xml:space="preserve"><value>Exportify openen</value></data>
+  <data name="TrackListStopButton.Content" xml:space="preserve"><value>Stoppen</value></data>
+  <data name="Csv_Selected" xml:space="preserve"><value>{0}: {1} nummers. Klik op Downloaden om ze te importeren.</value></data>
+  <data name="Csv_NoTitleColumn" xml:space="preserve"><value>Deze CSV heeft geen kolom voor de titel. Verwacht een kop "Track Name", "Title" of "Name".</value></data>
+  <data name="Csv_NoDurationColumn" xml:space="preserve"><value>Deze CSV heeft geen kolom voor de lengte. Verwacht een kop "Duration (ms)", "Track Duration (ms)" of "Duration".</value></data>
+  <data name="Csv_ReadFailed" xml:space="preserve"><value>Het CSV-bestand kon niet worden gelezen. Sluit het in andere programma's en probeer het opnieuw.</value></data>
+  <data name="Dlg_TrackList_Title" xml:space="preserve"><value>Playlist-import</value></data>
+  <data name="TrackList_Summary" xml:space="preserve"><value>{0} van {1} nummers geïmporteerd.</value></data>
+  <data name="TrackList_Truncated" xml:space="preserve"><value>De openbare Spotify-pagina toont alleen de eerste {0} nummers, dus alleen die zijn geïmporteerd. Exporteer de playlist naar CSV (bijvoorbeeld met Exportify) en importeer de CSV voor de volledige playlist.</value></data>
+  <data name="TrackList_AddedToExisting" xml:space="preserve"><value>De nummers zijn toegevoegd aan je bestaande playlist "{0}".</value></data>
+  <data name="TrackList_MatchedHeader" xml:space="preserve"><value>Gevonden op YouTube:</value></data>
+  <data name="TrackList_SkippedHeader" xml:space="preserve"><value>Weggelaten:</value></data>
+  <data name="TrackList_Reason_NoDetails" xml:space="preserve"><value>geen lengte opgegeven</value></data>
+  <data name="TrackList_Reason_TooMany" xml:space="preserve"><value>alleen de eerste {0} nummers worden geïmporteerd</value></data>
+  <data name="TrackList_Reason_Stopped" xml:space="preserve"><value>gestopt voordat het werd geïmporteerd</value></data>
+  <data name="TrackList_NoneFound" xml:space="preserve"><value>Geen van de nummers had een passende YouTube-upload, dus er is niets geïmporteerd.</value></data>
+  <data name="TrackList_NoneNoDetails" xml:space="preserve"><value>Geen van de nummers had een bruikbare lengte, dus er kon niets worden gekoppeld. Controleer de kolom Duration van het bestand.</value></data>
+  <data name="TrackList_NoneSearchFailed" xml:space="preserve"><value>De YouTube-zoekopdracht werkte voor geen enkel nummer. Controleer je verbinding en probeer het opnieuw.</value></data>
+  <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube vroeg om in te loggen, dus het zoeken is gestopt en er is niets geïmporteerd. Probeer het later opnieuw.</value></data>
+  <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Wachten tot de bibliotheekscan klaar is…</value></data>
+  <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energie</value></data>
+  <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Voegt [E1]–[E10] toe. Uitzetten stopt nieuwe labels; bestaande blijven staan.</value></data>
+  <data name="Menu_RerankEnergy" xml:space="preserve"><value>Energie opnieuw rangschikken</value></data>
+  <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Energie opnieuw rangschikken</value></data>
+  <data name="Dlg_RerankEnergy_Content" xml:space="preserve"><value>Energie van {0} nummer(s) opnieuw rangschikken ten opzichte van de huidige bibliotheek? Een energielabel aan het eind van de naam wordt vervangen; een label dat elders met de hand is geplaatst blijft staan.</value></data>
+  <data name="Summary_RerankEnergy" xml:space="preserve"><value>Energie opnieuw gerangschikt</value></data>
+  <data name="Rerank_KeptHandPlaced" xml:space="preserve"><value>{0} nummer(s) hielden hun met de hand geplaatste energielabel.</value></data>
+  <data name="Rerank_NeedsCoverage" xml:space="preserve"><value>Energielabels hebben ongeveer 90% van de bibliotheek geanalyseerd nodig: tot nu toe {0} van {1}.</value></data>
+  <data name="Rerank_LibraryTooSmall" xml:space="preserve"><value>Energie heeft minstens 10 gemeten nummers nodig: tot nu toe {0}.</value></data>
+  <data name="Rerank_EnergyOff" xml:space="preserve"><value>Energie staat uit. Zet Energie aan onder Tonen in nummernamen in Instellingen om opnieuw te rangschikken.</value></data>
+  <data name="BlendButton.Label" xml:space="preserve"><value>Mixen</value></data>
+  <data name="BusyCancelButton.Content" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="BlendNameBox.Header" xml:space="preserve"><value>Naam van de mix</value></data>
+  <data name="BlendBarsBox.Header" xml:space="preserve"><value>Overgangslengte</value></data>
+  <data name="Blend_Bars" xml:space="preserve"><value>{0} maten</value></data>
+  <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Beats gelijkzetten</value></data>
+  <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Baslijnen wisselen</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums eerst</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Bij overgangen met gelijke beats komen eerst de drums van het volgende nummer onder het huidige nummer in; halverwege vallen de drums van het huidige nummer weg en komt de rest van het volgende nummer erbij.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, drums eerst</value></data>
+  <data name="BlendHint.Text" xml:space="preserve"><value>De nummers worden als door een dj in deze volgorde gemixt tot één nieuw nummer in de afspeellijst Blends. Je originele nummers veranderen niet.</value></data>
+  <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
+  <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
+  <data name="Blend_EstimatedLength" xml:space="preserve"><value>Geschatte lengte: {0}</value></data>
+  <data name="Blend_TooLong" xml:space="preserve"><value>De mix zou {0} duren; de limiet is 1 uur. Haal wat nummers uit de wachtrij.</value></data>
+  <data name="Blend_NameEmpty" xml:space="preserve"><value>Voer een naam in voor de mix.</value></data>
+  <data name="Blend_NameInvalid" xml:space="preserve"><value>De naam mag geen {0} bevatten.</value></data>
+  <data name="Blend_NameTrailingDot" xml:space="preserve"><value>De naam mag niet eindigen op een punt of spatie.</value></data>
+  <data name="Blend_NameTooLong" xml:space="preserve"><value>De naam mag maximaal {0} tekens hebben.</value></data>
+  <data name="Blend_NameTaken" xml:space="preserve"><value>Blends heeft al een nummer met de naam '{0}'.</value></data>
+  <data name="Prog_BlendPreparing" xml:space="preserve"><value>Nummers voorbereiden ({0}/{1})…</value></data>
+  <data name="Prog_BlendAnalysing" xml:space="preserve"><value>Beats zoeken ({0}/{1})…</value></data>
+  <data name="Prog_BlendRendering" xml:space="preserve"><value>Mixen…</value></data>
+  <data name="Prog_BlendSaving" xml:space="preserve"><value>De mix wordt in Blends opgeslagen — deze stap kan niet worden geannuleerd…</value></data>
+  <data name="Dlg_BlendComplete_Title" xml:space="preserve"><value>Mix klaar</value></data>
+  <data name="Blend_Complete" xml:space="preserve"><value>'{0}' is toegevoegd aan {1}.</value></data>
+  <data name="Blend_TransitionLine" xml:space="preserve"><value>{0} → {1}: {2}</value></data>
+  <data name="Blend_SkippedHeader" xml:space="preserve"><value>Overgeslagen (niet leesbaar):</value></data>
+  <data name="Blend_Cancelled" xml:space="preserve"><value>Mixen geannuleerd. Er is niets opgeslagen.</value></data>
+  <data name="Blend_WaitSaving" xml:space="preserve"><value>De mix wordt opgeslagen. Sluit het venster opnieuw zodra dat klaar is.</value></data>
+  <data name="Blend_SavedHidden" xml:space="preserve"><value>'{0}' is opgeslagen in Blends, maar wordt verborgen door het huidige zoekfilter.</value></data>
+  <data name="Error_Blend" xml:space="preserve"><value>Het mixen is mislukt: {0}</value></data>
+  <data name="Blend_NotEnoughSongs" xml:space="preserve"><value>Minder dan 2 van de nummers in de wachtrij konden worden gelezen, dus er valt niets te mixen.</value></data>
+  <data name="Blend_NoDiskSpace" xml:space="preserve"><value>Niet genoeg vrije schijfruimte voor de mix ({0} nodig).</value></data>
+  <data name="Blend_BlendsNotPlaylist" xml:space="preserve"><value>Er bestaat al een groep met de naam 'Blends' die geen afspeellijst is. Geef die een andere naam en probeer het opnieuw.</value></data>
+  <data name="Blend_Reason_Matched" xml:space="preserve"><value>beats gelijk, {0} maten</value></data>
+  <data name="Blend_Reason_KeyClash" xml:space="preserve"><value>beats gelijk, {0} maten (ingekort: de toonsoorten botsen)</value></data>
+  <data name="Blend_Reason_BarPhase" xml:space="preserve"><value>beats gelijk, {0} maten (maatfase onzeker)</value></data>
+  <data name="Blend_Reason_TempoFar" xml:space="preserve"><value>knip op de beat (tempo's liggen te ver uiteen)</value></data>
+  <data name="Blend_Reason_BeatUnclear" xml:space="preserve"><value>snelle overgang (geen duidelijke beat)</value></data>
+  <data name="Blend_Reason_BeatMatchOff" xml:space="preserve"><value>snelle overgang</value></data>
+  <data name="Blend_Reason_TooShort" xml:space="preserve"><value>snelle overgang (nummer te kort)</value></data>
+  <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>knip op de beat (nummer te kort)</value></data>
+  <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>het bestand staat buiten de modmap</value></data>
+  <data name="Blend_SkipSilent" xml:space="preserve"><value>het nummer is stil</value></data>
+  <data name="Blend_TrackTooShort" xml:space="preserve"><value>'{0}' is te kort om te mixen. Laat het weg en probeer het opnieuw.</value></data>
+  <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; maatfase onzeker</value></data>
+  <data name="Menu_AddToBlend" xml:space="preserve"><value>Toevoegen aan mix</value></data>
+  <data name="BlendPaneTitle.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendPane_Close" xml:space="preserve"><value>Mixpaneel sluiten</value></data>
+  <data name="BlendQueueEmptyText.Text" xml:space="preserve"><value>Klik met rechts op nummers en kies Toevoegen aan mix, of sleep ze hierheen.</value></data>
+  <data name="BlendClearButton.Content" xml:space="preserve"><value>Leegmaken</value></data>
+  <data name="BlendGoButton.Content" xml:space="preserve"><value>Mixen</value></data>
+  <data name="BlendQueue_FilterCompatible" xml:space="preserve"><value>Filter op passend</value></data>
+  <data name="BlendQueue_FilterCompatibleHint" xml:space="preserve"><value>Toont nummers die goed met dit nummer mixen: qua tempo dichtbij genoeg om te beatmatchen (binnen {0}%), in dezelfde of een passende toonsoort. Je zoektekst en energiefilter blijven staan.</value></data>
+  <data name="BlendQueue_FilterCompatibleBlocked" xml:space="preserve"><value>Dit nummer heeft nog geen BPM of toonsoort. Voer eerst Statistieken berekenen uit.</value></data>
+  <data name="BlendQueue_MoveUp" xml:space="preserve"><value>Omhoog</value></data>
+  <data name="BlendQueue_MoveDown" xml:space="preserve"><value>Omlaag</value></data>
+  <data name="BlendQueue_Remove" xml:space="preserve"><value>Verwijderen</value></data>
+  <data name="BlendQueue_ListName" xml:space="preserve"><value>Mixwachtrij</value></data>
+  <data name="BlendQueue_FileMissing" xml:space="preserve"><value>Bestand ontbreekt — wordt overgeslagen</value></data>
+  <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Die nummers staan al in de mixwachtrij.</value></data>
+  <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" heeft nog geen BPM of toonsoort, dus de bibliotheek is niet gefilterd.</value></data>
+  <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>De modmap is gewijzigd, dus de mixwachtrij is leeggemaakt.</value></data>
 </root>
