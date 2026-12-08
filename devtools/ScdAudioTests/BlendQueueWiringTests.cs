@@ -84,7 +84,7 @@ public class BlendQueueWiringTests
         Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, new BlendOptions().Bars);", Method(Pane(), "private void InitBlendPane()"));
     }
 
-    [Fact] // [AC-blend-queue-1] [EDGE-blend-queue-22]
+    [Fact] // [AC-blend-queue-1] [EDGE-blend-queue-22] [AC-blend-default-name-3]
     public void Pane_ReadyGuard()
     {
         string init = Method(Pane(), "private void InitBlendPane()");
