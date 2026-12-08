@@ -10,7 +10,7 @@ namespace Pickles_Playlist_Editor.Utils
         private static readonly Regex DurationSuffixPattern = new(@" \(\d{2}:\d{2}:\d{2}\)$");
         // A trailing energy tag ("[E7]") is never a key.
         private static readonly Regex KeySuffixPattern = new(@" \[(?![Ee](?:10|[1-9])\])[^\[\]]+\]$");
-        private static readonly Regex EnergyTagAnywhere = new(@"\[[Ee](10|[1-9])\]");
+        internal static readonly Regex EnergyTagAnywhere = new(@"\[[Ee](10|[1-9])\]");
         private static readonly Regex TrailingEnergyTag = new(@" \[[Ee](?:10|[1-9])\]$");
         private static readonly Regex BpmSuffixPattern = new(@" \(\d+ BPM\)$");
 

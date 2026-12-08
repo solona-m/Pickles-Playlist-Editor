@@ -15,9 +15,9 @@ namespace Pickles_Playlist_Editor.Tools
         private static readonly Regex TrailingLength = new(@" \(\d{2}:\d{2}:\d{2}\)$");
         private static readonly Regex TrailingBracket = new(@" \[([^\[\]]+)\]$");
         private static readonly Regex TrailingBpm = new(@" \(\d+ BPM\)$");
-        private static readonly Regex AnyLength = new(@"\(\d{2}:\d{2}:\d{2}\)");
-        private static readonly Regex AnyBracket = new(@"\[([^\[\]]+)\]");
-        private static readonly Regex AnyBpm = new(@"\(\d+ BPM\)");
+        internal static readonly Regex AnyLength = new(@"\(\d{2}:\d{2}:\d{2}\)");
+        internal static readonly Regex AnyBracket = new(@"\[([^\[\]]+)\]");
+        internal static readonly Regex AnyBpm = new(@"\(\d+ BPM\)");
         private static readonly Regex CamelotCode = new(@"^(1[0-2]|[1-9])[AB]$");
 
         /// <summary>Peels the suffix in the order StripSuffix uses; a trailing [...] only counts if it reads as a key.</summary>

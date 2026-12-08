@@ -250,7 +250,7 @@
                         </Button>
                     </Grid>
                     <StackPanel Grid.Row="1" Spacing="4">
-                        <TextBox x:Name="BlendNameBox" x:Uid="BlendNameBox" Header="Mix name" MaxLength="80" TextChanged="BlendNameBox_TextChanged"/>
+                        <TextBox x:Name="BlendNameBox" x:Uid="BlendNameBox" Header="Mix name" MaxLength="120" TextChanged="BlendNameBox_TextChanged"/>
                         <TextBlock x:Name="BlendNameError" TextWrapping="Wrap" Visibility="Collapsed"
                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
                     </StackPanel>

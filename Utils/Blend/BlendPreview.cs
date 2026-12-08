@@ -5,14 +5,22 @@ using System.Linq;
 
 namespace Pickles_Playlist_Editor.Utils.Blend
 {
-    /// <summary>Pure helpers for the Blend dialog: default name, name validation, length estimate.</summary>
+    /// <summary>Pure helpers for the Blend pane: default name, name validation, length estimate.</summary>
     internal static class BlendPreview
     {
-        internal const int MaxNameLength = 80;
+        internal const int MaxNameLength = 120; // keeps typical paths (mod folder + playlist folder + name + .scd) under 260
         internal const double ImportPaddingSec = 5;
 
         private static HashSet<string> Taken(IEnumerable<string> names) =>
-            new(names.Select(n => OptionStatsNaming.BaseName(n ?? "").Trim()), StringComparer.OrdinalIgnoreCase);
+            new(names.Select(n => Base(n ?? "")), StringComparer.OrdinalIgnoreCase);
+
+        // BaseName until it stops changing: "X [JP] (128 BPM)" and "X [JP]" both come to "X".
+        private static string Base(string name)
+        {
+            string s = OptionStatsNaming.BaseName(name).Trim();
+            for (string next; (next = OptionStatsNaming.BaseName(s).Trim()) != s; ) s = next;
+            return s;
+        }
 
         public static string DefaultName(IEnumerable<string> blendsOptionNames)
         {
@@ -24,6 +32,26 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             }
         }
 
+        /// <summary>The songs' name ("Artist x Artist - Title x Title"), numbered if taken; "Blend N" if no song is readable.</summary>
+        public static string DefaultName(IReadOnlyList<string> songNames, IEnumerable<string> blendsOptionNames)
+        {
+            var names = blendsOptionNames.ToList();
+            var songs = songNames.Select(BlendAutoName.Parse).OfType<BlendSongName>().ToList();
+            if (songs.Count == 0) return DefaultName(names);
+            for (int i = 1; ; i++)
+            {
+                string suffix = i == 1 ? "" : $" {i}";
+                string name = BlendAutoName.Fit(songs, MaxNameLength - suffix.Length) + suffix;
+                var error = Validate(name, names);
+                if (error == BlendNameError.None) return name;
+                if (error != BlendNameError.Taken) return DefaultName(names);
+            }
+        }
+
+        /// <summary>The box still holds the default (or nothing), so it may follow the queue.</summary>
+        public static bool IsAutoName(string? current, string? lastAuto) =>
+            string.IsNullOrWhiteSpace(current) || string.Equals(current, lastAuto, StringComparison.Ordinal);
+
         public static BlendNameError Validate(string? name, IEnumerable<string> blendsOptionNames)
         {
             if (string.IsNullOrWhiteSpace(name)) return BlendNameError.Empty;
@@ -31,9 +59,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return BlendNameError.Invalid;
             if (name.EndsWith('.') || name.EndsWith(' ')) return BlendNameError.TrailingDot;
             // Compared as the import will name it: stats parts and tags in the typed name don't make it new.
-            string baseName = OptionStatsNaming.BaseName(name).Trim();
+            string baseName = Base(name);
             if (baseName.Length == 0) return BlendNameError.Empty; // only stats parts or tags
-            if (baseName.Equals("Off", StringComparison.OrdinalIgnoreCase) || Taken(blendsOptionNames).Contains(baseName)) return BlendNameError.Taken;
+            if (baseName.Equals("Off", StringComparison.OrdinalIgnoreCase) || baseName.Equals("Default", StringComparison.OrdinalIgnoreCase)
+                || Taken(blendsOptionNames).Contains(baseName)) return BlendNameError.Taken;
             return BlendNameError.None;
         }
 

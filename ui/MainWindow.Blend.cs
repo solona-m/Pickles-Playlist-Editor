@@ -77,7 +77,7 @@ namespace Pickles_Playlist_Editor
 
                 ClearSearchAndFilters(); // a filter left on could hide the new mix
                 AddCreatedPlaylist(BlendJob.PlaylistName, existed);
-                BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames()); // after the refresh: the queue stays, its old name is taken now
+                RefreshBlendDefaultName(force: true); // after the refresh: the queue stays, its old name is taken now
                 var playlistNode = FindPlaylistNode(BlendJob.PlaylistName);
                 if (playlistNode != null && FindSongNode(playlistNode, songName) is { } songNode)
                 {

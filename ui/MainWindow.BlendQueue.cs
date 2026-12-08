@@ -23,6 +23,7 @@ namespace Pickles_Playlist_Editor
         private readonly BlendQueue _blendQueue = new();
         private MenuFlyoutItem _addToBlendMenuItem = null!;
         private bool _blendPaneReady;   // pane events fire during InitializeComponent
+        private string? _blendAutoName; // the last default put in the name box
         private bool _blendTooLong;     // the last estimate, for the gate
         private int _blendPlayable;     // queued rows whose file is there
         private bool _syncingBlendToggle;
@@ -56,7 +57,7 @@ namespace Pickles_Playlist_Editor
             _syncingBlendToggle = true;
             try { BlendButton.IsChecked = open; }
             finally { _syncingBlendToggle = false; }
-            if (open && string.IsNullOrWhiteSpace(BlendNameBox.Text)) BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames());
+            if (open) RefreshBlendDefaultName();
             if (opening) RefreshBlendPane(); // a reopen picks up stats computed meanwhile
         }
 
@@ -87,13 +88,13 @@ namespace Pickles_Playlist_Editor
             {
                 string rel = item.Source.ScdRel;
                 string? full = modRoot == null ? null : Path.Combine(modRoot, rel);
-                bool exists = ModPath.ResolveInside(modRoot, rel) is { } p && File.Exists(p);
+                bool exists = BlendRowExists(modRoot, item);
                 int? bpm = full == null ? null : BPMDetector.TryGetCachedBpmAt(full);
                 string? key = full == null ? null : KeyDetector.TryGetCachedKeyAt(full);
                 item.Label = AppStrings.BlendTrackEntry(item.Position, item.Source.DisplayName);
                 item.StatsText = modRoot != null && !exists ? AppStrings.BlendQueue_FileMissing
                     : AppStrings.BlendTrackStats(bpm is > 0 ? bpm.Value.ToString() : "?", Camelot.Code(key) ?? "?");
-                if (modRoot == null || exists) playable++;
+                if (modRoot == null || exists) playable++; // as BlendPlayableNames counts them
                 durations.Add(full == null ? null : BPMDetector.TryGetCachedDurationAt(full));
                 bpms.Add(bpm);
             }
@@ -105,7 +106,27 @@ namespace Pickles_Playlist_Editor
             BlendLengthText.Text = estimate is not { } e || _blendQueue.Items.Count < 2 ? ""
                 : _blendTooLong ? AppStrings.BlendTooLong(BlendPreview.Format(e))
                 : AppStrings.BlendEstimatedLength(BlendPreview.Format(e));
+            RefreshBlendDefaultName();
             RefreshBlendGate();
+        }
+
+        // The name box follows the queue until the user types their own name.
+        private void RefreshBlendDefaultName(bool force = false)
+        {
+            if (!_blendPaneReady) return;
+            if (!force && !BlendPreview.IsAutoName(BlendNameBox.Text, _blendAutoName)) return;
+            _blendAutoName = BlendPreview.DefaultName(BlendPlayableNames(), BlendsNames());
+            if (BlendNameBox.Text != _blendAutoName) BlendNameBox.Text = _blendAutoName;
+        }
+
+        private static bool BlendRowExists(string? modRoot, BlendQueueItem item) =>
+            ModPath.ResolveInside(modRoot, item.Source.ScdRel) is { } p && File.Exists(p);
+
+        // A song whose file is missing won't be in the mix, so it isn't in the name either.
+        private List<string> BlendPlayableNames()
+        {
+            string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            return _blendQueue.Items.Where(i => modRoot == null || BlendRowExists(modRoot, i)).Select(i => i.Source.DisplayName).ToList();
         }
 
         // Name check and the Blend button; the pane is off while a blend runs.

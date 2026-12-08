@@ -45,7 +45,13 @@ public class BlendPreviewTests
         Assert.Equal(BlendNameError.Taken, BlendPreview.Validate(name, Array.Empty<string>()));
     }
 
-    [Fact] // [EDGE-dj-blend-3]
+    [Fact] // [AC-blend-default-name-9] [EDGE-blend-default-name-35]
+    public void BlendPreview_MaxNameLength_Is120()
+    {
+        Assert.Equal(120, BlendPreview.MaxNameLength);
+    }
+
+    [Fact] // [EDGE-dj-blend-3] [AC-blend-default-name-9] [EDGE-blend-default-name-35]
     public void BlendPreview_Validate_Length()
     {
         Assert.Equal(BlendNameError.None, BlendPreview.Validate(new string('a', BlendPreview.MaxNameLength), Array.Empty<string>()));
