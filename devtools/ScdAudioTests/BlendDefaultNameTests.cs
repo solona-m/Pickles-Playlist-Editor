@@ -11,6 +11,9 @@ public class BlendDefaultNameTests
     private static string Name(params string[] songs) => BlendPreview.DefaultName(songs, System.Array.Empty<string>());
     private static string Taken(string[] songs, params string[] names) => BlendPreview.DefaultName(songs, names);
 
+    // One song whose full name is exactly the limit.
+    private static readonly string AtLimit = new string('a', 38) + " - " + new string('t', BlendPreview.MaxNameLength - 41);
+
     private static void AssertValid(string name, string[] names)
     {
         Assert.Equal(BlendNameError.None, BlendPreview.Validate(name, names));
@@ -114,20 +117,53 @@ public class BlendDefaultNameTests
         Assert.Equal(expected, BlendPreview.IsAutoName(current, lastAuto));
     }
 
-    [Fact] // [AC-blend-default-name-5] [EDGE-blend-default-name-14]
-    public void DefaultName_ManySongs_FitsWithMore()
+    private static readonly string[] FiveArtists = Enumerable.Range(0, 5).Select(i => $"Artist{i:D2}abcdefgh - Title{i:D2}zyxwvuts")
+        .Append("artist00ABCDEFGH - Other").ToArray();
+
+    [Fact] // [AC-blend-default-name-5]
+    public void DefaultName_FullNameAtCap_KeepsTitles()
     {
-        var songs = Enumerable.Range(0, 10).Select(i => $"Artist{i:D2}abcdefgh - Title{i:D2}zyxwvuts").ToArray(); // 15 + 15
+        int max = BlendPreview.MaxNameLength;
+        string full = Name("aaaaaaaaaa - xxxxxxxxxx", "bbbbbbbbbb - " + new string('y', max - 39));
+        Assert.Equal(max, full.Length);
+        Assert.Contains(" - xxxxxxxxxx x y", full);
+        Assert.Equal("aaaaaaaaaa x bbbbbbbbbb", Name("aaaaaaaaaa - xxxxxxxxxx", "bbbbbbbbbb - " + new string('y', max - 38)));
+    }
+
+    [Fact] // [AC-blend-default-name-5] [EDGE-blend-default-name-14] [EDGE-blend-default-name-7]
+    public void DefaultName_TooLong_DropsTitles()
+    {
+        Assert.True(BlendAutoName.Compose(FiveArtists.Select(s => BlendAutoName.Parse(s)!.Value).ToList()).Length > BlendPreview.MaxNameLength);
+        string name = Name(FiveArtists);
+        Assert.Equal(string.Join(" x ", Enumerable.Range(0, 5).Select(i => $"Artist{i:D2}abcdefgh")), name);
+        Assert.DoesNotContain(" - ", name);
+        Assert.DoesNotContain("…", name);
+    }
+
+    [Fact] // [AC-blend-default-name-2] [EDGE-blend-default-name-32] [EDGE-blend-default-name-37]
+    public void DefaultName_TitleTokens_Dedupe()
+    {
+        int max = BlendPreview.MaxNameLength;
+        Assert.Equal("Intro x B", Name("Intro", "intro - " + new string('S', max), "B - S2"));
+
+        int n = (max - 3) / 2; // two fit, three don't
+        string a = new('a', n), b = new('b', n), A = new('A', n);
+        Assert.True(3 * n + 6 > max);
+        Assert.Equal($"{a} x {b}", Name(a, b, A));
+    }
+
+    [Fact] // [AC-blend-default-name-5]
+    public void DefaultName_TooManyTokens_LeadingThenMore()
+    {
+        var songs = Enumerable.Range(0, 10).Select(i => $"Artist{i:D2}abcdefgh - Title{i:D2}zyxwvuts").ToArray(); // 16-character artists
+        Assert.True(10 * 16 + 9 * 3 > BlendPreview.MaxNameLength);
         string name = Name(songs);
-        Assert.True(name.Length <= 80, name);
+        Assert.True(name.Length <= BlendPreview.MaxNameLength, name);
         Assert.EndsWith(" x …", name);
         Assert.StartsWith("Artist00abcdefgh", name);
-        Assert.Contains(" - Title00zyxwvuts x Title01zyxwvuts", name);
-
-        // Every song fits in exactly 80: no "…".
-        string exact = Name(new string('a', 20) + " - " + new string('t', 20), new string('b', 20) + " - " + new string('u', 11)); // 20+3+20+3+20+3+11
-        Assert.Equal(80, exact.Length);
-        Assert.DoesNotContain("…", exact);
+        Assert.DoesNotContain(" - ", name);
+        int k = (BlendPreview.MaxNameLength - 1) / 19; // 16 + " x " each, plus " x …"
+        Assert.Equal(string.Join(" x ", Enumerable.Range(0, k).Select(i => $"Artist{i:D2}abcdefgh")) + " x …", name);
     }
 
     [Fact] // [AC-blend-default-name-5] [EDGE-blend-default-name-30]
@@ -135,32 +171,42 @@ public class BlendDefaultNameTests
     {
         var songs = Enumerable.Range(0, 1000).Select(i => $"Artist {i} - Title {i}").ToArray();
         string name = Name(songs);
-        Assert.True(name.Length <= 80, name);
+        Assert.True(name.Length <= BlendPreview.MaxNameLength, name);
         Assert.EndsWith(" x …", name);
-        Assert.StartsWith("Artist 0", name);
+        Assert.StartsWith("Artist 0 x Artist 1", name);
+        Assert.DoesNotContain(" - ", name);
         AssertValid(name, System.Array.Empty<string>());
+    }
+
+    [Fact] // [AC-blend-default-name-5] [EDGE-blend-default-name-33]
+    public void DefaultName_OneSongLongTitle_ArtistOnly()
+    {
+        Assert.Equal("A", Name("A - " + new string('t', BlendPreview.MaxNameLength)));
     }
 
     [Fact] // [AC-blend-default-name-5] [EDGE-blend-default-name-15]
     public void DefaultName_OneLongSong_CutWithEllipsis()
     {
-        string name = Name("A - " + new string('t', 116));
-        Assert.True(name.Length <= 80);
-        Assert.EndsWith("…", name);
-        Assert.NotEqual(' ', name[^2]);
-        Assert.NotEqual('.', name[^2]);
+        int max = BlendPreview.MaxNameLength;
+        foreach (string song in new[] { new string('t', max + 40), new string('a', max + 10) + " - S" })
+        {
+            string name = Name(song);
+            Assert.True(name.Length <= max);
+            Assert.EndsWith("…", name);
+            Assert.NotEqual(' ', name[^2]);
+            Assert.NotEqual('.', name[^2]);
+        }
 
         // An emoji straddling the cut is never split.
-        string emoji = "A - " + new string('t', 74) + "\U0001F600" + new string('t', 20); // the pair sits at 78-79
-        string cut = Name(emoji);
-        Assert.True(cut.Length <= 80);
+        string cut = Name(new string('t', max - 2) + "\U0001F600" + new string('t', 20)); // the pair sits at max-2, max-1
+        Assert.True(cut.Length <= max);
         Assert.EndsWith("…", cut);
         for (int i = 0; i < cut.Length; i++)
             if (char.IsHighSurrogate(cut[i])) Assert.True(i + 1 < cut.Length && char.IsLowSurrogate(cut[i + 1]), $"lone surrogate at {i}");
             else if (char.IsLowSurrogate(cut[i])) Assert.True(i > 0 && char.IsHighSurrogate(cut[i - 1]), $"lone surrogate at {i}");
 
-        // A cut just after the separator leaves no dangling dash.
-        Assert.DoesNotContain(" -…", Name(new string('a', 77) + " - " + new string('t', 40)));
+        // A cut just after a dash leaves no dangling dash.
+        Assert.DoesNotContain(" -…", Name(new string('a', max - 3) + " -" + new string('x', 20) + " - S"));
     }
 
     [Fact] // [AC-blend-default-name-6] [EDGE-blend-default-name-10]
@@ -198,12 +244,12 @@ public class BlendDefaultNameTests
         { new[] { "AC/DC - What?", "<|> - *:*" }, new string[0] },
         { Enumerable.Range(0, 50).Select(i => $"Artist {i} - Title {i}").ToArray(), new string[0] },
         { new[] { "A - " + new string('t', 200) }, new string[0] },
-        { new[] { "\U0001F600 - \U0001F601", "B - " + new string('\u00e9', 90) }, new string[0] },
+        { new[] { "\U0001F600 - \U0001F601", "B - " + new string('\u00e9', BlendPreview.MaxNameLength + 10) }, new string[0] },
         { new[] { "[E7]", "(128 BPM)", "A - S [8A Am]" }, new string[0] },
         { new[] { "Off" }, new string[0] },
         { new[] { "Off" }, new[] { "Off 2", "off 3 (120 BPM)" } },
         { new[] { "A - ...", "..." }, new string[0] },
-        { new[] { new string('a', 38) + " - " + new string('t', 39) }, new[] { new string('a', 38) + " - " + new string('t', 39) } },
+        { new[] { AtLimit }, new[] { AtLimit } },
         { new[] { "A - S." }, new[] { "A - S", "A - S 2" } },
     };
 
@@ -229,14 +275,23 @@ public class BlendDefaultNameTests
     }
 
     [Fact] // [AC-blend-default-name-7] [EDGE-blend-default-name-19]
-    public void DefaultName_TakenNearLimit_StaysWithin80()
+    public void DefaultName_TakenNearLimit_StaysWithinCap()
     {
-        string song = new string('a', 38) + " - " + new string('t', 39);
-        Assert.Equal(80, Name(song).Length);
+        string song = AtLimit;
+        Assert.Equal(BlendPreview.MaxNameLength, Name(song).Length);
         var names = new[] { Name(song) };
         string name = BlendPreview.DefaultName(new[] { song }, names);
-        Assert.EndsWith(" 2", name);
+        Assert.Equal(new string('a', 38) + " 2", name); // no room for " 2": the title goes
         AssertValid(name, names);
+    }
+
+    [Fact] // [AC-blend-default-name-7] [EDGE-blend-default-name-34]
+    public void DefaultName_ArtistsOnlyTaken_Suffix()
+    {
+        string first = Name(FiveArtists);
+        string name = BlendPreview.DefaultName(FiveArtists, new[] { first });
+        Assert.Equal(first + " 2", name);
+        AssertValid(name, new[] { first });
     }
 
     [Fact] // [AC-blend-default-name-8] [EDGE-blend-default-name-25]

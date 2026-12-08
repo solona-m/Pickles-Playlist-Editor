@@ -70,11 +70,11 @@ public class BlendQueueWiringTests
         Assert.Contains(Named(doc, "MainContentGrid"), pane.Ancestors());
     }
 
-    [Fact] // [AC-blend-queue-1]
+    [Fact] // [AC-blend-queue-1] [AC-blend-default-name-9] [EDGE-blend-default-name-36]
     public void Pane_HasAllControls()
     {
         var pane = Named(XDocument.Parse(Xaml()), "BlendPane");
-        Assert.Equal("80", (string?)Named(pane, "BlendNameBox").Attribute("MaxLength"));
+        Assert.Equal(Pickles_Playlist_Editor.Utils.Blend.BlendPreview.MaxNameLength.ToString(), (string?)Named(pane, "BlendNameBox").Attribute("MaxLength"));
         Assert.Equal("True", (string?)Named(pane, "BlendBeatMatchCheckBox").Attribute("IsChecked"));
         Assert.Equal("True", (string?)Named(pane, "BlendBassSwapCheckBox").Attribute("IsChecked"));
         foreach (var n in new[] { "BlendNameError", "BlendBarsBox", "BlendQueueList", "BlendQueueEmptyText", "BlendLengthText", "BlendHint",
@@ -318,6 +318,21 @@ public class BlendQueueWiringTests
         At(run, "RefreshBlendDefaultName(force: true);", refreshed);
         Assert.DoesNotContain("BlendNameBox.Text = BlendPreview.DefaultName(", run);
         Assert.DoesNotContain("_blendQueue.Clear()", run);
+    }
+
+    [Fact] // [AC-blend-default-name-9] [EDGE-blend-default-name-35]
+    public void Wiring_TooLongMessageUsesCap()
+    {
+        Assert.Contains("AppStrings.BlendNameTooLong(BlendPreview.MaxNameLength)", Method(Pane(), "private void RefreshBlendGate()"));
+        var resw = Directory.GetFiles(Path.Combine(Root(), "Strings"), "Resources.resw", SearchOption.AllDirectories);
+        Assert.Equal(7, resw.Length);
+        foreach (var file in resw)
+        {
+            string value = XDocument.Load(file).Root!.Elements("data").Single(d => (string?)d.Attribute("name") == "Blend_NameTooLong").Element("value")!.Value;
+            Assert.Contains("{0}", value);
+            Assert.DoesNotContain("80", value);
+            Assert.DoesNotContain("120", value);
+        }
     }
 
     private static string DefaultNameMethod() => Method(Pane(), "private void RefreshBlendDefaultName(bool force = false)");

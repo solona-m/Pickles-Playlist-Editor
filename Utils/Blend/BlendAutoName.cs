@@ -59,25 +59,27 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return list;
         }
 
-        /// <summary>The leading songs that fit in maxLength (then " x …"), or the first song cut with "…".</summary>
+        /// <summary>The full name if it fits; else the artists alone (a song without one gives its title), as many as fit,
+        /// then " x …"; else the first of those cut with "…".</summary>
         public static string Fit(IReadOnlyList<BlendSongName> songs, int maxLength)
         {
             if (songs.Count == 0) return "";
+            string full = Compose(songs);
+            if (full.Length <= maxLength) return full;
+
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            int artistsLen = 0, artistCount = 0, titlesLen = 0, best = 0;
-            for (int k = 1; k <= songs.Count; k++)
+            var tokens = songs.Select(s => s.Artist ?? s.Title).Where(seen.Add).ToList();
+            int len = 0, best = 0;
+            for (int k = 1; k <= tokens.Count; k++)
             {
-                var song = songs[k - 1];
-                if (song.Artist is string a && seen.Add(a)) { artistsLen += (artistCount > 0 ? Joiner.Length : 0) + a.Length; artistCount++; }
-                titlesLen += (k > 1 ? Joiner.Length : 0) + song.Title.Length;
-                int len = (artistCount > 0 ? artistsLen + ArtistSeparator.Length : 0) + titlesLen + (k < songs.Count ? Joiner.Length + More.Length : 0);
-                if (len > maxLength) break; // lengths only grow with k
+                len += (k > 1 ? Joiner.Length : 0) + tokens[k - 1].Length;
+                if (len + (k < tokens.Count ? Joiner.Length + More.Length : 0) > maxLength) break; // lengths only grow with k
                 best = k;
             }
-            if (best == songs.Count) return Compose(songs);
-            if (best > 0) return Compose(songs.Take(best).ToList()) + Joiner + More;
+            if (best == tokens.Count) return string.Join(Joiner, tokens);
+            if (best > 0) return string.Join(Joiner, tokens.Take(best)) + Joiner + More;
 
-            string one = Compose(songs.Take(1).ToList());
+            string one = tokens[0];
             int cut = Math.Max(0, maxLength - More.Length);
             if (cut > 0 && cut < one.Length && char.IsHighSurrogate(one[cut - 1])) cut--;
             return one[..Math.Min(cut, one.Length)].TrimEnd(' ', '.', '-') + More;
