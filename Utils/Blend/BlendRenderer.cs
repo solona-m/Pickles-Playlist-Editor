@@ -48,6 +48,28 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return (ah, (float)Math.Cos(Math.PI / 2 * v), (float)Math.Sin(Math.PI / 2 * v), 1f);
         }
 
+        internal static float[] MixLayeredBeat(float[] a4, float[] b4, long beatOff, long swapStart, long swapEnd, long fadeEnd,
+            LowShelf shelfA, LowShelf shelfB, float ga, float gb)
+        {
+            int len = a4.Length / 4;
+            var a = new float[len * 2];
+            var b = new float[len * 2];
+            for (int f = 0; f < len; f++)
+            {
+                var (ah, ap, bh, bp) = LayerWeights(beatOff + f, swapStart, swapEnd, fadeEnd);
+                for (int c = 0; c < 2; c++)
+                {
+                    // full·H + drums·(P − H) = rest·H + drums·P
+                    a[f * 2 + c] = ah * a4[f * 4 + c] + (ap - ah) * a4[f * 4 + 2 + c] * 256f;
+                    b[f * 2 + c] = bh * b4[f * 4 + c] + (bp - bh) * b4[f * 4 + 2 + c] * 256f;
+                }
+            }
+            shelfA.Process(a);
+            shelfB.Process(b);
+            for (int i = 0; i < a.Length; i++) a[i] = a[i] * ga + b[i] * gb;
+            return a;
+        }
+
         private sealed class Job : IDisposable
         {
             private readonly BlendPlan _plan;
@@ -399,28 +421,6 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             }
 
             // One beat of layered A and B (4-channel stretched) mixed to stereo; beatOff is the beat's frame in the transition.
-            private static float[] MixLayeredBeat(float[] a4, float[] b4, long beatOff, long swapStart, long swapEnd, long fadeEnd,
-                LowShelf shelfA, LowShelf shelfB, float ga, float gb)
-            {
-                int len = a4.Length / 4;
-                var a = new float[len * 2];
-                var b = new float[len * 2];
-                for (int f = 0; f < len; f++)
-                {
-                    var (ah, ap, bh, bp) = LayerWeights(beatOff + f, swapStart, swapEnd, fadeEnd);
-                    for (int c = 0; c < 2; c++)
-                    {
-                        // full·H + drums·(P − H) = rest·H + drums·P
-                        a[f * 2 + c] = ah * a4[f * 4 + c] + (ap - ah) * a4[f * 4 + 2 + c] * 256f;
-                        b[f * 2 + c] = bh * b4[f * 4 + c] + (bp - bh) * b4[f * 4 + 2 + c] * 256f;
-                    }
-                }
-                shelfA.Process(a);
-                shelfB.Process(b);
-                for (int i = 0; i < a.Length; i++) a[i] = a[i] * ga + b[i] * gb;
-                return a;
-            }
-
             private static float[] Full(float[] four)
             {
                 var o = new float[four.Length / 2];

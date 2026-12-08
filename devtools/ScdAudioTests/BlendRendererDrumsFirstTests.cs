@@ -207,9 +207,9 @@ public sealed partial class BlendRendererTests
     [Fact] // [AC-blend-drums-first-5] [EDGE-blend-drums-first-7]
     public void DrumsFirst_WithBassSwap_LowsSwapAtHandover()
     {
-        // No pads: the low band is the kicks alone.
-        var a = new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 1000 };
-        var b = new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 3000 };
+        // No pads: the low band is the kicks alone, one on every beat.
+        var a = new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 1000, AccentDownbeat = false };
+        var b = new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 3000, AccentDownbeat = false };
         var (plan, mix, _, _) = Render(new BlendOptions(Bars: 4, BassSwap: true, DrumsFirst: true), a, b);
         var t = Assert.Single(plan.Transitions);
         Assert.Equal(8, t.BassSwapBeat);
@@ -224,6 +224,12 @@ public sealed partial class BlendRendererTests
         _out.WriteLine($"low band: beat 4 {d4 - soloA:0.0} dB vs A solo, beat 12 {d12 - soloB:0.0} dB vs B solo");
         Assert.InRange(d4 - soloA, -1.5, 1.5);   // A's kick alone: B's lows shelved
         Assert.InRange(d12 - soloB, -1.5, 1.5);  // B's kick alone: A gone, its lows shelved
+        for (int k = 9; k <= 11; k++)            // A's rest (kick body) still fading: its lows must be shelved
+        {
+            double dk = BeatDb(Beat(t, k), Beat(t, k + 1) - Beat(t, k));
+            _out.WriteLine($"low band: beat {k} {dk - soloB:0.0} dB vs B solo");
+            Assert.InRange(dk - soloB, -1.5, 1.5);
+        }
     }
 
     [Fact] // [EDGE-blend-drums-first-6]
@@ -320,7 +326,7 @@ public sealed partial class BlendRendererTests
         string lay = Body("private void BeatMatchedLayered(TransitionPlan t, long extraA)");
         foreach (string need in new[] { "new TempoStretcher(_rate, 4)", "new PercussiveSource(", "carryFrom * stA.Channels", "carry.Count / stA.Channels * fA" })
             Assert.Contains(need, lay);
-        Assert.Contains("* 256", Body("private static float[] MixLayeredBeat("));
+        Assert.Contains("* 256", Body("internal static float[] MixLayeredBeat("));
         Assert.DoesNotContain("PercussiveSource", Body("private void Crossfade(TransitionPlan t)"));
         Assert.DoesNotContain("PercussiveSource", Body("private void Cut(TransitionPlan t)"));
     }
@@ -485,5 +491,28 @@ public sealed partial class BlendRendererTests
         Assert.ThrowsAny<OperationCanceledException>(() => BlendRenderer.Render(plan, paths, wav, p => { if (p >= at) cts.Cancel(); }, cts.Token));
         File.Delete(wav);
         Assert.False(File.Exists(wav));
+    }
+
+    [Fact] // [AC-blend-drums-first-5] [EDGE-blend-drums-first-7]
+    public void DrumsFirst_MixShelvesEachSide()
+    {
+        // 60 Hz in B's drum layer before the swap, and in A's full layer as it fades: each comes out by its own shelf.
+        const int n = 4800;
+        long s = 10 * n, e = 11 * n, q = 12 * n;
+        float[] Layer(int ch) { var x = new float[n * 4]; for (int f = 0; f < n; f++) x[f * 4 + ch] = (float)Math.Sin(2 * Math.PI * 60 * f / R) * (ch >= 2 ? 1f / 256 : 1f); return x; }
+        double Level(float[] a4, float[] b4, long at, bool killA, bool killB)
+        {
+            var sa = new LowShelf(R); var sb = new LowShelf(R);
+            if (killA) sa.RampTo(BlendRenderer.KillDb, 0);
+            if (killB) sb.RampTo(BlendRenderer.KillDb, 0);
+            var m = BlendRenderer.MixLayeredBeat(a4, b4, at, s, e, q, sa, sb, 1f, 1f);
+            return RmsDb(m.AsSpan(m.Length / 2).ToArray());
+        }
+        var zero = new float[n * 4];
+        double bOpen = Level(zero, Layer(2), 5 * n, false, false), bShut = Level(zero, Layer(2), 5 * n, false, true);
+        double aOpen = Level(Layer(0), zero, s, false, false), aShut = Level(Layer(0), zero, s, true, false);
+        _out.WriteLine($"B drums 60 Hz {bOpen:0.0} -> {bShut:0.0} dB, A full 60 Hz {aOpen:0.0} -> {aShut:0.0} dB");
+        Assert.True(bOpen > -20 && bShut <= bOpen - 20, "B's shelf on its drum layer");
+        Assert.True(aOpen > -20 && aShut <= aOpen - 20, "A's shelf on its fading layers");
     }
 }

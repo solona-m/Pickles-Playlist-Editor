@@ -13,7 +13,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     }
 
     /// <summary>
-    /// Pitch-preserving tempo change of one source over a span, fed ahead from a forward-only <see cref="AudioSource"/>.
+    /// Pitch-preserving tempo change of one source over a span, fed ahead from a forward-only <see cref="IStretchSource"/>.
     /// SoundTouch settings are fixed so its latency doesn't move with tempo; the start is compensated, and per-beat
     /// factors are nudged (at most ±0.5 %) to keep the consumed source on the plan. Pads only past the source's end.
     /// Channel-agnostic: SoundTouch splices every channel at the same offsets.
