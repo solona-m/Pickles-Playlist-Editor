@@ -305,7 +305,7 @@ public sealed partial class BlendRendererTests
         Assert.Equal(RenderBytes(BlendPlanner.Plan(tAn, new BlendOptions(BeatMatch: false), R), new[] { ta, tb }), RenderBytes(noMatch, new[] { ta, tb }));
     }
 
-    [Fact] // [AC-blend-drums-first-6] [EDGE-blend-drums-first-3]
+    [Fact] // [AC-blend-drums-first-3] [AC-blend-drums-first-5] [AC-blend-drums-first-6] [EDGE-blend-drums-first-3] [EDGE-blend-drums-first-6]
     public void Renderer_LayeredDispatch_ClassicUntouched()
     {
         string src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "Blend", "BlendRenderer.cs")).Replace("\r\n", "\n");
@@ -325,6 +325,7 @@ public sealed partial class BlendRendererTests
         Assert.Contains("float wa = (float)Math.Cos(Math.PI / 2 * x) * ga, wb = (float)Math.Sin(Math.PI / 2 * x) * gb;", bm);
         string lay = Body("private void BeatMatchedLayered(TransitionPlan t, long extraA)");
         Assert.Equal(lay.IndexOf("shelfB.RampTo(KillDb", StringComparison.Ordinal), lay.LastIndexOf("shelfB.RampTo(KillDb", StringComparison.Ordinal)); // one B kill
+        Assert.DoesNotContain("bool swap", lay);
         foreach (string need in new[] { "new TempoStretcher(_rate, 4)", "new PercussiveSource(", "carryFrom * stA.Channels", "carry.Count / stA.Channels * fA",
                      "if (t.BassSwapBeat is int) shelfB.RampTo(KillDb, 0);", "if (k == sw)", "shelfA.RampTo(KillDb, len);" })
             Assert.Contains(need, lay);
@@ -531,9 +532,14 @@ public sealed partial class BlendRendererTests
             new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 3000 });
         var t = Assert.Single(pOut.Transitions);
         Assert.Null(t.BassSwapBeat);
+        Assert.Equal(8, t.DrumSwapBeat);
         double soloA = KickDb(mixOut, t, 1);
         foreach (int k in new[] { 2, 3, 5, 6, 7 }) // not before the swap (beat 4 has B's unshelved downbeat)
-            Assert.InRange(KickDb(mixOut, t, k) - soloA, -1.5, 1.5);
+        {
+            double got = KickDb(mixOut, t, k) - soloA;
+            _out.WriteLine($"A kick beat {k}: {got:0.0} dB");
+            Assert.InRange(got, -1.5, 1.5);
+        }
         foreach (int k in new[] { 9, 10, 11 })
         {
             double got = KickDb(mixOut, t, k) - soloA;
@@ -553,7 +559,7 @@ public sealed partial class BlendRendererTests
         var (pOn, on, _, _) = Render(new BlendOptions(Bars: 4, BassSwap: true, DrumsFirst: true), A(), B());
         var tOff = Assert.Single(pOff.Transitions);
         var tOn = Assert.Single(pOn.Transitions);
-        foreach (int k in new[] { 5, 7 })
+        foreach (int k in new[] { 3, 5, 7 })
         {
             double margin = LowDb(off, tOff, k) - LowDb(on, tOn, k);
             _out.WriteLine($"beat {k}: B lows unshelved {margin:0.0} dB above shelved");
