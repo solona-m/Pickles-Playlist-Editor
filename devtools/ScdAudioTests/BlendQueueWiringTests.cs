@@ -239,8 +239,9 @@ public class BlendQueueWiringTests
         int loop = At(r, "foreach (var item in _blendQueue.Items)");
         Assert.True(At(r, "SongTagCache.ModRootOrNull(") < loop);
         foreach (var call in new[] { "BPMDetector.TryGetCachedBpmAt(", "KeyDetector.TryGetCachedKeyAt(", "BPMDetector.TryGetCachedDurationAt(",
-                     "ModPath.ResolveInside(", "File.Exists(", "AppStrings.BlendQueue_FileMissing", "AppStrings.BlendTrackEntry(", "AppStrings.BlendTrackStats(" })
+                     "BlendRowExists(modRoot, item)", "AppStrings.BlendQueue_FileMissing", "AppStrings.BlendTrackEntry(", "AppStrings.BlendTrackStats(" })
             Assert.True(At(r, call) > loop, call);
+        Assert.Contains("private static bool BlendRowExists(string? modRoot, BlendQueueItem item) =>\n            ModPath.ResolveInside(modRoot, item.Source.ScdRel) is { } p && File.Exists(p);", Pane());
         Assert.Contains("BlendPreview.EstimateLength(", r);
         Assert.EndsWith("RefreshBlendGate();\n        }", r);
         string both = Pane() + Src("ui/BlendQueue.cs");
@@ -346,7 +347,17 @@ public class BlendQueueWiringTests
         string load = Method(Src("ui/MainWindowCore.cs"), "private void LoadPlaylists(string filter, string? forceExpandedPlaylistName)");
         Assert.Contains("RefreshBlendPane();", load);
         string body = DefaultNameMethod();
-        Assert.Contains("_blendAutoName = BlendPreview.DefaultName(_blendQueue.Items.Select(i => i.Source.DisplayName).ToList(), BlendsNames());", body);
+        Assert.Contains("_blendAutoName = BlendPreview.DefaultName(BlendPlayableNames(), BlendsNames());", body);
+    }
+
+    [Fact] // QA: a song whose file is missing isn't named
+    public void Wiring_DefaultNamesOnlyPlayableSongs()
+    {
+        string names = Method(Pane(), "private List<string> BlendPlayableNames()");
+        Assert.Contains("_blendQueue.Items.Where(i => modRoot == null || BlendRowExists(modRoot, i))", names);
+        string refresh = Method(Pane(), "private void RefreshBlendPane()");
+        Assert.Contains("bool exists = BlendRowExists(modRoot, item);", refresh);
+        Assert.Contains("if (modRoot == null || exists) playable++;", refresh);
     }
 
     [Fact] // [EDGE-blend-default-name-29]

@@ -285,6 +285,17 @@ public class BlendDefaultNameTests
     public void DefaultName_Off_GetsSuffix()
     {
         Assert.Equal("Off 2", Name("Off"));
+        Assert.Equal("Default 2", Name("Default (128 BPM)", "???")); // QA: Default is a placeholder name too
+        Assert.Equal(BlendNameError.Taken, BlendPreview.Validate("default", System.Array.Empty<string>()));
+    }
+
+    [Fact] // QA: a saved mix that later gains stats still counts as taken
+    public void DefaultName_TakenAfterStats_StillSuffixed()
+    {
+        var songs = new[] { "DJ A - " + new string('t', 70), "Artist [JP] - " + new string('t', 70) };
+        Assert.Equal("DJ A x Artist [JP]", Name(songs));
+        Assert.Equal("DJ A x Artist [JP] 2", Taken(songs, "DJ A x Artist [JP] (128 BPM) [8A Am] (00:07:00)"));
+        Assert.Equal(BlendNameError.Taken, BlendPreview.Validate("DJ A x Artist [JP]", new[] { "DJ A x Artist [JP] (128 BPM) [8A Am] (00:07:00)" }));
     }
 
     [Fact] // [AC-blend-default-name-7] [EDGE-blend-default-name-19]

@@ -12,7 +12,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         internal const double ImportPaddingSec = 5;
 
         private static HashSet<string> Taken(IEnumerable<string> names) =>
-            new(names.Select(n => OptionStatsNaming.BaseName(n ?? "").Trim()), StringComparer.OrdinalIgnoreCase);
+            new(names.Select(n => Base(n ?? "")), StringComparer.OrdinalIgnoreCase);
+
+        // BaseName until it stops changing: "X [JP] (128 BPM)" and "X [JP]" both come to "X".
+        private static string Base(string name)
+        {
+            string s = OptionStatsNaming.BaseName(name).Trim();
+            for (string next; (next = OptionStatsNaming.BaseName(s).Trim()) != s; ) s = next;
+            return s;
+        }
 
         public static string DefaultName(IEnumerable<string> blendsOptionNames)
         {
@@ -51,9 +59,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             if (name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return BlendNameError.Invalid;
             if (name.EndsWith('.') || name.EndsWith(' ')) return BlendNameError.TrailingDot;
             // Compared as the import will name it: stats parts and tags in the typed name don't make it new.
-            string baseName = OptionStatsNaming.BaseName(name).Trim();
+            string baseName = Base(name);
             if (baseName.Length == 0) return BlendNameError.Empty; // only stats parts or tags
-            if (baseName.Equals("Off", StringComparison.OrdinalIgnoreCase) || Taken(blendsOptionNames).Contains(baseName)) return BlendNameError.Taken;
+            if (baseName.Equals("Off", StringComparison.OrdinalIgnoreCase) || baseName.Equals("Default", StringComparison.OrdinalIgnoreCase)
+                || Taken(blendsOptionNames).Contains(baseName)) return BlendNameError.Taken;
             return BlendNameError.None;
         }
 

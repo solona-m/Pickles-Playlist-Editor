@@ -88,13 +88,13 @@ namespace Pickles_Playlist_Editor
             {
                 string rel = item.Source.ScdRel;
                 string? full = modRoot == null ? null : Path.Combine(modRoot, rel);
-                bool exists = ModPath.ResolveInside(modRoot, rel) is { } p && File.Exists(p);
+                bool exists = BlendRowExists(modRoot, item);
                 int? bpm = full == null ? null : BPMDetector.TryGetCachedBpmAt(full);
                 string? key = full == null ? null : KeyDetector.TryGetCachedKeyAt(full);
                 item.Label = AppStrings.BlendTrackEntry(item.Position, item.Source.DisplayName);
                 item.StatsText = modRoot != null && !exists ? AppStrings.BlendQueue_FileMissing
                     : AppStrings.BlendTrackStats(bpm is > 0 ? bpm.Value.ToString() : "?", Camelot.Code(key) ?? "?");
-                if (modRoot == null || exists) playable++;
+                if (modRoot == null || exists) playable++; // as BlendPlayableNames counts them
                 durations.Add(full == null ? null : BPMDetector.TryGetCachedDurationAt(full));
                 bpms.Add(bpm);
             }
@@ -115,8 +115,18 @@ namespace Pickles_Playlist_Editor
         {
             if (!_blendPaneReady) return;
             if (!force && !BlendPreview.IsAutoName(BlendNameBox.Text, _blendAutoName)) return;
-            _blendAutoName = BlendPreview.DefaultName(_blendQueue.Items.Select(i => i.Source.DisplayName).ToList(), BlendsNames());
+            _blendAutoName = BlendPreview.DefaultName(BlendPlayableNames(), BlendsNames());
             if (BlendNameBox.Text != _blendAutoName) BlendNameBox.Text = _blendAutoName;
+        }
+
+        private static bool BlendRowExists(string? modRoot, BlendQueueItem item) =>
+            ModPath.ResolveInside(modRoot, item.Source.ScdRel) is { } p && File.Exists(p);
+
+        // A song whose file is missing won't be in the mix, so it isn't in the name either.
+        private List<string> BlendPlayableNames()
+        {
+            string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            return _blendQueue.Items.Where(i => modRoot == null || BlendRowExists(modRoot, i)).Select(i => i.Source.DisplayName).ToList();
         }
 
         // Name check and the Blend button; the pane is off while a blend runs.
