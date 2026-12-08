@@ -420,4 +420,72 @@ public class BlendPlannerTests
         });
         AssertNoHeadTailOverlap(plan);
     }
+
+    [Fact] // [AC-blend-drums-first-3] [EDGE-blend-drums-first-5]
+    public void Planner_DrumSwapBeat_HalfOfBeats()
+    {
+        foreach (bool bassSwap in new[] { true, false })
+            foreach (var (bars, beat) in new[] { (4, 8), (16, 32), (32, 64) })
+            {
+                var t = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 240), Track(128, 240) }, new BlendOptions(Bars: bars, BassSwap: bassSwap, DrumsFirst: true), Rate).Transitions);
+                Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+                Assert.Equal(bars, t.Bars);
+                Assert.Equal(beat, t.DrumSwapBeat);
+            }
+        var clash = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 120, camelot: "8A"), Track(128, 120, camelot: "3B") }, new BlendOptions(Bars: 32, DrumsFirst: true), Rate).Transitions);
+        Assert.Equal(TransitionReason.KeyClashShortened, clash.Reason);
+        Assert.Equal(8, clash.Bars);
+        Assert.Equal(16, clash.DrumSwapBeat);
+        // 16 bars at 128 = 30 s a side: a 25 s middle song halves its pairs down to 4 bars.
+        var halved = BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 25), Track(128, 120) }, new BlendOptions(DrumsFirst: true), Rate);
+        Assert.Contains(halved.Transitions, t => t.Mode == TransitionMode.BeatMatched && t.Bars == 4 && t.DrumSwapBeat == 8);
+        foreach (var t in halved.Transitions.Where(t => t.Mode == TransitionMode.BeatMatched)) Assert.Equal(t.Bars * 4 / 2, t.DrumSwapBeat);
+    }
+
+    [Fact] // [AC-blend-drums-first-6] [EDGE-blend-drums-first-1] [EDGE-blend-drums-first-2] [EDGE-blend-drums-first-4]
+    public void Planner_DrumSwapBeat_NullUnlessBeatMatched()
+    {
+        var on = new BlendOptions(DrumsFirst: true);
+        var cut = Assert.Single(BlendPlanner.Plan(new[] { Track(100, 120), Track(128, 120) }, on, Rate).Transitions);
+        Assert.Equal(TransitionMode.Cut, cut.Mode);
+        Assert.Null(cut.DrumSwapBeat);
+        var unclear = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 120, confident: false) }, on, Rate).Transitions);
+        Assert.Equal(TransitionReason.BeatUnclear, unclear.Reason);
+        Assert.Null(unclear.DrumSwapBeat);
+        var off = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 120) }, on with { BeatMatch = false }, Rate).Transitions);
+        Assert.Equal(TransitionReason.BeatMatchOff, off.Reason);
+        Assert.Null(off.DrumSwapBeat);
+        var classic = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 120), Track(128, 120) }, new BlendOptions(), Rate).Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, classic.Mode);
+        Assert.Null(classic.DrumSwapBeat);
+        Assert.False(new BlendOptions().DrumsFirst);
+    }
+
+    [Fact] // [AC-blend-drums-first-8]
+    public void Planner_DrumsFirst_DoesNotChangeTimeline()
+    {
+        var sets = new[]
+        {
+            new[] { Track(124, 120), Track(128, 120) },
+            new[] { Track(128, 120, camelot: "8A"), Track(128, 120, camelot: "3B") },
+            new[] { Track(128, 120), Track(128, 40), Track(128, 120) },
+            new[] { Track(100, 120), Track(128, 120), Track(124, 120, confident: false) },
+        };
+        foreach (var set in sets)
+            foreach (var o in new[] { new BlendOptions(), new BlendOptions(Bars: 32, BassSwap: false), new BlendOptions(Bars: 8) })
+            {
+                var a = BlendPlanner.Plan(set, o, Rate);
+                var b = BlendPlanner.Plan(set, o with { DrumsFirst = true }, Rate);
+                Assert.Equal(a.TotalFrames, b.TotalFrames);
+                Assert.Equal(a.Tracks, b.Tracks);
+                Assert.Equal(a.Transitions.Count, b.Transitions.Count);
+                for (int i = 0; i < a.Transitions.Count; i++)
+                {
+                    var x = a.Transitions[i];
+                    var y = b.Transitions[i];
+                    Assert.Equal(x.BeatOutOffsets, y.BeatOutOffsets);
+                    Assert.Equal(x with { BeatOutOffsets = y.BeatOutOffsets }, y with { DrumSwapBeat = null });
+                }
+            }
+    }
 }

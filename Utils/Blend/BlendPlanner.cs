@@ -88,7 +88,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     var p = pairs[j];
                     transitions.Add(new TransitionPlan(j, j + 1, p.Mode, p.Reason, p.Mode == TransitionMode.BeatMatched ? p.Bars : 0, p.Mode != TransitionMode.Crossfade && p.BarPhase,
                         outPos, b.Out, b.AS, b.AE, b.BS, b.BE, b.TFrom, b.TTo, p.M, b.Offsets,
-                        p.Mode == TransitionMode.BeatMatched && o.BassSwap ? p.Bars * 4 / 2 : null));
+                        p.Mode == TransitionMode.BeatMatched && o.BassSwap ? p.Bars * 4 / 2 : null,
+                        p.Mode == TransitionMode.BeatMatched && o.DrumsFirst ? p.Bars * 4 / 2 : null));
                     outPos += b.Out;
                 }
             }

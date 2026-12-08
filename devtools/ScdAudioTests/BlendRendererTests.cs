@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 namespace ScdAudioTests;
 
 [Collection(BlendRenderCollection.Name)]
-public sealed class BlendRendererTests : IDisposable
+public sealed partial class BlendRendererTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "scd-audio-tests", "render-" + Guid.NewGuid().ToString("N"));
     private readonly ITestOutputHelper _out;

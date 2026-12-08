@@ -8,7 +8,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
     internal enum TransitionReason { Matched, KeyClashShortened, BarPhaseUncertain, BeatMatchOff, TempoTooFar, BeatUnclear, TooShort }
 
-    internal sealed record BlendOptions(int Bars = 16, bool BeatMatch = true, bool BassSwap = true);
+    /// <summary>DrumsFirst defaults off so callers keep the classic overlap; the pane's checkbox defaults on.</summary>
+    internal sealed record BlendOptions(int Bars = 16, bool BeatMatch = true, bool BassSwap = true, bool DrumsFirst = false);
 
     /// <summary>Beat k is at FirstBeatSec + k·60/Bpm; beats k ≡ DownbeatOffset (mod 4) are downbeats.</summary>
     internal readonly record struct BeatGridResult(double Bpm, double FirstBeatSec, int DownbeatOffset, bool DownbeatAmbiguous,
@@ -27,10 +28,12 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// <summary>
     /// One overlap. A is From (outgoing), B is To. BeatOutOffsets has Bars·4+1 entries for a beat-matched pair
     /// (output frame of each A beat, relative to OutStart) and is empty for a crossfade.
+    /// DrumSwapBeat: beat where A's drums leave and B's rest enters; null = classic overlap.
     /// </summary>
     internal sealed record TransitionPlan(int From, int To, TransitionMode Mode, TransitionReason Reason, int Bars, bool BarPhaseUncertain,
         long OutStart, long OutFrames, long ASrcStart, long ASrcEnd, long BSrcStart, long BSrcEnd,
-        double TempoFrom, double TempoTo, double BTempoMultiplier, IReadOnlyList<long> BeatOutOffsets, int? BassSwapBeat);
+        double TempoFrom, double TempoTo, double BTempoMultiplier, IReadOnlyList<long> BeatOutOffsets, int? BassSwapBeat,
+        int? DrumSwapBeat = null);
 
     internal sealed record BlendPlan(int SampleRate, IReadOnlyList<TrackSpan> Tracks, IReadOnlyList<TransitionPlan> Transitions, long TotalFrames);
 
