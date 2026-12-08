@@ -41,6 +41,7 @@ namespace Pickles_Playlist_Editor
             AutomationProperties.SetName(BlendQueueList, AppStrings.BlendQueue_ListName);
             AutomationProperties.SetName(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
+            ToolTipService.SetToolTip(BlendDrumsFirstCheckBox, AppStrings.BlendDrumsFirst_Tip);
             _blendQueue.Changed += RefreshBlendPane;
             BlendPaneDropArea.AddHandler(UIElement.DragOverEvent, new DragEventHandler(BlendPane_DragOver), true);
             BlendPaneDropArea.AddHandler(UIElement.DropEvent, new DragEventHandler(BlendPane_Drop), true);
@@ -71,7 +72,8 @@ namespace Pickles_Playlist_Editor
         private BlendOptions BlendOptionsFromPane() => new(
             BlendBarsBox.SelectedItem is ComboBoxItem { Tag: int bars } ? bars : new BlendOptions().Bars,
             BlendBeatMatchCheckBox.IsChecked == true,
-            BlendBassSwapCheckBox.IsChecked == true);
+            BlendBassSwapCheckBox.IsChecked == true,
+            BlendDrumsFirstCheckBox.IsChecked == true);
 
         // Full pass: row labels and cached stats, missing files, the estimate; then the gate.
         private void RefreshBlendPane()

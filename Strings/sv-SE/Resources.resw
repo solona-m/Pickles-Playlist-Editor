@@ -541,6 +541,9 @@ Vill du fortsätta?</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} takter</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Matcha beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Byt baslinjer</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Trummor först</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Vid beatmatchade övergångar kommer nästa låts trummor in först under den aktuella låten; halvvägs försvinner den aktuella låtens trummor och resten av nästa låt kommer in.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, trummor först</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>Låtarna mixas som en dj gör, i den här ordningen, till en ny låt i spellistan Blends. Dina originallåtar ändras inte.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>

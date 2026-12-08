@@ -541,6 +541,9 @@ Möchtest du fortfahren?</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} Takte</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Beats angleichen</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Basslines tauschen</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums zuerst</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Bei beat-angeglichenen Übergängen kommen zuerst die Drums des nächsten Songs unter dem aktuellen Song hinzu; nach der Hälfte fallen die Drums des aktuellen Songs weg und der Rest des nächsten Songs setzt ein.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, Drums zuerst</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>Die Songs werden wie von einem DJ in dieser Reihenfolge zu einem neuen Song in der Playlist „Blends“ gemischt. Deine Original-Songs bleiben unverändert.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>

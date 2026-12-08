@@ -541,6 +541,9 @@ Do you want to proceed?</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} bars</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Match beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Swap basslines</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums first</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>On beat-matched transitions, the next song's drums come in first under the current song; halfway through, the current song's drums drop out and the rest of the next song comes in.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, drums first</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>The songs are mixed DJ-style, in this order, into one new song in the Blends playlist. Your original songs aren't changed.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>

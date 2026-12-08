@@ -541,6 +541,9 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_Bars" xml:space="preserve"><value>{0} compases</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Igualar beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Intercambiar bajos</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Batería primero</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>En las transiciones con beats igualados, la batería de la siguiente canción entra primero bajo la canción actual; a mitad de camino, la batería de la canción actual se retira y entra el resto de la siguiente canción.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, batería primero</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>Las canciones se mezclan como lo haría un DJ, en este orden, en una canción nueva de la lista Blends. Tus canciones originales no se modifican.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>

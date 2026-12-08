@@ -440,4 +440,36 @@ public class BlendQueueWiringTests
                      "BlendQueueEmptyText.Text", "BlendClearButton.Content", "BlendGoButton.Content", "BlendHint.Text" })
             Assert.Contains(uid, en.Keys);
     }
+
+    [Fact] // [AC-blend-drums-first-1]
+    public void Pane_DrumsFirstCheckBox()
+    {
+        var pane = Named(XDocument.Parse(Xaml()), "BlendPane");
+        var box = Named(pane, "BlendDrumsFirstCheckBox");
+        Assert.Equal("BlendDrumsFirstCheckBox", (string?)box.Attribute(X + "Uid"));
+        Assert.Equal("True", (string?)box.Attribute("IsChecked"));
+        var column = box.Parent!;
+        Assert.Equal("StackPanel", column.Name.LocalName);
+        Assert.Equal("3", (string?)column.Attribute("Grid.Row"));
+        Assert.Null(column.Attribute("Orientation")); // vertical
+        var row = column.Elements().First();
+        Assert.Equal("Horizontal", (string?)row.Attribute("Orientation"));
+        Assert.Same(row, Named(pane, "BlendBeatMatchCheckBox").Parent);
+        Assert.Same(row, Named(pane, "BlendBassSwapCheckBox").Parent);
+        Assert.True(column.Elements().ToList().IndexOf(box) > 0, "below the other two");
+    }
+
+    [Fact] // [AC-blend-drums-first-1]
+    public void DrumsFirst_FromPane_AndTooltip()
+    {
+        string pane = Pane();
+        string options = pane[At(pane, "private BlendOptions BlendOptionsFromPane() => new(")..];
+        Assert.Contains("BlendDrumsFirstCheckBox.IsChecked == true);", options[..(options.IndexOf(");\n", StringComparison.Ordinal) + 3)]);
+        string init = Method(Pane(), "private void InitBlendPane()");
+        Assert.True(At(init, "ToolTipService.SetToolTip(BlendDrumsFirstCheckBox, AppStrings.BlendDrumsFirst_Tip);") < At(init, "_blendPaneReady = true;"));
+        Assert.False(new Pickles_Playlist_Editor.Utils.Blend.BlendOptions().DrumsFirst);
+        string models = Src("Utils/Blend/BlendModels.cs");
+        int rec = At(models, "internal sealed record BlendOptions(");
+        Assert.Contains("the pane's checkbox defaults on", models[models.LastIndexOf("/// <summary>", rec)..rec]);
+    }
 }

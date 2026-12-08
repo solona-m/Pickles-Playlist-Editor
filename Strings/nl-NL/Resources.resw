@@ -541,6 +541,9 @@ Wil je doorgaan?</value></data>
   <data name="Blend_Bars" xml:space="preserve"><value>{0} maten</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Beats gelijkzetten</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Baslijnen wisselen</value></data>
+  <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums eerst</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Bij overgangen met gelijke beats komen eerst de drums van het volgende nummer onder het huidige nummer in; halverwege vallen de drums van het huidige nummer weg en komt de rest van het volgende nummer erbij.</value></data>
+  <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, drums eerst</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>De nummers worden als door een dj in deze volgorde gemixt tot één nieuw nummer in de afspeellijst Blends. Je originele nummers veranderen niet.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
   <data name="Blend_TrackStats" xml:space="preserve"><value>{0} BPM · {1}</value></data>
