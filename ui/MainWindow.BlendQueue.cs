@@ -23,6 +23,7 @@ namespace Pickles_Playlist_Editor
         private readonly BlendQueue _blendQueue = new();
         private MenuFlyoutItem _addToBlendMenuItem = null!;
         private bool _blendPaneReady;   // pane events fire during InitializeComponent
+        private string? _blendAutoName; // the last default put in the name box
         private bool _blendTooLong;     // the last estimate, for the gate
         private int _blendPlayable;     // queued rows whose file is there
         private bool _syncingBlendToggle;
@@ -56,7 +57,7 @@ namespace Pickles_Playlist_Editor
             _syncingBlendToggle = true;
             try { BlendButton.IsChecked = open; }
             finally { _syncingBlendToggle = false; }
-            if (open && string.IsNullOrWhiteSpace(BlendNameBox.Text)) BlendNameBox.Text = BlendPreview.DefaultName(BlendsNames());
+            if (open) RefreshBlendDefaultName();
             if (opening) RefreshBlendPane(); // a reopen picks up stats computed meanwhile
         }
 
@@ -105,7 +106,17 @@ namespace Pickles_Playlist_Editor
             BlendLengthText.Text = estimate is not { } e || _blendQueue.Items.Count < 2 ? ""
                 : _blendTooLong ? AppStrings.BlendTooLong(BlendPreview.Format(e))
                 : AppStrings.BlendEstimatedLength(BlendPreview.Format(e));
+            RefreshBlendDefaultName();
             RefreshBlendGate();
+        }
+
+        // The name box follows the queue until the user types their own name.
+        private void RefreshBlendDefaultName(bool force = false)
+        {
+            if (!_blendPaneReady) return;
+            if (!force && !BlendPreview.IsAutoName(BlendNameBox.Text, _blendAutoName)) return;
+            _blendAutoName = BlendPreview.DefaultName(_blendQueue.Items.Select(i => i.Source.DisplayName).ToList(), BlendsNames());
+            if (BlendNameBox.Text != _blendAutoName) BlendNameBox.Text = _blendAutoName;
         }
 
         // Name check and the Blend button; the pane is off while a blend runs.

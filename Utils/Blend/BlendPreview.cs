@@ -5,7 +5,7 @@ using System.Linq;
 
 namespace Pickles_Playlist_Editor.Utils.Blend
 {
-    /// <summary>Pure helpers for the Blend dialog: default name, name validation, length estimate.</summary>
+    /// <summary>Pure helpers for the Blend pane: default name, name validation, length estimate.</summary>
     internal static class BlendPreview
     {
         internal const int MaxNameLength = 80;
@@ -23,6 +23,26 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 if (!taken.Contains(name)) return name;
             }
         }
+
+        /// <summary>The songs' name ("Artist x Artist - Title x Title"), numbered if taken; "Blend N" if no song is readable.</summary>
+        public static string DefaultName(IReadOnlyList<string> songNames, IEnumerable<string> blendsOptionNames)
+        {
+            var names = blendsOptionNames.ToList();
+            var songs = songNames.Select(BlendAutoName.Parse).OfType<BlendSongName>().ToList();
+            if (songs.Count == 0) return DefaultName(names);
+            for (int i = 1; ; i++)
+            {
+                string suffix = i == 1 ? "" : $" {i}";
+                string name = BlendAutoName.Fit(songs, MaxNameLength - suffix.Length) + suffix;
+                var error = Validate(name, names);
+                if (error == BlendNameError.None) return name;
+                if (error != BlendNameError.Taken) return DefaultName(names);
+            }
+        }
+
+        /// <summary>The box still holds the default (or nothing), so it may follow the queue.</summary>
+        public static bool IsAutoName(string? current, string? lastAuto) =>
+            string.IsNullOrWhiteSpace(current) || string.Equals(current, lastAuto, StringComparison.Ordinal);
 
         public static BlendNameError Validate(string? name, IEnumerable<string> blendsOptionNames)
         {

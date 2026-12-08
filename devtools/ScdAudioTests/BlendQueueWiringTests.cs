@@ -90,7 +90,7 @@ public class BlendQueueWiringTests
         string init = Method(Pane(), "private void InitBlendPane()");
         Assert.True(At(init, "_blendQueue.Changed += RefreshBlendPane;") < At(init, "_blendPaneReady = true;"));
         foreach (var sig in new[] { "private void RefreshBlendPane()", "private void RefreshBlendGate()",
-                     "private void BlendNameBox_TextChanged", "private void BlendOptions_Changed" })
+                     "private void BlendNameBox_TextChanged", "private void BlendOptions_Changed", "private void RefreshBlendDefaultName" })
         {
             string body = Method(Pane(), sig);
             Assert.True(At(body, "if (!_blendPaneReady) return;") < body.IndexOf("\n", body.IndexOf('{') + 2) + 60, sig);
@@ -309,14 +309,52 @@ public class BlendQueueWiringTests
         Assert.True(At(end, "_blendRunning = false;") < At(end, "RefreshBlendGate();"));
     }
 
-    [Fact] // [AC-blend-queue-8] [EDGE-blend-queue-19]
+    [Fact] // [AC-blend-queue-8] [EDGE-blend-queue-19] [AC-blend-default-name-8] [EDGE-blend-default-name-25]
     public void AfterSave_QueueKept_NameReset()
     {
         string run = Method(Blend(), "private async Task DoBlendAsync(BlendRequest request)");
         int saved = At(run, "saved = true;");
         int refreshed = At(run, "AddCreatedPlaylist(", saved);
-        At(run, "BlendNameBox.Text = BlendPreview.DefaultName(", refreshed);
+        At(run, "RefreshBlendDefaultName(force: true);", refreshed);
+        Assert.DoesNotContain("BlendNameBox.Text = BlendPreview.DefaultName(", run);
         Assert.DoesNotContain("_blendQueue.Clear()", run);
+    }
+
+    private static string DefaultNameMethod() => Method(Pane(), "private void RefreshBlendDefaultName(bool force = false)");
+
+    [Fact] // [AC-blend-default-name-3] [EDGE-blend-default-name-26] [EDGE-blend-default-name-23] [EDGE-blend-default-name-24]
+    public void Wiring_DefaultFollowsQueueAndReloads()
+    {
+        Assert.Contains("_blendQueue.Changed += RefreshBlendPane;", Method(Pane(), "private void InitBlendPane()"));
+        string refresh = Method(Pane(), "private void RefreshBlendPane()");
+        Assert.True(At(refresh, "RefreshBlendDefaultName();") < At(refresh, "RefreshBlendGate();"));
+        string load = Method(Src("ui/MainWindowCore.cs"), "private void LoadPlaylists(string filter, string? forceExpandedPlaylistName)");
+        Assert.Contains("RefreshBlendPane();", load);
+        string body = DefaultNameMethod();
+        Assert.Contains("_blendAutoName = BlendPreview.DefaultName(_blendQueue.Items.Select(i => i.Source.DisplayName).ToList(), BlendsNames());", body);
+    }
+
+    [Fact] // [EDGE-blend-default-name-29]
+    public void Wiring_DefaultAssignedOnlyWhenChanged()
+    {
+        string body = DefaultNameMethod();
+        int set = At(body, "if (BlendNameBox.Text != _blendAutoName) BlendNameBox.Text = _blendAutoName;");
+        Assert.True(At(body, "_blendAutoName = BlendPreview.DefaultName(") < set);
+        Assert.Equal(1, Count(body, "BlendNameBox.Text ="));
+    }
+
+    [Fact] // [AC-blend-default-name-4] [EDGE-blend-default-name-21] [EDGE-blend-default-name-22]
+    public void Wiring_TypedNameNeverOverwritten()
+    {
+        string body = DefaultNameMethod();
+        Assert.True(At(body, "if (!force && !BlendPreview.IsAutoName(BlendNameBox.Text, _blendAutoName)) return;") < At(body, "BlendNameBox.Text ="));
+        Assert.DoesNotContain("_blendAutoName", Method(Pane(), "private void BlendNameBox_TextChanged"));
+        string open = Method(Pane(), "private void SetBlendPaneOpen(bool open)");
+        Assert.Contains("if (open) RefreshBlendDefaultName();", open);
+        Assert.DoesNotContain("BlendNameBox.Text =", open);
+        // The default method is the only writer of the box.
+        Assert.Equal(1, Count(Pane(), "BlendNameBox.Text ="));
+        Assert.Equal(0, Count(Blend(), "BlendNameBox.Text ="));
     }
 
     [Fact] // [AC-blend-queue-9] [EDGE-blend-queue-8] [EDGE-blend-queue-25]
