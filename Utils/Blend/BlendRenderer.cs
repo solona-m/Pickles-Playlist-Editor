@@ -362,8 +362,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
                 var shelfA = new LowShelf(_rate);
                 var shelfB = new LowShelf(_rate);
-                // The splitter leaves a kick's body in the rest layer, so the lows swap with the drums, bass swap or not.
-                shelfB.RampTo(KillDb, 0);
+                // The splitter leaves a kick's body in the rest layer: A's lows always leave with its drums.
+                if (t.BassSwapBeat is int) shelfB.RampTo(KillDb, 0);
                 long s0 = t.BeatOutOffsets[sw], s1 = t.BeatOutOffsets[sw + 1], q = t.BeatOutOffsets[n * 3 / 4];
                 float peak = 0;
 

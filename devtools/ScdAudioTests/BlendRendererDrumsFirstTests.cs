@@ -13,8 +13,8 @@ public sealed partial class BlendRendererTests
     private static BlendTrack PadA(double bpm = 124, double seconds = 50) => new() { Bpm = bpm, Seconds = seconds, TickHz = 1000, PadHz = 1500 };
     private static BlendTrack PadB(double bpm = 124, double seconds = 50) => new() { Bpm = bpm, Seconds = seconds, TickHz = 3000, PadHz = 2200 };
 
-    // Tick level near a beat: the loudest 12 ms Hann window starting 20 ms either side of it. (On the pad synth A's
-    // first beats land up to ~14 ms late, either path: the raw/stretched splice lag can lock onto a pad period.)
+    // Tick level near a beat: the loudest 12 ms Hann window starting 20 ms either side of it. (A's first beats after
+    // the raw/stretched splice can land up to ~14 ms late, either path: #70.)
     private static double TickDb(float[] mix, double hz, long beat)
     {
         double best = double.NegativeInfinity;
@@ -324,8 +324,9 @@ public sealed partial class BlendRendererTests
         foreach (string bad in new[] { "PercussiveSource", "DrumSwapBeat", "LayerWeights", "MixLayeredBeat" }) Assert.DoesNotContain(bad, bm);
         Assert.Contains("float wa = (float)Math.Cos(Math.PI / 2 * x) * ga, wb = (float)Math.Sin(Math.PI / 2 * x) * gb;", bm);
         string lay = Body("private void BeatMatchedLayered(TransitionPlan t, long extraA)");
+        Assert.Equal(lay.IndexOf("shelfB.RampTo(KillDb", StringComparison.Ordinal), lay.LastIndexOf("shelfB.RampTo(KillDb", StringComparison.Ordinal)); // one B kill
         foreach (string need in new[] { "new TempoStretcher(_rate, 4)", "new PercussiveSource(", "carryFrom * stA.Channels", "carry.Count / stA.Channels * fA",
-                     "shelfB.RampTo(KillDb, 0);", "if (k == sw)", "shelfA.RampTo(KillDb, len);" })
+                     "if (t.BassSwapBeat is int) shelfB.RampTo(KillDb, 0);", "if (k == sw)", "shelfA.RampTo(KillDb, len);" })
             Assert.Contains(need, lay);
         Assert.Contains("* 256", Body("internal static float[] MixLayeredBeat("));
         Assert.DoesNotContain("PercussiveSource", Body("private void Crossfade(TransitionPlan t)"));
@@ -518,36 +519,45 @@ public sealed partial class BlendRendererTests
         Assert.True(aOpen > -20 && aShut <= aOpen - 20, "A's shelf on its fading layers");
     }
 
-    [Fact] // [AC-blend-drums-first-3] [EDGE-blend-drums-first-6]
-    public void DrumsFirst_NoBassSwap_LowsStillSwapWithTheDrums()
+    [Fact] // [AC-blend-drums-first-2] [AC-blend-drums-first-3] [EDGE-blend-drums-first-6]
+    public void DrumsFirst_NoBassSwap_AKickLeavesAtTheSwap()
     {
-        // The splitter leaves a kick's body in the rest layer; without the swap A's kick would play on over B's.
+        // The splitter leaves a kick's body in A's rest layer; without A's shelf it would play on over B's kick.
         double KickDb(float[] mix, TransitionPlan t, int k) => RmsDb(Slice(LowPass(mix, 80), Beat(t, k), Beat(t, k + 1) - Beat(t, k)));
         var opts = new BlendOptions(Bars: 4, BassSwap: false, DrumsFirst: true);
-
-        // B kicks on every beat, A on downbeats only: B's kick body waits for the swap.
-        var (pIn, mixIn, _, _) = Render(opts, new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 1000 },
-            new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 3000, AccentDownbeat = false });
-        var t = Assert.Single(pIn.Transitions);
-        Assert.Null(t.BassSwapBeat);
-        double soloB = KickDb(mixIn, t, 13);
-        foreach (int k in new[] { 3, 5, 7 })
-        {
-            double got = KickDb(mixIn, t, k) - soloB;
-            _out.WriteLine($"B kick beat {k}: {got:0.0} dB");
-            Assert.True(got <= -15, $"B's kick body on beat {k}");
-        }
 
         // A kicks on every beat, B on downbeats only: A's kick leaves at the swap.
         var (pOut, mixOut, _, _) = Render(opts, new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 1000, AccentDownbeat = false },
             new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 3000 });
-        t = Assert.Single(pOut.Transitions);
+        var t = Assert.Single(pOut.Transitions);
+        Assert.Null(t.BassSwapBeat);
         double soloA = KickDb(mixOut, t, 1);
+        foreach (int k in new[] { 2, 3, 5, 6, 7 }) // not before the swap (beat 4 has B's unshelved downbeat)
+            Assert.InRange(KickDb(mixOut, t, k) - soloA, -1.5, 1.5);
         foreach (int k in new[] { 9, 10, 11 })
         {
             double got = KickDb(mixOut, t, k) - soloA;
             _out.WriteLine($"A kick beat {k}: {got:0.0} dB");
             Assert.True(got <= -15, $"A's kick on beat {k}");
+        }
+    }
+
+    [Fact] // [AC-blend-drums-first-5] [EDGE-blend-drums-first-6]
+    public void DrumsFirst_NoBassSwap_BDrumsUnshelved()
+    {
+        // B kicks on every beat, A on downbeats only: with Swap basslines off B's drum layer keeps its lows.
+        double LowDb(float[] mix, TransitionPlan t, int k) => RmsDb(Slice(LowPass(mix), Beat(t, k), Beat(t, k + 1) - Beat(t, k)));
+        BlendTrack A() => new() { Bpm = 124, Seconds = 50, TickHz = 1000 };
+        BlendTrack B() => new() { Bpm = 124, Seconds = 50, TickHz = 3000, AccentDownbeat = false };
+        var (pOff, off, _, _) = Render(new BlendOptions(Bars: 4, BassSwap: false, DrumsFirst: true), A(), B());
+        var (pOn, on, _, _) = Render(new BlendOptions(Bars: 4, BassSwap: true, DrumsFirst: true), A(), B());
+        var tOff = Assert.Single(pOff.Transitions);
+        var tOn = Assert.Single(pOn.Transitions);
+        foreach (int k in new[] { 5, 7 })
+        {
+            double margin = LowDb(off, tOff, k) - LowDb(on, tOn, k);
+            _out.WriteLine($"beat {k}: B lows unshelved {margin:0.0} dB above shelved");
+            Assert.True(margin >= 6, $"beat {k}");
         }
     }
 }

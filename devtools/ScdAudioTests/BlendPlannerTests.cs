@@ -421,7 +421,7 @@ public class BlendPlannerTests
         AssertNoHeadTailOverlap(plan);
     }
 
-    [Fact] // [AC-blend-drums-first-3] [EDGE-blend-drums-first-5]
+    [Fact] // [AC-blend-drums-first-3] [EDGE-blend-drums-first-5] [EDGE-blend-drums-first-7]
     public void Planner_DrumSwapBeat_HalfOfBeats()
     {
         foreach (bool bassSwap in new[] { true, false })
@@ -431,6 +431,7 @@ public class BlendPlannerTests
                 Assert.Equal(TransitionMode.BeatMatched, t.Mode);
                 Assert.Equal(bars, t.Bars);
                 Assert.Equal(beat, t.DrumSwapBeat);
+                if (bassSwap) Assert.Equal(t.BassSwapBeat, t.DrumSwapBeat); // the layered path opens B's shelf at the drum swap
             }
         var clash = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 120, camelot: "8A"), Track(128, 120, camelot: "3B") }, new BlendOptions(Bars: 32, DrumsFirst: true), Rate).Transitions);
         Assert.Equal(TransitionReason.KeyClashShortened, clash.Reason);
