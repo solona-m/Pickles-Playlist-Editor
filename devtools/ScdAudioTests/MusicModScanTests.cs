@@ -178,6 +178,14 @@ public sealed class MusicModScanTests : IDisposable
         Assert.Equal("sound/x.scd", c.SoundPath);
     }
 
+    [Fact] // [EDGE-settings-sections-mod-picker-8]
+    public void Rank_CombiningDedupe_PathAnyCase_FileExact()
+    {
+        ModOption C(string key, string file) => new() { GroupName = "Mix", IsCombination = true, Files = new Dictionary<string, string> { [key] = file } };
+        var (count, _) = MusicModScan.Rank(new[] { C("sound/x.scd", "a.scd"), C("Sound/X.scd", "a.scd"), C("sound/x.scd", "A.scd") });
+        Assert.Equal(2, count);
+    }
+
     [Fact] // [EDGE-settings-sections-mod-picker-9]
     public void FindCandidates_TieOrderedByName()
     {
