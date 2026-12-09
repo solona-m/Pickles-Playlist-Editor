@@ -164,7 +164,7 @@ public class BlendQueueWiringTests
         int reset = At(add, "ResetIfModRootChanged(", targets);
         int queue = At(add, "_blendQueue.Add(", reset);
         int open = At(add, "SetBlendPaneOpen(true)", queue);
-        At(add, "ApplyCompatibleFilter(added[^1], quiet: reset)", open);
+        At(add, "ApplyCompatibleFilter(added[^1], quiet: reset, expand: Settings.BlendExpandOnAdd);", open);
         Assert.Contains("OptionStatsNaming.BaseName(", add);
         Assert.Contains("Playlist.GetScdPath(", add);
         Assert.Contains("private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e) => QueueForBlend(BlendTargets());", Pane());
@@ -174,7 +174,7 @@ public class BlendQueueWiringTests
     public void ApplyCompatibleFilter_UsesSearchFilterState()
     {
         string apply = Method(Pane(), "private void ApplyCompatibleFilter(");
-        Assert.Contains("if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged();", apply);
+        Assert.Contains("if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged(expand);", apply);
         Assert.Contains("else if (!quiet) ShowStatusNotice(AppStrings.BlendFilterNoStats(", apply);
         string stats = Method(Pane(), "private static (int? Bpm, string? Key) CachedStats(");
         Assert.Contains("BPMDetector.TryGetCachedBpmAt(", stats);

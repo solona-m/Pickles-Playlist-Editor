@@ -525,6 +525,9 @@ Vill du fortsätta?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube bad om inloggning, så sökningen stoppades och inget importerades. Försök igen senare.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Väntar på att biblioteksgenomsökningen ska bli klar…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energi</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Visa bara passande låtar när en låt läggs till i mixen</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Expandera spellistor med passande låtar (kräver alternativet ovan)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Lägger till [E1]–[E10]. Avstängt slutar nya taggar; befintliga finns kvar.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Rangordna energi på nytt</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Rangordna energi på nytt</value></data>

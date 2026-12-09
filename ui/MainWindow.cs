@@ -363,9 +363,12 @@ namespace Pickles_Playlist_Editor
         }
 
         // Text box and filter panel both land here.
-        private void ScheduleSearchRefresh()
+        private void ScheduleSearchRefresh(bool expandMatches = true)
         {
+            _filterExpandsMatches = expandMatches;
             _searchExpansion.OnFilterChanged(IsFilterActive, _playlistExpandedStates, Playlists.Keys);
+            if (!IsFilterActive) _autoExpand.Clear();
+            else if (!expandMatches) _autoExpand.CollapseInto(_playlistExpandedStates); // Add to blend without expand closes only what the filter opened
             // Rebuild once typing pauses: back-to-back rebuilds leave the TreeView's matches collapsed.
             if (_searchDebounce == null)
             {
@@ -379,6 +382,7 @@ namespace Pickles_Playlist_Editor
         }
 
         private DispatcherQueueTimer? _searchDebounce;
+        private bool _filterExpandsMatches = true; // false while an Add-to-blend filter keeps the user's expand state
 
         private void AddSongsButton_Click(object sender, RoutedEventArgs e)
         {

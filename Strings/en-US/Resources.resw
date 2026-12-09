@@ -525,6 +525,9 @@ Do you want to proceed?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube asked for a sign-in, so the search stopped and nothing was imported. Try again later.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Waiting for the library scan to finish…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energy</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Blend</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Show only compatible songs after adding a song to the blend</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Expand playlists with compatible songs (needs the option above)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Adds [E1]–[E10]. Turning it off stops new tags; existing tags stay.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Re-rank energy</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Re-rank energy</value></data>

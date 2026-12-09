@@ -208,7 +208,7 @@ namespace Pickles_Playlist_Editor
 
         private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e) => QueueForBlend(BlendTargets());
 
-        // Shared by the menu and a drop: queue, open the pane, filter to the last song added.
+        // Shared by the menu and a drop: queue, open the pane, filter to the last song added (per Settings).
         private void QueueForBlend(List<(Playlist playlist, Option option)> targets)
         {
             if (targets.Count == 0) return;
@@ -218,7 +218,11 @@ namespace Pickles_Playlist_Editor
                 OptionStatsNaming.BaseName(t.option.Name ?? "").Trim(), t.playlist.Name ?? "", Playlist.GetScdPath(t.option) ?? "")), PenumbraMeta.ModRoot);
             SetBlendPaneOpen(true);
             if (added.Count == 0) { ShowStatusNotice(AppStrings.Blend_AlreadyQueued); return; }
-            ApplyCompatibleFilter(added[^1], quiet: reset);
+            if (Settings.BlendFilterOnAdd)
+            {
+                foreach (var item in added) _autoExpand.Release(item.Source.PlaylistName); // the user is working in these playlists
+                ApplyCompatibleFilter(added[^1], quiet: reset, expand: Settings.BlendExpandOnAdd);
+            }
         }
 
         private void QueueDroppedForBlend(List<(Playlist playlist, Option option)> targets)
@@ -254,10 +258,10 @@ namespace Pickles_Playlist_Editor
         }
 
         // The library shows songs that mix with this one (compatible key, a tempo it can beat-match); every other filter stays.
-        private void ApplyCompatibleFilter(BlendQueueItem item, bool quiet = false)
+        private void ApplyCompatibleFilter(BlendQueueItem item, bool quiet = false, bool expand = true)
         {
             var (bpm, key) = CachedStats(item);
-            if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged();
+            if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged(expand);
             else if (!quiet) ShowStatusNotice(AppStrings.BlendFilterNoStats(item.Source.DisplayName));
         }
 
