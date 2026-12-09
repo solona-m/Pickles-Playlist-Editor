@@ -611,5 +611,5 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="ModPicker_None" xml:space="preserve"><value>No se encontraron mods con canciones en tu carpeta de Penumbra.</value></data>
   <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} canciones</value></data>
   <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 canción</value></data>
-  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (se aplica al pulsar Aceptar)</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (se aplica al pulsar OK)</value></data>
 </root>

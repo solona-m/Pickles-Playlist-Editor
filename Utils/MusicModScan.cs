@@ -86,13 +86,13 @@ namespace Pickles_Playlist_Editor.Utils
 
             foreach (var group in list.Where(o => o.IsCombination).GroupBy(o => o.GroupName, StringComparer.Ordinal))
             {
-                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // path + file
+                var seen = new HashSet<string>(StringComparer.Ordinal); // path (any case) + file
                 foreach (var option in group)
                     foreach (var kv in option.Files)
                     {
                         string key = Normalize(kv.Key);
                         if (!IsScd(key)) continue;
-                        if (seen.Add(key + "\n" + kv.Value))
+                        if (seen.Add(key.ToUpperInvariant() + "\n" + kv.Value))
                         {
                             count++;
                             uses[key] = uses.GetValueOrDefault(key) + 1;

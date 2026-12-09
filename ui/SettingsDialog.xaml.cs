@@ -20,6 +20,7 @@ namespace Pickles_Playlist_Editor
         private readonly Dictionary<string, string> _soundPathByFolder = new(StringComparer.OrdinalIgnoreCase);
         private bool _syncingModPicker, _modPreselectDone;
         private string _initialModFolderText = string.Empty;
+        private string? _savedScdDisplay; // cached: Settings.BaselineScdKey can list the Penumbra root
 
         public SettingsDialog()
         {
@@ -156,7 +157,7 @@ namespace Pickles_Playlist_Editor
             string? pending = PendingSoundPath(false, current, currentKnown);
             BaselineScdValueText.Text = pending != null
                 ? AppStrings.BaselineScdPending(pending)
-                : Utils.PenumbraMeta.NormalizeScdKey(Settings.BaselineScdKey);
+                : _savedScdDisplay ??= Utils.PenumbraMeta.NormalizeScdKey(Settings.BaselineScdKey);
         }
 
         // ---- mod picker ------------------------------------------------------------------------
@@ -285,10 +286,12 @@ namespace Pickles_Playlist_Editor
         private void CommitModFolderAndSoundPath(string modFolder)
         {
             string? soundPath = PendingSoundPath(computeIfMissing: true);
+            string? old = soundPath != null ? Settings.BaselineScdKey : null;
             CommitModFolder(modFolder);
+            _savedScdDisplay = null;
             if (soundPath != null)
             {
-                Utils.Logger.LogInfo("Settings: sound path set to '{Path}' for the picked mod (was '{Old}').", soundPath, Settings.BaselineScdKey);
+                Utils.Logger.LogInfo("Settings: sound path set to '{Path}' for the picked mod (was '{Old}').", soundPath, old);
                 Settings.BaselineScdKey = soundPath;
             }
         }
@@ -340,6 +343,7 @@ namespace Pickles_Playlist_Editor
                 Utils.Logger.LogError("Could not open the sound path editor: {Error}", ex.Message);
             }
 
+            _savedScdDisplay = null; // the editor may have renamed the key
             RefreshBaselineScdDisplay();
 
             try

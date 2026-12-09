@@ -180,6 +180,8 @@ public class SettingsSectionsWiringTests
         string handler = refresh[catchAt..];
         Assert.Contains("LogWarn(\"Could not list music mods", handler);
         Assert.Contains("AppStrings.ModPicker_None", handler);
+        int none = At(refresh, "else SetModPickerItems(new(), new List<string> { AppStrings.ModPicker_None }, false, 0);");
+        Assert.True(At(refresh, "if (found.Count > 0) SetModPickerItems(found,") < none && none < catchAt);
         foreach (var s in new[] { "await _modScan", "FirstRunPreselect(", "SyncModPicker();", "RefreshBaselineScdDisplay();" })
         {
             int i = At(refresh, s);
@@ -264,8 +266,13 @@ public class SettingsSectionsWiringTests
         Assert.True(pending < folder && folder < guard && guard < At(commit, "Settings.BaselineScdKey = soundPath;"));
 
         string pend = Block(code, "private string? PendingSoundPath(");
-        Assert.Contains("Utils.MusicModScan.SoundPathToSave(", pend);
-        Assert.Contains("current = CurrentModFolder();", pend);
+        int notFolder = At(pend, "if (!IsModFolder(box)) return null;");
+        int inspect = At(pend, "Utils.MusicModScan.Inspect(folder)");
+        Assert.True(notFolder < At(pend, "current = CurrentModFolder();") && notFolder < inspect);
+        Assert.True(At(pend, "if (!computeIfMissing) return null;") < inspect); // a miss at OK or Edit is read now
+        Assert.Contains("return Utils.MusicModScan.SoundPathToSave(folder, current, path);", pend);
+        Assert.True(At(commit, "string? old = soundPath != null ? Settings.BaselineScdKey : null;") < folder);
+        Assert.Contains("_savedScdDisplay = null;", commit);
         string current = Block(code, "private static string? CurrentModFolder()");
         Assert.Contains("Settings.ModName", current);
         Assert.DoesNotContain("SavedModName", current);
@@ -278,7 +285,9 @@ public class SettingsSectionsWiringTests
         string code = Code();
         string show = Block(code, "private void RefreshBaselineScdDisplay(");
         Assert.Contains("AppStrings.BaselineScdPending(", show);
-        Assert.Contains("NormalizeScdKey(Settings.BaselineScdKey)", show);
+        Assert.Contains("_savedScdDisplay ??= Utils.PenumbraMeta.NormalizeScdKey(Settings.BaselineScdKey)", show);
+        string edit = Method(code, "private async void EditSoundPathButton_Click(");
+        Assert.True(At(edit, "_savedScdDisplay = null;", At(edit, "new SoundPathDialog(modRoot)")) < At(edit, "RefreshBaselineScdDisplay();", At(edit, "new SoundPathDialog(modRoot)")));
         string changed = Block(code, "private void DirectoryPathTextBox_TextChanged(");
         Assert.Contains("RefreshBaselineScdDisplay(", changed);
         Assert.Contains("QueueSoundPathLookup(", changed);
