@@ -176,7 +176,7 @@ namespace Pickles_Playlist_Editor
 
                 foreach (var c in found)
                     _soundPathByFolder[CleanPath(c.FullPath)] = c.SoundPath;
-                if (found.Count > 0) SetModPickerItems(found, found.Select(ModPickerLabel).ToList(), true, -1);
+                if (found.Count > 0) SetModPickerItems(found, ModPickerLabels(found), true, -1);
                 else SetModPickerItems(new(), new List<string> { AppStrings.ModPicker_None }, false, 0);
 
                 // Only an untouched first-run box with no working guess gets the top mod; saved on OK.
@@ -196,10 +196,12 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        private static string ModPickerLabel(Utils.MusicModCandidate c)
+        // The folder is added only to tell apart mods that share a name; long labels get cut off.
+        private static List<string> ModPickerLabels(List<Utils.MusicModCandidate> found)
         {
-            string name = string.Equals(c.Name, c.Folder, StringComparison.OrdinalIgnoreCase) ? c.Name : $"{c.Name} ({c.Folder})";
-            return AppStrings.ModPickerCandidate(name, c.SongCount);
+            var shared = found.GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)
+                .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return found.Select(c => AppStrings.ModPickerCandidate(shared.Contains(c.Name) ? $"{c.Name} ({c.Folder})" : c.Name, c.SongCount)).ToList();
         }
 
         // Every programmatic write goes through here or SyncModPicker, so SelectionChanged can't echo it into the box.

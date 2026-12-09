@@ -325,10 +325,10 @@ public class SettingsSectionsWiringTests
     [Fact] // [EDGE-settings-sections-mod-picker-24]
     public void Code_LabelShowsFolderWhenNameDiffers()
     {
-        string label = Block(Code(), "private static string ModPickerLabel(");
+        string label = Block(Code(), "private static List<string> ModPickerLabels(");
         Assert.Contains("AppStrings.ModPickerCandidate(", label);
-        Assert.Contains("$\"{c.Name} ({c.Folder})\"", label);
-        Assert.Contains("string.Equals(c.Name, c.Folder, StringComparison.OrdinalIgnoreCase)", label);
+        Assert.Contains("shared.Contains(c.Name) ? $\"{c.Name} ({c.Folder})\" : c.Name", label);
+        Assert.Contains("GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)", label);
     }
 
     [Fact] // [AC-settings-sections-mod-picker-10]
