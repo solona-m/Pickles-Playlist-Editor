@@ -601,4 +601,15 @@ Do you want to proceed?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Those songs are already in the blend queue.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" has no BPM or key yet, so the library wasn't filtered.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>The mod folder changed, so the blend queue was cleared.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Library</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Playback &amp; audio</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Downloads</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Backups &amp; maintenance</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Language &amp; appearance</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Pick a mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Looking for music mods…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>No mods with songs were found in your Penumbra folder.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} songs</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 song</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (set when you press OK)</value></data>
 </root>

@@ -601,4 +601,15 @@ Vill du fortsätta?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>De låtarna finns redan i mixkön.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" har ingen BPM eller tonart än, så biblioteket filtrerades inte.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>Modmappen har ändrats, så mixkön tömdes.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Bibliotek</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Uppspelning &amp; ljud</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Nedladdningar</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Säkerhetskopior &amp; underhåll</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Språk &amp; utseende</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Välj en mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Letar efter musikmoddar…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>Inga moddar med låtar hittades i din Penumbra-mapp.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} låtar</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 låt</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (sparas när du trycker på OK)</value></data>
 </root>

@@ -9,135 +9,184 @@
     PrimaryButtonClick="OkButton_Click"
     DefaultButton="Primary">
 
+    <ContentDialog.Resources>
+        <Style x:Key="SettingsSectionHeaderStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}"/>
+        <Style x:Key="SettingsDividerStyle" TargetType="Border">
+            <Setter Property="Height" Value="1"/>
+            <Setter Property="Margin" Value="0,8,0,4"/>
+            <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+        </Style>
+    </ContentDialog.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="8" MinWidth="500">
+    <StackPanel Spacing="12" MinWidth="500">
 
-        <TextBlock x:Uid="LanguageLabel" Text="Language" FontWeight="SemiBold"/>
-        <ComboBox x:Name="LanguageComboBox" HorizontalAlignment="Stretch">
-            <ComboBoxItem x:Uid="LanguageItem_System" Content="System Default" Tag=""/>
-            <ComboBoxItem Content="English"    Tag="en-US"/>
-            <ComboBoxItem Content="Deutsch"    Tag="de-DE"/>
-            <ComboBoxItem Content="Español"    Tag="es-ES"/>
-            <ComboBoxItem Content="Français"   Tag="fr-FR"/>
-            <ComboBoxItem Content="Nederlands" Tag="nl-NL"/>
-            <ComboBoxItem Content="Svenska"    Tag="sv-SE"/>
-            <ComboBoxItem Content="简体中文"    Tag="zh-Hans"/>
-        </ComboBox>
-
-        <TextBlock x:Uid="ModDirLabel" Text="Mod Directory in Penumbra" FontWeight="SemiBold"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="DirectoryPathTextBox" Grid.Column="0" Margin="0,0,4,0"
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="SettingsSection_Library" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Library"/>
+            <TextBlock x:Uid="ModDirLabel" Text="Mod Directory in Penumbra" FontWeight="SemiBold"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="ModPickerComboBox" x:Uid="ModPickerComboBox" Grid.Column="0" Margin="0,0,4,0"
+                          HorizontalAlignment="Stretch" IsEnabled="False" PlaceholderText="Pick a mod"
+                          SelectionChanged="ModPickerComboBox_SelectionChanged"/>
+                <Button x:Uid="BrowseModDirButton" Grid.Column="1" Content="Browse" Click="BrowseButton_Click"/>
+            </Grid>
+            <TextBox x:Name="DirectoryPathTextBox"
                      TextChanged="DirectoryPathTextBox_TextChanged"/>
-            <Button x:Uid="BrowseModDirButton" Grid.Column="1" Content="Browse" Click="BrowseButton_Click"/>
-        </Grid>
 
-        <!-- The path itself, the picker and the rename all live in SoundPathDialog now. What is left
-             here is the one thing worth seeing at a glance — which path this mod claims — plus the
-             way in. -->
-        <TextBlock x:Uid="BaselineScdLabel" Text="Sound path" FontWeight="SemiBold"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="BaselineScdValueText" Grid.Column="0" VerticalAlignment="Center"
-                       TextWrapping="Wrap" Margin="0,0,8,0"/>
-            <Button x:Uid="EditSoundPathButton" Grid.Column="1" Content="Edit" Click="EditSoundPathButton_Click"/>
-        </Grid>
+            <!-- The picker and the rename live in SoundPathDialog; this shows the path at a glance. -->
+            <TextBlock x:Uid="BaselineScdLabel" Text="Sound path" FontWeight="SemiBold"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="BaselineScdValueText" Grid.Column="0" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Margin="0,0,8,0"/>
+                <Button x:Uid="EditSoundPathButton" Grid.Column="1" Content="Edit" Click="EditSoundPathButton_Click"/>
+            </Grid>
+            <CheckBox x:Name="AutoReloadCheckBox" x:Uid="AutoReloadCheckBox" Content="Auto Reload Mod" IsChecked="True"/>
+        </StackPanel>
 
-        <TextBlock x:Uid="BackgroundImageLabel" Text="Background Image" FontWeight="SemiBold"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBox x:Name="BackgroundImageTextBox" Grid.Column="0" Margin="0,0,4,0"/>
-            <Button x:Uid="BrowseBackgroundButton" Grid.Column="1" Content="Browse" Click="BrowseBackgroundButton_Click"/>
-        </Grid>
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
 
-        <TextBlock x:Uid="ScdVolumePercentageLabel" Text="SCD Volume Percentage" FontWeight="SemiBold"/>
-        <NumberBox x:Name="ScdVolumePercentageBox" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" SmallChange="1"/>
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="SettingsSection_Playback" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Playback &amp; audio"/>
+            <TextBlock x:Uid="ScdVolumePercentageLabel" Text="SCD Volume Percentage" FontWeight="SemiBold"/>
+            <NumberBox x:Name="ScdVolumePercentageBox" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" SmallChange="1"/>
 
-        <TextBlock x:Uid="NormalizationLoudnessLabel" Text="Normalization Loudness (1 = quiet, 100 = loudest)" FontWeight="SemiBold"/>
-        <NumberBox x:Name="NormalizationLoudnessBox" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" SmallChange="1"/>
+            <TextBlock x:Uid="NormalizationLoudnessLabel" Text="Normalization Loudness (1 = quiet, 100 = loudest)" FontWeight="SemiBold"/>
+            <NumberBox x:Name="NormalizationLoudnessBox" Minimum="1" Maximum="100" SpinButtonPlacementMode="Inline" SmallChange="1"/>
+            <CheckBox x:Name="NormalizeVolumeCheckBox" x:Uid="NormalizeVolumeCheckBox" Content="Normalize Volume"/>
 
-        <TextBlock x:Uid="BusNumberLabel" Text="Playback Channel" FontWeight="SemiBold"/>
-        <ComboBox x:Name="BusNumberComboBox" HorizontalAlignment="Stretch">
-            <ComboBoxItem x:Uid="BusNumberItem_BGM"         Content="BGM"/>
-            <ComboBoxItem x:Uid="BusNumberItem_SoundEffect" Content="Sound Effect"/>
-            <ComboBoxItem x:Uid="BusNumberItem_Voice"       Content="Voice"/>
-            <ComboBoxItem x:Uid="BusNumberItem_System"      Content="System"/>
-            <ComboBoxItem x:Uid="BusNumberItem_Ambient"     Content="Ambient"/>
-        </ComboBox>
+            <TextBlock x:Uid="BusNumberLabel" Text="Playback Channel" FontWeight="SemiBold"/>
+            <ComboBox x:Name="BusNumberComboBox" HorizontalAlignment="Stretch">
+                <ComboBoxItem x:Uid="BusNumberItem_BGM"         Content="BGM"/>
+                <ComboBoxItem x:Uid="BusNumberItem_SoundEffect" Content="Sound Effect"/>
+                <ComboBoxItem x:Uid="BusNumberItem_Voice"       Content="Voice"/>
+                <ComboBoxItem x:Uid="BusNumberItem_System"      Content="System"/>
+                <ComboBoxItem x:Uid="BusNumberItem_Ambient"     Content="Ambient"/>
+            </ComboBox>
 
-<CheckBox x:Name="LoopSongsCheckBox" x:Uid="LoopSongsCheckBox" Content="Loop Songs" IsChecked="False"/>
-        <CheckBox x:Name="NormalizeVolumeCheckBox" x:Uid="NormalizeVolumeCheckBox" Content="Normalize Volume"/>
-        <CheckBox x:Name="ScdVersionShiftCheckBox" x:Uid="ScdVersionShiftCheckBox" Content="Version Shift" IsChecked="True"/>
-        <CheckBox x:Name="FadeWithDistanceCheckBox" x:Uid="FadeWithDistanceCheckBox" Content="Fade With Distance"/>
-        <CheckBox x:Name="AutoReloadCheckBox" x:Uid="AutoReloadCheckBox" Content="Auto Reload Mod" IsChecked="True"/>
-        <CheckBox x:Name="FadeBackgroundMusicCheckBox" x:Uid="FadeBackgroundMusicCheckBox" Content="Fade background music" IsChecked="True"/>
+            <CheckBox x:Name="LoopSongsCheckBox" x:Uid="LoopSongsCheckBox" Content="Loop Songs" IsChecked="False"/>
+            <CheckBox x:Name="ScdVersionShiftCheckBox" x:Uid="ScdVersionShiftCheckBox" Content="Version Shift" IsChecked="True"/>
+            <CheckBox x:Name="FadeWithDistanceCheckBox" x:Uid="FadeWithDistanceCheckBox" Content="Fade With Distance"/>
+            <CheckBox x:Name="FadeBackgroundMusicCheckBox" x:Uid="FadeBackgroundMusicCheckBox" Content="Fade background music" IsChecked="True"/>
+        </StackPanel>
 
-        <TextBlock x:Uid="SongNameDetailsLabel" Text="Show In Song Names" FontWeight="SemiBold"/>
-        <CheckBox x:Name="ShowBpmInNameCheckBox" x:Uid="ShowBpmInNameCheckBox" Content="BPM" IsChecked="True"/>
-        <CheckBox x:Name="ShowKeyInNameCheckBox" x:Uid="ShowKeyInNameCheckBox" Content="Musical key" IsChecked="True"/>
-        <CheckBox x:Name="ShowCamelotInNameCheckBox" x:Uid="ShowCamelotInNameCheckBox" Content="Camelot number" IsChecked="True"/>
-        <CheckBox x:Name="ShowLengthInNameCheckBox" x:Uid="ShowLengthInNameCheckBox" Content="Length" IsChecked="True"/>
-        <CheckBox x:Name="ShowEnergyInNameCheckBox" x:Uid="ShowEnergyInNameCheckBox" Content="Energy" IsChecked="True"/>
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
 
-        <TextBlock x:Uid="BlendSettingsLabel" Text="Blend" FontWeight="SemiBold"/>
-        <CheckBox x:Name="BlendFilterOnAddCheckBox" x:Uid="BlendFilterOnAddCheckBox" Content="Show only compatible songs after adding a song to the blend" IsChecked="True" Click="BlendFilterOnAddCheckBox_Click"/>
-        <CheckBox x:Name="BlendExpandOnAddCheckBox" x:Uid="BlendExpandOnAddCheckBox" Content="Expand playlists with compatible songs (needs the option above)" IsChecked="True" Margin="28,0,0,0"/>
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="SongNameDetailsLabel" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Show In Song Names"/>
+            <CheckBox x:Name="ShowBpmInNameCheckBox" x:Uid="ShowBpmInNameCheckBox" Content="BPM" IsChecked="True"/>
+            <CheckBox x:Name="ShowKeyInNameCheckBox" x:Uid="ShowKeyInNameCheckBox" Content="Musical key" IsChecked="True"/>
+            <CheckBox x:Name="ShowCamelotInNameCheckBox" x:Uid="ShowCamelotInNameCheckBox" Content="Camelot number" IsChecked="True"/>
+            <CheckBox x:Name="ShowLengthInNameCheckBox" x:Uid="ShowLengthInNameCheckBox" Content="Length" IsChecked="True"/>
+            <CheckBox x:Name="ShowEnergyInNameCheckBox" x:Uid="ShowEnergyInNameCheckBox" Content="Energy" IsChecked="True"/>
+        </StackPanel>
 
-        <TextBlock x:Uid="AiScoreLabel" Text="AI-likelihood score" FontWeight="SemiBold"/>
-        <CheckBox x:Name="AiScoreCheckBox" x:Uid="AiScoreCheckBox" Content="Estimate how likely each song is to be AI-generated"/>
-        <TextBlock x:Name="AiScoreHintText" TextWrapping="Wrap" Opacity="0.8"/>
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
 
-        <TextBlock x:Uid="YtCookiesLabel" Text="YouTube Cookies" FontWeight="SemiBold"/>
-        <TextBlock x:Name="CookieStatusText" Text="No cookies found. Use the VRCVideoCacher browser extension to send cookies." TextWrapping="Wrap"/>
-        <Button x:Uid="ClearCookiesButton" x:Name="ClearCookiesButton" Content="Clear Cookies" Click="ClearCookiesButton_Click" HorizontalAlignment="Stretch"/>
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="BlendSettingsLabel" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Blend"/>
+            <CheckBox x:Name="BlendFilterOnAddCheckBox" x:Uid="BlendFilterOnAddCheckBox" Content="Show only compatible songs after adding a song to the blend" IsChecked="True" Click="BlendFilterOnAddCheckBox_Click"/>
+            <CheckBox x:Name="BlendExpandOnAddCheckBox" x:Uid="BlendExpandOnAddCheckBox" Content="Expand playlists with compatible songs (needs the option above)" IsChecked="True" Margin="28,0,0,0"/>
+        </StackPanel>
 
-        <TextBlock x:Uid="SoundCloudAccountLabel" Text="SoundCloud Account" FontWeight="SemiBold"/>
-        <TextBlock x:Name="SoundCloudStatusText" Text="Not signed in." TextWrapping="Wrap"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Uid="SoundCloudSignInButton" x:Name="SoundCloudSignInButton" Grid.Column="0" Margin="0,0,4,0"
-                    Content="Sign In" Click="SoundCloudSignInButton_Click" HorizontalAlignment="Stretch"/>
-            <Button x:Uid="SoundCloudSignOutButton" x:Name="SoundCloudSignOutButton" Grid.Column="1" Margin="4,0,0,0"
-                    Content="Sign Out" Click="SoundCloudSignOutButton_Click" HorizontalAlignment="Stretch"/>
-        </Grid>
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
 
-        <TextBlock x:Uid="BackupsLabel" Text="Backups" FontWeight="SemiBold"/>
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <ComboBox x:Name="BackupComboBox" Grid.Column="0" Margin="0,0,4,0"
-                      HorizontalAlignment="Stretch" SelectionChanged="BackupComboBox_SelectionChanged"/>
-            <Button x:Uid="LoadBackupButton" x:Name="LoadBackupButton" Grid.Column="1"
-                    Content="Load Backup" Click="LoadBackupButton_Click"/>
-        </Grid>
-        <TextBlock x:Uid="BackupsHint" x:Name="BackupsHintText" Opacity="0.7" TextWrapping="Wrap"
-                   Text="Puts the playlists from a saved copy back into the mod. The copy it replaces is saved first, so you can pick a different one afterwards."/>
-        <Button x:Uid="OpenBackupsButton" Content="Open Backups Folder" Click="OpenBackupsButton_Click" HorizontalAlignment="Stretch"/>
-        <Button x:Uid="OrganizeLibraryButton" Content="Organize Library" Click="OrganizeLibraryButton_Click" HorizontalAlignment="Stretch"/>
-        <Button x:Uid="RepairLibraryButton" Content="Repair Library" Click="RepairLibraryButton_Click" HorizontalAlignment="Stretch"/>
-        <Button x:Uid="ConvertToStereoButton" Content="Convert to Stereo" Click="ConvertToStereoButton_Click" HorizontalAlignment="Stretch"/>
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="AiScoreLabel" Style="{StaticResource SettingsSectionHeaderStyle}" Text="AI-likelihood score"/>
+            <CheckBox x:Name="AiScoreCheckBox" x:Uid="AiScoreCheckBox" Content="Estimate how likely each song is to be AI-generated"/>
+            <TextBlock x:Name="AiScoreHintText" TextWrapping="Wrap" Opacity="0.8"/>
+        </StackPanel>
 
-        <TextBlock x:Uid="UpdateChannelLabel" Text="Updates" FontWeight="SemiBold"/>
-        <ComboBox x:Name="UpdateChannelComboBox" HorizontalAlignment="Stretch">
-            <ComboBoxItem x:Uid="UpdateChannelItem_Stable"  Content="Main releases (recommended)" Tag="stable"/>
-            <ComboBoxItem x:Uid="UpdateChannelItem_Testing" Content="Test releases (early builds)" Tag="testing"/>
-        </ComboBox>
-        <TextBlock x:Uid="UpdateChannelHint" Opacity="0.7" TextWrapping="Wrap"
-                   Text="Test releases arrive earlier and can be unstable. Switching back to main releases keeps the build you already have &#8212; the change takes effect once a main release newer than it comes out."/>
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="SettingsSection_Downloads" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Downloads"/>
+            <TextBlock x:Uid="YtCookiesLabel" Text="YouTube Cookies" FontWeight="SemiBold"/>
+            <TextBlock x:Name="CookieStatusText" Text="No cookies found. Use the VRCVideoCacher browser extension to send cookies." TextWrapping="Wrap"/>
+            <Button x:Uid="ClearCookiesButton" x:Name="ClearCookiesButton" Content="Clear Cookies" Click="ClearCookiesButton_Click" HorizontalAlignment="Stretch"/>
+
+            <TextBlock x:Uid="SoundCloudAccountLabel" Text="SoundCloud Account" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SoundCloudStatusText" Text="Not signed in." TextWrapping="Wrap"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Uid="SoundCloudSignInButton" x:Name="SoundCloudSignInButton" Grid.Column="0" Margin="0,0,4,0"
+                        Content="Sign In" Click="SoundCloudSignInButton_Click" HorizontalAlignment="Stretch"/>
+                <Button x:Uid="SoundCloudSignOutButton" x:Name="SoundCloudSignOutButton" Grid.Column="1" Margin="4,0,0,0"
+                        Content="Sign Out" Click="SoundCloudSignOutButton_Click" HorizontalAlignment="Stretch"/>
+            </Grid>
+        </StackPanel>
+
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="SettingsSection_Maintenance" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Backups &amp; maintenance"/>
+            <TextBlock x:Uid="BackupsLabel" Text="Backups" FontWeight="SemiBold"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="BackupComboBox" Grid.Column="0" Margin="0,0,4,0"
+                          HorizontalAlignment="Stretch" SelectionChanged="BackupComboBox_SelectionChanged"/>
+                <Button x:Uid="LoadBackupButton" x:Name="LoadBackupButton" Grid.Column="1"
+                        Content="Load Backup" Click="LoadBackupButton_Click"/>
+            </Grid>
+            <TextBlock x:Uid="BackupsHint" x:Name="BackupsHintText" Opacity="0.7" TextWrapping="Wrap"
+                       Text="Puts the playlists from a saved copy back into the mod. The copy it replaces is saved first, so you can pick a different one afterwards."/>
+            <Button x:Uid="OpenBackupsButton" Content="Open Backups Folder" Click="OpenBackupsButton_Click" HorizontalAlignment="Stretch"/>
+            <Button x:Uid="OrganizeLibraryButton" Content="Organize Library" Click="OrganizeLibraryButton_Click" HorizontalAlignment="Stretch"/>
+            <Button x:Uid="RepairLibraryButton" Content="Repair Library" Click="RepairLibraryButton_Click" HorizontalAlignment="Stretch"/>
+            <Button x:Uid="ConvertToStereoButton" Content="Convert to Stereo" Click="ConvertToStereoButton_Click" HorizontalAlignment="Stretch"/>
+        </StackPanel>
+
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="UpdateChannelLabel" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Updates"/>
+            <ComboBox x:Name="UpdateChannelComboBox" HorizontalAlignment="Stretch">
+                <ComboBoxItem x:Uid="UpdateChannelItem_Stable"  Content="Main releases (recommended)" Tag="stable"/>
+                <ComboBoxItem x:Uid="UpdateChannelItem_Testing" Content="Test releases (early builds)" Tag="testing"/>
+            </ComboBox>
+            <TextBlock x:Uid="UpdateChannelHint" Opacity="0.7" TextWrapping="Wrap"
+                       Text="Test releases arrive earlier and can be unstable. Switching back to main releases keeps the build you already have &#8212; the change takes effect once a main release newer than it comes out."/>
+        </StackPanel>
+
+        <Border Style="{StaticResource SettingsDividerStyle}"/>
+
+        <StackPanel Spacing="8">
+            <TextBlock x:Uid="SettingsSection_General" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Language &amp; appearance"/>
+            <TextBlock x:Uid="LanguageLabel" Text="Language" FontWeight="SemiBold"/>
+            <ComboBox x:Name="LanguageComboBox" HorizontalAlignment="Stretch">
+                <ComboBoxItem x:Uid="LanguageItem_System" Content="System Default" Tag=""/>
+                <ComboBoxItem Content="English"    Tag="en-US"/>
+                <ComboBoxItem Content="Deutsch"    Tag="de-DE"/>
+                <ComboBoxItem Content="Español"    Tag="es-ES"/>
+                <ComboBoxItem Content="Français"   Tag="fr-FR"/>
+                <ComboBoxItem Content="Nederlands" Tag="nl-NL"/>
+                <ComboBoxItem Content="Svenska"    Tag="sv-SE"/>
+                <ComboBoxItem Content="简体中文"    Tag="zh-Hans"/>
+            </ComboBox>
+
+            <TextBlock x:Uid="BackgroundImageLabel" Text="Background Image" FontWeight="SemiBold"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="BackgroundImageTextBox" Grid.Column="0" Margin="0,0,4,0"/>
+                <Button x:Uid="BrowseBackgroundButton" Grid.Column="1" Content="Browse" Click="BrowseBackgroundButton_Click"/>
+            </Grid>
+        </StackPanel>
 
     </StackPanel>
     </ScrollViewer>

@@ -601,4 +601,15 @@
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>这些歌曲已在串烧队列中。</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>“{0}”还没有 BPM 或调性，因此未筛选歌曲库。</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>模组文件夹已更改，串烧队列已清空。</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>曲库</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>播放与音频</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>下载</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>备份与维护</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>语言与外观</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>选择模组</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>正在查找音乐模组…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>在你的 Penumbra 文件夹中没有找到包含歌曲的模组。</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} 首歌曲</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 首歌曲</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0}（按“确定”后生效）</value></data>
 </root>

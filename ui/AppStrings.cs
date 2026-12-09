@@ -378,6 +378,11 @@ namespace Pickles_Playlist_Editor
 
         public static string TextureModNoPictures(string mod) =>
             string.Format(_r.GetString("Textures_ModNoPictures"), mod);
+        public static string ModPicker_Loading => _r.GetString("ModPicker_Loading");
+        public static string ModPicker_None => _r.GetString("ModPicker_None");
+        public static string ModPickerCandidate(string mod, int songs) =>
+            string.Format(_r.GetString(songs == 1 ? "ModPicker_CandidateOne" : "ModPicker_Candidate"), mod, songs);
+        public static string BaselineScdPending(string path) => string.Format(_r.GetString("BaselineScd_Pending"), path);
         public static string TextureModCandidate(string mod, int pictures) =>
             string.Format(_r.GetString(pictures == 1 ? "Textures_CandidateOne" : "Textures_Candidate"),
                 mod, pictures);
