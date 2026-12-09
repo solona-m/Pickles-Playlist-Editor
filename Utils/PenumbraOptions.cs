@@ -35,6 +35,9 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public bool IsDefaultData { get; init; }
 
+        /// <summary>One of a Combining group's containers (one per toggle mix), not a pickable option.</summary>
+        public bool IsCombination { get; init; }
+
         public IReadOnlyDictionary<string, string> Files { get; init; } =
             new Dictionary<string, string>();
 
@@ -179,6 +182,7 @@ namespace Pickles_Playlist_Editor.Utils
                     Name = selected.Count > 0 ? string.Join(" + ", selected) : string.Empty,
                     GroupName = groupName,
                     Index = -1,
+                    IsCombination = true,
                     Files = files,
                 });
             }

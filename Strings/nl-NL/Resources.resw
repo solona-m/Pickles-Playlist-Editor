@@ -601,4 +601,15 @@ Wil je doorgaan?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Die nummers staan al in de mixwachtrij.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" heeft nog geen BPM of toonsoort, dus de bibliotheek is niet gefilterd.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>De modmap is gewijzigd, dus de mixwachtrij is leeggemaakt.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Bibliotheek</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Afspelen &amp; audio</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Downloads</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Back-ups &amp; onderhoud</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Taal &amp; uiterlijk</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Kies een mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Muziekmods zoeken…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>Er zijn geen mods met nummers gevonden in je Penumbra-map.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} nummers</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 nummer</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (ingesteld als je op OK drukt)</value></data>
 </root>

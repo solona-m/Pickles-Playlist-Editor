@@ -601,4 +601,15 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Esas canciones ya están en la cola de mezcla.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" aún no tiene BPM ni tonalidad, así que la biblioteca no se ha filtrado.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>La carpeta del mod ha cambiado, así que se ha vaciado la cola de mezcla.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Biblioteca</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Reproducción y audio</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Descargas</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Copias de seguridad y mantenimiento</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Idioma y apariencia</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Elige un mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Buscando mods de música…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>No se encontraron mods con canciones en tu carpeta de Penumbra.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} canciones</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 canción</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (se aplica al pulsar OK)</value></data>
 </root>

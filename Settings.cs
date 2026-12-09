@@ -151,6 +151,20 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        /// <summary>The mod saved in the registry, never a guess.</summary>
+        internal static string? SavedModName
+        {
+            get
+            {
+                try
+                {
+                    string? v = Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("ModName") as string;
+                    return string.IsNullOrWhiteSpace(v) ? null : v;
+                }
+                catch { return null; }
+            }
+        }
+
         public static string BaselineScdKey
         {
             get
