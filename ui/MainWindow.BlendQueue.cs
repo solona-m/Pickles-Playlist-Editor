@@ -220,7 +220,7 @@ namespace Pickles_Playlist_Editor
             if (added.Count == 0) { ShowStatusNotice(AppStrings.Blend_AlreadyQueued); return; }
             if (Settings.BlendFilterOnAdd)
             {
-                foreach (var item in added) _autoExpand.Release(item.Source.PlaylistName); // the user is working in these playlists
+                foreach (var t in targets) _autoExpand.Release(t.playlist.Name ?? ""); // the user is working in these playlists, queued before or not
                 ApplyCompatibleFilter(added[^1], quiet: reset, expand: Settings.BlendExpandOnAdd);
             }
         }

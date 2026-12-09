@@ -124,7 +124,7 @@ public class BlendAddSettingsWiringTests
     {
         int Total(string needle) => UiSources().Sum(s => Count(s.Text, needle));
         Assert.Equal(1, Total("_autoExpand.Opened("));
-        Assert.Equal(6, Total("_autoExpand.Release("));
+        Assert.Equal(9, Total("_autoExpand.Release("));
         Assert.Equal(0, Total("_autoExpand.UserCollapsed("));
         Assert.DoesNotContain("UserCollapsed", Src("ui/AutoExpandTracker.cs"));
         Assert.Equal(1, Total("_autoExpand.CollapseInto("));
@@ -183,9 +183,9 @@ public class BlendAddSettingsWiringTests
         string add = Method(Pane(), "private void QueueForBlend(");
         int already = At(add, "AppStrings.Blend_AlreadyQueued); return; }");
         int gate = At(add, Gate);
-        int release = At(add, "foreach (var item in added) _autoExpand.Release(item.Source.PlaylistName);");
+        int release = At(add, "foreach (var t in targets) _autoExpand.Release(t.playlist.Name ?? \"\");");
         Assert.True(already < gate && gate < release && release < At(add, "ApplyCompatibleFilter(added[^1],"));
-        Assert.Contains("record BlendSource(string DisplayName, string PlaylistName, string ScdRel)", Src("Utils/Blend/BlendModels.cs"));
+        Assert.DoesNotContain("_autoExpand.Release(item.", add); // targets, so a song already queued still counts
     }
 
     [Fact] // [EDGE-blend-add-settings-18]
@@ -212,6 +212,16 @@ public class BlendAddSettingsWiringTests
         Assert.Contains("_searchExpansion.Forget(playlistName);\n                    _autoExpand.Release(playlistName);", yt);
         Assert.Contains("_searchExpansion.Forget(targetPlaylist);\n                        _autoExpand.Release(targetPlaylist);", yt);
         Assert.Contains("_searchExpansion.OnRenamed(currentName, newName);\n                _autoExpand.Release(newName);", Src("ui/MainWindow.cs"));
+    }
+
+    [Fact] // [EDGE-blend-add-settings-18]
+    public void AutoExpand_MoveAndImportTargetsRelease()
+    {
+        string menu = Src("ui/MainWindow.ContextMenu.cs");
+        Assert.True(At(menu, "_playlistExpandedStates[target.Name] = true;") < At(menu, "_autoExpand.Release(target.Name);"));
+        string drag = Src("ui/MainWindow.DragDrop.cs");
+        Assert.True(At(drag, "_playlistExpandedStates[targetPlaylist.Name] = true;") < At(drag, "_autoExpand.Release(targetPlaylist.Name);"));
+        Assert.Equal(2, Count(drag, "_autoExpand.Release(targetPlaylist.Name);"));
     }
 
     [Fact] // [EDGE-blend-add-settings-21]
