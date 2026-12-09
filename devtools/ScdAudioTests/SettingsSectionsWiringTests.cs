@@ -323,7 +323,7 @@ public class SettingsSectionsWiringTests
     }
 
     [Fact] // [EDGE-settings-sections-mod-picker-24]
-    public void Code_LabelShowsFolderWhenNameDiffers()
+    public void Code_LabelShowsFolderOnlyForSharedNames()
     {
         string label = Block(Code(), "private static List<string> ModPickerLabels(");
         Assert.Contains("AppStrings.ModPickerCandidate(", label);
