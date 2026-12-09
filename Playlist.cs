@@ -75,9 +75,9 @@ namespace Pickles_Playlist_Editor
 
         public static void Create(string playlistName, string dir, Action<int>? callback)
         {
-            if (playlistName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            if (playlistName.IndexOfAny(InvalidNameChars) >= 0)
                 throw new ArgumentException("Playlist name cannot contain any of the following characters: "
-                    + string.Join(" ", Path.GetInvalidFileNameChars()));
+                    + string.Join(" ", InvalidNameChars.Where(c => !char.IsControl(c))));
 
             // Adding to an existing playlist of the same name must keep its Id (and its songs'), or
             // Penumbra loses the user's current selection for it.
@@ -942,10 +942,13 @@ namespace Pickles_Playlist_Editor
         }
 
 
+        // '/' is allowed: names only reach disk through SanitizeFileName / SanitizeGroupFileName.
+        internal static readonly char[] InvalidNameChars = Path.GetInvalidFileNameChars().Where(c => c != '/').ToArray();
+
         public static bool IsValidName(string? name)
         {
             if (string.IsNullOrWhiteSpace(name)) return false;
-            return name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+            return name.IndexOfAny(InvalidNameChars) < 0;
         }
 
         public bool Rename(string newName)

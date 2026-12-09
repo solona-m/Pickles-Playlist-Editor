@@ -61,6 +61,7 @@ namespace Pickles_Playlist_Editor
                 }
                 catch (Exception ex)
                 {
+                    App.MainWindow.ClearProgressDisplay(); // else the busy overlay stays up forever
                     await App.MainWindow.ShowDialogAsync(AppStrings.Dlg_Error, AppStrings.ErrorAddingSongs(ex.Message));
                 }
             });
