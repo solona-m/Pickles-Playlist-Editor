@@ -226,6 +226,20 @@ namespace Pickles_Playlist_Editor
             set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("AiScoreIntroAnswered", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
         }
 
+        /// <summary>Add to blend filters the library to compatible songs. Default on.</summary>
+        public static bool BlendFilterOnAdd
+        {
+            get { try { using var key = Registry.CurrentUser.OpenSubKey(s_subKey); return ParseFlag(key?.GetValue("BlendFilterOnAdd"), true); } catch { return true; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendFilterOnAdd", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
+        /// <summary>Add to blend expands playlists with matches; only with BlendFilterOnAdd. Default on.</summary>
+        public static bool BlendExpandOnAdd
+        {
+            get { try { using var key = Registry.CurrentUser.OpenSubKey(s_subKey); return ParseFlag(key?.GetValue("BlendExpandOnAdd"), true); } catch { return true; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendExpandOnAdd", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
         /// <summary>AiScoreEnabled has ever been written: only turning the score on or off does that. Unreadable counts as chosen.</summary>
         public static bool AiScoreChosenBefore
         {

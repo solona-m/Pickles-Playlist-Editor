@@ -73,9 +73,18 @@ namespace Pickles_Playlist_Editor
             // "loading" state instead of the dialog appearing frozen.
             this.Loaded += async (_, _) => await RefreshBackupsAsync();
 
+            // Outside the block above too: these getters never throw, and a skipped load would let OK overwrite them.
+            BlendFilterOnAddCheckBox.IsChecked = Settings.BlendFilterOnAdd;
+            BlendExpandOnAddCheckBox.IsChecked = Settings.BlendExpandOnAdd;
+            SyncBlendExpandEnabled();
+
             _loading = false;
             ValidateFields();
         }
+
+        private void BlendFilterOnAddCheckBox_Click(object sender, RoutedEventArgs e) => SyncBlendExpandEnabled();
+
+        private void SyncBlendExpandEnabled() => BlendExpandOnAddCheckBox.IsEnabled = BlendFilterOnAddCheckBox.IsChecked == true;
 
         private void ValidateFields()
         {
@@ -450,6 +459,8 @@ namespace Pickles_Playlist_Editor
             Settings.FadeWithDistance = FadeWithDistanceCheckBox.IsChecked == true;
             Settings.AutoReloadMod = AutoReloadCheckBox.IsChecked == true;
             Settings.FadeBackgroundMusic = FadeBackgroundMusicCheckBox.IsChecked == true;
+            Settings.BlendFilterOnAdd = BlendFilterOnAddCheckBox.IsChecked == true;
+            Settings.BlendExpandOnAdd = BlendExpandOnAddCheckBox.IsChecked == true;
             Settings.BusNumber = IndexToBusNumber(BusNumberComboBox.SelectedIndex);
 
             // Every song's name has to be rewritten when these change, which is a write across the

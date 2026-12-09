@@ -88,6 +88,10 @@
         <CheckBox x:Name="ShowLengthInNameCheckBox" x:Uid="ShowLengthInNameCheckBox" Content="Length" IsChecked="True"/>
         <CheckBox x:Name="ShowEnergyInNameCheckBox" x:Uid="ShowEnergyInNameCheckBox" Content="Energy" IsChecked="True"/>
 
+        <TextBlock x:Uid="BlendSettingsLabel" Text="Blend" FontWeight="SemiBold"/>
+        <CheckBox x:Name="BlendFilterOnAddCheckBox" x:Uid="BlendFilterOnAddCheckBox" Content="Show only compatible songs after adding a song to the blend" IsChecked="True" Click="BlendFilterOnAddCheckBox_Click"/>
+        <CheckBox x:Name="BlendExpandOnAddCheckBox" x:Uid="BlendExpandOnAddCheckBox" Content="Expand playlists with compatible songs (needs the option above)" IsChecked="True" Margin="28,0,0,0"/>
+
         <TextBlock x:Uid="AiScoreLabel" Text="AI-likelihood score" FontWeight="SemiBold"/>
         <CheckBox x:Name="AiScoreCheckBox" x:Uid="AiScoreCheckBox" Content="Estimate how likely each song is to be AI-generated"/>
         <TextBlock x:Name="AiScoreHintText" TextWrapping="Wrap" Opacity="0.8"/>

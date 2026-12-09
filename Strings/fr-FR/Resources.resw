@@ -525,6 +525,9 @@ Voulez-vous continuer ?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube a demandé une connexion, la recherche s'est donc arrêtée et rien n'a été importé. Réessayez plus tard.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>En attente de la fin de l’analyse de la bibliothèque…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Énergie</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Afficher seulement les chansons compatibles après l'ajout d'une chanson au mix</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Déplier les listes contenant des chansons compatibles (nécessite l'option ci-dessus)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Ajoute [E1]–[E10]. Le désactiver arrête les nouvelles étiquettes ; celles qui existent restent.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Reclasser l'énergie</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Reclasser l'énergie</value></data>

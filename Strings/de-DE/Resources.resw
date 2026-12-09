@@ -525,6 +525,9 @@ Möchtest du fortfahren?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube hat eine Anmeldung verlangt, daher wurde die Suche gestoppt und nichts importiert. Versuche es später erneut.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Warte, bis der Bibliotheksscan fertig ist…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energie</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Nach dem Hinzufügen zum Mix nur passende Songs anzeigen</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Wiedergabelisten mit passenden Songs aufklappen (benötigt die Option darüber)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Fügt [E1]–[E10] hinzu. Ausschalten stoppt neue Markierungen; vorhandene bleiben.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Energie neu einstufen</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Energie neu einstufen</value></data>

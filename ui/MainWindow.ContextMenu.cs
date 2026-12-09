@@ -133,6 +133,7 @@ namespace Pickles_Playlist_Editor
                 (s, t, song, i) => MoveSongAcrossPlaylists(s, t, song, i, referenceCounts), p => p.Save());
 
             _playlistExpandedStates[target.Name] = true;
+            _autoExpand.Release(target.Name); // songs moved in by the user
             if (IsFilterActive) LoadPlaylists(SearchTextBox.Text.Trim());
             else
             {
