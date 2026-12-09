@@ -124,7 +124,7 @@ public class BlendAddSettingsWiringTests
     {
         int Total(string needle) => UiSources().Sum(s => Count(s.Text, needle));
         Assert.Equal(1, Total("_autoExpand.Opened("));
-        Assert.Equal(5, Total("_autoExpand.Release("));
+        Assert.Equal(6, Total("_autoExpand.Release("));
         Assert.Equal(0, Total("_autoExpand.UserCollapsed("));
         Assert.DoesNotContain("UserCollapsed", Src("ui/AutoExpandTracker.cs"));
         Assert.Equal(1, Total("_autoExpand.CollapseInto("));
@@ -211,6 +211,7 @@ public class BlendAddSettingsWiringTests
         string yt = Src("ui/MainWindow.YouTube.cs");
         Assert.Contains("_searchExpansion.Forget(playlistName);\n                    _autoExpand.Release(playlistName);", yt);
         Assert.Contains("_searchExpansion.Forget(targetPlaylist);\n                        _autoExpand.Release(targetPlaylist);", yt);
+        Assert.Contains("_searchExpansion.OnRenamed(currentName, newName);\n                _autoExpand.Release(newName);", Src("ui/MainWindow.cs"));
     }
 
     [Fact] // [EDGE-blend-add-settings-21]

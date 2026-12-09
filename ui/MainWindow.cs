@@ -544,6 +544,7 @@ namespace Pickles_Playlist_Editor
             try
             {
                 if (playlist.Rename(newName)) _searchExpansion.OnRenamed(currentName, newName);
+                _autoExpand.Release(newName); // renamed by the user, so theirs
                 var renamed = IsFilterActive ? null : RenamePlaylistNode(currentName, newName, playlist);
                 if (renamed == null)
                 {
