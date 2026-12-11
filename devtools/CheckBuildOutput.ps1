@@ -102,7 +102,7 @@ $ort = @(Get-ChildItem $Dir -Recurse -File -Filter 'onnxruntime.dll')
 Check 'onnxruntime.dll (one copy)' ($ort.Count -eq 1)
 Check 'onnxruntime.dll x64' ($ort.Count -eq 1 -and (Get-PeKind $ort[0].FullName) -eq 'x64')
 Check 'Microsoft.ML.OnnxRuntime.dll' (Test-Path (Join-Path $Dir 'Microsoft.ML.OnnxRuntime.dll'))
-foreach ($lic in 'WindowsML-License.txt', 'WindowsML-ThirdPartyNotices.txt', 'SONICS-MIT.txt') { Check "licenses\$lic" (Test-Path (Join-Path $Dir "licenses\$lic")) }
+foreach ($lic in 'WindowsML-License.txt', 'WindowsML-ThirdPartyNotices.txt', 'SONICS-MIT.txt', 'Demucs-MIT.txt') { Check "licenses\$lic" (Test-Path (Join-Path $Dir "licenses\$lic")) }
 
 if ($failed) { Write-Output "$failed check(s) failed"; exit 1 }
 Write-Output 'All checks passed'
