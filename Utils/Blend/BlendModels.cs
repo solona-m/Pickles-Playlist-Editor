@@ -53,8 +53,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// <summary>A transition's stem files (plan-rate source frames [From, To)); a null file means no partial weights.</summary>
     internal sealed record TransitionStems(string? AFile, long AFrom, long ATo, string? BFile, long BFrom, long BTo);
 
-    /// <summary>Waiting: blocked on the library read gate (another pass holds it).</summary>
-    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false);
+    /// <summary>Waiting: blocked on the library read gate (another pass holds it). Eta: Separating's time left, once known.</summary>
+    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false, TimeSpan? Eta = null);
 
     /// <summary>Why a song was left out; the UI words the first two, Unreadable shows the error.</summary>
     internal enum BlendSkipReason { Unreadable, OutsideMod, Silent }
