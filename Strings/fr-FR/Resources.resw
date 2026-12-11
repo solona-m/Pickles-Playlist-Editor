@@ -612,19 +612,19 @@ Voulez-vous continuer ?</value></data>
   <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} morceaux</value></data>
   <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 morceau</value></data>
   <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (appliqué en appuyant sur OK)</value></data>
-  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Stems IA</value></data>
-  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Sépare chaque transition calée sur le tempo en batterie, basse et voix avec un modèle d'apprentissage automatique (HTDemucs) qui s'exécute sur cet ordinateur : les rythmes et les lignes de basse s'échangent proprement et deux voix ne se chevauchent jamais. Le modèle est téléchargé une seule fois (environ {0} Mo) la première fois qu'il est nécessaire. Le mixage prend plus de temps.</value></data>
-  <data name="Stems_Title" xml:space="preserve"><value>Stems IA</value></data>
-  <data name="Stems_Consent_Title" xml:space="preserve"><value>Télécharger le modèle de stems IA ?</value></data>
-  <data name="Stems_Consent_Content" xml:space="preserve"><value>Les stems IA séparent chaque transition en batterie, basse et voix avec HTDemucs, un modèle d'apprentissage automatique qui s'exécute sur cet ordinateur. Ce n'est pas de l'IA générative, et vos morceaux ne quittent jamais cet ordinateur.&#10;&#10;Le modèle est téléchargé une seule fois (environ {0} Mo) depuis {2} dans {1}. Le mixage prend plus de temps pendant la séparation des stems. Annulez pour utiliser des transitions standard ; vous pourrez réactiver les stems IA dans le panneau Blend.</value></data>
-  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Téléchargement du modèle de stems IA</value></data>
-  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Le modèle de stems IA n'a pas été téléchargé : {0} Ce mixage utilise des transitions standard à la place.</value></data>
-  <data name="Stems_LowDisk" xml:space="preserve"><value>Il n'y a pas assez d'espace libre pour le modèle de stems IA : environ {0} Mo sont nécessaires dans {1}. Ce mixage utilise des transitions standard à la place.</value></data>
-  <data name="Stems_NotFound" xml:space="preserve"><value>Le modèle de stems IA n'est pas encore disponible au téléchargement. Ce mixage utilise des transitions standard à la place.</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Séparer les stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Sépare chaque transition calée sur le tempo en batterie, basse et voix avec un modèle de séparation de stems (HTDemucs) qui s'exécute sur cet ordinateur : les rythmes et les lignes de basse s'échangent proprement et deux voix ne se chevauchent jamais. Le modèle est téléchargé une seule fois (environ {0} Mo) la première fois qu'il est nécessaire. Le mixage prend plus de temps.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Séparation des stems</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Télécharger le modèle de séparation des stems ?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>La séparation des stems découpe chaque transition en batterie, basse et voix avec HTDemucs, un modèle qui s'exécute sur cet ordinateur. Il ne crée ni ne modifie aucune musique, et vos morceaux ne quittent jamais cet ordinateur.&#10;&#10;Le modèle est téléchargé une seule fois (environ {0} Mo) depuis {2} dans {1}. Le mixage prend plus de temps pendant la séparation des stems. Annulez pour utiliser des transitions standard ; vous pourrez réactiver « Séparer les stems » dans le panneau Blend.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Téléchargement du modèle de séparation des stems</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Le modèle de séparation des stems n'a pas été téléchargé : {0} Ce mixage utilise des transitions standard à la place.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Il n'y a pas assez d'espace libre pour le modèle de séparation des stems : environ {0} Mo sont nécessaires dans {1}. Ce mixage utilise des transitions standard à la place.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Le modèle de séparation des stems n'est pas encore disponible au téléchargement. Ce mixage utilise des transitions standard à la place.</value></data>
   <data name="Prog_BlendSeparating" xml:space="preserve"><value>Séparation des stems (transition {0} sur {1})…</value></data>
   <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Séparation des stems (transition {0} sur {1}, environ {2} restantes)…</value></data>
-  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, stems IA</value></data>
-  <data name="Blend_StemsFallback" xml:space="preserve"><value>Des transitions standard ont été utilisées à la place des stems IA : {0}.</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, stems séparés</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Des transitions standard ont été utilisées à la place des stems séparés : {0}.</value></data>
   <data name="Stems_Reason_Declined" xml:space="preserve"><value>le téléchargement a été refusé</value></data>
   <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>le téléchargement a été annulé</value></data>
   <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>le modèle n'a pas pu être téléchargé</value></data>

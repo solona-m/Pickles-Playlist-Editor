@@ -37,7 +37,7 @@ public class BlendStemsWiringTests
         Assert.Contains("Copyright (c) Meta Platforms, Inc. and affiliates.", lic);
         Assert.Contains(@"<None Include=""licenses\*.txt"" CopyToOutputDirectory=""PreserveNewest"" />", Src("Pickles Playlist Editor.csproj"));
         string notices = Src("THIRD-PARTY-NOTICES.md");
-        Assert.Contains("## HTDemucs model (downloaded only when Blend uses AI stems)", notices);
+        Assert.Contains("## HTDemucs model (downloaded only when Blend separates stems)", notices);
         Assert.Contains("licenses/Demucs-MIT.txt", notices);
         Assert.Contains("8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4", notices);
         string check = Src("devtools/CheckBuildOutput.ps1");

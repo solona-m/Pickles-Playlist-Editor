@@ -157,7 +157,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex)
             {
-                Logger.LogWarn("Blend: AI stems unavailable: {Error}", ex.Message);
+                Logger.LogWarn("Blend: stem separation unavailable: {Error}", ex.Message);
                 return new StemsRequest(null, StemsFallback.DownloadFailed);
             }
         }

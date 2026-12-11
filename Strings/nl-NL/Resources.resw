@@ -612,19 +612,19 @@ Wil je doorgaan?</value></data>
   <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} nummers</value></data>
   <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 nummer</value></data>
   <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (ingesteld als je op OK drukt)</value></data>
-  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>AI-stems</value></data>
-  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splitst elke beat-gematchte overgang in drums, bas en zang met een machine-learningmodel (HTDemucs) dat op deze computer draait, zodat beats en baslijnen netjes wisselen en twee zangpartijen nooit overlappen. Het model wordt eenmalig gedownload (ongeveer {0} MB) zodra het nodig is. Mixen duurt langer.</value></data>
-  <data name="Stems_Title" xml:space="preserve"><value>AI-stems</value></data>
-  <data name="Stems_Consent_Title" xml:space="preserve"><value>Het AI-stemsmodel downloaden?</value></data>
-  <data name="Stems_Consent_Content" xml:space="preserve"><value>AI-stems splitsen elke overgang in drums, bas en zang met HTDemucs, een machine-learningmodel dat op deze computer draait. Het is geen generatieve AI en je nummers verlaten deze computer nooit.&#10;&#10;Het model wordt eenmalig gedownload (ongeveer {0} MB) van {2} naar {1}. Mixen duurt langer terwijl de stems worden gescheiden. Annuleer om standaardovergangen te gebruiken; je kunt AI-stems weer aanzetten in het Blend-paneel.</value></data>
-  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Het AI-stemsmodel downloaden</value></data>
-  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Het AI-stemsmodel is niet gedownload: {0} Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
-  <data name="Stems_LowDisk" xml:space="preserve"><value>Er is niet genoeg vrije ruimte voor het AI-stemsmodel: ongeveer {0} MB is nodig in {1}. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
-  <data name="Stems_NotFound" xml:space="preserve"><value>Het AI-stemsmodel is nog niet beschikbaar om te downloaden. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Stems scheiden</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splitst elke beat-gematchte overgang in drums, bas en zang met een stemscheidingsmodel (HTDemucs) dat op deze computer draait, zodat beats en baslijnen netjes wisselen en twee zangpartijen nooit overlappen. Het model wordt eenmalig gedownload (ongeveer {0} MB) zodra het nodig is. Mixen duurt langer.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stemscheiding</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Het stemscheidingsmodel downloaden?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Stemscheiding splitst elke overgang in drums, bas en zang met HTDemucs, een model dat op deze computer draait. Het maakt of verandert geen muziek en je nummers verlaten deze computer nooit.&#10;&#10;Het model wordt eenmalig gedownload (ongeveer {0} MB) van {2} naar {1}. Mixen duurt langer terwijl de stems worden gescheiden. Annuleer om standaardovergangen te gebruiken; je kunt Stems scheiden weer aanzetten in het Blend-paneel.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Het stemscheidingsmodel downloaden</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Het stemscheidingsmodel is niet gedownload: {0} Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Er is niet genoeg vrije ruimte voor het stemscheidingsmodel: ongeveer {0} MB is nodig in {1}. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Het stemscheidingsmodel is nog niet beschikbaar om te downloaden. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
   <data name="Prog_BlendSeparating" xml:space="preserve"><value>Stems scheiden (overgang {0} van {1})…</value></data>
   <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Stems scheiden (overgang {0} van {1}, nog ongeveer {2})…</value></data>
-  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, AI-stems</value></data>
-  <data name="Blend_StemsFallback" xml:space="preserve"><value>Er zijn standaardovergangen gebruikt in plaats van AI-stems: {0}.</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, gescheiden stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Er zijn standaardovergangen gebruikt in plaats van gescheiden stems: {0}.</value></data>
   <data name="Stems_Reason_Declined" xml:space="preserve"><value>de download is geweigerd</value></data>
   <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>de download is geannuleerd</value></data>
   <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>het model kon niet worden gedownload</value></data>
