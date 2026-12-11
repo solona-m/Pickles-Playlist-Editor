@@ -50,6 +50,7 @@ public sealed class WaveformWiringTests
     {
         var r = Run;
         Assert.Contains("SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName)", r);
+        Assert.Contains("o => EnergyLibrary.RelOf(o, baselineKey)", r); // one baseline read, not one per option
         int build = At(r, "WaveformSong.Build(");
         At(r, "HasAllStats(rel) && WaveformSettled(waveform, rel)", build);
         At(r, "StatsPlan.Build(entries, settled)", build);

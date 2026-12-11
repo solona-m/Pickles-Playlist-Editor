@@ -111,7 +111,6 @@ namespace Pickles_Playlist_Editor
                                 !LibraryReadGate.Shared.IsFree, LibraryReadGate.Shared.Holder))));
                 analysed = plan.ToDetect.Count - detectFailed.Count;
                 // Envelope-only songs aren't stats failures.
-
                 var (failed, statsSkipped) = StatsPlan.StatsFailures(detectFailed, skipped, HasAllStats);
                 skipped = statsSkipped;
                 failedRels = failed.Count;

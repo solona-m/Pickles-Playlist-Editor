@@ -298,14 +298,13 @@ public sealed class WaveformStoreTests : IDisposable
     [InlineData(false, true, 59950, true)]
     [InlineData(false, true, 30000, false)]
     [InlineData(false, false, 60000, false)]
-    [InlineData(false, false, 59900, true, "ioe")]
+    [InlineData(false, false, 59900, false, "ioe")] // a deterministic failure late in the limit is not a timeout
     [InlineData(false, true, 59900, true)]
     [InlineData(false, true, 59899, false)]
     public void LimitRanOut_Rules(bool cancelled, bool ffmpegTimeout, int elapsedMs, bool expected, string? other = null)
     {
         Exception ex = ffmpegTimeout ? new InvalidOperationException("x", new TimeoutException())
             : other == "ioe" ? new InvalidOperationException("no inner") : new IOException();
-        if (other == "ioe") expected = false; // a deterministic failure late in the limit is not a timeout
         Assert.Equal(expected, WaveformStore.LimitRanOut(ex, cancelled, TimeSpan.FromMilliseconds(elapsedMs), TimeSpan.FromSeconds(60)));
     }
 
