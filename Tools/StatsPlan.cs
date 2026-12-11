@@ -38,5 +38,30 @@ namespace Pickles_Playlist_Editor.Tools
                 if (seen.Add(e.Rel) && !hasAllStats(e.Rel)) detect.Add(e.Rel);
             return new StatsPlan(entries, detect);
         }
+
+        /// <summary>Stable: songs still missing a stat before those that only need their waveform.</summary>
+        public static List<string> IncompleteFirst(IReadOnlyList<string> rels, Func<string, bool> hasAllStats)
+        {
+            var incomplete = new List<string>();
+            var rest = new List<string>();
+            foreach (var r in rels) (hasAllStats(r) ? rest : incomplete).Add(r);
+            incomplete.AddRange(rest);
+            return incomplete;
+        }
+
+        /// <summary>The loop's failures (skipped ones last) narrowed to songs still missing a stat.</summary>
+        public static (List<string> Failed, int Skipped) StatsFailures(IReadOnlyList<string> failed, int skipped, Func<string, bool> hasAllStats)
+        {
+            int tail = Math.Clamp(skipped, 0, failed.Count);
+            var kept = new List<string>();
+            int keptSkipped = 0;
+            for (int i = 0; i < failed.Count; i++)
+            {
+                if (hasAllStats(failed[i])) continue;
+                kept.Add(failed[i]);
+                if (i >= failed.Count - tail) keptSkipped++;
+            }
+            return (kept, keptSkipped);
+        }
     }
 }

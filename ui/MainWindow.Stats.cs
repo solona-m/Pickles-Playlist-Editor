@@ -75,11 +75,22 @@ namespace Pickles_Playlist_Editor
                 SetStatsProgress(AppStrings.Prog_ComputingStats, 0);
                 var entries = StatsPlan.Snapshot(targets, Playlist.GetScdPath, o => _backfilledOptions.Contains(o));
                 entryCount = entries.Count;
-                var plan = await Task.Run(() => { using (ThreadPriorityScope.Background()) return StatsPlan.Build(entries, HasAllStats); }, ct);
+                // Ordinary passes also give each song its waveform envelope; a re-rank stays quick.
+                var waveform = rerankEnergy ? null : WaveformSong.Build(Path.Combine(Settings.PenumbraLocation, Settings.ModName), targets.Select(t => t.option), Playlist.GetScdPath);
+                Func<string, bool> settled = waveform == null ? HasAllStats : rel => HasAllStats(rel) && WaveformSettled(waveform, rel);
+                var plan = await Task.Run(() =>
+                {
+                    using (ThreadPriorityScope.Background())
+                    {
+                        var p = StatsPlan.Build(entries, settled);
+                        return p with { ToDetect = StatsPlan.IncompleteFirst(p.ToDetect, HasAllStats) };
+                    }
+                }, ct);
                 var names = new Dictionary<string, string>(StringComparer.Ordinal);
                 foreach (var e in entries) names.TryAdd(e.Rel, $"{e.PlaylistName}/{e.Name}");
                 Logger.LogInfo("Stats pass {Kind} started: {ToDetect} song(s) to analyse of {Entries}", ticket.Kind, plan.ToDetect.Count, entryCount);
-                var failed = await StatsDetectLoop.RunAsync(plan.ToDetect, (Func<string, CancellationToken, bool>)DetectOne, () => !IsForegroundBusy(), WaitUntilIdleAsync,
+                s_waveformTargets = waveform;
+                var detectFailed = await StatsDetectLoop.RunAsync(plan.ToDetect, (Func<string, CancellationToken, bool>)DetectOne, () => !IsForegroundBusy(), WaitUntilIdleAsync,
                     LibraryReadGate.Shared, ct,
                     (done, total) => SetStatsProgress(AppStrings.ProgComputingStats(done, total), done * 100 / Math.Max(1, total)),
                     StatsDetectLimits.Default,
@@ -95,11 +106,14 @@ namespace Pickles_Playlist_Editor
                             (int)elapsed.TotalSeconds, i + 1, plan.ToDetect.Count,
                             StatsWaitReason.Describe(_busyOverlayVisible, OpenPopups().Any(p => p.Child is ContentDialog), _dialogGate.CurrentCount == 0,
                                 !LibraryReadGate.Shared.IsFree, LibraryReadGate.Shared.Holder))));
+                // Envelope-only songs aren't stats failures.
+                var (failed, statsSkipped) = StatsPlan.StatsFailures(detectFailed, skipped, HasAllStats);
+                skipped = statsSkipped;
                 failedRels = failed.Count;
                 if (failed.Count > 0)
                     Logger.LogWarn("Stats: {Count} song(s) not analysed: {Songs}", failed.Count,
                         string.Join("; ", failed.Take(10).Select(r => names.TryGetValue(r, out var n) ? $"{n} ({r})" : r)) + (failed.Count > 10 ? "; ..." : ""));
-                analysed = plan.ToDetect.Count - failedRels;
+                analysed = plan.ToDetect.Count - detectFailed.Count;
                 var failedSet = new HashSet<string>(failed, StringComparer.Ordinal);
                 failedSongs.AddRange(entries.Where(e => failedSet.Contains(e.Rel)).Select(e => $"{e.PlaylistName}/{e.Name}"));
 
@@ -119,6 +133,7 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex) { end = StatsPassEnd.Error; Logger.LogError("Stats pass failed: {Error}", ex); }
             finally
             {
+                s_waveformTargets = null;
                 _statsGate.End(ticket); // first, so nothing below can leave the gate held
                 try { ClearStatsProgress(); } catch (Exception ex) { Logger.LogWarn("Stats: status bar not cleared: {Error}", ex.Message); }
                 if (ticket.Kind == StatsPassKind.Auto) SettleAutoAttempt(AutoStatsRules.KeepsAttempt(end, saveErrors.Count, stoppedEarly));
@@ -175,9 +190,16 @@ namespace Pickles_Playlist_Editor
         private sealed record DetectStep(string Rel, string Step, string SizeKb);
         private static volatile DetectStep? s_detectStep;
 
+        // The waveform rels of each stats rel, for the pass running now; null on a re-rank or between passes.
+        private static volatile WaveformTargets? s_waveformTargets;
+
+        private static bool WaveformSettled(WaveformTargets w, string rel) =>
+            w.For(rel).All(r => ModPath.ResolveInside(w.ModRoot, r) is not { } full || !File.Exists(full) || WaveformStore.Default.IsSettled(full));
+
         // The cache-first detectors with the exact rel; true when all four stats are now cached.
         private static bool DetectOne(string rel, CancellationToken token)
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 s_detectStep = new DetectStep(rel, "size", "?"); // a hung size read shows as such
@@ -190,9 +212,30 @@ namespace Pickles_Playlist_Editor
                 BPMDetector.GetDuration(rel);
                 s_detectStep = new DetectStep(rel, "Energy", size);
                 EnergyDetector.GetFromSCD(rel, token);
+                s_detectStep = new DetectStep(rel, "Waveform", size);
+                WaveformStep(rel, token, sw);
                 return HasAllStats(rel);
             }
             finally { if (s_detectStep?.Rel == rel) s_detectStep = null; } // a late, abandoned worker leaves the next song's step alone
+        }
+
+        // Envelopes for the song's files, inside what the song's time limit leaves; never fails the song.
+        private static void WaveformStep(string rel, CancellationToken token, System.Diagnostics.Stopwatch sw)
+        {
+            var targets = s_waveformTargets;
+            if (targets == null) return;
+            foreach (var r in targets.For(rel))
+            {
+                if (ModPath.ResolveInside(targets.ModRoot, r) is not { } full || !File.Exists(full)) continue;
+                if (WaveformStore.StepBudget(sw.Elapsed, StatsDetectLimits.Default.Timeout, WaveformStore.Budget) is not { } b)
+                {
+                    Logger.LogInfo("Waveform skipped for {File}: {Error}", Path.GetFileName(full), "no time left");
+                    return;
+                }
+                try { WaveformStore.Default.EnsureFor(full, token, b); }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { Logger.LogWarn("Waveform failed for {File}: {Error}", Path.GetFileName(full), ex.GetType().Name); }
+            }
         }
 
         private static string SizeKb(string rel)

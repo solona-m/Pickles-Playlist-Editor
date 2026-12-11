@@ -22,12 +22,13 @@ namespace Pickles_Playlist_Editor.Utils
 
         // Plain transcode to Vorbis: no padding or normalization, so it plays what the game plays.
         // -y: the destination may already exist.
-        public static void TranscodeToOgg(string sourcePath, string oggName, long? loopStartSamples, long? loopEndSamples, TimeSpan? timeout = null)
+        public static void TranscodeToOgg(string sourcePath, string oggName, long? loopStartSamples, long? loopEndSamples, TimeSpan? timeout = null,
+            bool quietLog = false)
         {
             string loopArgs = "";
             if (loopStartSamples.HasValue) loopArgs += $" -metadata LoopStart={loopStartSamples.Value}";
             if (loopEndSamples.HasValue) loopArgs += $" -metadata LoopEnd={loopEndSamples.Value}";
-            Run($"-y -i \"{sourcePath}\" -vn -map_metadata -1{loopArgs} -acodec libvorbis -f ogg -q:a 7 \"{oggName}\"", timeout ?? TranscodeTimeout);
+            Run($"-y -i \"{sourcePath}\" -vn -map_metadata -1{loopArgs} -acodec libvorbis -f ogg -q:a 7 \"{oggName}\"", timeout ?? TranscodeTimeout, quietLog: quietLog);
         }
 
         internal static readonly TimeSpan TranscodeTimeout = TimeSpan.FromMinutes(2);
@@ -215,7 +216,8 @@ namespace Pickles_Playlist_Editor.Utils
             File.Move(tmp, oggName,true);
         }
 
-        private static string Run(string arguments, TimeSpan? timeout = null, bool lowPriority = false)
+        // quietLog: a failure logs only the exit code, not the args or output (they hold temp paths).
+        private static string Run(string arguments, TimeSpan? timeout = null, bool lowPriority = false, bool quietLog = false)
         {
             using var process = new Process();
             process.StartInfo.FileName = "ffmpeg.exe";
@@ -257,7 +259,8 @@ namespace Pickles_Playlist_Editor.Utils
                 // flags, every bundled library — so throwing the whole thing pushed the one line
                 // that explains the failure off the bottom of the dialog. A user reporting "the
                 // equalizer is broken" would send back a screenshot of the build configuration.
-                Logger.LogError("ffmpeg exited {Code} for: ffmpeg {Args}\n{Output}",
+                if (quietLog) Logger.LogError("ffmpeg exited {Code}", process.ExitCode);
+                else Logger.LogError("ffmpeg exited {Code} for: ffmpeg {Args}\n{Output}",
                     process.ExitCode, arguments, message);
                 throw new InvalidOperationException(Summarize(message));
             }
