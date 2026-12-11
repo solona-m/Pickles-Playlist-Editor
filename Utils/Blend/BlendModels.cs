@@ -39,9 +39,19 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
     internal sealed record BlendSource(string DisplayName, string PlaylistName, string ScdRel);
 
-    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options);
+    /// <summary>AiStems: separate beat-matched transitions with HTDemucs (falls back to the standard engine).</summary>
+    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options, bool AiStems = false);
 
-    internal enum BlendPhase { Preparing, Analysing, Rendering, Saving }
+    internal enum BlendPhase { Preparing, Analysing, Separating, Rendering, Saving }
+
+    /// <summary>Why a blend used standard transitions instead of AI stems.</summary>
+    internal enum StemsFallback { None, Declined, DownloadCancelled, DownloadFailed, NotAvailableYet, LowDiskDownload, LowDiskTemp, LowMemory, ModelLoadFailed, SeparationFailed }
+
+    /// <summary>The resolver's answer: a ready model, or why not. Silent: the summary leaves the reason out.</summary>
+    internal sealed record StemsRequest(string? ModelPath, StemsFallback Fallback, bool Silent = false);
+
+    /// <summary>A transition's stem files (plan-rate source frames [From, To)); a null file means no partial weights.</summary>
+    internal sealed record TransitionStems(string? AFile, long AFrom, long ATo, string? BFile, long BFrom, long BTo);
 
     /// <summary>Waiting: blocked on the library read gate (another pass holds it).</summary>
     internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false);
