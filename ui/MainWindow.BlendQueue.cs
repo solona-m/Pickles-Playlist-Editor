@@ -19,6 +19,7 @@ namespace Pickles_Playlist_Editor
     public sealed partial class MainWindow
     {
         private static readonly int[] BarChoices = { 8, 16, 32 };
+        private const int DefaultBars = 32;
 
         private readonly BlendQueue _blendQueue = new();
         private MenuFlyoutItem _addToBlendMenuItem = null!;
@@ -38,7 +39,7 @@ namespace Pickles_Playlist_Editor
         private void InitBlendPane()
         {
             foreach (int bars in BarChoices) BlendBarsBox.Items.Add(new ComboBoxItem { Content = AppStrings.BlendBars(bars), Tag = bars });
-            BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, new BlendOptions().Bars);
+            BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, DefaultBars);
             AutomationProperties.SetName(BlendQueueList, AppStrings.BlendQueue_ListName);
             AutomationProperties.SetName(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
@@ -72,7 +73,7 @@ namespace Pickles_Playlist_Editor
             ? current.Options.Select(o => o.Name ?? "").ToList() : new List<string>();
 
         private BlendOptions BlendOptionsFromPane() => new(
-            BlendBarsBox.SelectedItem is ComboBoxItem { Tag: int bars } ? bars : new BlendOptions().Bars,
+            BlendBarsBox.SelectedItem is ComboBoxItem { Tag: int bars } ? bars : DefaultBars,
             BlendBeatMatchCheckBox.IsChecked == true,
             BlendBassSwapCheckBox.IsChecked == true,
             BlendDrumsFirstCheckBox.IsChecked == true);
