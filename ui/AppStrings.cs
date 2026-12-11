@@ -154,6 +154,18 @@ namespace Pickles_Playlist_Editor
             string.Format(_r.GetString("AiScore_Summary"), scored, noScore, failed, cached);
         public static string AiScore_SummarySkipped => _r.GetString("AiScore_SummarySkipped");
         public static string Summary_AiScore => _r.GetString("Summary_AiScore");
+        public static string Stems_Title => _r.GetString("Stems_Title");
+        public static string Stems_Consent_Title => _r.GetString("Stems_Consent_Title");
+        public static string StemsConsent(long mb, string folder, string sources) => string.Format(_r.GetString("Stems_Consent_Content"), mb, folder, sources);
+        public static string Stems_Downloading_Title => _r.GetString("Stems_Downloading_Title");
+        public static string StemsDownloadFailed(string reason) => string.Format(_r.GetString("Stems_DownloadFailed"), reason);
+        public static string StemsLowDisk(long mb, string folder) => string.Format(_r.GetString("Stems_LowDisk"), mb, folder);
+        public static string Stems_NotFound => _r.GetString("Stems_NotFound");
+        public static string BlendAiStemsTip(long mb) => string.Format(_r.GetString("BlendAiStems_Tip"), mb);
+        public static string BlendSeparating(int i, int n) => string.Format(_r.GetString("Prog_BlendSeparating"), i, n);
+        public static string BlendSeparatingEta(int i, int n, string left) => string.Format(_r.GetString("Prog_BlendSeparatingEta"), i, n, left);
+        public static string BlendAiStems(string reason) => string.Format(_r.GetString("Blend_AiStems"), reason);
+        public static string BlendStemsFallback(string reason) => string.Format(_r.GetString("Blend_StemsFallback"), reason);
         public static string ProgAiScoring(int done, int total) => string.Format(_r.GetString("Prog_AiScoring"), done, total);
         public static string Prog_ComputingStats => _r.GetString("Prog_ComputingStats");
         public static string ProgComputingStats(int done, int total) => string.Format(_r.GetString("Prog_ComputingStatsCount"), done, total);

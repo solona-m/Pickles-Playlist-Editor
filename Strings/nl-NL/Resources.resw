@@ -598,4 +598,26 @@ Wil je doorgaan?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Die nummers staan al in de mixwachtrij.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" heeft nog geen BPM of toonsoort, dus de bibliotheek is niet gefilterd.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>De modmap is gewijzigd, dus de mixwachtrij is leeggemaakt.</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>AI-stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splitst elke beat-gematchte overgang in drums, bas en zang met een machine-learningmodel (HTDemucs) dat op deze computer draait, zodat beats en baslijnen netjes wisselen en twee zangpartijen nooit overlappen. Het model wordt eenmalig gedownload (ongeveer {0} MB) zodra het nodig is. Mixen duurt langer.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>AI-stems</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Het AI-stemsmodel downloaden?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>AI-stems splitsen elke overgang in drums, bas en zang met HTDemucs, een machine-learningmodel dat op deze computer draait. Het is geen generatieve AI en je nummers verlaten deze computer nooit.&#10;&#10;Het model wordt eenmalig gedownload (ongeveer {0} MB) van {2} naar {1}. Mixen duurt langer terwijl de stems worden gescheiden. Annuleer om standaardovergangen te gebruiken; je kunt AI-stems weer aanzetten in het Blend-paneel.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Het AI-stemsmodel downloaden</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Het AI-stemsmodel is niet gedownload: {0} Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Er is niet genoeg vrije ruimte voor het AI-stemsmodel: ongeveer {0} MB is nodig in {1}. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Het AI-stemsmodel is nog niet beschikbaar om te downloaden. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>Stems scheiden (overgang {0} van {1})…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Stems scheiden (overgang {0} van {1}, nog ongeveer {2})…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, AI-stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Er zijn standaardovergangen gebruikt in plaats van AI-stems: {0}.</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>de download is geweigerd</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>de download is geannuleerd</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>het model kon niet worden gedownload</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>het model is nog niet beschikbaar om te downloaden</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>er is niet genoeg schijfruimte voor het model</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>er is niet genoeg schijfruimte voor de stems</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>er is niet genoeg geheugen</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>het model kon niet worden geladen</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>het scheiden van de stems is mislukt</value></data>
 </root>

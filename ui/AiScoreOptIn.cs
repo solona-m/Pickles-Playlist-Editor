@@ -11,11 +11,12 @@ using System.Threading.Tasks;
 
 namespace Pickles_Playlist_Editor
 {
-    internal enum AiOptInOutcome { Enabled, AlreadyReady, Declined, Cancelled, Failed, NotFound, LowDisk }
+    /// <summary>NotShown: the consent dialog never opened; only the stems opt-in reports it, the AI score sees Declined.</summary>
+    internal enum AiOptInOutcome { Enabled, AlreadyReady, Declined, Cancelled, Failed, NotFound, LowDisk, NotShown }
 
-    internal sealed record AiConsent(long Bytes, string Folder, IReadOnlyList<string> Sources, bool Redownload);
+    internal sealed record AiConsent(long Bytes, string Folder, IReadOnlyList<string> Sources, bool Redownload, AiAssetKind Kind = AiAssetKind.Score);
 
-    internal sealed record AiOptInReport(AiOptInOutcome Outcome, AiAssetFailure Failure, long BytesNeeded, string Folder);
+    internal sealed record AiOptInReport(AiOptInOutcome Outcome, AiAssetFailure Failure, long BytesNeeded, string Folder, AiAssetKind Kind = AiAssetKind.Score);
 
     /// <summary>What the opt-in needs from the window. Gets data, never text, so the flow is testable without WinUI.</summary>
     internal interface IAiOptInUi
@@ -23,6 +24,9 @@ namespace Pickles_Playlist_Editor
         Task<bool> ConfirmAsync(AiConsent consent);
         Task<AiAssetResult> RunWithProgressAsync(Func<IProgress<AiAssetProgress>, CancellationToken, Task<AiAssetResult>> work);
         Task ShowOutcomeAsync(AiOptInReport report);
+
+        /// <summary>Like <see cref="ConfirmAsync"/>, but tells a dialog that never opened from a decline.</summary>
+        async Task<AiConsentAnswer> AskAsync(AiConsent consent) => await ConfirmAsync(consent) ? AiConsentAnswer.Accepted : AiConsentAnswer.Declined;
     }
 
     /// <summary>Turning the AI score on: check the files, ask, download with progress and cancel, report.</summary>
@@ -31,44 +35,9 @@ namespace Pickles_Playlist_Editor
         public static async Task<AiOptInOutcome> RunAsync(IAiOptInUi ui, AiAssetDownloadService service, Func<long, string, bool> hasFreeSpace,
             Action<bool> setEnabled, bool redownload)
         {
-            string folder = Path.GetDirectoryName(service.PathFor(AiAssets.Model))!;
-            bool ready = await Task.Run(() => { using (ThreadPriorityScope.BelowNormal()) return service.IsReady(); });
-            if (ready)
-            {
-                setEnabled(true);
-                if (!redownload) await ui.ShowOutcomeAsync(new(AiOptInOutcome.AlreadyReady, AiAssetFailure.None, 0, folder));
-                return AiOptInOutcome.AlreadyReady;
-            }
-
-            if (!await ui.ConfirmAsync(new AiConsent(AiAssets.TotalBytes, folder, AiAssets.SourceHosts, redownload)))
-                return AiOptInOutcome.Declined;
-
-            long needed = AiAssets.TotalBytes + AiAssets.TotalBytes / 10;
-            if (!hasFreeSpace(needed, folder))
-            {
-                await ui.ShowOutcomeAsync(new(AiOptInOutcome.LowDisk, AiAssetFailure.Disk, needed, folder));
-                return AiOptInOutcome.LowDisk;
-            }
-
-            AiAssetResult result;
-            try { result = await ui.RunWithProgressAsync((progress, ct) => service.EnsureAsync(progress, ct)); }
-            catch (OperationCanceledException)
-            {
-                // Only reached after the download task has finished: the progress UI awaits it before returning.
-                await ui.ShowOutcomeAsync(new(AiOptInOutcome.Cancelled, AiAssetFailure.None, 0, folder));
-                return AiOptInOutcome.Cancelled;
-            }
-
-            if (result.Ok)
-            {
-                setEnabled(true);
-                if (!redownload) await ui.ShowOutcomeAsync(new(AiOptInOutcome.Enabled, AiAssetFailure.None, 0, folder));
-                return AiOptInOutcome.Enabled;
-            }
-            Logger.LogWarn("AI score download failed: {Detail}", result.Detail);
-            var outcome = result.Failure == AiAssetFailure.NotFound ? AiOptInOutcome.NotFound : AiOptInOutcome.Failed;
-            await ui.ShowOutcomeAsync(new(outcome, result.Failure, 0, folder));
-            return outcome;
+            var outcome = await AiAssetOptIn.RunAsync(ui, AiAssets.Score, AiAssetKind.Score, service, hasFreeSpace, setEnabled,
+                new AiOptInFlags(redownload, AnnounceReady: !redownload, AnnounceCancel: true));
+            return outcome == AiOptInOutcome.NotShown ? AiOptInOutcome.Declined : outcome;
         }
 
         public static bool HasFreeSpace(long bytes, string folder)
@@ -97,27 +66,33 @@ namespace Pickles_Playlist_Editor
         }
     }
 
-    /// <summary>The opt-in's dialogs. Each show goes through the window's dialog gate, one dialog at a time.</summary>
-    internal sealed class ContentDialogOptInUi(Func<XamlRoot> xamlRoot, Func<ContentDialog, Task<ContentDialogResult>> showGated) : IAiOptInUi
+    /// <summary>The opt-in's dialogs, worded for the AI score or for Blend's stems. Each show goes through the window's dialog gate.</summary>
+    internal sealed class ContentDialogOptInUi(Func<XamlRoot> xamlRoot, Func<ContentDialog, Task<ContentDialogResult>> showGated,
+        AiAssetKind kind = AiAssetKind.Score) : IAiOptInUi
     {
         private static long Mb(long bytes) => (bytes + 999_999) / 1_000_000;
+        private bool Stems => kind == AiAssetKind.Stems;
 
-        public async Task<bool> ConfirmAsync(AiConsent c)
+        public async Task<bool> ConfirmAsync(AiConsent c) => await AskAsync(c) == AiConsentAnswer.Accepted;
+
+        public async Task<AiConsentAnswer> AskAsync(AiConsent c)
         {
+            string text = Stems ? AppStrings.StemsConsent(Mb(c.Bytes), c.Folder, string.Join(", ", c.Sources))
+                : c.Redownload ? AppStrings.AiScoreRedownload(Mb(c.Bytes)) : AppStrings.AiScoreConsent(Mb(c.Bytes), c.Folder, string.Join(", ", c.Sources));
             var dialog = new ContentDialog
             {
-                Title = AppStrings.AiScore_Consent_Title,
-                Content = new TextBlock
-                {
-                    Text = c.Redownload ? AppStrings.AiScoreRedownload(Mb(c.Bytes)) : AppStrings.AiScoreConsent(Mb(c.Bytes), c.Folder, string.Join(", ", c.Sources)),
-                    TextWrapping = TextWrapping.Wrap,
-                },
+                Title = Stems ? AppStrings.Stems_Consent_Title : AppStrings.AiScore_Consent_Title,
+                Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
                 PrimaryButtonText = AppStrings.AiScore_Btn_Download,
                 CloseButtonText = AppStrings.Btn_Cancel,
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = xamlRoot(),
             };
-            return await showGated(dialog) == ContentDialogResult.Primary;
+            bool opened = false;
+            dialog.Opened += (_, _) => opened = true;
+            var result = await showGated(dialog);
+            if (result == ContentDialogResult.Primary) return AiConsentAnswer.Accepted;
+            return opened ? AiConsentAnswer.Declined : AiConsentAnswer.NotShown; // None without Opened: it collided with another dialog
         }
 
         public async Task<AiAssetResult> RunWithProgressAsync(Func<IProgress<AiAssetProgress>, CancellationToken, Task<AiAssetResult>> work)
@@ -129,7 +104,7 @@ namespace Pickles_Playlist_Editor
             panel.Children.Add(bar);
             var dialog = new ContentDialog
             {
-                Title = AppStrings.AiScore_Downloading_Title,
+                Title = Stems ? AppStrings.Stems_Downloading_Title : AppStrings.AiScore_Downloading_Title,
                 Content = panel,
                 CloseButtonText = AppStrings.Btn_Cancel,
                 XamlRoot = xamlRoot(),
@@ -178,7 +153,12 @@ namespace Pickles_Playlist_Editor
 
         public async Task ShowOutcomeAsync(AiOptInReport r)
         {
-            string content = r.Outcome switch
+            string content = Stems ? r.Outcome switch
+            {
+                AiOptInOutcome.LowDisk => AppStrings.StemsLowDisk(Mb(r.BytesNeeded), r.Folder),
+                AiOptInOutcome.NotFound => AppStrings.Stems_NotFound,
+                _ => AppStrings.StemsDownloadFailed(AppStrings.Get(AiScoreText.FailureKey(r.Outcome, r.Failure) ?? "AiScore_Fail_Http")),
+            } : r.Outcome switch
             {
                 AiOptInOutcome.Enabled or AiOptInOutcome.AlreadyReady => AppStrings.AiScore_Ready,
                 AiOptInOutcome.LowDisk => AppStrings.AiScoreLowDisk(Mb(r.BytesNeeded), r.Folder),
@@ -187,7 +167,7 @@ namespace Pickles_Playlist_Editor
             };
             var dialog = new ContentDialog
             {
-                Title = AppStrings.Summary_AiScore,
+                Title = Stems ? AppStrings.Stems_Title : AppStrings.Summary_AiScore,
                 Content = new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap },
                 CloseButtonText = "OK",
                 XamlRoot = xamlRoot(),

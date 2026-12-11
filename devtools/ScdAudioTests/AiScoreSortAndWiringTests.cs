@@ -178,7 +178,7 @@ public class AiScoreSortAndWiringTests
     [Fact] // [EDGE-ai-score-45] the first 315 MB verification runs off the UI thread at low priority
     public void IsReady_RunsBelowNormal_OffThread()
     {
-        foreach (var src in new[] { Src("ui/MainWindow.AiScore.cs"), Src("ui/AiScoreOptIn.cs") })
+        foreach (var src in new[] { Src("ui/MainWindow.AiScore.cs"), Src("ui/AiAssetOptIn.cs") })
             Assert.Matches(@"Task\.Run\(\(\) => \{ using \(ThreadPriorityScope\.BelowNormal\(\)\) return \w+\.IsReady\(\); \}\)", src);
     }
 

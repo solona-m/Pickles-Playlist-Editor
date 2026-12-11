@@ -598,4 +598,26 @@
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>这些歌曲已在串烧队列中。</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>“{0}”还没有 BPM 或调性，因此未筛选歌曲库。</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>模组文件夹已更改，串烧队列已清空。</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>AI 分轨</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>使用在本机运行的机器学习模型 (HTDemucs) 将每个节拍匹配的过渡拆分为鼓、贝斯和人声，让节拍和贝斯线干净地切换，两段人声也不会重叠。首次需要时会下载一次模型（约 {0} MB）。混音会花更长时间。</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>AI 分轨</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>下载 AI 分轨模型？</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>AI 分轨使用 HTDemucs（在本机运行的机器学习模型）将每个过渡拆分为鼓、贝斯和人声。它不是生成式 AI，你的歌曲也绝不会离开这台电脑。&#10;&#10;模型只需下载一次（约 {0} MB），从 {2} 下载到 {1}。分离分轨时混音会花更长时间。点“取消”则使用标准过渡；之后可在混音面板中重新开启 AI 分轨。</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>正在下载 AI 分轨模型</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>未能下载 AI 分轨模型：{0} 本次混音改用标准过渡。</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>可用空间不足，无法存放 AI 分轨模型：{1} 中需要约 {0} MB。本次混音改用标准过渡。</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>AI 分轨模型暂时还无法下载。本次混音改用标准过渡。</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>正在分离分轨（第 {0}/{1} 个过渡）…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>正在分离分轨（第 {0}/{1} 个过渡，约剩 {2}）…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}，AI 分轨</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>已使用标准过渡代替 AI 分轨：{0}。</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>已拒绝下载</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>下载已取消</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>无法下载模型</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>模型暂时还无法下载</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>磁盘空间不足，无法存放模型</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>磁盘空间不足，无法存放分轨</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>内存不足</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>无法加载模型</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>分离分轨失败</value></data>
 </root>

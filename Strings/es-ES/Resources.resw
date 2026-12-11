@@ -598,4 +598,26 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Esas canciones ya están en la cola de mezcla.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" aún no tiene BPM ni tonalidad, así que la biblioteca no se ha filtrado.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>La carpeta del mod ha cambiado, así que se ha vaciado la cola de mezcla.</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Stems con IA</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Separa cada transición sincronizada en batería, bajo y voces con un modelo de aprendizaje automático (HTDemucs) que se ejecuta en este equipo, para que los ritmos y las líneas de bajo cambien limpiamente y dos voces nunca se superpongan. El modelo se descarga una vez (unos {0} MB) la primera vez que se necesita. La mezcla tarda más.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stems con IA</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>¿Descargar el modelo de stems con IA?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Los stems con IA separan cada transición en batería, bajo y voces con HTDemucs, un modelo de aprendizaje automático que se ejecuta en este equipo. No es IA generativa y tus canciones nunca salen de este equipo.&#10;&#10;El modelo se descarga una vez (unos {0} MB) desde {2} en {1}. La mezcla tarda más mientras se separan los stems. Cancela para usar transiciones estándar; puedes volver a activar los stems con IA en el panel Blend.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Descargando el modelo de stems con IA</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>No se descargó el modelo de stems con IA: {0} Esta mezcla usa transiciones estándar en su lugar.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>No hay suficiente espacio libre para el modelo de stems con IA: se necesitan unos {0} MB en {1}. Esta mezcla usa transiciones estándar en su lugar.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>El modelo de stems con IA aún no está disponible para descargar. Esta mezcla usa transiciones estándar en su lugar.</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>Separando stems (transición {0} de {1})…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Separando stems (transición {0} de {1}, faltan unos {2})…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, stems con IA</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Se usaron transiciones estándar en lugar de stems con IA: {0}.</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>se rechazó la descarga</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>se canceló la descarga</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>no se pudo descargar el modelo</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>el modelo aún no está disponible para descargar</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>no hay suficiente espacio en disco para el modelo</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>no hay suficiente espacio en disco para los stems</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>no hay suficiente memoria</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>no se pudo cargar el modelo</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>falló la separación de los stems</value></data>
 </root>

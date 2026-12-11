@@ -22,8 +22,8 @@ public class AiAssetPinTests
             .SelectMany(t => t.Value.EnumerateArray().Select(e => new AiAsset(
                 e.GetProperty("name").GetString()!, t.Name, e.GetProperty("bytes").GetInt64(), e.GetProperty("sha256").GetString()!)))
             .ToList();
-        Assert.Equal(fromJson, AiAssets.Files);
-        foreach (var a in AiAssets.Files)
+        Assert.Equal(fromJson, AiAssets.Files.Concat(AiAssets.StemFiles));
+        foreach (var a in AiAssets.Files.Concat(AiAssets.StemFiles))
         {
             Assert.Matches("^[0-9a-f]{64}$", a.Sha256);
             Assert.Matches(@"^aiscan-v\d+\z", a.Tag);
@@ -31,6 +31,31 @@ public class AiAssetPinTests
             Assert.InRange(a.Bytes, 1, 512L * 1024 * 1024 - 1); // Cloudflare's cacheable object limit
             Assert.Matches(s_workerRoute, $"/pickles/{a.Tag}/{a.Name}");
         }
+    }
+
+    [Fact] // [AC-blend-ai-stems-10] [EDGE-blend-ai-stems-34]
+    public void Pins_Stems_OwnTagAndFolder()
+    {
+        var m = Assert.Single(AiAssets.Stems.Files);
+        Assert.Equal(new AiAsset("htdemucs.onnx", "aiscan-v2", 174266049L, "9d212ba5e61d7a8212cf90198345629021ec09735b2adebaa5b3422f321b70a5"), m);
+        Assert.Equal(Path.Combine(AiAssets.DefaultRoot, "aiscan-v2"), AiAssets.Stems.Folder);
+        Assert.Equal(m.Bytes, AiAssets.Stems.TotalBytes);
+        Assert.Equal(AiAssets.TotalBytes, AiAssets.Score.TotalBytes);
+        Assert.DoesNotContain(AiAssets.Score.Files, f => f.Tag == m.Tag);
+        var src = AiAssetPinTests.Manifest().GetProperty("aiscan-v2")[0].GetProperty("source");
+        Assert.Equal("manual", src.GetProperty("kind").GetString());
+        Assert.Equal("8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4", src.GetProperty("weightsSha256").GetString());
+    }
+
+    [Fact] // [AC-blend-ai-stems-10]
+    public void BaseUrls_Stems_MirrorThenGitHub()
+    {
+        Assert.Equal(new[]
+        {
+            "https://dl.solona.info/pickles/aiscan-v2/",
+            "https://github.com/solona-m/Pickles-Playlist-Editor/releases/download/aiscan-v2/",
+        }, AiAssets.BaseUrls(AiAssets.StemsModel.Tag));
+        Assert.Matches(s_workerRoute, new Uri(AiAssets.BaseUrls(AiAssets.StemsModel.Tag)[0] + AiAssets.StemsModel.Name).AbsolutePath);
     }
 
     [Fact] // [EDGE-ai-assets-download-25]
@@ -59,11 +84,12 @@ public class AiAssetPinTests
         Assert.DoesNotContain(Path.DirectorySeparatorChar + "current" + Path.DirectorySeparatorChar, AiAssets.DefaultRoot + Path.DirectorySeparatorChar);
     }
 
-    [Fact] // [AC-ai-assets-download-8] [AC-ai-score-1] step 3 made the AI-score opt-in its only caller
-    public void OnlyTheAiScoreOptInCallsTheDownloader()
+    [Fact] // [AC-ai-assets-download-8] [AC-ai-score-1] [AC-blend-ai-stems-10] only the two opt-ins call the downloader
+    public void OnlyTheOptInsCallTheDownloader()
     {
         string root = Root();
-        var own = new[] { "AiAssetDownloadService.cs", "PinnedFileDownloader.cs", "AiAssets.cs", "MainWindow.AiScore.cs", "AiScoreOptIn.cs" };
+        var own = new[] { "AiAssetDownloadService.cs", "PinnedFileDownloader.cs", "AiAssets.cs", "MainWindow.AiScore.cs", "AiScoreOptIn.cs",
+            "AiAssetOptIn.cs", "MainWindow.BlendStems.cs" };
         var callers = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
             .Where(f => !Regex.IsMatch(Path.GetRelativePath(root, f), @"^(devtools|bin|obj|Releases[^\\/]*)[\\/]", RegexOptions.IgnoreCase))
             .Where(f => !own.Contains(Path.GetFileName(f)))
