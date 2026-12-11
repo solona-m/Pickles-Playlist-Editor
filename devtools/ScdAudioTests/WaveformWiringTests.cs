@@ -104,10 +104,17 @@ public sealed class WaveformWiringTests
         At(add, "ModPath.ResolveInside(root, r)", loop);
         int call = At(add, "WaveformStore.Default.EnsureFor(f, CancellationToken.None, WaveformStore.ImportBudget)", loop);
         int c = At(add, "catch (Exception ex) { Logger.LogWarn(\"Waveform not written on import for {File}: {Error}\", Path.GetFileName(targetPath), ex.GetType().Name); }", call);
-        // Still inside the energy block, before AddFiles' own catch.
+        // Before AddFiles' own catch.
         Assert.True(c < At(add, "Logger.LogError(\"Failed importing"));
-        var block = Method(add[energyBlock..], "if (energy != null)");
-        Assert.Contains("WaveformStore.Default.EnsureFor(", block);
+    }
+
+    [Fact] // blends import with MeasureEnergy off and still get a waveform
+    public void Import_WritesEnvelope_WithoutEnergy()
+    {
+        var add = Method(Src("Playlist.cs"), "static Option AddFiles(");
+        var block = Method(add[At(add, "if (energy != null)")..], "if (energy != null)");
+        Assert.DoesNotContain("WaveformStore.Default.EnsureFor(", block);
+        Assert.Contains("WaveformStore.Default.EnsureFor(", add);
     }
 
     [Fact] // [AC-song-waveform-6] [EDGE-song-waveform-5]
