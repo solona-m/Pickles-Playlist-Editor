@@ -163,6 +163,22 @@ public sealed class StemsResolverTests
         Assert.Empty(h.Applied);
     }
 
+    [Fact] // a failed download is suppressed until the box is ticked again
+    public void ClearSuppressed_AsksAgain()
+    {
+        var h = new Host { Outcome = AiOptInOutcome.Failed };
+        var res = h.Resolver();
+        res.Resolve(default);
+        res.Resolve(default);
+        Assert.Equal(1, h.Ui.Posted);
+        h.Session.ClearSuppressed();
+        h.Outcome = AiOptInOutcome.Enabled;
+        Assert.Equal(StemsFallback.None, res.Resolve(default).Fallback);
+        Assert.Equal(2, h.Ui.Posted);
+        string changed = BlendStemsWiringTests.Method(File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "MainWindow.BlendStems.cs")), "private void BlendAiStems_Changed(");
+        Assert.Contains("if (on) _stemsSession.ClearSuppressed();", changed);
+    }
+
     [Fact] // unknown total RAM doesn't block the stems
     public void UnknownTotalRam_NotLowMemory() =>
         Assert.Equal(StemsFallback.None, new Host { Total = -1, Ready = true }.Resolver().Resolve(default).Fallback);

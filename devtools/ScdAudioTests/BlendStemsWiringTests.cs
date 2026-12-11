@@ -84,7 +84,8 @@ public class BlendStemsWiringTests
         Assert.Contains("BlendAiStemsCheckBox.IsChecked = Settings.BlendAiStems;", Method(ui, "private void InitBlendStems()"));
         string changed = Method(ui, "private void BlendAiStems_Changed(");
         Assert.Contains("if (_initStems || !_blendPaneReady) return;", changed);
-        Assert.Contains("Settings.BlendAiStems = BlendAiStemsCheckBox.IsChecked == true;", changed);
+        Assert.Contains("bool on = BlendAiStemsCheckBox.IsChecked == true;", changed);
+        Assert.Contains("Settings.BlendAiStems = on;", changed);
         Assert.Matches(@"Checked=""BlendAiStems_Changed"" Unchecked=""BlendAiStems_Changed""", Src("ui/MainWindow.xaml"));
         Assert.Contains("InitBlendStems();", Method(Src("ui/MainWindow.BlendQueue.cs"), "private void InitBlendPane()"));
     }

@@ -121,6 +121,15 @@ public sealed class BlendStemPhaseTests : IDisposable
             Directory.GetFiles(_dir, "stems-*.f32").Select(Path.GetFileName).Order());
     }
 
+    [Fact] // a cancellation nobody asked for falls back instead of failing the blend
+    public void ForeignOce_FallsBack()
+    {
+        var r = Run(Ready, _ => new FakeSeparator { DuringSeparate = _ => throw new TaskCanceledException() });
+        Assert.Equal(StemsFallback.SeparationFailed, r.Fallback);
+        Assert.Empty(r.Stems);
+        Assert.Equal(StemsFallback.ModelLoadFailed, Run(Ready, _ => throw new TaskCanceledException()).Fallback);
+    }
+
     [Fact] // unknown free space doesn't block the stems
     public void UnknownFreeSpace_Separates() =>
         Assert.Equal(StemsFallback.None, Run(Ready, _ => new FakeSeparator(), free: -1).Fallback);

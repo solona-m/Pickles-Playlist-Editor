@@ -67,7 +67,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             using var priority = ThreadPriorityScope.BelowNormal();
             IStemSeparator separator;
             try { separator = separatorFactory(request.ModelPath); }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception ex) { return Fallback(StemsFallback.ModelLoadFailed, ex.Message); }
 
             var stems = new Dictionary<int, TransitionStems>();
@@ -101,7 +101,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                         }
                         stems[w.Index] = new TransitionStems(a, w.AFrom, w.ATo, b, w.BFrom, w.BTo);
                     }
-                    catch (OperationCanceledException) { throw; }
+                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                     catch (Exception ex)
                     {
                         Logger.LogWarn("Blend: AI stems failed on transition {Index}, standard transitions from there: {Error}", w.Index, ex.Message);

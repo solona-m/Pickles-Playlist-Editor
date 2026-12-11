@@ -30,7 +30,9 @@ namespace Pickles_Playlist_Editor
         private void BlendAiStems_Changed(object sender, RoutedEventArgs e)
         {
             if (_initStems || !_blendPaneReady) return;
-            Settings.BlendAiStems = BlendAiStemsCheckBox.IsChecked == true;
+            bool on = BlendAiStemsCheckBox.IsChecked == true;
+            Settings.BlendAiStems = on;
+            if (on) _stemsSession.ClearSuppressed();
         }
 
         /// <summary>Built on the UI thread before the job starts; the job calls it at most once.</summary>

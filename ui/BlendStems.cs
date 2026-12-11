@@ -21,6 +21,9 @@ namespace Pickles_Playlist_Editor
             set => Volatile.Write(ref _suppressed, value is { } f ? (int)f : -1);
         }
 
+        /// <summary>Re-ticking the box: the next blend asks again.</summary>
+        public void ClearSuppressed() => Volatile.Write(ref _suppressed, -1);
+
         /// <summary>True only for the first caller in a session.</summary>
         public bool TryMarkLowMemoryReported() => Interlocked.CompareExchange(ref _lowMemoryReported, 1, 0) == 0;
     }
