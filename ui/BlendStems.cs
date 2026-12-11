@@ -66,7 +66,8 @@ namespace Pickles_Playlist_Editor
                 if (total >= 0 && total < StemThreading.MinTotalBytes)
                     return new StemsRequest(null, StemsFallback.LowMemory, Silent: !session.TryMarkLowMemoryReported());
                 if (isReady()) return new StemsRequest(modelPath, StemsFallback.None);
-                if (session.Suppressed is { } reason) return new StemsRequest(null, reason);
+                if (session.Suppressed is { } reason) { Logger.LogInfo("Stems: model not ready, {Reason} this session", reason); return new StemsRequest(null, reason); }
+                Logger.LogInfo("Stems: model not ready, asking");
 
                 var tcs = new TaskCompletionSource<StemsRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
                 bool queued = tryEnqueue(async () =>
@@ -76,6 +77,7 @@ namespace Pickles_Playlist_Editor
                     {
                         setOverlayVisible(false);
                         var outcome = await runOptIn();
+                        Logger.LogInfo("Stems: question answered {Outcome}{Cancelled}", outcome, ct.IsCancellationRequested ? " after the blend was cancelled" : "");
                         // Cancelled or closing meanwhile: the outcome may be shutdown noise, so the box and session stay as they are.
                         tcs.TrySetResult(ct.IsCancellationRequested ? new StemsRequest(null, StemsFallback.DownloadCancelled) : applyOutcome(outcome));
                     }
@@ -89,7 +91,7 @@ namespace Pickles_Playlist_Editor
                         if (!ct.IsCancellationRequested) setOverlayVisible(true);
                     }
                 });
-                if (!queued) return new StemsRequest(null, StemsFallback.DownloadFailed);
+                if (!queued) { Logger.LogWarn("Stems: the question couldn't be posted"); return new StemsRequest(null, StemsFallback.DownloadFailed); }
                 pending = tcs.Task;
             }
             catch (Exception ex)
