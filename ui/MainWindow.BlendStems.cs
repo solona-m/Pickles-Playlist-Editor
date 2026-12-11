@@ -9,7 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Pickles_Playlist_Editor
 {
-    // Blend's AI stems: the persisted checkbox, the first-use download, the resolver handed to the blend job, summary text.
+    // Blend's stem separation: the persisted checkbox, the first-use download, the resolver handed to the blend job, summary text.
     public sealed partial class MainWindow
     {
         private AiAssetDownloadService? _stemAssets;
@@ -62,7 +62,7 @@ namespace Pickles_Playlist_Editor
                 Settings.BlendAiStems = false;
             }
             if (suppress) _stemsSession.Suppressed = fallback;
-            Logger.LogInfo("Blend AI stems opt-in: {Outcome}", outcome);
+            Logger.LogInfo("Blend stems download: {Outcome}", outcome);
             return new StemsRequest(fallback == StemsFallback.None ? StemAssetsService.PathFor(AiAssets.StemsModel) : null, fallback);
         }
 

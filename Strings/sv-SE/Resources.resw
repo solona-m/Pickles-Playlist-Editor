@@ -598,19 +598,19 @@ Vill du fortsätta?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>De låtarna finns redan i mixkön.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" har ingen BPM eller tonart än, så biblioteket filtrerades inte.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>Modmappen har ändrats, så mixkön tömdes.</value></data>
-  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>AI-stems</value></data>
-  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Delar upp varje taktmatchad övergång i trummor, bas och sång med en maskininlärningsmodell (HTDemucs) som körs på den här datorn, så att beats och baslinjer byts rent och två sångstämmor aldrig överlappar. Modellen laddas ner en gång (cirka {0} MB) första gången den behövs. Mixningen tar längre tid.</value></data>
-  <data name="Stems_Title" xml:space="preserve"><value>AI-stems</value></data>
-  <data name="Stems_Consent_Title" xml:space="preserve"><value>Ladda ner AI-stems-modellen?</value></data>
-  <data name="Stems_Consent_Content" xml:space="preserve"><value>AI-stems delar upp varje övergång i trummor, bas och sång med HTDemucs, en maskininlärningsmodell som körs på den här datorn. Det är inte generativ AI, och dina låtar lämnar aldrig den här datorn.&#10;&#10;Modellen laddas ner en gång (cirka {0} MB) från {2} till {1}. Mixningen tar längre tid medan stemsen separeras. Avbryt för att använda vanliga övergångar; du kan slå på AI-stems igen i Blend-panelen.</value></data>
-  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Laddar ner AI-stems-modellen</value></data>
-  <data name="Stems_DownloadFailed" xml:space="preserve"><value>AI-stems-modellen laddades inte ner: {0} Den här mixen använder vanliga övergångar i stället.</value></data>
-  <data name="Stems_LowDisk" xml:space="preserve"><value>Det finns inte tillräckligt med ledigt utrymme för AI-stems-modellen: cirka {0} MB behövs i {1}. Den här mixen använder vanliga övergångar i stället.</value></data>
-  <data name="Stems_NotFound" xml:space="preserve"><value>AI-stems-modellen går inte att ladda ner ännu. Den här mixen använder vanliga övergångar i stället.</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Separera stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Delar upp varje taktmatchad övergång i trummor, bas och sång med en stemseparationsmodell (HTDemucs) som körs på den här datorn, så att beats och baslinjer byts rent och två sångstämmor aldrig överlappar. Modellen laddas ner en gång (cirka {0} MB) första gången den behövs. Mixningen tar längre tid.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stemseparation</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Ladda ner stemseparationsmodellen?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Stemseparation delar upp varje övergång i trummor, bas och sång med HTDemucs, en modell som körs på den här datorn. Den skapar eller ändrar ingen musik, och dina låtar lämnar aldrig den här datorn.&#10;&#10;Modellen laddas ner en gång (cirka {0} MB) från {2} till {1}. Mixningen tar längre tid medan stemsen separeras. Avbryt för att använda vanliga övergångar; du kan slå på Separera stems igen i Blend-panelen.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Laddar ner stemseparationsmodellen</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Stemseparationsmodellen laddades inte ner: {0} Den här mixen använder vanliga övergångar i stället.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Det finns inte tillräckligt med ledigt utrymme för stemseparationsmodellen: cirka {0} MB behövs i {1}. Den här mixen använder vanliga övergångar i stället.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Stemseparationsmodellen går inte att ladda ner ännu. Den här mixen använder vanliga övergångar i stället.</value></data>
   <data name="Prog_BlendSeparating" xml:space="preserve"><value>Separerar stems (övergång {0} av {1})…</value></data>
   <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Separerar stems (övergång {0} av {1}, cirka {2} kvar)…</value></data>
-  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, AI-stems</value></data>
-  <data name="Blend_StemsFallback" xml:space="preserve"><value>Vanliga övergångar användes i stället för AI-stems: {0}.</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, separerade stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Vanliga övergångar användes i stället för separerade stems: {0}.</value></data>
   <data name="Stems_Reason_Declined" xml:space="preserve"><value>nedladdningen avböjdes</value></data>
   <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>nedladdningen avbröts</value></data>
   <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>modellen kunde inte laddas ner</value></data>

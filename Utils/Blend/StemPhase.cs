@@ -104,7 +104,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
                     catch (Exception ex)
                     {
-                        Logger.LogWarn("Blend: AI stems failed on transition {Index}, standard transitions from there: {Error}", w.Index, ex.Message);
+                        Logger.LogWarn("Blend: stem separation failed on transition {Index}, standard transitions from there: {Error}", w.Index, ex.Message);
                         foreach (var f in Directory.EnumerateFiles(jobDir, "stems-*.f32"))
                             if (!stems.Values.Any(s => s.AFile == f || s.BFile == f)) TryDelete(f);
                         return new StemPhaseResult(stems, StemsFallback.SeparationFailed, true);

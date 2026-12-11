@@ -11,8 +11,9 @@ namespace Pickles_Playlist_Editor.Tools
     /// <summary>NotFound: every source answered 404 or 410 for the file.</summary>
     internal enum AiAssetFailure { None, Http, Checksum, Transport, Disk, NotFound }
 
-    /// <summary>A set of pinned files fetched and verified together: the AI score's, or Blend's stems model.</summary>
-    internal sealed record AiAssetSet(string Id, IReadOnlyList<AiAsset> Files, string Root)
+    /// <summary>A set of pinned files fetched and verified together: the AI score's, or Blend's stems model.
+    /// TagFolders false: files sit straight in Root, with no release-tag folder.</summary>
+    internal sealed record AiAssetSet(string Id, IReadOnlyList<AiAsset> Files, string Root, bool TagFolders = true)
     {
         public long TotalBytes => Files.Sum(f => f.Bytes);
     }
@@ -43,14 +44,14 @@ namespace Pickles_Playlist_Editor.Tools
             new("sonics-beta-120s.onnx.data", "aiscan-v1", 86246448L, "9ac1de27e38dc5e84c917753dac67d1ef6da72dd23d147a090954789f3b30ceb"),
         ];
 
-        /// <summary>Blend's AI stems model (HTDemucs), its own tag and folder. Pasted from devtools/aiscan/export_htdemucs.py.</summary>
+        /// <summary>Blend's stem-separation model (HTDemucs), its own tag and folder. Pasted from devtools/aiscan/export_htdemucs.py.</summary>
         public static readonly AiAsset[] StemFiles =
         [
             new("htdemucs.onnx", "aiscan-v2", 174266049L, "9d212ba5e61d7a8212cf90198345629021ec09735b2adebaa5b3422f321b70a5"),
         ];
 
         public static AiAssetSet Score => new("score", Files, DefaultRoot);
-        public static AiAssetSet Stems => new("stems", StemFiles, DefaultRoot);
+        public static AiAssetSet Stems => new("stems", StemFiles, StemsRoot, TagFolders: false);
         public static AiAsset StemsModel => StemFiles[0];
 
         /// <summary>Mirror first; GitHub stays the origin, so a missing or down mirror only costs one request.</summary>
@@ -62,7 +63,8 @@ namespace Pickles_Playlist_Editor.Tools
         public static long TotalBytes => Files.Sum(f => f.Bytes);
 
         /// <summary>Where a pinned file lives once downloaded: root, tag folder, name.</summary>
-        public static string LocalPath(AiAsset asset, string? root = null) => Path.Combine(root ?? DefaultRoot, asset.Tag, asset.Name);
+        public static string LocalPath(AiAsset asset, string? root = null, bool tagFolder = true) =>
+            tagFolder ? Path.Combine(root ?? DefaultRoot, asset.Tag, asset.Name) : Path.Combine(root ?? DefaultRoot, asset.Name);
 
         /// <summary>The download hosts in the order tried, for the consent text.</summary>
         public static IReadOnlyList<string> SourceHosts => [new Uri(MirrorBase).Host, new Uri(GitHubBase).Host];
@@ -70,5 +72,9 @@ namespace Pickles_Playlist_Editor.Tools
         /// <summary>Next to Velopack's "current" folder, which updates replace wholesale.</summary>
         public static string DefaultRoot => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PicklesPlaylistEditor", "aiscan");
+
+        /// <summary>The stems model's own folder; the user sees it in the download question.</summary>
+        public static string StemsRoot => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PicklesPlaylistEditor", "stems");
     }
 }

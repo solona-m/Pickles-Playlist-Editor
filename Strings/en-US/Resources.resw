@@ -598,19 +598,19 @@ Do you want to proceed?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Those songs are already in the blend queue.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" has no BPM or key yet, so the library wasn't filtered.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>The mod folder changed, so the blend queue was cleared.</value></data>
-  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>AI stems</value></data>
-  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splits each beat-matched transition into drums, bass and vocals with a machine-learning model (HTDemucs) that runs on this computer, so beats and basslines swap cleanly and two vocals never overlap. The model is downloaded once (about {0} MB) the first time it's needed. Blending takes longer.</value></data>
-  <data name="Stems_Title" xml:space="preserve"><value>AI stems</value></data>
-  <data name="Stems_Consent_Title" xml:space="preserve"><value>Download the AI stems model?</value></data>
-  <data name="Stems_Consent_Content" xml:space="preserve"><value>AI stems split each transition into drums, bass and vocals with HTDemucs, a machine-learning model that runs on this computer. It is not generative AI, and your songs never leave this computer.&#10;&#10;The model is downloaded once (about {0} MB) from {2} into {1}. Blending takes longer while the stems are separated. Cancel to use standard transitions; you can turn AI stems back on in the Blend pane.</value></data>
-  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Downloading the AI stems model</value></data>
-  <data name="Stems_DownloadFailed" xml:space="preserve"><value>The AI stems model wasn't downloaded: {0} This blend uses standard transitions instead.</value></data>
-  <data name="Stems_LowDisk" xml:space="preserve"><value>There isn't enough free space for the AI stems model: about {0} MB is needed in {1}. This blend uses standard transitions instead.</value></data>
-  <data name="Stems_NotFound" xml:space="preserve"><value>The AI stems model isn't available for download yet. This blend uses standard transitions instead.</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Separate stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splits each beat-matched transition into drums, bass and vocals with a stem-separation model (HTDemucs) that runs on this computer, so beats and basslines swap cleanly and two vocals never overlap. The model is downloaded once (about {0} MB) the first time it's needed. Blending takes longer.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stem separation</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Download the stem-separation model?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Stem separation splits each transition into drums, bass and vocals with HTDemucs, a model that runs on this computer. It doesn't create or change any music, and your songs never leave this computer.&#10;&#10;The model is downloaded once (about {0} MB) from {2} into {1}. Blending takes longer while the stems are separated. Cancel to use standard transitions; you can turn Separate stems back on in the Blend pane.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Downloading the stem-separation model</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>The stem-separation model wasn't downloaded: {0} This blend uses standard transitions instead.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>There isn't enough free space for the stem-separation model: about {0} MB is needed in {1}. This blend uses standard transitions instead.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>The stem-separation model isn't available for download yet. This blend uses standard transitions instead.</value></data>
   <data name="Prog_BlendSeparating" xml:space="preserve"><value>Separating stems (transition {0} of {1})…</value></data>
   <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Separating stems (transition {0} of {1}, about {2} left)…</value></data>
-  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, AI stems</value></data>
-  <data name="Blend_StemsFallback" xml:space="preserve"><value>Standard transitions were used instead of AI stems: {0}.</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, separated stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Standard transitions were used instead of separated stems: {0}.</value></data>
   <data name="Stems_Reason_Declined" xml:space="preserve"><value>the download was declined</value></data>
   <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>the download was cancelled</value></data>
   <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>the model couldn't be downloaded</value></data>

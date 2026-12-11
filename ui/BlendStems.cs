@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Pickles_Playlist_Editor
 {
     /// <summary>
-    /// AI stems state for this app session. Suppressed: a failure that shouldn't prompt again until the box is re-ticked or the app restarts, written on
+    /// Stem-separation state for this app session. Suppressed: a failure that shouldn't prompt again until the box is re-ticked or the app restarts, written on
     /// the UI thread and read on the job thread.
     /// </summary>
     internal sealed class StemsSession
@@ -81,7 +81,7 @@ namespace Pickles_Playlist_Editor
                     }
                     catch (Exception ex)
                     {
-                        Logger.LogError("AI stems opt-in failed: {Error}", ex);
+                        Logger.LogError("Stems download question failed: {Error}", ex);
                         tcs.TrySetResult(new StemsRequest(null, StemsFallback.DownloadFailed));
                     }
                     finally
@@ -94,7 +94,7 @@ namespace Pickles_Playlist_Editor
             }
             catch (Exception ex)
             {
-                Logger.LogWarn("AI stems check failed: {Error}", ex.Message);
+                Logger.LogWarn("Stems check failed: {Error}", ex.Message);
                 return new StemsRequest(null, StemsFallback.DownloadFailed);
             }
             pending.Wait(ct);

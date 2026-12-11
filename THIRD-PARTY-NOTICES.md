@@ -43,8 +43,8 @@ Pickles Playlist Editor ships these components. Full license texts are in the `l
 - License: MIT for the code and weights (`licenses/SONICS-MIT.txt`, which also states the dataset terms). The training dataset is CC BY-NC 4.0 (non-commercial); Pickles Playlist Editor is free and non-commercial.
 - Downloaded into `%LOCALAPPDATA%\PicklesPlaylistEditor\aiscan\aiscan-v1\`.
 
-## HTDemucs model (downloaded only when Blend uses AI stems)
+## HTDemucs model (downloaded only when Blend separates stems)
 - Hybrid Transformer Demucs (Demucs v4, `htdemucs`), by Simon Rouard, Francisco Massa and Alexandre Défossez (Meta): https://github.com/facebookresearch/demucs
 - Weights: `955717e8-8726e21a.th` (sha256 `8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4`) from demucs 4.1.0, exported to ONNX by `devtools/aiscan/export_htdemucs.py` with the STFT outside the model.
 - License: MIT for the code and weights (`licenses/Demucs-MIT.txt`).
-- Downloaded into `%LOCALAPPDATA%\PicklesPlaylistEditor\aiscan\aiscan-v2\`. It separates only the stretches of songs that a blend's transitions need, on this computer.
+- Downloaded into `%LOCALAPPDATA%\PicklesPlaylistEditor\stems\`. It separates only the stretches of songs that a blend's transitions need, on this computer.

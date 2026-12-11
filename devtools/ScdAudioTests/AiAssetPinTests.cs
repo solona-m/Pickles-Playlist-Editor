@@ -42,7 +42,8 @@ public class AiAssetPinTests
             var fromJson = Manifest().GetProperty(tag).EnumerateArray().Select(e => new AiAsset(
                 e.GetProperty("name").GetString()!, tag, e.GetProperty("bytes").GetInt64(), e.GetProperty("sha256").GetString()!));
             Assert.Equal(fromJson, set.Files);
-            Assert.All(set.Files, f => Assert.Equal(Path.Combine(AiAssets.DefaultRoot, tag, f.Name), AiAssets.LocalPath(f, set.Root)));
+            Assert.All(set.Files, f => Assert.Equal(set.TagFolders ? Path.Combine(AiAssets.DefaultRoot, tag, f.Name) : Path.Combine(AiAssets.StemsRoot, f.Name),
+                AiAssets.LocalPath(f, set.Root, set.TagFolders)));
         }
         Assert.Equal(174_266_049L, AiAssets.StemsModel.Bytes);
         Assert.NotEqual(AiAssets.Score.Files[0].Tag, AiAssets.Stems.Files[0].Tag);
@@ -53,7 +54,9 @@ public class AiAssetPinTests
     {
         var m = Assert.Single(AiAssets.Stems.Files);
         Assert.Equal(new AiAsset("htdemucs.onnx", "aiscan-v2", 174266049L, "9d212ba5e61d7a8212cf90198345629021ec09735b2adebaa5b3422f321b70a5"), m);
-        Assert.Equal(Path.Combine(AiAssets.DefaultRoot, "aiscan-v2", "htdemucs.onnx"), AiAssets.LocalPath(m, AiAssets.Stems.Root));
+        // The user sees this folder in the download question, so it doesn't say "aiscan".
+        Assert.Equal(Path.Combine(AiAssets.StemsRoot, "htdemucs.onnx"), new AiAssetDownloadService(AiAssets.Stems).PathFor(m));
+        Assert.EndsWith(Path.Combine("PicklesPlaylistEditor", "stems"), AiAssets.StemsRoot);
         Assert.Equal(m.Bytes, AiAssets.Stems.TotalBytes);
         Assert.Equal(AiAssets.TotalBytes, AiAssets.Score.TotalBytes);
         Assert.DoesNotContain(AiAssets.Score.Files, f => f.Tag == m.Tag);
