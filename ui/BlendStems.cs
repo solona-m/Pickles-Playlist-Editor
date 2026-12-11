@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace Pickles_Playlist_Editor
 {
     /// <summary>
-    /// AI stems state for this app session. Suppressed: a failure that shouldn't prompt again until restart, written on
+    /// AI stems state for this app session. Suppressed: a failure that shouldn't prompt again until the box is re-ticked or the app restarts, written on
     /// the UI thread and read on the job thread.
     /// </summary>
     internal sealed class StemsSession
