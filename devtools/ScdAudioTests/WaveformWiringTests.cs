@@ -261,6 +261,8 @@ public sealed class WaveformWiringTests
         Assert.Contains("SeekWaveform.PointerCaptureLost += (_, _) => EndWaveformDrag(commit: false);", Method(w, "private void InitializeWaveform("));
         Assert.DoesNotContain("ShowWaveform(", Method(w, "private void StartWaveformFor("));
         Assert.Contains("WaveformDisplayState.ShowStrip(_waveformShown, env != null, _waveformState.Checked)", redraw);
+        Assert.Contains("if (gen == _waveformState.Generation) RedrawWaveform();", Method(w, "private void TickWaveform(")); // settles a pending strip
+        Assert.Contains("_waveformDragging ||", Method(w, "private void SeekWaveformHost_KeyDown("));
         Assert.Contains("if (!_waveformDragging) ElapsedLabel.Text = FormatTime(position);", Method(Src("ui/MainWindow.Player.cs"), "private void UpdatePlaybackProgress("));
     }
 
