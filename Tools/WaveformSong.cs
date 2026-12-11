@@ -13,7 +13,7 @@ namespace Pickles_Playlist_Editor.Tools
         public static string? ContractRel(Option? o)
         {
             if (o?.Files == null || o.Files.Count == 0) return null;
-            string? key = o.Files.Keys.FirstOrDefault(k => k.ToLowerInvariant() == BpmLoop)
+            string? key = o.Files.Keys.Where(k => k.ToLowerInvariant() == BpmLoop).OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault()
                 ?? o.Files.Keys
                     .Where(k => k.ToLowerInvariant().EndsWith(".scd", StringComparison.Ordinal))
                     .OrderBy(k => k.ToLowerInvariant(), StringComparer.Ordinal)

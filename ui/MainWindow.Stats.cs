@@ -76,7 +76,10 @@ namespace Pickles_Playlist_Editor
                 var entries = StatsPlan.Snapshot(targets, Playlist.GetScdPath, o => _backfilledOptions.Contains(o));
                 entryCount = entries.Count;
                 // Ordinary passes also give each song its waveform envelope; a re-rank stays quick.
-                var waveform = rerankEnergy ? null : WaveformSong.Build(Path.Combine(Settings.PenumbraLocation, Settings.ModName), targets.Select(t => t.option), Playlist.GetScdPath);
+                string? waveRoot = rerankEnergy ? null : SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+                string baselineKey = Settings.BaselineScdKey; // once: each read is a registry read
+                var waveform = waveRoot == null ? null
+                    : WaveformSong.Build(waveRoot, targets.Select(t => t.option), o => EnergyLibrary.RelOf(o, baselineKey));
                 Func<string, bool> settled = waveform == null ? HasAllStats : rel => HasAllStats(rel) && WaveformSettled(waveform, rel);
                 var plan = await Task.Run(() =>
                 {
@@ -106,14 +109,15 @@ namespace Pickles_Playlist_Editor
                             (int)elapsed.TotalSeconds, i + 1, plan.ToDetect.Count,
                             StatsWaitReason.Describe(_busyOverlayVisible, OpenPopups().Any(p => p.Child is ContentDialog), _dialogGate.CurrentCount == 0,
                                 !LibraryReadGate.Shared.IsFree, LibraryReadGate.Shared.Holder))));
+                analysed = plan.ToDetect.Count - detectFailed.Count;
                 // Envelope-only songs aren't stats failures.
+
                 var (failed, statsSkipped) = StatsPlan.StatsFailures(detectFailed, skipped, HasAllStats);
                 skipped = statsSkipped;
                 failedRels = failed.Count;
                 if (failed.Count > 0)
                     Logger.LogWarn("Stats: {Count} song(s) not analysed: {Songs}", failed.Count,
                         string.Join("; ", failed.Take(10).Select(r => names.TryGetValue(r, out var n) ? $"{n} ({r})" : r)) + (failed.Count > 10 ? "; ..." : ""));
-                analysed = plan.ToDetect.Count - detectFailed.Count;
                 var failedSet = new HashSet<string>(failed, StringComparer.Ordinal);
                 failedSongs.AddRange(entries.Where(e => failedSet.Contains(e.Rel)).Select(e => $"{e.PlaylistName}/{e.Name}"));
 

@@ -40,6 +40,13 @@ public sealed class WaveformDisplayStateTests
         Assert.True(s.InFlight);
         Assert.True(s.Complete(genB, Env(), T0.AddSeconds(2)));
 
+        s.Start("c.scd", T0.AddSeconds(3));
+        Assert.True(s.TryBeginCheck(T0.AddSeconds(3), out _, out _));
+        Assert.True(s.InFlight);
+        s.Clear();
+        Assert.False(s.InFlight);
+        s.Start("d.scd", T0.AddSeconds(4));
+        Assert.True(s.TryBeginCheck(T0.AddSeconds(4), out _, out _));
         s.Clear();
         Assert.Null(s.Path);
         Assert.Null(s.Envelope);

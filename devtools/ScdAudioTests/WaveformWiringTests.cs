@@ -49,6 +49,7 @@ public sealed class WaveformWiringTests
     public void PlanPredicate_IncludesWaveformSettled()
     {
         var r = Run;
+        Assert.Contains("SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName)", r);
         int build = At(r, "WaveformSong.Build(");
         At(r, "HasAllStats(rel) && WaveformSettled(waveform, rel)", build);
         At(r, "StatsPlan.Build(entries, settled)", build);
@@ -67,7 +68,8 @@ public sealed class WaveformWiringTests
     [Fact] // [AC-song-waveform-2] [EDGE-song-waveform-22]
     public void Rerank_NoWaveformWork()
     {
-        Assert.Contains("rerankEnergy ? null : WaveformSong.Build(", Run);
+        Assert.Contains("rerankEnergy ? null : SongTagCache.ModRootOrNull(", Run);
+        Assert.Contains("waveRoot == null ? null", Run);
         Assert.Contains("waveform == null ? HasAllStats :", Run);
         var w = Method(Stats, "private static void WaveformStep(");
         Assert.True(At(w, "if (targets == null) return;") < At(w, "EnsureFor("));
@@ -135,8 +137,12 @@ public sealed class WaveformWiringTests
     public void StatsPass_IncompleteFirst_AndStatsOnlyFailures()
     {
         var r = Run;
-        Assert.Contains("ToDetect = StatsPlan.IncompleteFirst(p.ToDetect, HasAllStats)", r);
+        int run = At(r, "await Task.Run(() =>");
+        int inc = At(r, "ToDetect = StatsPlan.IncompleteFirst(p.ToDetect, HasAllStats)", run);
         int loop = At(r, "var detectFailed = await StatsDetectLoop.RunAsync(");
+        Assert.True(inc < At(r, "}, ct);", run));
+        Assert.DoesNotContain("analysed = plan.ToDetect.Count - failedRels", r);
+        Assert.True(At(r, "analysed = plan.ToDetect.Count - detectFailed.Count;", loop) < At(r, "StatsPlan.StatsFailures(", loop));
         int filter = At(r, "StatsPlan.StatsFailures(detectFailed, skipped, HasAllStats)", loop);
         Assert.True(filter < At(r, "failedRels = failed.Count;"));
         Assert.Contains("analysed = plan.ToDetect.Count - detectFailed.Count;", r);

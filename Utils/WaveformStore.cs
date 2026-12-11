@@ -22,6 +22,7 @@ namespace Pickles_Playlist_Editor.Utils
         public static readonly TimeSpan ImportBudget = TimeSpan.FromSeconds(30);
         public static readonly TimeSpan MinStepBudget = TimeSpan.FromSeconds(5);
         public static readonly TimeSpan SongLimitMargin = TimeSpan.FromSeconds(15);
+        public static readonly TimeSpan TimeoutRaceSlack = TimeSpan.FromMilliseconds(100);
         private const int Chunk = 81920;
 
         private static readonly Lazy<WaveformStore> s_default = new(() => new WaveformStore(Path.Combine(
@@ -77,7 +78,7 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>The step's limit ran out: its token fired, or ffmpeg was killed at the deadline just before it did.</summary>
         internal static bool LimitRanOut(Exception ex, bool limitCancelled, TimeSpan elapsed, TimeSpan granted) =>
-            limitCancelled || ex is InvalidOperationException { InnerException: TimeoutException } && elapsed >= granted - TimeSpan.FromMilliseconds(100);
+            limitCancelled || ex is InvalidOperationException { InnerException: TimeoutException } && elapsed >= granted - TimeoutRaceSlack;
 
         private string? CachedHash(string key, FileInfo fi) =>
             _hashes.TryGetValue(key, out var c) && c.Size == fi.Length && c.WriteUtc == fi.LastWriteTimeUtc ? c.Hash : null;

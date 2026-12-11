@@ -18,6 +18,7 @@ public sealed class WaveformSongTests
     {
         Assert.Equal("b.scd", WaveformSong.ContractRel(Opt("s", ("sound/aa.scd", "a.scd"), ("sound/bpmloop.scd", "b.scd"))));
         Assert.Equal("b.scd", WaveformSong.ContractRel(Opt("s", ("sound/aa.scd", "a.scd"), ("Sound/BPMLoop.SCD", "b.scd"))));
+        Assert.Equal("upper", WaveformSong.ContractRel(Opt("s", ("sound/bpmloop.scd", "lower"), ("Sound/BpmLoop.scd", "upper")))); // ordinal on the key
         Assert.Equal("aa", WaveformSong.ContractRel(Opt("s", ("sound/zz.scd", "zz"), ("Sound/AA.scd", "aa"), ("sound/m.scd", "m"))));
         Assert.Equal("upper", WaveformSong.ContractRel(Opt("s", ("sound/x.scd", "lower"), ("SOUND/X.SCD", "upper"))));
         Assert.Equal("s", WaveformSong.ContractRel(Opt("s", ("a/a.txt", "t"), ("a/b.tex", "x"), ("a/c.pap", "p"), ("z/s.scd", "s"))));
