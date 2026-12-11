@@ -89,8 +89,9 @@ namespace Pickles_Playlist_Editor
                 XamlRoot = xamlRoot(),
             };
             bool opened = false;
-            dialog.Opened += (_, _) => opened = true;
+            dialog.Opened += (_, _) => { opened = true; Logger.LogInfo("{Kind} download question shown", kind); };
             var result = await showGated(dialog);
+            Logger.LogInfo("{Kind} download question closed: {Result}, shown {Opened}", kind, result, opened);
             if (result == ContentDialogResult.Primary) return AiConsentAnswer.Accepted;
             return opened ? AiConsentAnswer.Declined : AiConsentAnswer.NotShown; // None without Opened: it collided with another dialog
         }

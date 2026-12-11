@@ -113,6 +113,7 @@ namespace Pickles_Playlist_Editor
         /// </summary>
         internal async Task<ContentDialogResult> ShowGatedAsync(ContentDialog dialog)
         {
+            if (_dialogGate.CurrentCount == 0) Utils.Logger.LogInfo("Dialog '{Title}' waits for another dialog to close", dialog.Title as string ?? "");
             await _dialogGate.WaitAsync();
             try { return await dialog.ShowAsync(); }
             catch (COMException ex)
