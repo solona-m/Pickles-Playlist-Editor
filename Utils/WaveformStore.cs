@@ -198,6 +198,7 @@ namespace Pickles_Playlist_Editor.Utils
                 if (HasValidEnvelope(hash)) return WaveformOutcome.Present;
                 if (_noEnvelope.ContainsKey("h:" + hash)) return WaveformOutcome.NoEnvelope;
 
+                Directory.CreateDirectory(_folder); // before the decode: a folder that can't be made fails cheaply
                 copy = Path.Combine(_tempDir, $"pickles-wave-{Guid.NewGuid():N}.scd"); // .scd: ScdFile.Import branches on the extension
                 copyHash = CopyAndHash(full, copy, limit.Token);
                 Interlocked.Increment(ref _copiesMade);

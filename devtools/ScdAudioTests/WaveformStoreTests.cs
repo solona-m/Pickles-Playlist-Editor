@@ -577,6 +577,19 @@ public sealed class WaveformStoreTests : IDisposable
         Assert.NotNull(WaveformFile.TryRead(target));
     }
 
+    [Fact] // [AC-song-waveform-6] [EDGE-song-waveform-13]
+    public void FolderCantBeMade_FailsBeforeDecode()
+    {
+        string a = FakeSong("a.scd");
+        File.WriteAllText(Folder, "a file where the folder goes");
+        var store = Store();
+        var c = new Counter();
+        Assert.Equal(WaveformOutcome.Failed, store.EnsureFor(a, CancellationToken.None, analyse: c.Returning(Env)));
+        Assert.Equal(0, c.Calls);
+        Assert.Equal(0, store.CopiesMade);
+        Assert.False(store.IsSettled(a));
+    }
+
     [Fact] // [EDGE-song-waveform-14]
     public void IsSettled_MissingFile_True() => Assert.True(Store().IsSettled(SongPath("nope.scd")));
 
