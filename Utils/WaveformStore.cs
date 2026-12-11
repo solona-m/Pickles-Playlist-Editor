@@ -75,6 +75,10 @@ namespace Pickles_Playlist_Editor.Utils
             _ => false,
         };
 
+        /// <summary>The step's limit ran out: its token fired, or ffmpeg was killed at the deadline just before it did.</summary>
+        internal static bool LimitRanOut(Exception ex, bool limitCancelled, TimeSpan elapsed, TimeSpan granted) =>
+            limitCancelled || ex is InvalidOperationException { InnerException: TimeoutException } && elapsed >= granted - TimeSpan.FromMilliseconds(100);
+
         private string? CachedHash(string key, FileInfo fi) =>
             _hashes.TryGetValue(key, out var c) && c.Size == fi.Length && c.WriteUtc == fi.LastWriteTimeUtc ? c.Hash : null;
 
@@ -223,8 +227,7 @@ namespace Pickles_Playlist_Editor.Utils
                 return WaveformOutcome.Written;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch (Exception ex) when (!ct.IsCancellationRequested && (limit.IsCancellationRequested
-                || ex is InvalidOperationException { InnerException: TimeoutException } && sw.Elapsed >= granted - TimeSpan.FromMilliseconds(100)))
+            catch (Exception ex) when (!ct.IsCancellationRequested && LimitRanOut(ex, limit.IsCancellationRequested, sw.Elapsed, granted))
             {
                 Logger.LogWarn("Waveform failed for {File}: {Error}", file, "timeout");
                 if (granted < _fullBudget) return WaveformOutcome.Failed; // a shortened limit: try again with the full one

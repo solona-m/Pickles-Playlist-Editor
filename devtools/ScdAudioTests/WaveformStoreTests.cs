@@ -293,6 +293,17 @@ public sealed class WaveformStoreTests : IDisposable
         Assert.True(store.IsSettled(a));
     }
 
+    [Theory] // [AC-song-waveform-6] [EDGE-song-waveform-5]
+    [InlineData(true, false, 0, true)]
+    [InlineData(false, true, 59950, true)]
+    [InlineData(false, true, 30000, false)]
+    [InlineData(false, false, 60000, false)]
+    public void LimitRanOut_Rules(bool cancelled, bool ffmpegTimeout, int elapsedMs, bool expected)
+    {
+        Exception ex = ffmpegTimeout ? new InvalidOperationException("x", new TimeoutException()) : new IOException();
+        Assert.Equal(expected, WaveformStore.LimitRanOut(ex, cancelled, TimeSpan.FromMilliseconds(elapsedMs), TimeSpan.FromSeconds(60)));
+    }
+
     [Theory] // [AC-song-waveform-6] [EDGE-song-waveform-33]
     [InlineData(0, 60.0)]
     [InlineData(120, 45.0)]

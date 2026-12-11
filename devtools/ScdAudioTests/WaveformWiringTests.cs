@@ -113,6 +113,7 @@ public sealed class WaveformWiringTests
         var store = Src("Utils/WaveformStore.cs");
         Assert.Contains("CancellationTokenSource.CreateLinkedTokenSource(ct)", store);
         Assert.Contains("limit.CancelAfter(granted)", store);
+        Assert.Contains("when (!ct.IsCancellationRequested && LimitRanOut(ex, limit.IsCancellationRequested, sw.Elapsed, granted))", store);
         Assert.Contains("WithExtractedOggFromCopy(copy, ogg => WaveformDecode.FromOgg(ogg, limit.Token), timeLeft, quietFfmpegLog: true)", store);
         var tx = Method(Src("Tools/ScdOggExtractor.cs"), "private static void TranscodeAdpcm(");
         int left = At(tx, "var left = timeLeft();");
