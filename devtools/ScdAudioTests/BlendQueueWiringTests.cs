@@ -81,7 +81,8 @@ public class BlendQueueWiringTests
                      "BlendClearButton", "BlendGoButton", "BlendPaneCloseButton" })
             Named(pane, n);
         Assert.Contains("private static readonly int[] BarChoices = { 8, 16, 32 };", Pane());
-        Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, new BlendOptions().Bars);", Method(Pane(), "private void InitBlendPane()"));
+        Assert.Contains("private const int DefaultBars = 32;", Pane()); // the pane opens on 32 bars
+        Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, DefaultBars);", Method(Pane(), "private void InitBlendPane()"));
     }
 
     [Fact] // [AC-blend-queue-1] [EDGE-blend-queue-22] [AC-blend-default-name-3]
