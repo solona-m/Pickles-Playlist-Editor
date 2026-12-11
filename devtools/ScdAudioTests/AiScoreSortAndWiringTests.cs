@@ -185,15 +185,19 @@ public class AiScoreSortAndWiringTests
     [Fact] // [EDGE-ai-score-32] telemetry off before anything else touches ONNX Runtime; one file owns it
     public void TelemetryDisabledFirst_SingleOwner()
     {
-        string model = Src("Tools/SonicsModel.cs");
-        int off = model.IndexOf("DisableTelemetryEvents()", StringComparison.Ordinal);
-        foreach (var later in new[] { "new SessionOptions", "new InferenceSession", "OrtValue." })
-            Assert.True(off > 0 && off < model.IndexOf(later, StringComparison.Ordinal), later);
+        Assert.Contains("OrtEnv.Instance().DisableTelemetryEvents()", Src("Tools/OrtSetup.cs"));
+        foreach (var file in new[] { "Tools/SonicsModel.cs", "Tools/HtDemucsModel.cs" })
+        {
+            string model = Src(file);
+            int off = model.IndexOf("OrtSetup.EnsureTelemetryOff()", StringComparison.Ordinal);
+            foreach (var later in new[] { "new SessionOptions", "new InferenceSession", "OrtValue." })
+                Assert.True(off > 0 && off < model.IndexOf(later, StringComparison.Ordinal), file + ": " + later);
+        }
         var owners = Directory.EnumerateFiles(Root(), "*.cs", SearchOption.AllDirectories)
             .Where(f => !Regex.IsMatch(Path.GetRelativePath(Root(), f), @"^(devtools|bin|obj|Releases[^\\/]*)[\\/]", RegexOptions.IgnoreCase))
             .Where(f => File.ReadAllText(f).Contains("Microsoft.ML.OnnxRuntime"))
             .Select(f => Path.GetRelativePath(Root(), f).Replace('\\', '/')).ToList();
-        Assert.Equal(new[] { "Tools/SonicsModel.cs" }, owners);
+        Assert.Equal(new[] { "Tools/HtDemucsModel.cs", "Tools/OrtSetup.cs", "Tools/SonicsModel.cs" }, owners.Order());
     }
 
     [Fact] // [AC-ai-score-11] [EDGE-ai-score-32] [EDGE-ai-score-35] no new package; one x64 Windows ML onnxruntime with no uploader or VC++ runtime

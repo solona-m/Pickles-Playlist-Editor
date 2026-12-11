@@ -9,16 +9,13 @@ namespace Pickles_Playlist_Editor.Tools
 {
     /// <summary>
     /// The SONICS classifier on ONNX Runtime (the Windows ML build the Windows App SDK ships): one 120 s window of
-    /// 16 kHz mono in, one logit out. The only file that touches ONNX Runtime, so telemetry is off before any use.
+    /// 16 kHz mono in, one logit out. Telemetry is off (<see cref="OrtSetup"/>) before any session exists.
     /// </summary>
     internal sealed class SonicsModel : IDisposable
     {
         internal const string InputName = "audio";
         internal const string OutputName = "logit";
         internal const int WindowSamples = 1_920_000;
-
-        private static readonly object s_envLock = new();
-        private static bool s_telemetryOff;
 
         private readonly InferenceSession _session;
         private readonly RunOptions _runOptions = new();
@@ -29,14 +26,7 @@ namespace Pickles_Playlist_Editor.Tools
         /// <summary>Loads the model; throws if ONNX Runtime can't load it or its signature isn't the expected one.</summary>
         public static SonicsModel Load(string onnxPath, bool cpuMemArena = true)
         {
-            lock (s_envLock)
-            {
-                if (!s_telemetryOff)
-                {
-                    OrtEnv.Instance().DisableTelemetryEvents(); // before any session exists
-                    s_telemetryOff = true;
-                }
-            }
+            OrtSetup.EnsureTelemetryOff();
             using var options = new SessionOptions
             {
                 IntraOpNumThreads = 1, // more would start normal-priority ORT worker threads
