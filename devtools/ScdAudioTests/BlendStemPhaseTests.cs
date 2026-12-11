@@ -109,6 +109,22 @@ public sealed class BlendStemPhaseTests : IDisposable
         Assert.Equal(2, Directory.GetFiles(_dir, "stems-*.f32").Length);
     }
 
+    [Fact] // [EDGE-blend-ai-stems-11] B fails after A was written: A's file is an orphan and goes
+    public void SecondTransitionBFails_OrphanADeleted()
+    {
+        var sep = new FakeSeparator { FailOnCall = 4 };
+        var r = Run(Ready, _ => sep);
+        Assert.Equal(StemsFallback.SeparationFailed, r.Fallback);
+        Assert.Equal(new[] { 0 }, r.Stems.Keys);
+        Assert.False(File.Exists(sep.Calls[2].Out));
+        Assert.Equal(new[] { r.Stems[0].AFile, r.Stems[0].BFile }.Select(Path.GetFileName).Order(),
+            Directory.GetFiles(_dir, "stems-*.f32").Select(Path.GetFileName).Order());
+    }
+
+    [Fact] // unknown free space doesn't block the stems
+    public void UnknownFreeSpace_Separates() =>
+        Assert.Equal(StemsFallback.None, Run(Ready, _ => new FakeSeparator(), free: -1).Fallback);
+
     [Fact] // [EDGE-blend-ai-stems-13]
     public void LowTempDisk_LowDiskTemp_NoSeparation()
     {

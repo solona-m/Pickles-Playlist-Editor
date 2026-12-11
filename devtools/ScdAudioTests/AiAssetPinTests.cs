@@ -42,10 +42,10 @@ public class AiAssetPinTests
             var fromJson = Manifest().GetProperty(tag).EnumerateArray().Select(e => new AiAsset(
                 e.GetProperty("name").GetString()!, tag, e.GetProperty("bytes").GetInt64(), e.GetProperty("sha256").GetString()!));
             Assert.Equal(fromJson, set.Files);
-            Assert.Equal(Path.Combine(AiAssets.DefaultRoot, tag), set.Folder);
+            Assert.All(set.Files, f => Assert.Equal(Path.Combine(AiAssets.DefaultRoot, tag, f.Name), AiAssets.LocalPath(f, set.Root)));
         }
         Assert.Equal(174_266_049L, AiAssets.StemsModel.Bytes);
-        Assert.NotEqual(AiAssets.Score.Folder, AiAssets.Stems.Folder);
+        Assert.NotEqual(AiAssets.Score.Files[0].Tag, AiAssets.Stems.Files[0].Tag);
     }
 
     [Fact] // [AC-blend-ai-stems-10] [EDGE-blend-ai-stems-34]
@@ -53,7 +53,7 @@ public class AiAssetPinTests
     {
         var m = Assert.Single(AiAssets.Stems.Files);
         Assert.Equal(new AiAsset("htdemucs.onnx", "aiscan-v2", 174266049L, "9d212ba5e61d7a8212cf90198345629021ec09735b2adebaa5b3422f321b70a5"), m);
-        Assert.Equal(Path.Combine(AiAssets.DefaultRoot, "aiscan-v2"), AiAssets.Stems.Folder);
+        Assert.Equal(Path.Combine(AiAssets.DefaultRoot, "aiscan-v2", "htdemucs.onnx"), AiAssets.LocalPath(m, AiAssets.Stems.Root));
         Assert.Equal(m.Bytes, AiAssets.Stems.TotalBytes);
         Assert.Equal(AiAssets.TotalBytes, AiAssets.Score.TotalBytes);
         Assert.DoesNotContain(AiAssets.Score.Files, f => f.Tag == m.Tag);

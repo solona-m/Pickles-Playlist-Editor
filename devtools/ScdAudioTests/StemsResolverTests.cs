@@ -132,11 +132,38 @@ public sealed class StemsResolverTests
         cts.Cancel();
         var ex = Record.Exception(() => job.Wait(5000));
         Assert.IsAssignableFrom<OperationCanceledException>(Assert.IsType<AggregateException>(ex).InnerException);
+        int posted = h.Ui.Posted;
         gate.SetResult(AiOptInOutcome.Cancelled); // the dialog closes after the window began closing
-        SpinWait.SpinUntil(() => h.Applied.Count == 1, 5000);
-        Thread.Sleep(50);
+        Thread.Sleep(200);
         Assert.Equal(new[] { false }, h.Overlay);
+        Assert.Empty(h.Applied); // shutdown noise doesn't untick the box
+        Assert.True(h.Ticked);
+        Assert.Equal(1, posted);
     }
+
+    [Fact] // [EDGE-blend-ai-stems-15] cancelled between the post and the callback: no dialogs open for a blend that's gone
+    public void CancelBeforeCallback_NoDialogs()
+    {
+        var h = new Host();
+        var block = new ManualResetEventSlim();
+        h.Ui.TryEnqueue(() => { block.Wait(); return Task.CompletedTask; }); // the UI thread is busy
+        bool optInRan = false;
+        h.OptIn = () => { optInRan = true; return Task.FromResult(AiOptInOutcome.Enabled); };
+        using var cts = new CancellationTokenSource();
+        var job = Task.Run(() => h.Resolver().Resolve(cts.Token));
+        SpinWait.SpinUntil(() => h.Ui.Posted == 2, 5000);
+        cts.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() => { try { job.Wait(5000); } catch (AggregateException a) { throw a.InnerException!; } });
+        block.Set();
+        Thread.Sleep(200);
+        Assert.False(optInRan);
+        Assert.Empty(h.Overlay);
+        Assert.Empty(h.Applied);
+    }
+
+    [Fact] // unknown total RAM doesn't block the stems
+    public void UnknownTotalRam_NotLowMemory() =>
+        Assert.Equal(StemsFallback.None, new Host { Total = -1, Ready = true }.Resolver().Resolve(default).Fallback);
 
     [Fact] // [EDGE-blend-ai-stems-45]
     public void Overlay_HiddenDuringOptIn_RestoredUnlessCancelled()

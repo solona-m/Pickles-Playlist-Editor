@@ -17,7 +17,6 @@ namespace Pickles_Playlist_Editor.Tools
         public long TotalBytes => Files.Sum(f => f.Bytes);
 
         /// <summary>The folder of the set's first file, shown in the consent text.</summary>
-        public string Folder => Path.GetDirectoryName(AiAssets.LocalPath(Files[0], Root))!;
     }
 
     internal sealed record AiAssetResult(bool Ok, AiAssetFailure Failure, string? FileName, string Detail)

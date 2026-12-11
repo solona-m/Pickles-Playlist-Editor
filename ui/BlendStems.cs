@@ -68,11 +68,13 @@ namespace Pickles_Playlist_Editor
                 var tcs = new TaskCompletionSource<StemsRequest>(TaskCreationOptions.RunContinuationsAsynchronously);
                 bool queued = tryEnqueue(async () =>
                 {
+                    if (ct.IsCancellationRequested) { tcs.TrySetCanceled(ct); return; } // cancelled before the dialogs opened
                     try
                     {
                         setOverlayVisible(false);
                         var outcome = await runOptIn();
-                        tcs.TrySetResult(applyOutcome(outcome));
+                        // Cancelled or closing meanwhile: the outcome may be shutdown noise, so the box and session stay as they are.
+                        tcs.TrySetResult(ct.IsCancellationRequested ? new StemsRequest(null, StemsFallback.DownloadCancelled) : applyOutcome(outcome));
                     }
                     catch (Exception ex)
                     {
