@@ -42,24 +42,46 @@ public sealed class WaveformGeometryTests
     }
 
     [Fact] // [AC-song-waveform-8]
-    public void Outline_MirroredAndScaled()
+    public void Bars_CentredOnePerColumn_TwoPixelPitch()
     {
         var env = Env(i => (byte)(i < 512 ? 100 : 250), i => (byte)(i < 512 ? 40 : 120));
-        var cols = WaveformGeometry.Columns(env, 100, 50);
-        var peak = WaveformGeometry.Outline(cols, false, 50, 200, 20);
-        var rms = WaveformGeometry.Outline(cols, true, 50, 200, 20);
-        Assert.Equal(0, peak.Min(p => p.Y), 6);
-        Assert.Equal(20, peak.Max(p => p.Y), 6);
-        int half = peak.Count / 2;
-        for (int i = 0; i < half; i++)
+        var cols = WaveformGeometry.Columns(env, 100, WaveformGeometry.ColumnsFor(201));
+        Assert.Equal(100, cols.Length);
+        var peak = WaveformGeometry.Bars(cols, false, 60);
+        var rms = WaveformGeometry.Bars(cols, true, 60);
+        Assert.Equal(100, peak.Count);
+        for (int i = 0; i < peak.Count; i++)
         {
-            var top = peak[i];
-            var bottom = peak[peak.Count - 1 - i];
-            Assert.Equal(top.X, bottom.X, 6);
-            Assert.Equal(20 - top.Y, bottom.Y, 6);
-            if (i > 0) Assert.True(peak[i].X >= peak[i - 1].X);
-            Assert.True(rms[i].Y >= peak[i].Y - 1e-9);
+            Assert.Equal(i * 2.0, peak[i].X, 6);
+            Assert.Equal(1.5, peak[i].W, 6);
+            Assert.Equal(60, peak[i].Y * 2 + peak[i].H, 6); // centred
+            Assert.True(rms[i].H <= peak[i].H + 1e-9);
         }
+        Assert.Equal(58, peak[^1].H, 6); // the loudest column fills the strip less a pixel each side
+        Assert.Equal(100 / 250.0 * 58, peak[0].H, 6);
+    }
+
+    [Fact] // [AC-song-waveform-8]
+    public void Scale_FloorKeepsQuietSongsQuiet()
+    {
+        var cols = WaveformGeometry.Columns(Env(i => 16, i => 8), 100, 10);
+        Assert.All(cols, c => Assert.Equal(16 / 64.0, c.Peak, 6));
+    }
+
+    [Fact] // [AC-song-waveform-8]
+    public void Playhead_AndSeekFraction()
+    {
+        Assert.Equal(50, WaveformGeometry.PlayedWidth(200, 30, 120), 6);
+        Assert.Equal(200, WaveformGeometry.PlayedWidth(200, 500, 120), 6);
+        Assert.Equal(0, WaveformGeometry.PlayedWidth(200, -3, 120), 6);
+        Assert.Equal(0, WaveformGeometry.PlayedWidth(200, 30, 0), 6);
+        Assert.Equal(0, WaveformGeometry.PlayedWidth(200, double.NaN, 120), 6);
+        Assert.Equal(0.25, WaveformGeometry.FractionAt(50, 200), 6);
+        Assert.Equal(1, WaveformGeometry.FractionAt(250, 200), 6);
+        Assert.Equal(0, WaveformGeometry.FractionAt(-5, 200), 6);
+        Assert.Equal(0, WaveformGeometry.FractionAt(5, 0), 6);
+        Assert.Equal(0, WaveformGeometry.ColumnsFor(1.9));
+        Assert.Equal(3, WaveformGeometry.ColumnsFor(7));
     }
 
     [Fact] // [AC-song-waveform-10] [EDGE-song-waveform-27]
@@ -69,9 +91,8 @@ public sealed class WaveformGeometryTests
         Assert.Empty(WaveformGeometry.Columns(env, 0, 100));
         Assert.Empty(WaveformGeometry.Columns(env, 100, 0));
         var cols = WaveformGeometry.Columns(env, 100, 10);
-        Assert.Empty(WaveformGeometry.Outline(cols, false, 10, 0.5, 20));
-        Assert.Empty(WaveformGeometry.Outline(cols, false, 10, 100, 0.5));
-        Assert.Empty(WaveformGeometry.Outline(Array.Empty<WaveformGeometry.Column>(), false, 10, 100, 20));
+        Assert.Empty(WaveformGeometry.Bars(cols, false, 1.5));
+        Assert.Empty(WaveformGeometry.Bars(Array.Empty<WaveformGeometry.Column>(), false, 60));
     }
 
     [Fact] // [EDGE-song-waveform-28]
@@ -79,7 +100,7 @@ public sealed class WaveformGeometryTests
     {
         var cols = WaveformGeometry.Columns(Env(i => 0, i => 0), 100, 20);
         Assert.All(cols, c => { Assert.Equal(0, c.Peak); Assert.Equal(0, c.Rms); });
-        var pts = WaveformGeometry.Outline(cols, false, 20, 100, 20);
-        Assert.All(pts, p => { Assert.True(double.IsFinite(p.Y)); Assert.Equal(10, p.Y, 6); });
+        var bars = WaveformGeometry.Bars(cols, false, 20);
+        Assert.All(bars, b => { Assert.True(double.IsFinite(b.Y)); Assert.Equal(1, b.H, 6); }); // a hairline, never nothing
     }
 }

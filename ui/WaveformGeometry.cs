@@ -1,13 +1,23 @@
 using Pickles_Playlist_Editor.Tools;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Pickles_Playlist_Editor
 {
-    /// <summary>Pure maths for the seek-bar waveform: time → bucket → column → outline.</summary>
+    /// <summary>Pure maths for the seek-bar waveform (drawn as Cue-cumber does): time → bucket → column → bars.</summary>
     internal static class WaveformGeometry
     {
         internal readonly record struct Column(double Peak, double Rms);
+
+        /// <summary>One column every this many pixels.</summary>
+        public const double Pitch = 2;
+
+        /// <summary>The scale's floor (of 255), so a near-silent song isn't blown up to full height.</summary>
+        public const int ScaleFloor = 64;
+
+        /// <summary>How many columns fit across a strip this wide.</summary>
+        internal static int ColumnsFor(double width) => width >= Pitch ? (int)(width / Pitch) : 0;
 
         /// <summary>The bucket drawn at time t, or null outside the envelope.</summary>
         internal static int? BucketAt(double t, double envSeconds, int n)
@@ -16,13 +26,13 @@ namespace Pickles_Playlist_Editor
             return Math.Min(n - 1, (int)Math.Floor(t / envSeconds * n));
         }
 
-        /// <summary>One column per pixel over the bar's length, stopping at the envelope's end; values 0–1.</summary>
+        /// <summary>Columns over the bar's length, stopping at the envelope's end; values 0–1 of the song's max peak.</summary>
         internal static Column[] Columns(WaveformEnvelope env, double barSeconds, int columns)
         {
             if (barSeconds <= 0 || columns < 1 || env.Count < 1 || env.Seconds <= 0) return Array.Empty<Column>();
             int n = env.Count;
             double L = env.Seconds;
-            int maxPeak = 1;
+            int maxPeak = ScaleFloor;
             foreach (byte p in env.Peak) if (p > maxPeak) maxPeak = p;
             var result = new List<Column>(columns);
             for (int c = 0; c < columns; c++)
@@ -42,25 +52,27 @@ namespace Pickles_Playlist_Editor
             return result.ToArray();
         }
 
-        /// <summary>A closed outline mirrored about the vertical centre: top edge left to right, bottom edge back.</summary>
-        internal static List<(double X, double Y)> Outline(IReadOnlyList<Column> cols, bool rms, int totalColumns, double width, double height)
+        /// <summary>One bar per column, centred vertically: x, y, width, height. Never thinner than 1 px tall.</summary>
+        internal static List<(double X, double Y, double W, double H)> Bars(IReadOnlyList<Column> cols, bool rms, double height)
         {
-            var pts = new List<(double X, double Y)>();
-            if (cols.Count == 0 || totalColumns < 1 || width < 1 || height < 1) return pts;
-            double colW = width / totalColumns, mid = height / 2;
-            for (int c = 0; c < cols.Count; c++)
+            var bars = new List<(double, double, double, double)>(cols.Count);
+            if (height < 2) return bars;
+            double mid = height / 2, half = height / 2 - 1;
+            foreach (var (c, i) in cols.Select((c, i) => (c, i)))
             {
-                double v = rms ? cols[c].Rms : cols[c].Peak;
-                pts.Add((c * colW, mid - v * mid));
-                pts.Add(((c + 1) * colW, mid - v * mid));
+                double h = Math.Max(0.5, (rms ? c.Rms : c.Peak) * half);
+                bars.Add((i * Pitch, mid - h, Pitch - 0.5, 2 * h));
             }
-            for (int c = cols.Count - 1; c >= 0; c--)
-            {
-                double v = rms ? cols[c].Rms : cols[c].Peak;
-                pts.Add(((c + 1) * colW, mid + v * mid));
-                pts.Add((c * colW, mid + v * mid));
-            }
-            return pts;
+            return bars;
         }
+
+        /// <summary>How far the played colour reaches: the playhead's x, clamped to the strip.</summary>
+        internal static double PlayedWidth(double width, double position, double duration) =>
+            width <= 0 || duration <= 0 || !double.IsFinite(position) || !double.IsFinite(duration) ? 0
+                : width * Math.Clamp(position / duration, 0, 1);
+
+        /// <summary>The fraction of the song at x on a strip this wide.</summary>
+        internal static double FractionAt(double x, double width) =>
+            width <= 0 || !double.IsFinite(x) ? 0 : Math.Clamp(x / width, 0, 1);
     }
 }

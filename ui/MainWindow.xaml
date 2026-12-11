@@ -315,11 +315,23 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- The playing song's waveform, behind the seek bar; 9 = half the thumb, so x lines up with the thumb's centre -->
-            <Canvas x:Name="SeekWaveform" Grid.Row="0" Margin="9,0,9,0" IsHitTestVisible="False">
-                <Polygon x:Name="WaveformPeakShape" Fill="{ThemeResource TextFillColorTertiaryBrush}" Opacity="0.35"/>
-                <Polygon x:Name="WaveformRmsShape" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.45"/>
-            </Canvas>
+            <!-- The playing song's waveform in place of the seek bar, as Cue-cumber draws it: accent up to the playhead, dim after -->
+            <ContentControl x:Name="SeekWaveformHost" Grid.Row="0" Visibility="Collapsed" IsTabStop="True" UseSystemFocusVisuals="True"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Margin="0,4,0,4">
+                <Border CornerRadius="3" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                    <Grid x:Name="SeekWaveform" Height="60" Background="Transparent">
+                        <Path x:Name="WaveformRestPeak" Fill="{ThemeResource TextFillColorSecondaryBrush}" Opacity="0.22"/>
+                        <Path x:Name="WaveformRestRms" Fill="{ThemeResource TextFillColorSecondaryBrush}" Opacity="0.5"/>
+                        <Grid>
+                            <Grid.Clip>
+                                <RectangleGeometry x:Name="WaveformPlayedClip" Rect="0,0,0,0"/>
+                            </Grid.Clip>
+                            <Path x:Name="WaveformPlayedPeak" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.45"/>
+                            <Path x:Name="WaveformPlayedRms" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </ContentControl>
             <Slider x:Name="SeekSlider" Grid.Row="0"
                     Minimum="0" Maximum="1000" Value="0"
                     IsThumbToolTipEnabled="False"/>
