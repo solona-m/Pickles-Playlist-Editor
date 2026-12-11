@@ -178,7 +178,7 @@ public sealed class BlendStemsOptInTests : IDisposable
         Assert.Equal(0, _requests);
         Assert.Empty(ui.Reports);
         var src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "AiScoreOptIn.cs"));
-        Assert.Contains("dialog.Opened += (_, _) => opened = true;", src);
+        Assert.Contains("dialog.Opened += (_, _) => { opened = true;", src);
         Assert.Contains("return opened ? AiConsentAnswer.Declined : AiConsentAnswer.NotShown;", src);
     }
 
