@@ -313,6 +313,11 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
+            <!-- The playing song's waveform, behind the seek bar; 9 = half the thumb, so x lines up with the thumb's centre -->
+            <Canvas x:Name="SeekWaveform" Grid.Row="0" Margin="9,0,9,0" IsHitTestVisible="False">
+                <Polygon x:Name="WaveformPeakShape" Fill="{ThemeResource TextFillColorTertiaryBrush}" Opacity="0.35"/>
+                <Polygon x:Name="WaveformRmsShape" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.45"/>
+            </Canvas>
             <Slider x:Name="SeekSlider" Grid.Row="0"
                     Minimum="0" Maximum="1000" Value="0"
                     IsThumbToolTipEnabled="False"/>
