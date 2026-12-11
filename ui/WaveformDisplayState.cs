@@ -13,6 +13,11 @@ namespace Pickles_Playlist_Editor
         public WaveformEnvelope? Envelope { get; private set; }
         public bool InFlight { get; private set; }
         public DateTime NextCheckUtc { get; private set; }
+        /// <summary>The current song's file has been looked for at least once.</summary>
+        public bool Checked { get; private set; }
+
+        /// <summary>Strip or slider: the strip with an envelope; while the new song's first look is pending, whatever showed last (no height jump).</summary>
+        internal static bool ShowStrip(bool shownLast, bool hasEnvelope, bool checkedOnce) => hasEnvelope || (shownLast && !checkedOnce);
 
         public long Start(string path, DateTime now)
         {
@@ -20,6 +25,7 @@ namespace Pickles_Playlist_Editor
             Path = path;
             Envelope = null;
             InFlight = false; // a load still running for the previous song is dropped on completion
+            Checked = false;
             NextCheckUtc = now;
             return Generation;
         }
@@ -30,6 +36,7 @@ namespace Pickles_Playlist_Editor
             Path = null;
             Envelope = null;
             InFlight = false;
+            Checked = false;
         }
 
         public bool TryBeginCheck(DateTime now, out long gen, out string path)
@@ -46,6 +53,7 @@ namespace Pickles_Playlist_Editor
         {
             if (gen != Generation) return false;
             InFlight = false;
+            Checked = true;
             if (env == null)
             {
                 NextCheckUtc = now + RecheckInterval;

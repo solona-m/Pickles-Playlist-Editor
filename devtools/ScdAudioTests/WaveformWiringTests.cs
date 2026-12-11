@@ -227,18 +227,43 @@ public sealed class WaveformWiringTests
     }
 
     [Fact] // [AC-song-waveform-8]
-    public void Xaml_WaveformBehindSeekSlider()
+    public void Xaml_WaveformReplacesSeekSlider()
     {
         var x = Src("ui/MainWindow.xaml");
-        int canvas = At(x, "<Canvas x:Name=\"SeekWaveform\" Grid.Row=\"0\" Margin=\"9,0,9,0\" IsHitTestVisible=\"False\">");
-        int end = At(x, "</Canvas>", canvas);
-        var block = x[canvas..end];
-        Assert.Contains("x:Name=\"WaveformPeakShape\"", block);
-        Assert.Contains("x:Name=\"WaveformRmsShape\"", block);
+        int host = At(x, "<ContentControl x:Name=\"SeekWaveformHost\" Grid.Row=\"0\" Visibility=\"Collapsed\"");
+        int end = At(x, "</ContentControl>", host);
+        var block = x[host..end];
+        foreach (var name in new[] { "SeekWaveform", "WaveformRestPeak", "WaveformRestRms", "WaveformPlayedPeak", "WaveformPlayedRms", "WaveformPlayedClip" })
+            Assert.Contains($"x:Name=\"{name}\"", block);
+        Assert.True(At(block, "x:Name=\"WaveformPlayedClip\"") < At(block, "x:Name=\"WaveformPlayedRms\""));
         Assert.DoesNotContain("x:Uid", block);
         Assert.DoesNotContain("Text=", block);
         int slider = At(x, "<Slider x:Name=\"SeekSlider\" Grid.Row=\"0\"", end);
-        Assert.DoesNotContain("</Grid>", x[end..slider]); // same grid
+        Assert.DoesNotContain("</Grid>", x[end..slider]); // same grid cell
+    }
+
+    [Fact] // [AC-song-waveform-8] [AC-song-waveform-10]
+    public void Waveform_SwapsWithSlider_AndSeeks()
+    {
+        var w = Src("ui/MainWindow.Waveform.cs");
+        var show = Method(w, "private void ShowWaveform(");
+        Assert.Contains("SeekWaveformHost.Visibility = on ? Visibility.Visible : Visibility.Collapsed;", show);
+        Assert.Contains("SeekSlider.Visibility = on ? Visibility.Collapsed : Visibility.Visible;", show);
+        var redraw = Method(w, "private void RedrawWaveform(");
+        Assert.True(At(redraw, "ShowWaveform(show);") < At(redraw, "if (!show || env == null) return;"));
+        var end = Method(w, "private void EndWaveformDrag(");
+        Assert.Contains("if (commit && Player.IsPlaying) Player.Seek(Player.GetDuration() * _waveformDragFraction);", end);
+        Assert.Contains("_isSeeking = false;", end);
+        var press = Method(w, "private void SeekWaveform_PointerPressed(");
+        Assert.True(At(press, "IsLeftButtonPressed) return;") < At(press, "if (!SeekWaveform.CapturePointer(e.Pointer)) return;"));
+        Assert.True(At(press, "if (!SeekWaveform.CapturePointer(e.Pointer)) return;") < At(press, "_isSeeking = true;"));
+        Assert.Contains("else if (!_waveformShown) _isSeeking = false;", show);
+        Assert.Contains("SeekWaveform.PointerCaptureLost += (_, _) => EndWaveformDrag(commit: false);", Method(w, "private void InitializeWaveform("));
+        Assert.DoesNotContain("ShowWaveform(", Method(w, "private void StartWaveformFor("));
+        Assert.Contains("WaveformDisplayState.ShowStrip(_waveformShown, env != null, _waveformState.Checked)", redraw);
+        Assert.Contains("if (gen == _waveformState.Generation) RedrawWaveform();", Method(w, "private void TickWaveform(")); // settles a pending strip
+        Assert.Contains("_waveformDragging ||", Method(w, "private void SeekWaveformHost_KeyDown("));
+        Assert.Contains("if (!_waveformDragging) ElapsedLabel.Text = FormatTime(position);", Method(Src("ui/MainWindow.Player.cs"), "private void UpdatePlaybackProgress("));
     }
 
     [Fact] // [AC-song-waveform-8] [AC-song-waveform-10] [EDGE-song-waveform-27]
@@ -251,7 +276,9 @@ public sealed class WaveformWiringTests
         var tick = Method(p, "private void UpdatePlaybackProgress(");
         Assert.Contains("TickWaveform();", tick);
         Assert.Contains("if (duration.TotalSeconds != _waveformBarSeconds) RedrawWaveform();", tick);
-        Assert.Contains("SeekWaveform.SizeChanged += (_, _) => RedrawWaveform();", Method(p, "private void InitializePlaybackTimer("));
+        Assert.Contains("else UpdateWaveformPlayhead();", tick);
+        Assert.Contains("InitializeWaveform();", Method(p, "private void InitializePlaybackTimer("));
+        Assert.Contains("SeekWaveform.SizeChanged += (_, _) => RedrawWaveform();", Method(Src("ui/MainWindow.Waveform.cs"), "private void InitializeWaveform("));
     }
 
     [Fact] // [EDGE-song-waveform-29]

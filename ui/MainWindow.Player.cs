@@ -42,7 +42,7 @@ namespace Pickles_Playlist_Editor
         private void InitializePlaybackTimer()
         {
             _playbackTimer.Tick += (s, e) => UpdatePlaybackProgress();
-            SeekWaveform.SizeChanged += (_, _) => RedrawWaveform();
+            InitializeWaveform();
 
             // The Slider's Thumb captures pointer input and marks it handled before it
             // bubbles up, so XAML-declared PointerPressed/PointerReleased on the Slider
@@ -266,7 +266,7 @@ namespace Pickles_Playlist_Editor
             var position = Player.GetPosition();
 
             DurationLabel.Text = FormatTime(duration);
-            ElapsedLabel.Text = FormatTime(position);
+            if (!_waveformDragging) ElapsedLabel.Text = FormatTime(position); // a waveform drag shows its own point
 
             if (!_isSeeking)
             {
@@ -274,6 +274,7 @@ namespace Pickles_Playlist_Editor
                 SeekSlider.Value = position.TotalMilliseconds;
             }
             if (duration.TotalSeconds != _waveformBarSeconds) RedrawWaveform();
+            else UpdateWaveformPlayhead();
             TickWaveform();
         }
 
