@@ -33,6 +33,21 @@ public class AiAssetPinTests
         }
     }
 
+    [Fact] // [AC-blend-ai-stems-10] [EDGE-blend-ai-stems-34] each set holds exactly its tag's entries
+    public void Pins_MatchReleasesJson_PerSet()
+    {
+        foreach (var set in new[] { AiAssets.Score, AiAssets.Stems })
+        {
+            string tag = Assert.Single(set.Files.Select(f => f.Tag).Distinct());
+            var fromJson = Manifest().GetProperty(tag).EnumerateArray().Select(e => new AiAsset(
+                e.GetProperty("name").GetString()!, tag, e.GetProperty("bytes").GetInt64(), e.GetProperty("sha256").GetString()!));
+            Assert.Equal(fromJson, set.Files);
+            Assert.Equal(Path.Combine(AiAssets.DefaultRoot, tag), set.Folder);
+        }
+        Assert.Equal(174_266_049L, AiAssets.StemsModel.Bytes);
+        Assert.NotEqual(AiAssets.Score.Folder, AiAssets.Stems.Folder);
+    }
+
     [Fact] // [AC-blend-ai-stems-10] [EDGE-blend-ai-stems-34]
     public void Pins_Stems_OwnTagAndFolder()
     {

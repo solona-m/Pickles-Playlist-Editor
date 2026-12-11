@@ -262,6 +262,8 @@
                             <CheckBox x:Name="BlendBassSwapCheckBox" x:Uid="BlendBassSwapCheckBox" Content="Swap basslines" IsChecked="True"/>
                         </StackPanel>
                         <CheckBox x:Name="BlendDrumsFirstCheckBox" x:Uid="BlendDrumsFirstCheckBox" Content="Drums first" IsChecked="True"/>
+                        <CheckBox x:Name="BlendAiStemsCheckBox" x:Uid="BlendAiStemsCheckBox" Content="AI stems" IsChecked="True"
+                                  Checked="BlendAiStems_Changed" Unchecked="BlendAiStems_Changed"/>
                     </StackPanel>
                     <Grid Grid.Row="4">
                         <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"

@@ -63,4 +63,74 @@ public class BlendStemsWiringTests
         Assert.Contains("input_names=[\"mix\", \"spec\"], output_names=[\"time\", \"spec_out\"]", s);
         Assert.Matches(new Regex(@"out \* std\)\.numpy\(\)"), Src("devtools/aiscan/make_stems_reference.py")); // no +mean on stems
     }
+
+    [Fact] // [AC-blend-ai-stems-2] [EDGE-blend-ai-stems-43]
+    public void DefaultOn_SettingAndCheckbox()
+    {
+        string settings = Src("Settings.cs");
+        Assert.Contains("internal const bool BlendAiStemsDefault = true;", settings);
+        Assert.Contains("ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue(\"BlendAiStems\"), BlendAiStemsDefault)", settings);
+        Assert.Contains("catch { return BlendAiStemsDefault; }", settings);
+        Assert.Matches(@"x:Name=""BlendAiStemsCheckBox""[^>]*IsChecked=""True""", Src("ui/MainWindow.xaml"));
+        Assert.True(Pickles_Playlist_Editor.Settings.ParseFlag(null, Pickles_Playlist_Editor.Settings.BlendAiStemsDefault));
+        Assert.True(Pickles_Playlist_Editor.Settings.ParseFlag("garbage", Pickles_Playlist_Editor.Settings.BlendAiStemsDefault));
+        Assert.False(Pickles_Playlist_Editor.Settings.ParseFlag(0, Pickles_Playlist_Editor.Settings.BlendAiStemsDefault));
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-42]
+    public void Checkbox_PersistedSetting()
+    {
+        string ui = Src("ui/MainWindow.BlendStems.cs");
+        Assert.Contains("BlendAiStemsCheckBox.IsChecked = Settings.BlendAiStems;", Method(ui, "private void InitBlendStems()"));
+        string changed = Method(ui, "private void BlendAiStems_Changed(");
+        Assert.Contains("if (_initStems || !_blendPaneReady) return;", changed);
+        Assert.Contains("Settings.BlendAiStems = BlendAiStemsCheckBox.IsChecked == true;", changed);
+        Assert.Matches(@"Checked=""BlendAiStems_Changed"" Unchecked=""BlendAiStems_Changed""", Src("ui/MainWindow.xaml"));
+        Assert.Contains("InitBlendStems();", Method(Src("ui/MainWindow.BlendQueue.cs"), "private void InitBlendPane()"));
+    }
+
+    [Fact] // [AC-blend-ai-stems-2]
+    public void DoBlend_CreatesResolverBeforeTaskRun_PassesAiStems()
+    {
+        string go = Method(Src("ui/MainWindow.Blend.cs"), "private async Task DoBlendAsync(BlendRequest request)");
+        int create = At(go, "var stems = request.AiStems ? CreateStemsResolver() : null;");
+        Assert.True(create < At(go, "await Task.Run(() => BlendJob.Run(request, modRoot, progress, cts.Token, resolveStems: stems == null ? null : stems.Resolve))"));
+        Assert.Contains("BlendPhase.Separating => StemsProgressText(p),", go);
+        Assert.Contains("BlendOptionsFromPane(), BlendAiStemsCheckBox.IsChecked == true)", Src("ui/MainWindow.BlendQueue.cs"));
+        string resolver = Method(Src("ui/MainWindow.BlendStems.cs"), "private StemsResolver CreateStemsResolver()");
+        foreach (var need in new[] { "StemThreading.Memory().Total", "ThreadPriorityScope.BelowNormal()", "service.IsReady()", "queue.TryEnqueue(",
+                     "new ContentDialogOptInUi(() => this.Content.XamlRoot, ShowGatedAsync, AiAssetKind.Stems)", "AiAssets.Stems", "SetBusyOverlayVisible", "ApplyStemsOutcome" })
+            Assert.Contains(need, resolver);
+        Assert.Contains("new AiAssetDownloadService(AiAssets.Stems)", Src("ui/MainWindow.BlendStems.cs"));
+        Assert.Contains("_stemAssets?.Dispose();", Method(Src("ui/MainWindow.AiScore.cs"), "private void DisposeAiScore()"));
+    }
+
+    [Fact] // [AC-blend-ai-stems-3] [EDGE-blend-ai-stems-56]
+    public void Summary_FallbackLineUsesReasonKey_UnlessSilent()
+    {
+        string ui = Src("ui/MainWindow.BlendStems.cs");
+        string append = Method(ui, "private static void AppendStemsFallback(");
+        Assert.Contains("if (render.StemsFallback == StemsFallback.None || render.StemsFallbackSilent) return;", append);
+        Assert.Contains("AppStrings.BlendStemsFallback(StemsReasonText(render.StemsFallback))", append);
+        Assert.Contains("AppStrings.StemsReason(BlendStemsText.ReasonKey(f))", ui);
+        Assert.Contains("AppendStemsFallback(sb, render);", Method(Src("ui/MainWindow.Blend.cs"), "private static string Summary("));
+    }
+
+    [Fact] // [AC-blend-ai-stems-9]
+    public void Summary_MarksStemTransitions()
+    {
+        string summary = Method(Src("ui/MainWindow.Blend.cs"), "private static string Summary(");
+        Assert.True(At(summary, "int i = 0;") < At(summary, "foreach (var (from, to, t) in render.Transitions)"));
+        Assert.Contains("if (render.StemTransitions.Contains(i++)) reason = AppStrings.BlendAiStems(reason);", summary);
+        Assert.True(At(summary, "AppStrings.BlendDrumsFirst(reason)") < At(summary, "AppStrings.BlendAiStems(reason)"));
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-38]
+    public void OrtTelemetryOffBeforeSession()
+    {
+        string model = Src("Tools/HtDemucsModel.cs");
+        int off = At(model, "OrtSetup.EnsureTelemetryOff();");
+        Assert.True(off < At(model, "new SessionOptions"));
+        Assert.True(off < At(model, "new InferenceSession("));
+    }
 }

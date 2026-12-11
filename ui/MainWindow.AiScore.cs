@@ -31,6 +31,7 @@ namespace Pickles_Playlist_Editor
         {
             try { _closingCts.Cancel(); } catch { }
             _aiAssets?.Dispose();
+            _stemAssets?.Dispose();
         }
 
         private ContentDialogOptInUi OptInUi() => new(() => this.Content.XamlRoot, ShowGatedAsync);

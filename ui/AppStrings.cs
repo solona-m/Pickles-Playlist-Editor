@@ -166,6 +166,7 @@ namespace Pickles_Playlist_Editor
         public static string BlendSeparatingEta(int i, int n, string left) => string.Format(_r.GetString("Prog_BlendSeparatingEta"), i, n, left);
         public static string BlendAiStems(string reason) => string.Format(_r.GetString("Blend_AiStems"), reason);
         public static string BlendStemsFallback(string reason) => string.Format(_r.GetString("Blend_StemsFallback"), reason);
+        public static string StemsReason(string key) => _r.GetString(key);
         public static string ProgAiScoring(int done, int total) => string.Format(_r.GetString("Prog_AiScoring"), done, total);
         public static string Prog_ComputingStats => _r.GetString("Prog_ComputingStats");
         public static string ProgComputingStats(int done, int total) => string.Format(_r.GetString("Prog_ComputingStatsCount"), done, total);

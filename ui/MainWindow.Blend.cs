@@ -36,6 +36,7 @@ namespace Pickles_Playlist_Editor
                 {
                     BlendPhase.Preparing => AppStrings.ProgBlendPreparing(p.Done + 1, p.Total),
                     BlendPhase.Analysing => AppStrings.ProgBlendAnalysing(p.Done + 1, p.Total),
+                    BlendPhase.Separating => StemsProgressText(p),
                     BlendPhase.Rendering => AppStrings.Prog_BlendRendering,
                     _ => AppStrings.Prog_BlendSaving,
                 });
@@ -47,7 +48,8 @@ namespace Pickles_Playlist_Editor
             {
                 Show(new BlendProgress(BlendPhase.Preparing, 0, request.Sources.Count, 0, true));
                 var progress = new Progress<BlendProgress>(Show);
-                using var render = await Task.Run(() => BlendJob.Run(request, modRoot, progress, cts.Token));
+                var stems = request.AiStems ? CreateStemsResolver() : null;
+                using var render = await Task.Run(() => BlendJob.Run(request, modRoot, progress, cts.Token, resolveStems: stems == null ? null : stems.Resolve));
 
                 cts.Token.ThrowIfCancellationRequested(); // a Cancel or close after the last render check still wins
                 _blendSaving = true;
@@ -131,12 +133,15 @@ namespace Pickles_Playlist_Editor
         {
             var sb = new StringBuilder(AppStrings.BlendComplete(songName, BlendJob.PlaylistName));
             if (render.Transitions.Count > 0) sb.AppendLine().AppendLine();
+            int i = 0;
             foreach (var (from, to, t) in render.Transitions)
             {
                 string reason = AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode);
                 if (t.DrumSwapBeat != null) reason = AppStrings.BlendDrumsFirst(reason);
+                if (render.StemTransitions.Contains(i++)) reason = AppStrings.BlendAiStems(reason);
                 sb.AppendLine(AppStrings.BlendTransitionLine(from, to, reason));
             }
+            AppendStemsFallback(sb, render);
             sb.Append(SkippedText(render.Skipped));
             return sb.ToString().TrimEnd();
         }

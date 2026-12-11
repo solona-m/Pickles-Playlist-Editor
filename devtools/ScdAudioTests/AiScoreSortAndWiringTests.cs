@@ -157,8 +157,10 @@ public class AiScoreSortAndWiringTests
     {
         var news = Directory.GetFiles(Path.Combine(Root(), "ui"), "*.cs")
             .Sum(f => Regex.Matches(File.ReadAllText(f), @"new AiAssetDownloadService\(").Count);
-        Assert.Equal(1, news);
+        Assert.Equal(2, news); // the AI score's and Blend's stems, each one for the app's lifetime
         Assert.Contains("new AiAssetDownloadService()", Src("ui/MainWindow.AiScore.cs"));
+        Assert.Contains("_stemAssets ??= new AiAssetDownloadService(AiAssets.Stems)", Src("ui/MainWindow.BlendStems.cs"));
+        Assert.Matches(@"_aiAssets\?\.Dispose\(\);\s*_stemAssets\?\.Dispose\(\);", Src("ui/MainWindow.AiScore.cs"));
         Assert.Matches(@"FlushPenumbraMod\(\);\s*DisposeAiScore\(\);", Src("ui/MainWindow.cs"));
         Assert.False(File.Exists(Path.Combine(Root(), "ui", "AiDownloadDialog.xaml")));
     }
