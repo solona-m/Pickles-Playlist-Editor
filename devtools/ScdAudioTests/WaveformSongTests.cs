@@ -23,6 +23,9 @@ public sealed class WaveformSongTests
         Assert.Equal("upper", WaveformSong.ContractRel(Opt("s", ("sound/x.scd", "lower"), ("SOUND/X.SCD", "upper"))));
         Assert.Equal("s", WaveformSong.ContractRel(Opt("s", ("a/a.txt", "t"), ("a/b.tex", "x"), ("a/c.pap", "p"), ("z/s.scd", "s"))));
         Assert.Null(WaveformSong.ContractRel(Opt("s", ("sound/bpmloop.scd", " "))));
+        Assert.Null(WaveformSong.ContractRel(Opt("s", ("sound/bpmloop.scd", " "), ("sound/aa.scd", "a.scd")))); // whitespace is non-empty: takes part, names no file
+        Assert.Equal("x.scd", WaveformSong.ContractRel(Opt("s", ("Sound/BpmLoop.scd", ""), ("sound/bpmloop.scd", "x.scd")))); // empty values don't count
+        Assert.Equal("b", WaveformSong.ContractRel(Opt("s", ("sound/bpmloop.scd", ""), ("sound/aa.scd", ""), ("sound/bb.scd", "b"))));
         Assert.Null(WaveformSong.ContractRel(Opt("s", ("a/a.txt", "t"))));
         Assert.Null(WaveformSong.ContractRel(Opt("s")));
     }

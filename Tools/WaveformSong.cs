@@ -9,12 +9,13 @@ namespace Pickles_Playlist_Editor.Tools
     {
         private const string BpmLoop = "sound/bpmloop.scd";
 
-        /// <summary>Contract rule: the source of sound/bpmloop.scd, else of the ordinally first .scd game path (lower-cased).</summary>
+        /// <summary>Contract rule: the source of sound/bpmloop.scd, else of the ordinally first .scd game path (lower-cased); empty values don't count.</summary>
         public static string? ContractRel(Option? o)
         {
             if (o?.Files == null || o.Files.Count == 0) return null;
-            string? key = o.Files.Keys.Where(k => k.ToLowerInvariant() == BpmLoop).OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault()
-                ?? o.Files.Keys
+            var keys = o.Files.Where(kv => !string.IsNullOrEmpty(kv.Value)).Select(kv => kv.Key).ToList();
+            string? key = keys.Where(k => k.ToLowerInvariant() == BpmLoop).OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault()
+                ?? keys
                     .Where(k => k.ToLowerInvariant().EndsWith(".scd", StringComparison.Ordinal))
                     .OrderBy(k => k.ToLowerInvariant(), StringComparer.Ordinal)
                     .ThenBy(k => k, StringComparer.Ordinal)
