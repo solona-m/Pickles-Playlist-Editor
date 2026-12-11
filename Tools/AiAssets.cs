@@ -15,8 +15,6 @@ namespace Pickles_Playlist_Editor.Tools
     internal sealed record AiAssetSet(string Id, IReadOnlyList<AiAsset> Files, string Root)
     {
         public long TotalBytes => Files.Sum(f => f.Bytes);
-
-        /// <summary>The folder of the set's first file, shown in the consent text.</summary>
     }
 
     internal sealed record AiAssetResult(bool Ok, AiAssetFailure Failure, string? FileName, string Detail)

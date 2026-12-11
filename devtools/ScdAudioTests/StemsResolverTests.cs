@@ -155,7 +155,9 @@ public sealed class StemsResolverTests
         cts.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => { try { job.Wait(5000); } catch (AggregateException a) { throw a.InnerException!; } });
         block.Set();
-        Thread.Sleep(200);
+        var drained = new ManualResetEventSlim();
+        h.Ui.TryEnqueue(() => { drained.Set(); return Task.CompletedTask; }); // runs after the resolver's callback
+        Assert.True(drained.Wait(5000));
         Assert.False(optInRan);
         Assert.Empty(h.Overlay);
         Assert.Empty(h.Applied);
