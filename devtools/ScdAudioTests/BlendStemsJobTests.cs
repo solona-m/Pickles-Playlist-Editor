@@ -1,0 +1,231 @@
+using Pickles_Playlist_Editor.Tools;
+using Pickles_Playlist_Editor.Utils.Blend;
+using System.Security.Cryptography;
+using VfxEditor.ScdFormat;
+using Xunit;
+
+namespace ScdAudioTests;
+
+/// <summary>BlendJob with AI stems: when the resolver is asked, what each answer renders, progress and cleanup.</summary>
+[Collection(BlendRenderCollection.Name)]
+public sealed class BlendStemsJobTests : IDisposable
+{
+    private readonly AdpcmScdFixture fx = new();
+    private readonly string _mod;
+
+    public BlendStemsJobTests()
+    {
+        _mod = fx.PathFor("mod");
+        Directory.CreateDirectory(Path.Combine(_mod, "Music"));
+    }
+
+    public void Dispose() => fx.Dispose();
+
+    private sealed class SyncProgress : IProgress<BlendProgress>
+    {
+        public readonly List<BlendProgress> Reports = new();
+        public Action<BlendProgress>? OnReport;
+        public void Report(BlendProgress value) { lock (Reports) Reports.Add(value); OnReport?.Invoke(value); }
+    }
+
+    private BlendSource Song(string name, BlendTrack track)
+    {
+        string wav = track.WriteWav(fx.Dir, name);
+        var scd = ScdFile.Import(wav, false);
+        string rel = Path.Combine("Music", name + ".scd");
+        using (var fs = File.Create(Path.Combine(_mod, rel)))
+        using (var bw = new BinaryWriter(fs))
+            scd.Write(bw);
+        return new BlendSource(name, "pl", rel);
+    }
+
+    private List<BlendSource> Two() => [Song("a", new BlendTrack { Bpm = 124, Seconds = 40 }), Song("b", new BlendTrack { Bpm = 124, Seconds = 40, TickHz = 3000 })];
+
+    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+
+    private static HashSet<string> JobDirs() =>
+        Directory.Exists(BlendTemp.Root) ? Directory.GetDirectories(BlendTemp.Root).ToHashSet() : new HashSet<string>();
+
+    private BlendRender Run(IReadOnlyList<BlendSource> sources, bool aiStems, Func<CancellationToken, StemsRequest>? resolve,
+        Func<string, IStemSeparator>? factory = null, SyncProgress? p = null, CancellationToken ct = default, BlendOptions? o = null,
+        long avail = long.MaxValue) =>
+        BlendJob.Run(new BlendRequest("Mix", sources, o ?? new BlendOptions(Bars: 4, DrumsFirst: true), aiStems), _mod, p ?? new SyncProgress(), ct,
+            _ => long.MaxValue, new LibraryReadGate(), resolve, factory ?? (_ => new FakeSeparator()), () => avail);
+
+    private static Func<CancellationToken, StemsRequest> Answer(StemsFallback reason, string? path = null) => _ => new StemsRequest(path, reason);
+
+    [Fact] // [AC-blend-ai-stems-1]
+    public void Unticked_NoResolverNoSeparator_BytesEqualFallback()
+    {
+        var songs = Two();
+        using var off = Run(songs, false, _ => throw new Xunit.Sdk.XunitException("resolver called"), _ => throw new Xunit.Sdk.XunitException("separator built"));
+        Assert.Empty(off.StemTransitions);
+        Assert.Equal(StemsFallback.None, off.StemsFallback);
+        using var declined = Run(songs, true, Answer(StemsFallback.Declined));
+        Assert.Equal(StemsFallback.Declined, declined.StemsFallback);
+        Assert.Equal(Hash(off.Wav), Hash(declined.Wav)); // the fallback is today's engine, byte for byte
+        // And the job without any stems arguments is the same render.
+        using var plain = BlendJob.Run(new BlendRequest("Mix", songs, new BlendOptions(Bars: 4, DrumsFirst: true)), _mod, new SyncProgress(), default, _ => long.MaxValue, new LibraryReadGate());
+        Assert.Equal(Hash(off.Wav), Hash(plain.Wav));
+    }
+
+    [Fact] // [AC-blend-ai-stems-2]
+    public void ResolverCalledAfterPlan_OnlyWithBeatMatched()
+    {
+        var p = new SyncProgress();
+        int calls = 0, reportsAtCall = -1;
+        using var r = Run(Two(), true, _ => { calls++; reportsAtCall = p.Reports.Count; return new StemsRequest("m.onnx", StemsFallback.None); }, p: p);
+        Assert.Equal(1, calls);
+        Assert.Contains(p.Reports.Take(reportsAtCall), x => x.Phase == BlendPhase.Analysing);
+        Assert.DoesNotContain(p.Reports.Take(reportsAtCall), x => x.Phase is BlendPhase.Separating or BlendPhase.Rendering);
+        Assert.Equal(new[] { 0 }, r.StemTransitions);
+        Assert.Equal(StemsFallback.None, r.StemsFallback);
+        Assert.Empty(Directory.GetFiles(r.JobDir, "stems-*.f32")); // stems are deleted once the mix is rendered
+    }
+
+    [Fact] // [AC-blend-ai-stems-3]
+    public void Fallback_RendersHpss_ReportsReason()
+    {
+        foreach (var reason in new[] { StemsFallback.NotAvailableYet, StemsFallback.DownloadCancelled, StemsFallback.LowDiskDownload })
+        {
+            using var r = Run(Two(), true, Answer(reason));
+            Assert.Equal(reason, r.StemsFallback);
+            Assert.False(r.StemsFallbackSilent);
+            Assert.Empty(r.StemTransitions);
+        }
+        using var silent = Run(Two(), true, _ => new StemsRequest(null, StemsFallback.LowMemory, Silent: true));
+        Assert.Equal(StemsFallback.LowMemory, silent.StemsFallback);
+        Assert.True(silent.StemsFallbackSilent);
+        using var low = Run(Two(), true, Answer(StemsFallback.None, "m.onnx"), avail: 1);
+        Assert.Equal(StemsFallback.LowMemory, low.StemsFallback);
+        Assert.False(low.StemsFallbackSilent);
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-1]
+    public void BeatMatchOff_NoResolverCall()
+    {
+        using var r = Run(Two(), true, _ => throw new Xunit.Sdk.XunitException("resolver called"), o: new BlendOptions(Bars: 4, BeatMatch: false));
+        Assert.Equal(StemsFallback.None, r.StemsFallback);
+        Assert.Empty(r.StemTransitions);
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-2]
+    public void NoBeatMatchedTransitions_NoPhase()
+    {
+        var songs = Two();
+        var p = new SyncProgress();
+        var o = new BlendOptions(Bars: 4, BeatMatch: false);
+        using var r = Run(songs, true, _ => throw new Xunit.Sdk.XunitException("resolver called"), p: p, o: o);
+        Assert.DoesNotContain(p.Reports, x => x.Phase == BlendPhase.Separating);
+        using var off = Run(songs, false, null, o: o);
+        Assert.Equal(Hash(off.Wav), Hash(r.Wav));
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-3]
+    public void MixedTransitions_OnlyBeatMatchedSeparated()
+    {
+        // 124 → 124 beat-matches; 124 → 90 is too far apart and crossfades.
+        var songs = new List<BlendSource>
+        {
+            Song("a", new BlendTrack { Bpm = 124, Seconds = 40 }),
+            Song("b", new BlendTrack { Bpm = 124, Seconds = 40, TickHz = 3000 }),
+            Song("c", new BlendTrack { Bpm = 90, Seconds = 40, TickHz = 5000 }),
+        };
+        var sep = new FakeSeparator();
+        using var r = Run(songs, true, Answer(StemsFallback.None, "m.onnx"), _ => sep);
+        var modes = r.Plan.Transitions.Select(t => t.Mode).ToList();
+        Assert.Equal(TransitionMode.BeatMatched, modes[0]);
+        Assert.NotEqual(TransitionMode.BeatMatched, modes[1]);
+        Assert.Equal(new[] { 0 }, r.StemTransitions);
+        Assert.Equal(2, sep.Calls.Count);
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-14]
+    public void CancelDuringSeparating_DeletesJobDir()
+    {
+        var before = JobDirs();
+        using var cts = new CancellationTokenSource();
+        var sep = new FakeSeparator { DuringSeparate = _ => cts.Cancel() };
+        Assert.ThrowsAny<OperationCanceledException>(() => Run(Two(), true, Answer(StemsFallback.None, "m.onnx"), _ => sep, ct: cts.Token));
+        Assert.True(sep.Disposed);
+        Assert.Empty(JobDirs().Except(before));
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-15]
+    public void ResolverBlocked_CancelUnblocksJob()
+    {
+        var before = JobDirs();
+        using var cts = new CancellationTokenSource();
+        var started = new ManualResetEventSlim();
+        var job = Task.Run(() => Run(Two(), true, ct =>
+        {
+            started.Set();
+            ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(30));
+            ct.ThrowIfCancellationRequested();
+            return new StemsRequest(null, StemsFallback.DownloadFailed);
+        }, ct: cts.Token));
+        Assert.True(started.Wait(TimeSpan.FromSeconds(60)));
+        cts.Cancel();
+        var ex = Record.Exception(() => job.Wait(TimeSpan.FromSeconds(10)));
+        Assert.IsAssignableFrom<OperationCanceledException>(Assert.IsType<AggregateException>(ex).InnerException);
+        Assert.Empty(JobDirs().Except(before));
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-46]
+    public void ResolverCalledOnce_ManyTransitions()
+    {
+        var songs = new List<BlendSource>
+        {
+            Song("a", new BlendTrack { Bpm = 124, Seconds = 40 }),
+            Song("b", new BlendTrack { Bpm = 124, Seconds = 40, TickHz = 3000 }),
+            Song("c", new BlendTrack { Bpm = 124, Seconds = 40, TickHz = 5000 }),
+        };
+        int calls = 0;
+        var sep = new FakeSeparator();
+        using var r = Run(songs, true, _ => { calls++; return new StemsRequest("m.onnx", StemsFallback.None); }, _ => sep);
+        Assert.Equal(1, calls);
+        Assert.Equal(new[] { 0, 1 }, r.StemTransitions.Order());
+        Assert.Equal(4, sep.Calls.Count);
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-50]
+    public void ResolverThrows_FallbackCompletes()
+    {
+        using var r = Run(Two(), true, _ => throw new InvalidOperationException("dispatcher gone"));
+        Assert.Equal(StemsFallback.DownloadFailed, r.StemsFallback);
+        Assert.True(File.Exists(r.Wav));
+        using var n = Run(Two(), true, null);
+        Assert.Equal(StemsFallback.DownloadFailed, n.StemsFallback);
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-36]
+    public void Progress_WithSeparating_MonotonicPhases()
+    {
+        var p = new SyncProgress();
+        using var r = Run(Two(), true, Answer(StemsFallback.None, "m.onnx"), p: p);
+        var pct = p.Reports.Select(x => x.Percent).ToList();
+        for (int i = 1; i < pct.Count; i++) Assert.True(pct[i] >= pct[i - 1], $"percent went back at {i}: {pct[i - 1]} → {pct[i]}");
+        Assert.All(p.Reports, x => Assert.InRange(x.Percent, 0, 99));
+        var sep = p.Reports.Where(x => x.Phase == BlendPhase.Separating).ToList();
+        Assert.NotEmpty(sep);
+        Assert.All(sep, x => { Assert.InRange(x.Percent, 35, 59); Assert.True(x.CanCancel); });
+        Assert.All(p.Reports.Where(x => x.Phase == BlendPhase.Rendering), x => Assert.InRange(x.Percent, 60, 84));
+        var phases = p.Reports.Select(x => x.Phase).Distinct().ToList();
+        Assert.Equal(new[] { BlendPhase.Preparing, BlendPhase.Analysing, BlendPhase.Separating, BlendPhase.Rendering }, phases);
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-36]
+    public void Unticked_PercentSequenceUnchanged()
+    {
+        var p = new SyncProgress();
+        using var r = Run(Two(), false, null, p: p);
+        var rendering = p.Reports.Where(x => x.Phase == BlendPhase.Rendering).ToList();
+        Assert.Equal(35, rendering[0].Percent);
+        Assert.All(rendering, x => Assert.Equal(35 + x.Done / 2, x.Percent));
+        Assert.DoesNotContain(p.Reports, x => x.Phase == BlendPhase.Separating);
+        // A fallback before separation keeps today's mapping too.
+        var q = new SyncProgress();
+        using var f = Run(Two(), true, Answer(StemsFallback.Declined), p: q);
+        Assert.All(q.Reports.Where(x => x.Phase == BlendPhase.Rendering), x => Assert.Equal(35 + x.Done / 2, x.Percent));
+    }
+}

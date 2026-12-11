@@ -233,6 +233,23 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        internal const bool BlendAiStemsDefault = true;
+
+        /// <summary>Blend's "AI stems" box. Absent or unreadable reads as ticked; declining the download unticks it.</summary>
+        public static bool BlendAiStems
+        {
+            get
+            {
+                try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("BlendAiStems"), BlendAiStemsDefault); }
+                catch { return BlendAiStemsDefault; }
+            }
+            set
+            {
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(s_subKey);
+                key.SetValue("BlendAiStems", value ? 1 : 0, RegistryValueKind.DWord);
+            }
+        }
+
         /// <summary>The startup AI intro got its answer (OK clicked, or an AI choice made in Settings).</summary>
         public static bool AiScoreIntroAnswered
         {

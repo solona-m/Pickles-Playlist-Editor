@@ -11,9 +11,13 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed class BlendRender : IDisposable
     {
         public BlendRender(string jobDir, string wav, IReadOnlyList<(string From, string To, TransitionPlan T)> transitions,
-            IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped, BlendPlan plan)
+            IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped, BlendPlan plan,
+            IReadOnlySet<int>? stemTransitions = null, StemsFallback stemsFallback = StemsFallback.None, bool stemsFallbackSilent = false)
         {
             JobDir = jobDir; Wav = wav; Transitions = transitions; Skipped = skipped; Plan = plan;
+            StemTransitions = stemTransitions ?? new HashSet<int>();
+            StemsFallback = stemsFallback;
+            StemsFallbackSilent = stemsFallbackSilent;
         }
 
         public string JobDir { get; }
@@ -21,6 +25,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public IReadOnlyList<(string From, string To, TransitionPlan T)> Transitions { get; }
         public IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> Skipped { get; }
         public BlendPlan Plan { get; }
+
+        /// <summary>Indexes of the transitions rendered with AI stems.</summary>
+        public IReadOnlySet<int> StemTransitions { get; }
+
+        /// <summary>Why some or all beat-matched transitions used standard transitions; None if AI stems weren't asked for.</summary>
+        public StemsFallback StemsFallback { get; }
+
+        /// <summary>The summary leaves the fallback reason out (already reported this session).</summary>
+        public bool StemsFallbackSilent { get; }
 
         public void Dispose() => BlendJob.DeleteDir(JobDir);
     }
@@ -31,8 +44,14 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public const string PlaylistName = "Blends";
         internal const double WavBytesPerSourceByte = 8, SpaceMargin = 1.3;
 
+        /// <summary>
+        /// With <c>req.AiStems</c> and a beat-matched transition, <paramref name="resolveStems"/> is called once on this
+        /// thread after planning (it may block on the consent and download dialogs); a null or throwing resolver means
+        /// DownloadFailed. Anything short of a ready model renders standard transitions.
+        /// </summary>
         public static BlendRender Run(BlendRequest req, string modRoot, IProgress<BlendProgress> p, CancellationToken ct,
-            Func<string, long>? freeBytes = null, LibraryReadGate? gate = null)
+            Func<string, long>? freeBytes = null, LibraryReadGate? gate = null, Func<CancellationToken, StemsRequest>? resolveStems = null,
+            Func<string, IStemSeparator>? separatorFactory = null, Func<long>? availPhysBytes = null)
         {
             gate ??= LibraryReadGate.Shared;
             int total = req.Sources.Count;
@@ -90,23 +109,56 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
                 var plan = BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate);
+                var paths = analysed.Select(x => x.Path).ToList();
+                StemPhaseResult? stems = null;
+                bool silent = false;
+                if (req.AiStems && plan.Transitions.Any(t => t.Mode == TransitionMode.BeatMatched))
+                {
+                    var request = Resolve(resolveStems, ct);
+                    silent = request.Silent;
+                    int lastSep = -1;
+                    stems = StemPhase.Run(plan, paths, jobDir, request, separatorFactory ?? StemPhase.OpenHtDemucs,
+                        availPhysBytes ?? (() => StemThreading.Memory().Available), freeBytes ?? FreeBytes, sp =>
+                        {
+                            int overall = 35 + (int)(25L * sp.Done / Math.Max(1, sp.Total));
+                            if (overall < lastSep) overall = lastSep;
+                            lastSep = overall;
+                            p.Report(new BlendProgress(BlendPhase.Separating, sp.Index, sp.Count, Math.Min(overall, 59), true, Eta: sp.Eta));
+                        }, ct);
+                }
                 string wav = Path.Combine(jobDir, "mix.wav");
                 int last = -1;
-                BlendRenderer.Render(plan, analysed.Select(x => x.Path).ToList(), wav, pct =>
+                bool separated = stems?.Entered == true;
+                BlendRenderer.Render(plan, paths, wav, pct =>
                 {
-                    int overall = 35 + pct / 2;
+                    int overall = separated ? 60 + pct / 4 : 35 + pct / 2;
                     if (overall != last) { last = overall; p.Report(new BlendProgress(BlendPhase.Rendering, pct, 100, overall, true)); }
-                }, ct);
+                }, ct, stems?.Stems);
+                foreach (var f in Directory.EnumerateFiles(jobDir, "stems-*.f32")) TryDelete(f);
 
                 // Sources are no longer needed; only mix.wav goes on to the import.
                 foreach (var x in analysed) TryDelete(x.Path);
                 var transitions = plan.Transitions.Select(t => (analysed[t.From].Src.DisplayName, analysed[t.To].Src.DisplayName, t)).ToList();
-                return new BlendRender(jobDir, wav, transitions, skipped, plan);
+                var fallback = stems?.Fallback ?? StemsFallback.None;
+                return new BlendRender(jobDir, wav, transitions, skipped, plan, stems?.Stems.Keys.ToHashSet(), fallback,
+                    silent && fallback != StemsFallback.None && stems?.Entered != true);
             }
             catch
             {
                 DeleteDir(jobDir);
                 throw;
+            }
+        }
+
+        private static StemsRequest Resolve(Func<CancellationToken, StemsRequest>? resolve, CancellationToken ct)
+        {
+            if (resolve == null) return new StemsRequest(null, StemsFallback.DownloadFailed);
+            try { return resolve(ct); }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                Logger.LogWarn("Blend: AI stems unavailable: {Error}", ex.Message);
+                return new StemsRequest(null, StemsFallback.DownloadFailed);
             }
         }
 

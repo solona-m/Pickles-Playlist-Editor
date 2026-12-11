@@ -612,4 +612,26 @@ Möchtest du fortfahren?</value></data>
   <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} Songs</value></data>
   <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 Song</value></data>
   <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (wird beim Klick auf OK gesetzt)</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>KI-Stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Teilt jeden beat-synchronen Übergang mit einem Machine-Learning-Modell (HTDemucs), das auf diesem Computer läuft, in Drums, Bass und Gesang auf. So wechseln Beats und Basslines sauber, und zwei Gesangsspuren überlappen sich nie. Das Modell wird beim ersten Bedarf einmal heruntergeladen (etwa {0} MB). Das Mischen dauert länger.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>KI-Stems</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>KI-Stems-Modell herunterladen?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>KI-Stems teilen jeden Übergang mit HTDemucs, einem Machine-Learning-Modell, das auf diesem Computer läuft, in Drums, Bass und Gesang auf. Es ist keine generative KI, und deine Songs verlassen diesen Computer nie.&#10;&#10;Das Modell wird einmal heruntergeladen (etwa {0} MB), von {2} nach {1}. Das Mischen dauert länger, während die Stems getrennt werden. Mit Abbrechen werden Standardübergänge verwendet; KI-Stems lassen sich im Blend-Bereich wieder einschalten.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>KI-Stems-Modell wird heruntergeladen</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Das KI-Stems-Modell wurde nicht heruntergeladen: {0} Diese Mischung verwendet stattdessen Standardübergänge.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Für das KI-Stems-Modell ist nicht genug Speicherplatz frei: In {1} werden etwa {0} MB benötigt. Diese Mischung verwendet stattdessen Standardübergänge.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Das KI-Stems-Modell steht noch nicht zum Download bereit. Diese Mischung verwendet stattdessen Standardübergänge.</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>Stems werden getrennt (Übergang {0} von {1})…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Stems werden getrennt (Übergang {0} von {1}, noch etwa {2})…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, KI-Stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Statt KI-Stems wurden Standardübergänge verwendet: {0}.</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>der Download wurde abgelehnt</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>der Download wurde abgebrochen</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>das Modell konnte nicht heruntergeladen werden</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>das Modell steht noch nicht zum Download bereit</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>es ist nicht genug Speicherplatz für das Modell frei</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>es ist nicht genug Speicherplatz für die Stems frei</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>es ist nicht genug Arbeitsspeicher verfügbar</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>das Modell konnte nicht geladen werden</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>das Trennen der Stems ist fehlgeschlagen</value></data>
 </root>

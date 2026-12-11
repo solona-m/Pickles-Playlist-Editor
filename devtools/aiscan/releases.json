@@ -26,5 +26,20 @@
       "sha256": "9ac1de27e38dc5e84c917753dac67d1ef6da72dd23d147a090954789f3b30ceb",
       "source": { "kind": "manual", "from": "awsaf49/sonics-spectttra-beta-120s@cc49422a98b5b92700876c608d0f9cdf27214a3e" }
     }
+  ],
+  "aiscan-v2": [
+    {
+      "name": "htdemucs.onnx",
+      "bytes": 174266049,
+      "sha256": "9d212ba5e61d7a8212cf90198345629021ec09735b2adebaa5b3422f321b70a5",
+      "source": {
+        "kind": "manual",
+        "from": "demucs 4.1.0 htdemucs 955717e8-8726e21a.th",
+        "weightsUrl": "https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th",
+        "weightsSha256": "8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4",
+        "torch": "2.3.1",
+        "opset": 17
+      }
+    }
   ]
 }

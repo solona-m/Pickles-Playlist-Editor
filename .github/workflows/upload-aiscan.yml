@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
         run: |
           gh release create $env:TAG --draft --latest=false --verify-tag `
-            --title "AI score assets ($env:TAG)" --notes-file devtools/aiscan/release-notes.md `
+            --title "AI assets ($env:TAG)" --notes-file devtools/aiscan/release-notes.md `
             @((Get-ChildItem "$env:RUNNER_TEMP\aiscan" -File).FullName)
 
       - name: Summary

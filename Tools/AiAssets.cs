@@ -11,6 +11,12 @@ namespace Pickles_Playlist_Editor.Tools
     /// <summary>NotFound: every source answered 404 or 410 for the file.</summary>
     internal enum AiAssetFailure { None, Http, Checksum, Transport, Disk, NotFound }
 
+    /// <summary>A set of pinned files fetched and verified together: the AI score's, or Blend's stems model.</summary>
+    internal sealed record AiAssetSet(string Id, IReadOnlyList<AiAsset> Files, string Root)
+    {
+        public long TotalBytes => Files.Sum(f => f.Bytes);
+    }
+
     internal sealed record AiAssetResult(bool Ok, AiAssetFailure Failure, string? FileName, string Detail)
     {
         public static readonly AiAssetResult Success = new(true, AiAssetFailure.None, null, "");
@@ -36,6 +42,16 @@ namespace Pickles_Playlist_Editor.Tools
             new("sonics-beta-120s.onnx", "aiscan-v1", 1160829L, "ef15582fef09654f2638c3656d7cd3615e61471e461a8cd460797b176db657a7"),
             new("sonics-beta-120s.onnx.data", "aiscan-v1", 86246448L, "9ac1de27e38dc5e84c917753dac67d1ef6da72dd23d147a090954789f3b30ceb"),
         ];
+
+        /// <summary>Blend's AI stems model (HTDemucs), its own tag and folder. Pasted from devtools/aiscan/export_htdemucs.py.</summary>
+        public static readonly AiAsset[] StemFiles =
+        [
+            new("htdemucs.onnx", "aiscan-v2", 174266049L, "9d212ba5e61d7a8212cf90198345629021ec09735b2adebaa5b3422f321b70a5"),
+        ];
+
+        public static AiAssetSet Score => new("score", Files, DefaultRoot);
+        public static AiAssetSet Stems => new("stems", StemFiles, DefaultRoot);
+        public static AiAsset StemsModel => StemFiles[0];
 
         /// <summary>Mirror first; GitHub stays the origin, so a missing or down mirror only costs one request.</summary>
         public static string[] BaseUrls(string tag) => [MirrorBase + tag + "/", GitHubBase + tag + "/"];
