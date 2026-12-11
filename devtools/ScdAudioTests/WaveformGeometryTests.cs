@@ -80,6 +80,10 @@ public sealed class WaveformGeometryTests
         Assert.Equal(1, WaveformGeometry.FractionAt(250, 200), 6);
         Assert.Equal(0, WaveformGeometry.FractionAt(-5, 200), 6);
         Assert.Equal(0, WaveformGeometry.FractionAt(5, 0), 6);
+        var d = TimeSpan.FromSeconds(100);
+        Assert.Equal(TimeSpan.FromSeconds(15), WaveformGeometry.StepTarget(TimeSpan.FromSeconds(10), d, 5));
+        Assert.Equal(TimeSpan.Zero, WaveformGeometry.StepTarget(TimeSpan.FromSeconds(3), d, -5));
+        Assert.Equal(d, WaveformGeometry.StepTarget(TimeSpan.FromSeconds(98), d, 5));
         Assert.Equal(0, WaveformGeometry.ColumnsFor(1.9));
         Assert.Equal(3, WaveformGeometry.ColumnsFor(7));
     }

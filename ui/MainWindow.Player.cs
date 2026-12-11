@@ -266,7 +266,7 @@ namespace Pickles_Playlist_Editor
             var position = Player.GetPosition();
 
             DurationLabel.Text = FormatTime(duration);
-            ElapsedLabel.Text = FormatTime(position);
+            if (!_waveformDragging) ElapsedLabel.Text = FormatTime(position); // a waveform drag shows its own point
 
             if (!_isSeeking)
             {

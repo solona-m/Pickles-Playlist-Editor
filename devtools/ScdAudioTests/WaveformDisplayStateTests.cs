@@ -53,4 +53,33 @@ public sealed class WaveformDisplayStateTests
         Assert.False(s.InFlight);
         Assert.False(s.TryBeginCheck(T0.AddSeconds(100), out _, out _));
     }
+
+    [Fact] // [AC-song-waveform-8]
+    public void Checked_SetByFirstLook_ResetBySongChange()
+    {
+        var s = new WaveformDisplayState();
+        s.Start("a.scd", T0);
+        Assert.False(s.Checked);
+        Assert.True(s.TryBeginCheck(T0, out long gen, out _));
+        s.Complete(gen, null, T0);
+        Assert.True(s.Checked);
+        s.Start("b.scd", T0);
+        Assert.False(s.Checked);
+        Assert.True(s.TryBeginCheck(T0, out long stale, out _));
+        s.Start("c.scd", T0);
+        s.Complete(stale, null, T0);
+        Assert.False(s.Checked); // a stale look doesn't settle the new song
+        s.Clear();
+        Assert.False(s.Checked);
+    }
+
+    [Theory] // [AC-song-waveform-8]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, false, true)]  // new song pending: keep the strip, blank
+    [InlineData(true, false, true, false)]  // looked, none: back to the slider
+    [InlineData(false, true, true, true)]
+    [InlineData(true, true, false, true)]
+    [InlineData(false, false, true, false)]
+    public void ShowStrip_KeepsHeightWhilePending(bool shownLast, bool hasEnvelope, bool checkedOnce, bool expected) =>
+        Assert.Equal(expected, WaveformDisplayState.ShowStrip(shownLast, hasEnvelope, checkedOnce));
 }

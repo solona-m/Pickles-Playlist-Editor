@@ -17,6 +17,7 @@ namespace Pickles_Playlist_Editor
         private double _waveformBarSeconds = -1;
         private long _waveformWarnedGeneration = -1;
         private bool _waveformDragging;
+        private bool _waveformShown;
         private double _waveformDragFraction;
 
         private void InitializeWaveform()
@@ -29,11 +30,13 @@ namespace Pickles_Playlist_Editor
             SeekWaveformHost.KeyDown += SeekWaveformHost_KeyDown;
         }
 
+        // A shown strip stays (blank) until the new song's first look settles strip or slider.
         private void StartWaveformFor(string scdPath)
         {
             _waveformState.Start(scdPath, DateTime.UtcNow);
             _waveformBarSeconds = -1;
-            ShowWaveform(false);
+            EndWaveformDrag(commit: false);
+            ClearWaveformPaths();
         }
 
         private void ClearWaveform()
@@ -45,10 +48,19 @@ namespace Pickles_Playlist_Editor
         // The waveform replaces the slider while there is one to draw; otherwise the plain slider.
         private void ShowWaveform(bool on)
         {
-            if (!on) EndWaveformDrag(commit: false);
+            if (!on)
+            {
+                EndWaveformDrag(commit: false);
+                ClearWaveformPaths();
+            }
+            else if (!_waveformShown) _isSeeking = false; // a slider drag cut short by the swap never sees its release
+            _waveformShown = on;
             SeekWaveformHost.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             SeekSlider.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
-            if (on) return;
+        }
+
+        private void ClearWaveformPaths()
+        {
             foreach (var path in new[] { WaveformRestPeak, WaveformRestRms, WaveformPlayedPeak, WaveformPlayedRms }) path.Data = null;
         }
 
@@ -67,7 +79,8 @@ namespace Pickles_Playlist_Editor
                 }
                 DispatcherQueue.TryEnqueue(() =>
                 {
-                    if (_waveformState.Complete(gen, env, DateTime.UtcNow)) RedrawWaveform();
+                    _waveformState.Complete(gen, env, DateTime.UtcNow);
+                    if (gen == _waveformState.Generation) RedrawWaveform(); // also settles strip or slider after the first look
                 });
             });
         }
@@ -77,12 +90,9 @@ namespace Pickles_Playlist_Editor
             var bar = Player.IsPlaying ? Player.GetDuration().TotalSeconds : 0;
             _waveformBarSeconds = bar;
             var env = _waveformState.Envelope;
-            if (env == null || bar <= 0)
-            {
-                ShowWaveform(false);
-                return;
-            }
-            ShowWaveform(true);
+            bool show = bar > 0 && WaveformDisplayState.ShowStrip(_waveformShown, env != null, _waveformState.Checked);
+            ShowWaveform(show);
+            if (!show || env == null) return;
             double width = SeekWaveform.ActualWidth, height = SeekWaveform.ActualHeight;
             if (width < WaveformGeometry.Pitch || height < 2) return; // laid out on the next SizeChanged
             var cols = WaveformGeometry.Columns(env, bar, WaveformGeometry.ColumnsFor(width));
@@ -106,9 +116,10 @@ namespace Pickles_Playlist_Editor
 
         private void SeekWaveform_PointerPressed(object sender, PointerRoutedEventArgs e)
         {
-            if (!Player.IsPlaying) return;
+            if (!Player.IsPlaying || !e.GetCurrentPoint(SeekWaveform).Properties.IsLeftButtonPressed) return;
+            if (!SeekWaveform.CapturePointer(e.Pointer)) return;
             SeekWaveformHost.Focus(FocusState.Pointer);
-            _waveformDragging = SeekWaveform.CapturePointer(e.Pointer);
+            _waveformDragging = true;
             _isSeeking = true;
             DragWaveformTo(e);
             e.Handled = true;
@@ -146,14 +157,11 @@ namespace Pickles_Playlist_Editor
             UpdateWaveformPlayhead();
         }
 
-        // Left and right step 5 s, as the slider's arrow keys did.
+        // Left and right step 5 s.
         private void SeekWaveformHost_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (!Player.IsPlaying || (e.Key != VirtualKey.Left && e.Key != VirtualKey.Right)) return;
-            var duration = Player.GetDuration();
-            var step = TimeSpan.FromSeconds(e.Key == VirtualKey.Left ? -5 : 5);
-            var target = Player.GetPosition() + step;
-            Player.Seek(target < TimeSpan.Zero ? TimeSpan.Zero : target > duration ? duration : target);
+            if (!Player.IsPlaying || _waveformDragging || (e.Key != VirtualKey.Left && e.Key != VirtualKey.Right)) return;
+            Player.Seek(WaveformGeometry.StepTarget(Player.GetPosition(), Player.GetDuration(), e.Key == VirtualKey.Left ? -5 : 5));
             e.Handled = true;
         }
 

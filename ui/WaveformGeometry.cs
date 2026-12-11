@@ -71,6 +71,13 @@ namespace Pickles_Playlist_Editor
             width <= 0 || duration <= 0 || !double.IsFinite(position) || !double.IsFinite(duration) ? 0
                 : width * Math.Clamp(position / duration, 0, 1);
 
+        /// <summary>Where an arrow-key step lands, kept inside the song.</summary>
+        internal static TimeSpan StepTarget(TimeSpan position, TimeSpan duration, double seconds)
+        {
+            var t = position + TimeSpan.FromSeconds(seconds);
+            return t < TimeSpan.Zero ? TimeSpan.Zero : t > duration ? duration : t;
+        }
+
         /// <summary>The fraction of the song at x on a strip this wide.</summary>
         internal static double FractionAt(double x, double width) =>
             width <= 0 || !double.IsFinite(x) ? 0 : Math.Clamp(x / width, 0, 1);

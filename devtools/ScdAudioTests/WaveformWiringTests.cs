@@ -250,11 +250,18 @@ public sealed class WaveformWiringTests
         Assert.Contains("SeekWaveformHost.Visibility = on ? Visibility.Visible : Visibility.Collapsed;", show);
         Assert.Contains("SeekSlider.Visibility = on ? Visibility.Collapsed : Visibility.Visible;", show);
         var redraw = Method(w, "private void RedrawWaveform(");
-        Assert.True(At(redraw, "ShowWaveform(false);") < At(redraw, "ShowWaveform(true);"));
+        Assert.True(At(redraw, "ShowWaveform(show);") < At(redraw, "if (!show || env == null) return;"));
         var end = Method(w, "private void EndWaveformDrag(");
         Assert.Contains("if (commit && Player.IsPlaying) Player.Seek(Player.GetDuration() * _waveformDragFraction);", end);
         Assert.Contains("_isSeeking = false;", end);
-        Assert.Contains("_isSeeking = true;", Method(w, "private void SeekWaveform_PointerPressed("));
+        var press = Method(w, "private void SeekWaveform_PointerPressed(");
+        Assert.True(At(press, "IsLeftButtonPressed) return;") < At(press, "if (!SeekWaveform.CapturePointer(e.Pointer)) return;"));
+        Assert.True(At(press, "if (!SeekWaveform.CapturePointer(e.Pointer)) return;") < At(press, "_isSeeking = true;"));
+        Assert.Contains("else if (!_waveformShown) _isSeeking = false;", show);
+        Assert.Contains("SeekWaveform.PointerCaptureLost += (_, _) => EndWaveformDrag(commit: false);", Method(w, "private void InitializeWaveform("));
+        Assert.DoesNotContain("ShowWaveform(", Method(w, "private void StartWaveformFor("));
+        Assert.Contains("WaveformDisplayState.ShowStrip(_waveformShown, env != null, _waveformState.Checked)", redraw);
+        Assert.Contains("if (!_waveformDragging) ElapsedLabel.Text = FormatTime(position);", Method(Src("ui/MainWindow.Player.cs"), "private void UpdatePlaybackProgress("));
     }
 
     [Fact] // [AC-song-waveform-8] [AC-song-waveform-10] [EDGE-song-waveform-27]
