@@ -325,17 +325,17 @@ namespace Pickles_Playlist_Editor
                         if (e.IsDone) energy.Add(opt, id, e, foundBpm); else energy.Failed(opt, id);
                     }
                     catch { energy.Failed(opt, id); }
-
-                    // The waveform envelope too, so a new song needn't wait for a stats pass; never fails the import.
-                    try
-                    {
-                        var root = modRoot ?? SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
-                        foreach (var r in WaveformSong.Rels(opt, targetRelative))
-                            if (ModPath.ResolveInside(root, r) is { } f)
-                                WaveformStore.Default.EnsureFor(f, CancellationToken.None, WaveformStore.ImportBudget);
-                    }
-                    catch (Exception ex) { Logger.LogWarn("Waveform not written on import for {File}: {Error}", Path.GetFileName(targetPath), ex.GetType().Name); }
                 }
+
+                // The waveform envelope too (blends included), so a new song needn't wait for a stats pass; never fails the import.
+                try
+                {
+                    var root = modRoot ?? SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+                    foreach (var r in WaveformSong.Rels(opt, targetRelative))
+                        if (ModPath.ResolveInside(root, r) is { } f)
+                            WaveformStore.Default.EnsureFor(f, CancellationToken.None, WaveformStore.ImportBudget);
+                }
+                catch (Exception ex) { Logger.LogWarn("Waveform not written on import for {File}: {Error}", Path.GetFileName(targetPath), ex.GetType().Name); }
             }
             catch (Exception ex)
             {
