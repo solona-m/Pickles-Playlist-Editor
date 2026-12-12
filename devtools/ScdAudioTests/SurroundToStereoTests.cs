@@ -222,7 +222,19 @@ public sealed class SurroundToStereoTests : IDisposable
         Assert.True(File.Exists(other));
     }
 
-    public static TheoryData<string> PrepareFailures() => new() { "blocked", "timeout" };
+    [Fact] // [EDGE-surround-to-stereo-12]
+    public void PurgeStalePlaybackFiles_SkipsLockedFile()
+    {
+        string dir = Path.Combine(_fx.Dir, "playback-locked");
+        Directory.CreateDirectory(dir);
+        string locked = Path.Combine(dir, "a_now_playing_1.wav");
+        File.WriteAllText(locked, "x");
+        using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Equal((0, 1), Player.PurgeStalePlaybackFiles(dir, null));
+        Assert.True(File.Exists(locked));
+    }
+
+    public static TheoryData<string> PrepareFailures() => new() { "blocked", "timeout", "partial" };
 
     [Theory] // [EDGE-surround-to-stereo-13]
     [MemberData(nameof(PrepareFailures))]
@@ -231,9 +243,10 @@ public sealed class SurroundToStereoTests : IDisposable
         string ogg = AsNowPlaying(_fx.MakeChannelOgg("5.1", "FL", how == "timeout" ? 30 : 1));
         string wav = Path.ChangeExtension(ogg, ".wav");
         if (how == "blocked") Directory.CreateDirectory(wav); // ffmpeg can't write its output
+        if (how == "partial") File.WriteAllText(wav, "partial"); // a file sits at the target when ffmpeg is killed
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            Player.PrepareForPlayback(ogg, how == "timeout" ? TimeSpan.FromMilliseconds(1) : null));
+            Player.PrepareForPlayback(ogg, how == "blocked" ? null : TimeSpan.FromMilliseconds(1)));
         Assert.Contains("surround", ex.Message);
         Assert.False(File.Exists(wav));
         Assert.True(File.Exists(ogg)); // still Player's tracked temp file, cleaned on the next Stop/Play
