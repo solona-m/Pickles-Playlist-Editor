@@ -2,6 +2,7 @@ using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -33,7 +34,8 @@ namespace Pickles_Playlist_Editor.Utils
         public PlaybackEngine(Func<IAudioOutput> outputFactory, Action<string>? warn = null, Func<string, WaveStream>? readerFactory = null)
         {
             _outputFactory = outputFactory;
-            _readerFactory = readerFactory ?? (path => new VorbisWaveReader(path));
+            _readerFactory = readerFactory ?? (path => Path.GetExtension(path).Equals(".wav", StringComparison.OrdinalIgnoreCase)
+                ? new WaveFileReader(path) : new VorbisWaveReader(path));
             _warn = warn ?? (m => Logger.LogWarn("{Message}", m));
         }
 
@@ -73,6 +75,13 @@ namespace Pickles_Playlist_Editor.Utils
             catch (Exception ex)
             {
                 throw new InvalidOperationException($"The audio decoder could not open this track: {ex.Message}", ex);
+            }
+
+            int channels = session.WaveFormat.Channels;
+            if (channels > 2)
+            {
+                session.Close();
+                throw new InvalidOperationException($"This track has {channels} audio channels; only mono and stereo can be played.");
             }
 
             IAudioOutput? output = null;

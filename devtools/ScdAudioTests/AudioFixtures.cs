@@ -32,6 +32,92 @@ public sealed class AudioFixtures : IDisposable
         return path;
     }
 
+    /// <summary>A sine at <paramref name="amp"/> on ffmpeg channel <paramref name="channel"/> (e.g. "FC") of
+    /// <paramref name="layout"/> (e.g. "5.1"), silence elsewhere, as Vorbis. Checked with an ffmpeg decode.</summary>
+    public string MakeChannelOgg(string layout, string channel, double seconds, float amp = 0.5f, string extraArgs = "")
+    {
+        string path = Path.Combine(Dir, $"ch-{layout}-{channel}-{Guid.NewGuid():N}.ogg");
+        int hz = channel == "LFE" ? 60 : 440; // libvorbis band-limits the LFE channel
+        AdpcmScdFixture.RunFfmpeg($"-y -v error -f lavfi -i \"aevalsrc={F(amp)}*sin(2*PI*{hz}*t):s=48000:d={F(seconds)}\" " +
+            $"-af \"pan={layout}|{channel}=c0\" {extraArgs} -c:a libvorbis -q:a 6 \"{path}\"");
+        var rms = ChannelRms(path);
+        if (rms.Count(r => r > amp / 2) != 1 || rms.Count(r => r < 0.01) != rms.Length - 1)
+            throw new InvalidOperationException($"fixture {layout}/{channel}: rms {string.Join(",", rms.Select(r => r.ToString("0.###")))}");
+        return path;
+    }
+
+    /// <summary>The same sine at <paramref name="amp"/> on all six channels of a 5.1 Vorbis file.</summary>
+    public string MakeInPhaseOgg(double seconds, float amp)
+    {
+        string path = Path.Combine(Dir, $"inphase-{Guid.NewGuid():N}.ogg");
+        AdpcmScdFixture.RunFfmpeg($"-y -v error -f lavfi -i \"aevalsrc={F(amp)}*sin(2*PI*440*t):s=48000:d={F(seconds)}\" " +
+            $"-af \"pan=5.1|c0=c0|c1=c0|c2=c0|c3=c0|c4=c0|c5=c0\" -c:a libvorbis -q:a 6 \"{path}\"");
+        return path;
+    }
+
+    /// <summary>The same full-scale sine on every channel of a 5.1 float WAV; <paramref name="withMask"/> false:
+    /// 16-bit plain PCM at half scale, no channel mask.</summary>
+    public string MakeInPhaseWav(double seconds, bool withMask = true)
+    {
+        string path = Path.Combine(Dir, $"inphase-{Guid.NewGuid():N}.wav");
+        if (withMask)
+        {
+            AdpcmScdFixture.RunFfmpeg($"-y -v error -f lavfi -i \"aevalsrc=sin(2*PI*440*t):s=48000:d={F(seconds)}\" " +
+                $"-af \"pan=5.1|c0=c0|c1=c0|c2=c0|c3=c0|c4=c0|c5=c0\" -c:a pcm_f32le \"{path}\"");
+            return path;
+        }
+        using var w = new WaveFileWriter(path, new WaveFormat(48000, 16, 6));
+        var frame = new float[6];
+        for (int f = 0; f < (int)(48000 * seconds); f++)
+        {
+            Array.Fill(frame, 0.5f * (float)Math.Sin(2 * Math.PI * 440 * f / 48000.0));
+            w.WriteSamples(frame, 0, 6);
+        }
+        return path;
+    }
+
+    private static string F(double v) => v.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Per-channel RMS, decoded by ffmpeg (NVorbis decodes more than 2 channels wrongly).</summary>
+    public static double[] ChannelRms(string audio) => Measure(audio).Rms;
+
+    public static float Peak(string audio) => Measure(audio).Peak;
+
+    private static (double[] Rms, float Peak) Measure(string audio)
+    {
+        string wav = Path.Combine(Path.GetTempPath(), $"scd-audio-measure-{Guid.NewGuid():N}.wav");
+        try
+        {
+            AdpcmScdFixture.RunFfmpeg($"-y -v error -i \"{audio}\" -c:a pcm_f32le \"{wav}\"");
+            using var r = new WaveFileReader(wav);
+            return Measure(r.ToSampleProvider());
+        }
+        finally { try { File.Delete(wav); } catch { } }
+    }
+
+    internal static (double[] Rms, float Peak) Measure(ISampleProvider p)
+    {
+        int ch = p.WaveFormat.Channels;
+        var sum = new double[ch];
+        long frames = 0;
+        float peak = 0;
+        var buf = new float[4096 * ch];
+        int got;
+        while ((got = p.Read(buf)) > 0)
+        {
+            for (int i = 0; i < got; i++) { sum[i % ch] += buf[i] * (double)buf[i]; peak = Math.Max(peak, Math.Abs(buf[i])); }
+            frames += got / ch;
+        }
+        return (sum.Select(x => Math.Sqrt(x / Math.Max(1, frames))).ToArray(), peak);
+    }
+
+    /// <summary>Channel count from the Vorbis header (header reads are reliable).</summary>
+    public static int Channels(string ogg)
+    {
+        using var r = new NVorbis.VorbisReader(ogg);
+        return r.Channels;
+    }
+
     public void Dispose()
     {
         try { Directory.Delete(Dir, true); } catch { }
