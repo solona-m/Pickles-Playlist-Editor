@@ -17,6 +17,7 @@ namespace Pickles_Playlist_Editor.Utils
             // Padding goes last, or Trim Silence strips it straight back off.
             string filter = "apad=pad_dur=5";
             if (normalize) filter = BuildNormalizeFilter(sourcePath, allowTrimSilence) + "," + filter;
+            filter = StereoCap + "," + filter;
             Run($"-i \"{sourcePath}\" -vn -map_metadata -1{LoopTagArgs(sourcePath)} -acodec libvorbis -f ogg -q:a 7 -af \"{filter}\" \"{oggName}\"");
         }
 
@@ -30,6 +31,9 @@ namespace Pickles_Playlist_Editor.Utils
             if (loopEndSamples.HasValue) loopArgs += $" -metadata LoopEnd={loopEndSamples.Value}";
             Run($"-y -i \"{sourcePath}\" -vn -map_metadata -1{loopArgs} -acodec libvorbis -f ogg -q:a 7 \"{oggName}\"", timeout ?? TranscodeTimeout, quietLog: quietLog);
         }
+
+        // First stage of every encode that feeds the game file: >2 channels become stereo without clipping; mono stays mono.
+        internal const string StereoCap = "aresample=rematrix_maxval=1,aformat=channel_layouts=mono|stereo";
 
         internal static readonly TimeSpan TranscodeTimeout = TimeSpan.FromMinutes(2);
 
@@ -111,13 +115,24 @@ namespace Pickles_Playlist_Editor.Utils
         public static void NormalizeVolume(string oggName)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
-            Run($"-i \"{oggName}\" -af {BuildNormalizeFilter(oggName)} -acodec libvorbis -q:a 7 \"{tmp}\"");
+            Run($"-i \"{oggName}\" -af \"{StereoCap},{BuildNormalizeFilter(oggName)}\" -acodec libvorbis -q:a 7 \"{tmp}\"");
+            File.Move(tmp, oggName, true);
+        }
+
+        public static void CapToStereo(string oggName)
+        {
+            string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
+            Run($"-y -i \"{oggName}\" -af \"{StereoCap}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
             File.Move(tmp, oggName, true);
         }
 
         /// <summary>Lossless PCM decode (for ADPCM sources a blend reads), bounded by <paramref name="timeout"/>.</summary>
         internal static void DecodeToWav(string src, string dst, TimeSpan timeout) =>
             Run($"-y -i \"{src}\" -vn -c:a pcm_s16le \"{dst}\"", timeout);
+
+        /// <summary>As <see cref="DecodeToWav"/>, capped to stereo (playback of surround songs).</summary>
+        internal static void DecodeToStereoWav(string src, string dst, TimeSpan timeout) =>
+            Run($"-y -i \"{src}\" -vn -af \"{StereoCap}\" -c:a pcm_s16le \"{dst}\"", timeout);
 
         private static string BuildNormalizeFilter(string inputPath, bool allowTrimSilence = true)
         {
@@ -128,7 +143,7 @@ namespace Pickles_Playlist_Editor.Utils
             // Pass 1: measure the input's integrated loudness (LUFS). loudnorm with
             // print_format=json emits the measurements on stderr; we only need input_i.
             string measure = Run(
-                $"-i \"{inputPath}\" -vn -af loudnorm=I=-5:LRA=11:TP=-0.3:print_format=json -f null -");
+                $"-i \"{inputPath}\" -vn -af \"{StereoCap},loudnorm=I=-5:LRA=11:TP=-0.3:print_format=json\" -f null -");
 
             string filter;
             if (TryParseMeasuredLoudness(measure, out double inputI))
@@ -212,7 +227,7 @@ namespace Pickles_Playlist_Editor.Utils
         public static void Equalize(string oggName, string filterChain)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
-            Run($"-y -i \"{oggName}\" -af \"{filterChain}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
+            Run($"-y -i \"{oggName}\" -af \"{StereoCap},{filterChain}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
             File.Move(tmp, oggName,true);
         }
 

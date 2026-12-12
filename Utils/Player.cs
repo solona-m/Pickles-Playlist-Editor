@@ -15,6 +15,9 @@ namespace Pickles_Playlist_Editor
 
         private static string? extractedTempOggPath;
 
+        // Play runs on the UI thread: a stalled ffmpeg must not hang the window (a 2-hour mix decodes in ~12 s).
+        internal static readonly TimeSpan PlaybackPrepareTimeout = TimeSpan.FromSeconds(30);
+
         /// <summary>True while no Play or Stop has happened since the session with this generation started.</summary>
         public static bool IsCurrent(long generation) => s_engine.IsCurrent(generation);
 
@@ -38,7 +41,34 @@ namespace Pickles_Playlist_Editor
             if (extractedBytes == 0)
                 throw new InvalidOperationException("The extracted audio was empty — the SCD may be corrupt or in an unsupported format.");
 
-            PlayOgg(extractedOgg, onEnded);
+            extractedTempOggPath = PrepareForPlayback(extractedOgg, PlaybackPrepareTimeout);
+            PlayOgg(extractedTempOggPath, onEnded);
+        }
+
+        /// <summary>
+        /// The file to play for an extracted OGG: itself when mono or stereo; otherwise a stereo WAV decoded by
+        /// ffmpeg beside it (the OGG is deleted). NVorbis decodes more than 2 channels to noise.
+        /// </summary>
+        internal static string PrepareForPlayback(string oggPath, TimeSpan? timeout = null)
+        {
+            int channels;
+            TimeSpan length;
+            using (var probe = new NVorbis.VorbisReader(oggPath)) { channels = probe.Channels; length = probe.TotalTime; }
+            if (channels <= 2) return oggPath;
+
+            string wavPath = Path.ChangeExtension(oggPath, ".wav");
+            Utils.Logger.LogInfo("Play: {Channels}-channel track, decoding to stereo '{Target}'", channels, wavPath);
+            try
+            {
+                FFMpeg.DecodeToStereoWav(oggPath, wavPath, timeout ?? FFMpeg.TranscodeTimeoutFor(length));
+            }
+            catch (Exception ex)
+            {
+                try { if (File.Exists(wavPath)) File.Delete(wavPath); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+                throw new InvalidOperationException("Couldn't prepare this surround track for playback: " + ex.Message, ex);
+            }
+            try { File.Delete(oggPath); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
+            return wavPath;
         }
 
         /// <summary>
@@ -176,7 +206,7 @@ namespace Pickles_Playlist_Editor
         }
 
         /// <summary>
-        /// Deletes decoded OGGs left behind by a previous crash or hard kill. Safe to call
+        /// Deletes decoded OGGs and WAVs left behind by a previous crash or hard kill. Safe to call
         /// at startup; failures are non-fatal by design.
         /// </summary>
         public static void PurgeStalePlaybackFiles()
@@ -188,10 +218,23 @@ namespace Pickles_Playlist_Editor
 
                 // Snapshot our own in-use file once: it's null at startup (the usual call
                 // site) but this method is safe to call mid-playback too.
-                string? inUse = extractedTempOggPath;
+                var (removed, skipped) = PurgeStalePlaybackFiles(dir, extractedTempOggPath);
 
-                int removed = 0, skipped = 0;
-                foreach (string file in Directory.EnumerateFiles(dir, "*.ogg"))
+                if (removed > 0 || skipped > 0)
+                    Utils.Logger.LogInfo("Playback cleanup: removed {Removed}, skipped {Skipped} in-use file(s).",
+                        removed, skipped);
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogWarn("Stale playback cleanup failed (harmless): {Error}", ex.Message);
+            }
+        }
+
+        internal static (int Removed, int Skipped) PurgeStalePlaybackFiles(string dir, string? inUse)
+        {
+            int removed = 0, skipped = 0;
+            foreach (string pattern in new[] { "*.ogg", "*.wav" })
+                foreach (string file in Directory.EnumerateFiles(dir, pattern))
                 {
                     if (inUse != null && string.Equals(file, inUse, StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -208,15 +251,7 @@ namespace Pickles_Playlist_Editor
                         skipped++;
                     }
                 }
-
-                if (removed > 0 || skipped > 0)
-                    Utils.Logger.LogInfo("Playback cleanup: removed {Removed}, skipped {Skipped} in-use file(s).",
-                        removed, skipped);
-            }
-            catch (Exception ex)
-            {
-                Utils.Logger.LogWarn("Stale playback cleanup failed (harmless): {Error}", ex.Message);
-            }
+            return (removed, skipped);
         }
 
         public static TimeSpan GetPosition() => s_engine.Position;

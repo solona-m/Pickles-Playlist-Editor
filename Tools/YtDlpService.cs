@@ -569,7 +569,7 @@ public static partial class YtDlpService
         $"--dump-single-json --flat-playlist --no-warnings --skip-download {(ignoreNoFormats ? "--ignore-no-formats-error " : "")}{denoArg} {PlaylistFlag(mode)} {cookiesArg} -- \"{url}\"";
 
     internal static string BuildDownloadArgs(string url, YtDownloadMode mode, string itemsArg, string outputArg, string denoArg, string ffmpegArg, string cookiesArg) =>
-        $"-f bestaudio/best -x --audio-format vorbis --audio-quality 5 --newline --no-warnings {denoArg} {ffmpegArg} {PlaylistFlag(mode)} {itemsArg} {cookiesArg} {outputArg} -- \"{url}\"";
+        $"-f \"bestaudio[audio_channels<=?2]/bestaudio/best\" -x --audio-format vorbis --audio-quality 5 --newline --no-warnings {denoArg} {ffmpegArg} {PlaylistFlag(mode)} {itemsArg} {cookiesArg} {outputArg} -- \"{url}\"";
 
     private static async Task<YtDlpDownloadResult> DownloadAudioAttemptAsync(string url, string outputDirectory, YtDownloadMode mode, string denoArg, string ffmpegArg, string cookiesArg, Action<YtDlpProgressInfo>? onProgress, MediaService service, CancellationToken ct = default)
     {
