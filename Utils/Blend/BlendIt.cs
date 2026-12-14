@@ -28,11 +28,19 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
         public static int MixCount(int songs, int size) => Groups(Enumerable.Range(0, songs).ToList(), size).Count;
 
+        /// <summary>The first max chars, never splitting a surrogate pair.</summary>
+        internal static string Cut(string s, int max)
+        {
+            if (s.Length <= max) return s;
+            int cut = char.IsHighSurrogate(s[max - 1]) ? max - 1 : max;
+            return s[..cut].TrimEnd();
+        }
+
         /// <summary>"&lt;source&gt; Blends", then " 2", " 3"… while taken (case-insensitive).</summary>
         public static string TargetName(string source, IEnumerable<string> taken)
         {
             var set = new HashSet<string>(taken, StringComparer.OrdinalIgnoreCase);
-            string stem = source.Length > BlendPreview.MaxNameLength - 11 ? source[..(BlendPreview.MaxNameLength - 11)].TrimEnd() : source; // " Blends 999"
+            string stem = Cut(source, BlendPreview.MaxNameLength - 11); // room for " Blends 999"
             string name = $"{stem} Blends";
             if (!set.Contains(name)) return name;
             for (int i = 2; ; i++)

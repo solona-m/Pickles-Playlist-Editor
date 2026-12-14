@@ -162,7 +162,7 @@ public class BlendItTests
         Assert.EndsWith(" Blends 2", BlendIt.TargetName(src, new[] { BlendIt.TargetName(src, Array.Empty<string>()) }));
     }
 
-    [Fact] // [AC-cue-queue-blend-it-9] [EDGE-cue-queue-blend-it-24]
+    [Fact] // [AC-cue-queue-blend-it-9] [EDGE-cue-queue-blend-it-23]
     public async Task Runner_StrayCancelIsAFailedGroup()
     {
         var r = await BlendItRunner.RunAsync(BlendIt.Groups(Songs(9), 3), (k, g, ct) =>
@@ -179,5 +179,18 @@ public class BlendItTests
             CancellationToken.None, g => g[0].ScdRel == "p\\1.scd" ? throw new IOException("cache") : null);
         Assert.IsType<IOException>(r.Groups[0].Error);
         Assert.Equal(1, r.Saved);
+    }
+
+    [Theory] // [AC-cue-queue-blend-it-6]
+    [InlineData(109, 109)]
+    [InlineData(110, 109)]
+    public void TargetName_LengthBoundary(int length, int stem) =>
+        Assert.Equal(stem + " Blends".Length, BlendIt.TargetName(new string('s', length), Array.Empty<string>()).Length);
+
+    [Fact] // [AC-cue-queue-blend-it-6]
+    public void TargetName_NeverSplitsASurrogatePair()
+    {
+        string t = BlendIt.TargetName(new string('s', 108) + "😀x", Array.Empty<string>());
+        Assert.Equal(new string('s', 108) + " Blends", t);
     }
 }

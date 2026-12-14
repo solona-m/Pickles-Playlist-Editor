@@ -22,7 +22,7 @@ namespace Pickles_Playlist_Editor.Utils
             var set = new HashSet<string>(taken, StringComparer.OrdinalIgnoreCase);
             string name = new string((queueName ?? "").Select(c => Playlist.InvalidNameChars.Contains(c) ? ' ' : c).ToArray()).Trim();
             if (name.Length == 0) name = "Queue";
-            if (name.Length > MaxNameLength - 4) name = name[..(MaxNameLength - 4)].TrimEnd(); // room for " 999"
+            if (name.Length > MaxNameLength - 4) name = Blend.BlendIt.Cut(name, MaxNameLength - 4); // room for " 999"
             if (!set.Contains(name)) return name;
             for (int i = 2; ; i++)
                 if (!set.Contains($"{name} {i}")) return $"{name} {i}";

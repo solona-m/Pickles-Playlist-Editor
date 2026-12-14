@@ -27,6 +27,15 @@ namespace Pickles_Playlist_Editor.Utils
             DurationSuffixPattern.IsMatch(s) || BpmSuffixPattern.IsMatch(s)
             || (KeySuffixPattern.Match(s) is { Success: true } m && Pickles_Playlist_Editor.Tools.StatsNameParts.IsKeyBracket(m.Value[2..^1]));
 
+        /// <summary>Like BaseName, but a trailing bracket goes only when it reads as a key: "Song [Remix]" stays itself.</summary>
+        internal static string StatsBaseName(string name)
+        {
+            string s = DurationSuffixPattern.Replace(MoveTypedTag(name), "");
+            if (KeySuffixPattern.Match(s) is { Success: true } m && Pickles_Playlist_Editor.Tools.StatsNameParts.IsKeyBracket(m.Value[2..^1])) s = s[..m.Index];
+            s = BpmSuffixPattern.Replace(s, "");
+            return TrailingEnergyTag.Replace(s, "").TrimEnd();
+        }
+
         /// <summary>The name without stats or a trailing energy tag: what file names and de-duplication use.</summary>
         internal static string BaseName(string name) => TrailingEnergyTag.Replace(StripSuffix(MoveTypedTag(name)), "").TrimEnd();
 

@@ -63,6 +63,7 @@ namespace Pickles_Playlist_Editor
             // Captured once: a stems decline unticks the box mid-run.
             var options = BlendOptionsFromPane();
             bool stems = BlendAiStemsCheckBox.IsChecked == true;
+            int declines = _stemsDeclines;
             string modRoot = PenumbraMeta.ModRoot;
             string takenFormat = AppStrings.BlendItTargetTaken("{0}");
             var dispatcherQueue = _uiDispatcherQueue;
@@ -101,6 +102,7 @@ namespace Pickles_Playlist_Editor
                     SetProgressBarPercent(Math.Min(slice + p.Percent * span / 100, 99)); // 100 would clear the overlay mid-run
                 }
 
+                if (_stemsDeclines != declines) stems = false; // the download was declined this run: don't ask again
                 string mixName = BlendIt.NextMixName(group.Select(s => s.DisplayName).ToList(), savedNames);
                 Show(new BlendProgress(BlendPhase.Preparing, 0, group.Count, 0, true));
                 var progress = new Progress<BlendProgress>(Show); // made on the UI thread, so Show runs there
@@ -108,7 +110,6 @@ namespace Pickles_Playlist_Editor
                 using var render = await Task.Run(() => BlendJob.Run(new BlendRequest(mixName, group, options, stems), modRoot,
                     progress, ct, resolveStems: resolver == null ? null : resolver.Resolve));
                 ct.ThrowIfCancellationRequested();
-                if (render.StemsFallback is StemsFallback.Declined or StemsFallback.DownloadCancelled) stems = false; // asked once per run
 
                 Show(new BlendProgress(BlendPhase.Saving, 0, 1, 85, false));
                 void ReportProgress(int percent) => dispatcherQueue.TryEnqueue(() =>

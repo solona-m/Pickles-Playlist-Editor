@@ -165,7 +165,7 @@ public class CueQueueImportTests
         Assert.Empty(io.Deleted);
     }
 
-    [Fact] // [AC-cue-queue-blend-it-1]
+    [Fact] // [AC-cue-queue-blend-it-4]
     public void Name_LengthCapped()
     {
         string longName = new string('a', 300);
@@ -173,5 +173,30 @@ public class CueQueueImportTests
         string d = CueQueueImport.DefaultName(longName, new[] { longName[..116] });
         Assert.InRange(d.Length, 1, CueQueueImport.MaxNameLength);
         Assert.Equal(CueNameError.None, CueQueueImport.Validate(d, Array.Empty<string>()));
+    }
+
+    [Theory] // [AC-cue-queue-blend-it-4]
+    [InlineData(120, false)]
+    [InlineData(121, true)]
+    public void Validate_LengthBoundary(int length, bool tooLong)
+    {
+        var expected = tooLong ? CueNameError.TooLong : CueNameError.None;
+        Assert.Equal(expected, CueQueueImport.Validate(new string('a', length), Array.Empty<string>()));
+        Assert.Equal(expected, CueQueueImport.Validate("  " + new string('a', length) + "  ", Array.Empty<string>())); // trimmed first
+    }
+
+    [Theory] // [AC-cue-queue-blend-it-4]
+    [InlineData(116, 116)]
+    [InlineData(117, 116)]
+    public void DefaultName_LengthBoundary(int length, int expected) =>
+        Assert.Equal(expected, CueQueueImport.DefaultName(new string('a', length), Array.Empty<string>()).Length);
+
+    [Fact] // [AC-cue-queue-blend-it-4]
+    public void DefaultName_NeverSplitsASurrogatePair()
+    {
+        string name = new string('a', 115) + "😀" + "tail"; // the emoji sits at 115-116, across the cut at 116
+        string d = CueQueueImport.DefaultName(name, Array.Empty<string>());
+        Assert.Equal(new string('a', 115), d);
+        Assert.False(char.IsHighSurrogate(d[^1]));
     }
 }

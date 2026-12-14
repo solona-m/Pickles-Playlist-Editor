@@ -143,7 +143,7 @@ public class BlendItWiringTests
         Assert.Contains("AppStrings.BlendIt_NoneSaved", Method(Ui(), "private static string BlendItSummary"));
     }
 
-    [Fact] // [AC-cue-queue-blend-it-8]
+    [Fact] // [AC-cue-queue-blend-it-9]
     public void Progress_MadeOnUiThread()
     {
         // A Progress built inside Task.Run posts to the thread pool, and Show then touches XAML off the UI thread (crash).
@@ -182,10 +182,18 @@ public class BlendItWiringTests
         InOrder(group, "var resolver = stems ? CreateStemsResolver() : null;", "resolveStems: resolver == null ? null : resolver.Resolve");
     }
 
-    [Fact] // [AC-cue-queue-blend-it-8]
+    [Fact] // [AC-cue-queue-blend-it-7]
     public void StemsAskedOncePerRun()
     {
-        InOrder(Run(), "await Task.Run(() => BlendJob.Run(", "if (render.StemsFallback is StemsFallback.Declined or StemsFallback.DownloadCancelled) stems = false;",
-            "Show(new BlendProgress(BlendPhase.Saving");
+        InOrder(Run(), "int declines = _stemsDeclines;", "async Task<string> BlendAndSave(", "if (_stemsDeclines != declines) stems = false;",
+            "var resolver = stems ? CreateStemsResolver() : null;");
+        InOrder(Src("ui/MainWindow.BlendStems.cs"), "private StemsRequest ApplyStemsOutcome", "if (untick)", "_stemsDeclines++;", "if (suppress)");
+    }
+
+    [Fact] // [AC-cue-queue-blend-it-9]
+    public void Runner_KeepsUiContext()
+    {
+        // Each group's Progress is made after an await in the runner; ConfigureAwait(false) there would bring the crash back.
+        Assert.DoesNotContain("ConfigureAwait(false)", Src("Utils/Blend/BlendIt.cs"));
     }
 }

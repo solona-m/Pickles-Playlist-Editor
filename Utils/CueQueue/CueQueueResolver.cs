@@ -33,15 +33,15 @@ namespace Pickles_Playlist_Editor.Utils
                 if (candidates.Count == 0) { missed.Add(new CueMiss(item, CueMissReason.NotFound, "")); continue; }
                 var match = candidates.FirstOrDefault(c => hasAudio(c.Song));
                 if (match.Song == null) { missed.Add(new CueMiss(item, CueMissReason.NoAudio, "")); continue; }
-                if (!seen.Add(Playlist.MergeKey(match.Song))) { missed.Add(new CueMiss(item, CueMissReason.Repeat, match.Song.Name ?? "")); continue; }
+                if (!seen.Add(OptionStatsNaming.StatsBaseName(match.Song.Name ?? "").Trim())) { missed.Add(new CueMiss(item, CueMissReason.Repeat, match.Song.Name ?? "")); continue; }
                 found.Add(match);
             }
             return new CueResolution(found, missed);
         }
 
         // Tiers, closest first; within each, the queue's own playlist before the rest of the library:
-        // exact name, the song with stats added, the song with its stats gone, then the same base name.
-        // The middle two keep a bracketed part like [Remix] from matching the plain song.
+        // exact name, the song with stats added, the song with its stats gone, then the same name without stats.
+        // Only real stats are set aside, so "Song" and "Song [Remix]" never match each other.
         private static IEnumerable<(Playlist Playlist, Option Song)> Candidates(CueQueueItem item, List<Playlist> playlists)
         {
             var ordered = playlists
@@ -49,9 +49,9 @@ namespace Pickles_Playlist_Editor.Utils
                     : string.Equals(p.Name, item.GroupName, StringComparison.OrdinalIgnoreCase) ? 1 : 2)
                 .ToList(); // stable: library order otherwise
             string name = item.OptionName.Trim();
-            string key = OptionStatsNaming.BaseName(item.OptionName).Trim();
+            string key = OptionStatsNaming.StatsBaseName(item.OptionName).Trim();
             static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
-            static string Base(Option o) => OptionStatsNaming.BaseName(o.Name ?? "").Trim();
+            static string Base(Option o) => OptionStatsNaming.StatsBaseName(o.Name ?? "").Trim();
 
             var tiers = new List<Func<Option, bool>>
             {
@@ -61,7 +61,7 @@ namespace Pickles_Playlist_Editor.Utils
             if (key.Length > 0)
             {
                 tiers.Add(o => Same((o.Name ?? "").Trim(), key));
-                tiers.Add(o => Same(Playlist.MergeKey(o), key));
+                tiers.Add(o => Same(Base(o), key));
             }
             var given = new HashSet<Option>(ReferenceEqualityComparer.Instance);
             foreach (var tier in tiers)

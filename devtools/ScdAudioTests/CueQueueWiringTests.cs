@@ -88,7 +88,7 @@ public class CueQueueWiringTests
     public void Summary_ListsSkipped()
     {
         string s = Method(Ui(), "private static string CueQueueSummary");
-        foreach (var n in new[] { "AppStrings.CueQueueCreated(", "AppStrings.CueQueue_SkippedHeader", "CueMissReason.OtherMod", "CueMissReason.NotFound",
+        foreach (var n in new[] { "AppStrings.CueQueueCreated(", "AppStrings.CueQueueNoneCopied(", "AppStrings.CueQueue_SkippedHeader", "CueMissReason.OtherMod", "CueMissReason.NotFound",
                      "CueMissReason.NoAudio", "CueMissReason.Repeat", "AppStrings.CueQueueSkipCopyFailed(", "Take(10)", "AppStrings.AndMore(" })
             Assert.Contains(n, s);
     }
@@ -206,7 +206,7 @@ public class CueQueueWiringTests
             "CueQueue_SkipOtherMod", "CueQueue_SkipNotFound", "CueQueue_SkipNoAudio", "CueQueue_SkipRepeat", "CueQueue_SkipCopyFailed",
             "Prog_CueQueueCopying", "CueQueue_WaitSaving", "Error_CueQueue", "Menu_BlendIt", "Dlg_BlendIt_Title", "BlendIt_Confirm", "Prog_BlendIt",
             "BlendIt_Done", "BlendIt_FailedHeader", "BlendIt_GroupLine", "BlendIt_Cancelled", "BlendIt_NoneSaved", "BlendIt_TargetTaken",
-            "BlendIt_TooFew", "BlendIt_Busy", "BlendItGroupSizeLabel.Text",
+            "BlendIt_TooFew", "BlendIt_Busy", "BlendItGroupSizeLabel.Text", "CueQueue_NoneCopied",
         };
         string Value(XDocument d, string k) => d.Root!.Elements("data").Single(e => (string?)e.Attribute("name") == k).Element("value")!.Value;
         var en = XDocument.Parse(Src("Strings/en-US/Resources.resw"));

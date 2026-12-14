@@ -143,4 +143,24 @@ public class CueQueueResolverTests
         var back = Resolve(Queue(("P", "Song [Live] (120 BPM)")), null, null, List("P", plain, live));
         Assert.Equal(live, back.Found.Single().Song);
     }
+
+    [Fact] // [EDGE-cue-queue-blend-it-7]
+    public void Match_PlainSongNeverTakesTheRemix()
+    {
+        var remix = Song("Song [Remix]", "r.scd");
+        var plain = Song("Song (120 BPM) [8A Am] (00:03:00)", "p.scd");
+        var r = Resolve(Queue(("P", "Song")), null, null, List("P", remix, plain));
+        Assert.Equal(plain, r.Found.Single().Song);
+
+        var gone = Resolve(Queue(("P", "Song [Remix]")), null, null, List("P", Song("Song", "s.scd")));
+        Assert.Equal(CueMissReason.NotFound, gone.Missed.Single().Reason);
+    }
+
+    [Fact] // [EDGE-cue-queue-blend-it-9]
+    public void Repeat_RemixIsNotTheSameSong()
+    {
+        var r = Resolve(Queue(("P", "Song"), ("P", "Song [Remix]")), null, null, List("P", Song("Song", "s.scd"), Song("Song [Remix]", "r.scd")));
+        Assert.Equal(2, r.Found.Count);
+        Assert.Empty(r.Missed);
+    }
 }
