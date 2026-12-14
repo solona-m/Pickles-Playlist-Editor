@@ -95,11 +95,7 @@ namespace Pickles_Playlist_Editor.Utils
             if (from == to) return;
             try
             {
-                StatsCacheWrites.Write(() =>
-                {
-                    if (energyCache.TryGetValue(from, out var v)) energyCache[to] = v;
-                    else energyCache.Remove(to);
-                });
+                StatsCacheWrites.Write(() => { if (energyCache.TryGetValue(from, out var v)) energyCache[to] = v; else energyCache.Remove(to); });
             }
             catch { } // a lost entry is only a re-analysis
         }

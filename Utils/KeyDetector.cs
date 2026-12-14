@@ -102,8 +102,7 @@ namespace Pickles_Playlist_Editor.Utils
         {
             try
             {
-                if (keyCache.TryGetValue(fromFullPath, out var key)) StatsCacheWrites.Write(() => keyCache[toFullPath] = key);
-                else StatsCacheWrites.Write(() => keyCache.Remove(toFullPath));
+                StatsCacheWrites.Write(() => { if (keyCache.TryGetValue(fromFullPath, out var key)) keyCache[toFullPath] = key; else keyCache.Remove(toFullPath); });
             }
             catch { } // a lost entry is only a re-analysis
         }
