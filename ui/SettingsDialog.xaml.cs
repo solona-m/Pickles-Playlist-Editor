@@ -738,7 +738,7 @@ namespace Pickles_Playlist_Editor
                     var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
                     string msg = $"{errors.Count} file(s) could not be updated:\n\n" + string.Join("\n", errors.Take(10));
                     if (errors.Count > 10) msg += $"\n...and {errors.Count - 10} more.";
-                    MessageBox(hwnd, msg, "Convert to Stereo — Errors", 0x00000030); // MB_ICONWARNING
+                    MessageBox(hwnd, msg, "Reapply Preferences — Errors", 0x00000030); // MB_ICONWARNING
                 }
             });
         }
