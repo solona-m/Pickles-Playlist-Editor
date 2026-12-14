@@ -103,9 +103,10 @@ namespace Pickles_Playlist_Editor
 
                 string mixName = BlendIt.NextMixName(group.Select(s => s.DisplayName).ToList(), savedNames);
                 Show(new BlendProgress(BlendPhase.Preparing, 0, group.Count, 0, true));
+                var progress = new Progress<BlendProgress>(Show); // made on the UI thread, so Show runs there
                 var resolver = stems ? CreateStemsResolver() : null;
                 using var render = await Task.Run(() => BlendJob.Run(new BlendRequest(mixName, group, options, stems), modRoot,
-                    new Progress<BlendProgress>(Show), ct, resolveStems: resolver == null ? null : resolver.Resolve));
+                    progress, ct, resolveStems: resolver == null ? null : resolver.Resolve));
                 ct.ThrowIfCancellationRequested();
 
                 Show(new BlendProgress(BlendPhase.Saving, 0, 1, 85, false));

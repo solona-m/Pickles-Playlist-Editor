@@ -143,6 +143,15 @@ public class BlendItWiringTests
         Assert.Contains("AppStrings.BlendIt_NoneSaved", Method(Ui(), "private static string BlendItSummary"));
     }
 
+    [Fact] // [AC-cue-queue-blend-it-8]
+    public void Progress_MadeOnUiThread()
+    {
+        // A Progress built inside Task.Run posts to the thread pool, and Show then touches XAML off the UI thread (crash).
+        string run = Run();
+        InOrder(run, "var progress = new Progress<BlendProgress>(Show);", "await Task.Run(() => BlendJob.Run(", "progress, ct,");
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(run, @"new Progress<").Count);
+    }
+
     [Fact] // [EDGE-cue-queue-blend-it-39]
     public void PreCheck_UsesEstimateLength()
     {
