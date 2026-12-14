@@ -114,7 +114,11 @@ namespace Pickles_Playlist_Editor
                         catch
                         {
                             if (createdByUs && target == null) Playlist.GetAll().TryGetValue(name, out target);
-                            if (createdByUs && target != null) RemoveCreatedPlaylist(modRoot, target);
+                            if (createdByUs && target != null)
+                            {
+                                try { RemoveCreatedPlaylist(modRoot, target); } // the original error is the one to report
+                                catch (Exception ex) { Logger.LogWarn("Load queue: could not remove playlist '{Name}': {Error}", name, ex.Message); }
+                            }
                             throw;
                         }
                         // Saved: a cache error must never undo that.

@@ -68,7 +68,7 @@ public class CueQueueWiringTests
         InOrder(into, "PenumbraMeta.AssertModRootUnchanged(modRoot);", "Playlist.GetAll().Keys.Any(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase))",
             "throw new InvalidOperationException(takenError);", "try\n", "Playlist.Create(name, \"\", null);", "createdByUs = true;", "Playlist.GetAll()[name]",
             "CueQueueImport.Run(", "catch\n", "if (createdByUs && target == null) Playlist.GetAll().TryGetValue(name, out target);",
-            "if (createdByUs && target != null) RemoveCreatedPlaylist(modRoot, target);", "throw;");
+            "if (createdByUs && target != null)", "try { RemoveCreatedPlaylist(modRoot, target); }", "catch (Exception ex) { Logger.LogWarn(", "throw;");
         InOrder(into, "AddCreatedPlaylist(name, false);", "RequestAiScanAfterImport();");
         Assert.Contains("await ShowGatedAsync(dialog)", Load());
         Assert.DoesNotContain("Playlist.Delete()", Ui());
