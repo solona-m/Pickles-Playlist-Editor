@@ -112,10 +112,8 @@ namespace Pickles_Playlist_Editor.Utils
         {
             try
             {
-                if (bpmCache.TryGetValue(fromFullPath, out int bpm)) StatsCacheWrites.Write(() => bpmCache[toFullPath] = bpm);
-                else StatsCacheWrites.Write(() => bpmCache.Remove(toFullPath));
-                if (durationCache.TryGetValue(fromFullPath, out int duration)) StatsCacheWrites.Write(() => durationCache[toFullPath] = duration);
-                else StatsCacheWrites.Write(() => durationCache.Remove(toFullPath));
+                StatsCacheWrites.Write(() => { if (bpmCache.TryGetValue(fromFullPath, out int bpm)) bpmCache[toFullPath] = bpm; else bpmCache.Remove(toFullPath); });
+                StatsCacheWrites.Write(() => { if (durationCache.TryGetValue(fromFullPath, out int d)) durationCache[toFullPath] = d; else durationCache.Remove(toFullPath); });
             }
             catch { } // a lost entry is only a re-analysis
         }
