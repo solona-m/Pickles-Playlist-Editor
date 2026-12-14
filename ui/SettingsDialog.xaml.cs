@@ -86,6 +86,7 @@ namespace Pickles_Playlist_Editor
             // Outside the block above too: these getters never throw, and a skipped load would let OK overwrite them.
             BlendFilterOnAddCheckBox.IsChecked = Settings.BlendFilterOnAdd;
             BlendExpandOnAddCheckBox.IsChecked = Settings.BlendExpandOnAdd;
+            BlendItGroupSizeBox.Value = Settings.BlendItGroupSize;
             SyncBlendExpandEnabled();
 
             _loading = false;
@@ -622,6 +623,7 @@ namespace Pickles_Playlist_Editor
             Settings.FadeBackgroundMusic = FadeBackgroundMusicCheckBox.IsChecked == true;
             Settings.BlendFilterOnAdd = BlendFilterOnAddCheckBox.IsChecked == true;
             Settings.BlendExpandOnAdd = BlendExpandOnAddCheckBox.IsChecked == true;
+            if (!double.IsNaN(BlendItGroupSizeBox.Value)) Settings.BlendItGroupSize = (int)Math.Clamp(Math.Round(BlendItGroupSizeBox.Value), 2, 10);
             Settings.BusNumber = IndexToBusNumber(BusNumberComboBox.SelectedIndex);
 
             // Every song's name has to be rewritten when these change, which is a write across the

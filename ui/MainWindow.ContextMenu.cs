@@ -53,6 +53,9 @@ namespace Pickles_Playlist_Editor
             _addToBlendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_AddToBlend };
             _addToBlendMenuItem.Click += AddToBlendMenuItem_Click;
             flyout.Items.Add(_addToBlendMenuItem);
+            _blendItMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_BlendIt };
+            _blendItMenuItem.Click += BlendItMenuItem_Click;
+            flyout.Items.Add(_blendItMenuItem);
             return flyout;
         }
 

@@ -118,6 +118,27 @@ namespace Pickles_Playlist_Editor.Utils
             }
         }
 
+        /// <summary>Copies scores to copied files under one lock; a source with no score clears the destination.</summary>
+        public void CopyCacheForSCD(IEnumerable<(string From, string To)> pairs)
+        {
+            lock (_lock)
+            {
+                foreach (var (fromFull, toFull) in pairs)
+                {
+                    string from = Key(fromFull), to = Key(toFull);
+                    if (from == to) continue;
+                    Bump(to);
+                    try
+                    {
+                        if (Map(false) is not { } m) return;
+                        if (m.TryGetValue(from, out int v)) m[to] = v;
+                        else m.Remove(to);
+                    }
+                    catch { }
+                }
+            }
+        }
+
         /// <summary>Moves a score with its file. A destination with no source score is cleared, so it can't keep a stale one.</summary>
         public void UpdateCacheForSCD(string oldFullPath, string newFullPath)
         {

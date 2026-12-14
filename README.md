@@ -46,6 +46,10 @@ WARNING THIS CAN NOT BE UNDONE!!!
 11)	MERGE: combines two playlists into one, discarding any duplicate songs
 12)	DANCES: adds a dance you already have installed in Penumbra to your VFX mod, preparing the animation so it reacts to the music
 13)	PICTURES: puts your own pictures on the DJ table and the laptop (see below)
+14)	LOAD QUEUE: makes a new playlist from a queue you saved in Cue-cumber (Pickles Playback). Each song is copied into the new playlist, so deleting it later never touches the original. A summary lists any song that couldn't be found.
+
+Blend it
+Right-click a playlist and choose "Blend it" to mix every 3 songs of it, in order, into one blend each, saved in a new playlist named "<playlist> Blends". It uses the Blend pane's mix settings. Change how many songs go in each mix (2 to 10) in Settings, under Blend. A single song left over at the end joins the last mix.
 
 Adding Playlists
 1)	Click on “NEW” on the top left of the screen. 

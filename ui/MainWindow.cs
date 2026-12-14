@@ -94,6 +94,7 @@ namespace Pickles_Playlist_Editor
             this.AppWindow.Closing += (_, args) =>
             {
                 if (_blendSaving) { args.Cancel = true; ShowStatusNotice(AppStrings.Blend_WaitSaving); return; }
+                if (_queueSaving) { args.Cancel = true; ShowStatusNotice(AppStrings.CueQueue_WaitSaving); return; }
                 var size = this.AppWindow.Size;
                 Settings.WindowSize = (size.Width, size.Height);
                 // Don't let a debounced Penumbra reload get dropped by closing mid-countdown.
@@ -669,6 +670,9 @@ namespace Pickles_Playlist_Editor
                 foreach (var item in _treeContextMenu.Items)
                     item.IsEnabled = valid;
                 _addToBlendMenuItem.IsEnabled = valid && BlendTargets().Count >= 1;
+                bool onePlaylist = _contextMenuNodes.Count == 1 && _contextMenuNodes[0].Level == 1;
+                _blendItMenuItem.Visibility = onePlaylist ? Visibility.Visible : Visibility.Collapsed;
+                _blendItMenuItem.IsEnabled = onePlaylist && BlendItSongCount(_contextMenuNodes[0]) >= 2 && !_blendRunning;
 
                 // Renaming is one node at a time by nature; there is no sensible new name to give a
                 // batch, so it stays off while several rows are selected.

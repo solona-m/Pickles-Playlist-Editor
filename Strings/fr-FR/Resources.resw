@@ -634,4 +634,42 @@ Voulez-vous continuer ?</value></data>
   <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>il n'y a pas assez de mémoire</value></data>
   <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>le modèle n'a pas pu être chargé</value></data>
   <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>la séparation des stems a échoué</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Charger la file</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Charger une file Cue-cumber</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Créer</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Annuler</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>File enregistrée</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Nom de la playlist</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} morceaux — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} morceaux sur {1} trouvés dans ce mod</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Saisissez un nom de playlist.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Un nom de playlist ne peut pas contenir {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Une playlist nommée '{0}' existe déjà.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Charger la file</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber n'a aucune file enregistrée dans {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Impossible de lire les réglages de Cue-cumber dans {0} : {1}</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Aucun morceau de '{0}' n'a été trouvé dans les playlists de ce mod, rien n'a donc été créé.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>'{0}' créée avec {1} morceaux sur {2}.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Non ajoutés :</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>dans un autre mod ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>introuvable dans vos playlists</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>son fichier audio est manquant</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>déjà dans la playlist</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>n'a pas pu être copié : {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Copie des morceaux…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>Les morceaux de la file sont en cours de copie. Refermez la fenêtre une fois terminé.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Le chargement de la file a échoué : {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Tout mixer</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Tout mixer</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>Mixer les {0} morceaux de '{1}' par groupes de {2}, soit {3} mix, et les enregistrer dans une nouvelle playlist '{4}' ? Les réglages du panneau Blend sont utilisés et cela peut prendre un moment.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} sur {1} : {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>{0} mix sur {1} enregistrés dans '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Non créés :</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0} : {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Mixage arrêté. {0} mix sur {1} ont été enregistrés.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>Aucun mix n'a été créé, donc aucune playlist n'a été créée.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>Le nom de playlist '{0}' a été pris entre-temps.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' doit contenir au moins 2 morceaux à mixer.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Morceaux par mix pour Tout mixer</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Attendez la fin du mix ou du chargement de file en cours.</value></data>
 </root>

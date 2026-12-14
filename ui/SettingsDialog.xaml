@@ -94,6 +94,8 @@
             <TextBlock x:Uid="BlendSettingsLabel" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Blend"/>
             <CheckBox x:Name="BlendFilterOnAddCheckBox" x:Uid="BlendFilterOnAddCheckBox" Content="Show only compatible songs after adding a song to the blend" IsChecked="True" Click="BlendFilterOnAddCheckBox_Click"/>
             <CheckBox x:Name="BlendExpandOnAddCheckBox" x:Uid="BlendExpandOnAddCheckBox" Content="Expand playlists with compatible songs (needs the option above)" IsChecked="True" Margin="28,0,0,0"/>
+            <TextBlock x:Uid="BlendItGroupSizeLabel" Text="Songs per mix for Blend it" FontWeight="SemiBold"/>
+            <NumberBox x:Name="BlendItGroupSizeBox" Minimum="2" Maximum="10" SpinButtonPlacementMode="Inline" SmallChange="1"/>
         </StackPanel>
 
         <Border Style="{StaticResource SettingsDividerStyle}"/>

@@ -634,4 +634,42 @@
   <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>内存不足</value></data>
   <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>无法加载模型</value></data>
   <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>分离分轨失败</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>载入队列</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>载入 Cue-cumber 队列</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>创建</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>已保存的队列</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>播放列表名称</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} 首歌曲 — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>在此模组中找到 {1} 首中的 {0} 首歌曲</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>请输入播放列表名称。</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>播放列表名称不能包含 {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>已存在名为“{0}”的播放列表。</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>载入队列</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber 在 {0} 中没有已保存的队列。</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>无法读取位于 {0} 的 Cue-cumber 设置：{1}</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>在此模组的播放列表中找不到“{0}”中的任何歌曲，因此未创建任何内容。</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>已创建“{0}”，包含 {2} 首中的 {1} 首歌曲。</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>未添加：</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>在另一个模组中（{0}）</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>在你的播放列表中找不到</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>音频文件缺失</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>已在播放列表中</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>无法复制：{0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>正在复制歌曲…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>正在复制队列中的歌曲。完成后请再次关闭窗口。</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>载入队列失败：{0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>一键混音</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>一键混音</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>将“{1}”中的 {0} 首歌曲按每组 {2} 首混音，生成 {3} 个混音，并保存到新播放列表“{4}”？将使用 Blend 面板的混音设置，可能需要一段时间。</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>混音 {0}/{1}：{2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>已在“{2}”中保存 {1} 个混音中的 {0} 个。</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>未生成：</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}：{1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>一键混音已停止。已保存 {1} 个混音中的 {0} 个。</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>没有生成任何混音，因此未创建播放列表。</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>播放列表名称“{0}”在此期间已被占用。</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>“{0}”至少需要 2 首歌曲才能混音。</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>一键混音每个混音的歌曲数</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>请等待正在进行的混音或队列载入完成。</value></data>
 </root>
