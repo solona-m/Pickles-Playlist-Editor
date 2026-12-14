@@ -70,6 +70,7 @@ namespace Pickles_Playlist_Editor
                 CueNameError.Empty => AppStrings.CueQueue_NameEmpty,
                 CueNameError.Invalid => AppStrings.CueQueueNameInvalid(string.Join(" ", Playlist.InvalidNameChars.Where(c => !char.IsControl(c)))),
                 CueNameError.Taken => AppStrings.CueQueueNameTaken(CueQueueNameBox.Text.Trim()),
+                CueNameError.TooLong => AppStrings.BlendNameTooLong(CueQueueImport.MaxNameLength),
                 _ => "",
             };
             CueQueueNameError.Visibility = error == CueNameError.None ? Visibility.Collapsed : Visibility.Visible;

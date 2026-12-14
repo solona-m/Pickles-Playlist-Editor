@@ -153,4 +153,31 @@ public class BlendItTests
         Assert.IsType<BlendTooLongException>(r.Groups[0].Error);
         Assert.Equal(1, r.Saved);
     }
+
+    [Fact] // [AC-cue-queue-blend-it-6]
+    public void TargetName_LengthCapped()
+    {
+        string src = new string('s', 200);
+        Assert.InRange(BlendIt.TargetName(src, Array.Empty<string>()).Length, 1, BlendPreview.MaxNameLength);
+        Assert.EndsWith(" Blends 2", BlendIt.TargetName(src, new[] { BlendIt.TargetName(src, Array.Empty<string>()) }));
+    }
+
+    [Fact] // [AC-cue-queue-blend-it-9] [EDGE-cue-queue-blend-it-24]
+    public async Task Runner_StrayCancelIsAFailedGroup()
+    {
+        var r = await BlendItRunner.RunAsync(BlendIt.Groups(Songs(9), 3), (k, g, ct) =>
+            k == 0 ? throw new TaskCanceledException("timeout") : Task.FromResult("Mix"), CancellationToken.None);
+        Assert.False(r.Cancelled);
+        Assert.IsType<TaskCanceledException>(r.Groups[0].Error);
+        Assert.Equal(2, r.Saved);
+    }
+
+    [Fact] // [EDGE-cue-queue-blend-it-39]
+    public async Task Runner_PreCheckThrowing_IsAFailedGroup()
+    {
+        var r = await BlendItRunner.RunAsync(BlendIt.Groups(Songs(6), 3), (k, g, ct) => Task.FromResult("Mix"),
+            CancellationToken.None, g => g[0].ScdRel == "p\\1.scd" ? throw new IOException("cache") : null);
+        Assert.IsType<IOException>(r.Groups[0].Error);
+        Assert.Equal(1, r.Saved);
+    }
 }

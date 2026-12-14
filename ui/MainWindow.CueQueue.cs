@@ -17,10 +17,14 @@ namespace Pickles_Playlist_Editor
     {
         private bool _queueSaving; // the window refuses to close while set
 
+        private bool _queueDialogOpen; // one Load Queue at a time: a second dialog would hold a stale list of taken names
+
         private void LoadQueueButton_Click(object sender, RoutedEventArgs e) => _ = LoadCueQueueAsync();
 
         private async Task LoadCueQueueAsync()
         {
+            if (_queueDialogOpen) return;
+            _queueDialogOpen = true;
             // The caller discards the task, so everything is inside the try.
             try
             {
@@ -63,6 +67,7 @@ namespace Pickles_Playlist_Editor
                 ClearProgressDisplay();
                 await ShowDialogAsync(AppStrings.Dlg_Error, AppStrings.ErrorCueQueue(FormatExceptionMessage(ex)));
             }
+            finally { _queueDialogOpen = false; }
         }
 
         private async Task LoadCueQueueIntoAsync(CueSavedQueue queue, string name, CueResolution resolution)
@@ -121,6 +126,12 @@ namespace Pickles_Playlist_Editor
                             }
                             throw;
                         }
+                        if (imported.Added == 0) // nothing copied: the empty playlist goes again
+                        {
+                            try { RemoveCreatedPlaylist(modRoot, target!); }
+                            catch (Exception ex) { Logger.LogWarn("Load queue: could not remove playlist '{Name}': {Error}", name, ex.Message); }
+                            return imported;
+                        }
                         // Saved: a cache error must never undo that.
                         try { CopyCaches(modRoot, imported.Copied); }
                         catch (Exception ex) { Logger.LogWarn("Load queue: stats cache copy failed ({Count} songs): {Error}", imported.Copied.Count, ex.Message); }
@@ -140,6 +151,12 @@ namespace Pickles_Playlist_Editor
                     Logger.LogError("Load queue failed: {Error}", failure);
                     LoadPlaylists(SearchText);
                     await ShowDialogAsync(AppStrings.Dlg_Error, AppStrings.ErrorCueQueue(FormatExceptionMessage(failure ?? new InvalidOperationException())));
+                    return;
+                }
+                if (result.Added == 0)
+                {
+                    LoadPlaylists(SearchText);
+                    await ShowDialogAsync(AppStrings.Dlg_CueQueue_Title, CueQueueSummary(name, queue.Items.Count, result));
                     return;
                 }
                 ClearSearchAndFilters(); // a filter left on could hide the new playlist
@@ -207,7 +224,7 @@ namespace Pickles_Playlist_Editor
 
         private static string CueQueueSummary(string name, int total, CueImportResult result)
         {
-            var sb = new StringBuilder(AppStrings.CueQueueCreated(name, result.Added, total));
+            var sb = new StringBuilder(result.Added == 0 ? AppStrings.CueQueueNoneCopied(name) : AppStrings.CueQueueCreated(name, result.Added, total));
             if (result.Missed.Count > 0) sb.AppendLine().AppendLine().AppendLine(AppStrings.CueQueue_SkippedHeader);
             foreach (var m in result.Missed.Take(10))
             {

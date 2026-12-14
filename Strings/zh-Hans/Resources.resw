@@ -648,6 +648,7 @@
   <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>载入队列</value></data>
   <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber 在 {0} 中没有已保存的队列。</value></data>
   <data name="CueQueue_ReadFailed" xml:space="preserve"><value>无法读取位于 {0} 的 Cue-cumber 设置：{1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>没有歌曲能够复制，因此未创建“{0}”。</value></data>
   <data name="CueQueue_NoneFound" xml:space="preserve"><value>在此模组的播放列表中找不到“{0}”中的任何歌曲，因此未创建任何内容。</value></data>
   <data name="CueQueue_Created" xml:space="preserve"><value>已创建“{0}”，包含 {2} 首中的 {1} 首歌曲。</value></data>
   <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>未添加：</value></data>

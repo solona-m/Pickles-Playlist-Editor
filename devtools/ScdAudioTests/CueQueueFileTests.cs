@@ -94,4 +94,12 @@ public class CueQueueFileTests
         Assert.DoesNotContain("DeserializeObject<", src);
         Assert.Contains("FileShare.ReadWrite | FileShare.Delete", src);
     }
+
+    [Fact] // [AC-cue-queue-blend-it-1]
+    public void Parse_DateWithoutZoneIsUtc()
+    {
+        var q = CueQueueFile.Parse("""{"SavedQueues":[{"Name":"A","SavedUtc":"2026-12-12T18:54:24","Items":[]}]}""");
+        Assert.Equal(new DateTime(2026, 12, 12, 18, 54, 24, DateTimeKind.Utc), q[0].SavedUtc);
+        Assert.Equal(DateTimeKind.Utc, q[0].SavedUtc!.Value.Kind);
+    }
 }

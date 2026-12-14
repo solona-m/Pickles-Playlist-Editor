@@ -648,6 +648,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Charger la file</value></data>
   <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber n'a aucune file enregistrée dans {0}.</value></data>
   <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Impossible de lire les réglages de Cue-cumber dans {0} : {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>Aucune chanson n'a pu être copiée, donc « {0} » n'a pas été créée.</value></data>
   <data name="CueQueue_NoneFound" xml:space="preserve"><value>Aucun morceau de '{0}' n'a été trouvé dans les playlists de ce mod, rien n'a donc été créé.</value></data>
   <data name="CueQueue_Created" xml:space="preserve"><value>'{0}' créée avec {1} morceaux sur {2}.</value></data>
   <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Non ajoutés :</value></data>

@@ -648,6 +648,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Cargar cola</value></data>
   <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber no tiene colas guardadas en {0}.</value></data>
   <data name="CueQueue_ReadFailed" xml:space="preserve"><value>No se pudo leer la configuración de Cue-cumber en {0}: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>No se pudo copiar ninguna canción, así que no se creó «{0}».</value></data>
   <data name="CueQueue_NoneFound" xml:space="preserve"><value>Ninguna de las canciones de '{0}' está en las listas de este mod, así que no se creó nada.</value></data>
   <data name="CueQueue_Created" xml:space="preserve"><value>Se creó '{0}' con {1} de {2} canciones.</value></data>
   <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>No se añadieron:</value></data>

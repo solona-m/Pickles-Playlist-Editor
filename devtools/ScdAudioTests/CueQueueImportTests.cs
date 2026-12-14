@@ -145,4 +145,33 @@ public class CueQueueImportTests
         Assert.Equal(new[] { "Off" }, t2.Options.Select(o => o.Name));
         Assert.Equal(new[] { "new\\b.scd", "new\\a.scd" }, io2.Deleted);
     }
+
+    [Fact] // [EDGE-cue-queue-blend-it-13]
+    public void Run_NothingCopied_NoSave()
+    {
+        var t = Target();
+        var io = new FakeIo { FailCopyFor = "a.scd" };
+        var r = CueQueueImport.Run(t, Found(CueQueueResolverTests.Song("A", "a.scd")), io.Io, null, CancellationToken.None);
+        Assert.Equal(0, r.Added);
+        Assert.Equal(0, io.Saves);
+        Assert.Equal(CueMissReason.CopyFailed, r.Missed.Single().Reason);
+    }
+
+    [Fact] // [EDGE-cue-queue-blend-it-13]
+    public void Run_DestinationAlreadyThere_NotDeleted()
+    {
+        var io = new FakeIo { FailCopyFor = "a.scd", CopyError = new IOException("exists", unchecked((int)0x80070050)) };
+        CueQueueImport.Run(Target(), Found(CueQueueResolverTests.Song("A", "a.scd"), CueQueueResolverTests.Song("B", "b.scd")), io.Io, null, CancellationToken.None);
+        Assert.Empty(io.Deleted);
+    }
+
+    [Fact] // [AC-cue-queue-blend-it-1]
+    public void Name_LengthCapped()
+    {
+        string longName = new string('a', 300);
+        Assert.Equal(CueNameError.TooLong, CueQueueImport.Validate(longName, Array.Empty<string>()));
+        string d = CueQueueImport.DefaultName(longName, new[] { longName[..116] });
+        Assert.InRange(d.Length, 1, CueQueueImport.MaxNameLength);
+        Assert.Equal(CueNameError.None, CueQueueImport.Validate(d, Array.Empty<string>()));
+    }
 }

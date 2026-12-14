@@ -39,23 +39,35 @@ namespace Pickles_Playlist_Editor.Utils
             return new CueResolution(found, missed);
         }
 
-        // Exact name before base name; within each, the queue's own playlist before the rest of the library.
+        // Tiers, closest first; within each, the queue's own playlist before the rest of the library:
+        // exact name, the song with stats added, the song with its stats gone, then the same base name.
+        // The middle two keep a bracketed part like [Remix] from matching the plain song.
         private static IEnumerable<(Playlist Playlist, Option Song)> Candidates(CueQueueItem item, List<Playlist> playlists)
         {
             var ordered = playlists
                 .OrderBy(p => string.Equals(p.Name, item.GroupName, StringComparison.Ordinal) ? 0
                     : string.Equals(p.Name, item.GroupName, StringComparison.OrdinalIgnoreCase) ? 1 : 2)
                 .ToList(); // stable: library order otherwise
+            string name = item.OptionName.Trim();
             string key = OptionStatsNaming.BaseName(item.OptionName).Trim();
+            static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+            static string Base(Option o) => OptionStatsNaming.BaseName(o.Name ?? "").Trim();
 
-            foreach (var p in ordered)
-                foreach (var o in p.Options ?? new List<Option>())
-                    if (IsSong(o) && string.Equals(o.Name, item.OptionName, StringComparison.Ordinal)) yield return (p, o);
-            if (key.Length == 0) yield break;
-            foreach (var p in ordered)
-                foreach (var o in p.Options ?? new List<Option>())
-                    if (IsSong(o) && !string.Equals(o.Name, item.OptionName, StringComparison.Ordinal)
-                        && string.Equals(Playlist.MergeKey(o), key, StringComparison.OrdinalIgnoreCase)) yield return (p, o);
+            var tiers = new List<Func<Option, bool>>
+            {
+                o => string.Equals(o.Name, item.OptionName, StringComparison.Ordinal),
+                o => Same(Base(o), name),
+            };
+            if (key.Length > 0)
+            {
+                tiers.Add(o => Same((o.Name ?? "").Trim(), key));
+                tiers.Add(o => Same(Playlist.MergeKey(o), key));
+            }
+            var given = new HashSet<Option>(ReferenceEqualityComparer.Instance);
+            foreach (var tier in tiers)
+                foreach (var p in ordered)
+                    foreach (var o in p.Options ?? new List<Option>())
+                        if (IsSong(o) && tier(o) && given.Add(o)) yield return (p, o);
         }
 
         private static bool IsSong(Option? o) => o != null

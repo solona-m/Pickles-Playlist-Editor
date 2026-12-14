@@ -108,6 +108,7 @@ namespace Pickles_Playlist_Editor
                 using var render = await Task.Run(() => BlendJob.Run(new BlendRequest(mixName, group, options, stems), modRoot,
                     progress, ct, resolveStems: resolver == null ? null : resolver.Resolve));
                 ct.ThrowIfCancellationRequested();
+                if (render.StemsFallback is StemsFallback.Declined or StemsFallback.DownloadCancelled) stems = false; // asked once per run
 
                 Show(new BlendProgress(BlendPhase.Saving, 0, 1, 85, false));
                 void ReportProgress(int percent) => dispatcherQueue.TryEnqueue(() =>

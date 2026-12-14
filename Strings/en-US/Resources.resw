@@ -648,6 +648,7 @@ Do you want to proceed?</value></data>
   <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Load Queue</value></data>
   <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber has no saved queues in {0}.</value></data>
   <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Couldn't read Cue-cumber's settings at {0}: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>None of the songs could be copied, so '{0}' wasn't created.</value></data>
   <data name="CueQueue_NoneFound" xml:space="preserve"><value>None of the songs in '{0}' were found in this mod's playlists, so nothing was created.</value></data>
   <data name="CueQueue_Created" xml:space="preserve"><value>Created '{0}' with {1} of {2} songs.</value></data>
   <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Not added:</value></data>

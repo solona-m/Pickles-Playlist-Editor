@@ -524,6 +524,7 @@ namespace Pickles_Playlist_Editor
         public static string CueQueueNoQueues(string path) => string.Format(_r.GetString("CueQueue_NoQueues"), path);
         public static string CueQueueReadFailed(string path, string error) => string.Format(_r.GetString("CueQueue_ReadFailed"), path, error);
         public static string CueQueueNoneFound(string queue) => string.Format(_r.GetString("CueQueue_NoneFound"), queue);
+        public static string CueQueueNoneCopied(string name) => string.Format(_r.GetString("CueQueue_NoneCopied"), name);
         public static string CueQueueCreated(string name, int added, int total) => string.Format(_r.GetString("CueQueue_Created"), name, added, total);
         public static string CueQueue_SkippedHeader => _r.GetString("CueQueue_SkippedHeader");
         public static string CueQueueSkipOtherMod(string mod) => string.Format(_r.GetString("CueQueue_SkipOtherMod"), mod);

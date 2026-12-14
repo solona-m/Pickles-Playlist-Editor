@@ -74,9 +74,12 @@ namespace Pickles_Playlist_Editor.Utils
 
         private static string Text(JToken? t) => t is JValue { Type: JTokenType.String } v ? (string?)v.Value ?? "" : "";
 
+        // A date without a zone is taken as UTC, as Cue-cumber writes it.
+        private static DateTime AsUtc(DateTime d) => d.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(d, DateTimeKind.Utc) : d.ToUniversalTime();
+
         private static DateTime? Date(JToken? t) => t?.Type switch
         {
-            JTokenType.Date => ((DateTime)t).ToUniversalTime(),
+            JTokenType.Date => AsUtc((DateTime)t),
             JTokenType.String when DateTime.TryParse((string?)t, System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var d) => d,
             _ => null,

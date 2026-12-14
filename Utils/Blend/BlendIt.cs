@@ -32,7 +32,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public static string TargetName(string source, IEnumerable<string> taken)
         {
             var set = new HashSet<string>(taken, StringComparer.OrdinalIgnoreCase);
-            string name = $"{source} Blends";
+            string stem = source.Length > BlendPreview.MaxNameLength - 11 ? source[..(BlendPreview.MaxNameLength - 11)].TrimEnd() : source; // " Blends 999"
+            string name = $"{stem} Blends";
             if (!set.Contains(name)) return name;
             for (int i = 2; ; i++)
                 if (!set.Contains($"{name} {i}")) return $"{name} {i}";
@@ -64,13 +65,13 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             for (int i = 0; i < groups.Count; i++)
             {
                 if (ct.IsCancellationRequested) return new BlendItResult(results, true, false);
-                if (preCheck?.Invoke(groups[i]) is { } early) { results.Add(new(i, groups[i], null, early)); continue; }
                 try
                 {
+                    if (preCheck?.Invoke(groups[i]) is { } early) { results.Add(new(i, groups[i], null, early)); continue; }
                     string name = await blendAndSave(i, groups[i], ct);
                     results.Add(new(i, groups[i], name, null));
                 }
-                catch (OperationCanceledException) { return new BlendItResult(results, true, false); }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new BlendItResult(results, true, false); }
                 catch (Exception ex)
                 {
                     results.Add(new(i, groups[i], null, ex));

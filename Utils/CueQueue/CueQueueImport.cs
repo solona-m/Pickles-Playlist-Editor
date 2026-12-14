@@ -5,7 +5,7 @@ using System.Threading;
 
 namespace Pickles_Playlist_Editor.Utils
 {
-    internal enum CueNameError { None, Empty, Invalid, Taken }
+    internal enum CueNameError { None, Empty, Invalid, Taken, TooLong }
 
     /// <summary>The file work, injected so tests use fakes. Paths are mod-relative.</summary>
     internal sealed record CueImportIo(Func<string, string> NewRelFor, Action<string, string> Copy, Action<string> DeleteCopy, Action Save);
@@ -15,11 +15,14 @@ namespace Pickles_Playlist_Editor.Utils
     /// <summary>Builds the new playlist: each found song's audio copied into it, so it shares no file with the original.</summary>
     internal static class CueQueueImport
     {
+        internal const int MaxNameLength = Blend.BlendPreview.MaxNameLength; // keeps copied paths under 260
+
         public static string DefaultName(string queueName, IEnumerable<string> taken)
         {
             var set = new HashSet<string>(taken, StringComparer.OrdinalIgnoreCase);
             string name = new string((queueName ?? "").Select(c => Playlist.InvalidNameChars.Contains(c) ? ' ' : c).ToArray()).Trim();
             if (name.Length == 0) name = "Queue";
+            if (name.Length > MaxNameLength - 4) name = name[..(MaxNameLength - 4)].TrimEnd(); // room for " 999"
             if (!set.Contains(name)) return name;
             for (int i = 2; ; i++)
                 if (!set.Contains($"{name} {i}")) return $"{name} {i}";
@@ -30,6 +33,7 @@ namespace Pickles_Playlist_Editor.Utils
             if (string.IsNullOrWhiteSpace(name)) return CueNameError.Empty;
             if (!Playlist.IsValidName(name)) return CueNameError.Invalid;
             string trimmed = name.Trim();
+            if (trimmed.Length > MaxNameLength) return CueNameError.TooLong;
             return taken.Any(t => string.Equals(t, trimmed, StringComparison.OrdinalIgnoreCase)) ? CueNameError.Taken : CueNameError.None;
         }
 
@@ -90,15 +94,19 @@ namespace Pickles_Playlist_Editor.Utils
                 }
                 catch (Exception ex)
                 {
-                    if (dst != null) { try { io.DeleteCopy(dst); } catch { } } // a partial file
+                    if (dst != null && !AlreadyExists(ex)) { try { io.DeleteCopy(dst); } catch { } } // a partial file, not one that was there
                     missed.Add(new CueMiss(new CueQueueItem("", playlist.Name ?? "", song.Name ?? ""), CueMissReason.CopyFailed, ex.Message));
                 }
                 progress?.Invoke(++done * 100 / Math.Max(1, resolution.Found.Count));
             }
 
+            if (added.Count == 0) return new CueImportResult(0, missed, copied); // nothing to save: the caller removes the playlist
             try { io.Save(); }
             catch { Rollback(); throw; }
             return new CueImportResult(added.Count, missed, copied);
         }
+
+        // ERROR_FILE_EXISTS / ERROR_ALREADY_EXISTS from a copy that won't overwrite.
+        private static bool AlreadyExists(Exception ex) => ex is IOException && (ex.HResult & 0xFFFF) is 80 or 183;
     }
 }

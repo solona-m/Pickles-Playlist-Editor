@@ -181,4 +181,11 @@ public class BlendItWiringTests
         string group = Method(Run(), "async Task<string> BlendAndSave(");
         InOrder(group, "var resolver = stems ? CreateStemsResolver() : null;", "resolveStems: resolver == null ? null : resolver.Resolve");
     }
+
+    [Fact] // [AC-cue-queue-blend-it-8]
+    public void StemsAskedOncePerRun()
+    {
+        InOrder(Run(), "await Task.Run(() => BlendJob.Run(", "if (render.StemsFallback is StemsFallback.Declined or StemsFallback.DownloadCancelled) stems = false;",
+            "Show(new BlendProgress(BlendPhase.Saving");
+    }
 }

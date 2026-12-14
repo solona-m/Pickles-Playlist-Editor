@@ -164,7 +164,8 @@ public class CueQueueWiringTests
         string into = Into();
         InOrder(into, "CueQueueImport.Run(", "dest.Save();", "throw;", "try { CopyCaches(modRoot, imported.Copied); }",
             "catch (Exception ex) { Logger.LogWarn(", "LibraryReadGate.Shared.Exit();");
-        string catchLine = into[At(into, "try { CopyCaches(")..At(into, "return imported;")];
+        int cacheAt = At(into, "try { CopyCaches(");
+        string catchLine = into[cacheAt..At(into, "return imported;", cacheAt)];
         Assert.DoesNotContain("throw", catchLine);
         Assert.DoesNotContain("ShowDialogAsync", catchLine);
         Assert.DoesNotContain("DeleteGroupOnly", catchLine);
@@ -223,5 +224,14 @@ public class CueQueueWiringTests
                 if (!k.Contains('.')) Assert.Contains($"\"{k}\"", appStrings);
             }
         }
+    }
+
+    [Fact] // [AC-cue-queue-blend-it-2] [EDGE-cue-queue-blend-it-13]
+    public void Load_OneDialogAtATime_EmptyResultRemoved()
+    {
+        string ui = Src("ui/MainWindow.CueQueue.cs");
+        InOrder(Method(ui, "private async Task LoadCueQueueAsync"), "if (_queueDialogOpen) return;", "_queueDialogOpen = true;", "try", "finally { _queueDialogOpen = false; }");
+        InOrder(Method(ui, "private async Task LoadCueQueueIntoAsync"), "CueQueueImport.Run(", "if (imported.Added == 0)", "RemoveCreatedPlaylist(modRoot, target!)", "return imported;",
+            "// Saved: a cache error", "if (result.Added == 0)", "LoadPlaylists(SearchText);", "return;", "AddCreatedPlaylist(name, false);");
     }
 }
