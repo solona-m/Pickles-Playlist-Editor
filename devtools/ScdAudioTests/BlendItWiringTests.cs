@@ -119,6 +119,7 @@ public class BlendItWiringTests
         InOrder(group, "_blendSaving = true;", "finally { _blendSaving = false; }");
         InOrder(run, "BlendItRunner.RunAsync(groups, BlendAndSave, cts.Token, TooLong)", "AddCreatedPlaylist(target, false);", "RequestAiScanAfterImport();",
             "ClearProgressDisplay();", "ShowStatusNotice(AppStrings.BlendItCancelled(", "ShowDialogAsync(AppStrings.Dlg_BlendIt_Title, BlendItSummary(");
+        Assert.DoesNotContain("if (result.Cancelled && result.Groups.All(", run); // a cancel still shows the summary
         int fin = run.LastIndexOf("finally", StringComparison.Ordinal);
         Assert.Contains("ClearProgressDisplay();", run[fin..]);
         Assert.Contains("EndBlendRun();", run[fin..]);
@@ -132,12 +133,12 @@ public class BlendItWiringTests
     public void Target_CreatedWheneverMissing()
     {
         string group = Method(Run(), "async Task<string> BlendAndSave(");
-        InOrder(group, "BlendJob.Run(", "if (target == null || !Playlist.GetAll().ContainsKey(target))", "target = BlendIt.TargetName(source, all.Keys);",
-            "if (all.ContainsKey(target)) throw new InvalidOperationException(", "Playlist.Create(target, \"\", null);", "createdThisRun = true;",
+        InOrder(group, "BlendJob.Run(", "if (target == null || !Playlist.GetAll().ContainsKey(target))", "target = BlendIt.TargetName(source, Playlist.GetAll().Keys);",
+            "if (Playlist.GetAll().ContainsKey(target)) throw new InvalidOperationException(", "Playlist.Create(target, \"\", null);", "createdThisRun = true;",
             "savedInTarget = 0;", "blends.Add(new[] { render.Wav }, ReportProgress, modRoot, ImportOptions.ForBlend(mixName));");
         InOrder(group, "catch\n", "if (createdThisRun && savedInTarget == 0 && target != null)", "RemoveEmptyBlendItTarget(modRoot, empty)",
             "createdThisRun = false;", "LoadPlaylists(SearchText);", "throw;");
-        Assert.Contains("onlyIfEmpty: true", Method(Ui(), "private static void RemoveEmptyBlendItTarget"));
+        Assert.Contains("RemoveCreatedPlaylist(modRoot, pl)", Method(Ui(), "private static void RemoveEmptyBlendItTarget"));
         InOrder(Run(), "if (result.Saved > 0 && target != null)", "AddCreatedPlaylist(");
         Assert.Contains("AppStrings.BlendIt_NoneSaved", Method(Ui(), "private static string BlendItSummary"));
     }

@@ -13,7 +13,7 @@ namespace Pickles_Playlist_Editor.Utils
     /// <summary>Finds each queued song in this mod's playlists, even after the editor renamed or moved it.</summary>
     internal static class CueQueueResolver
     {
-        public static CueResolution Resolve(CueSavedQueue queue, string? modName, IReadOnlyList<Playlist> library,
+        public static CueResolution Resolve(CueSavedQueue queue, string modName, IReadOnlyList<Playlist> library,
             Func<Option, bool> hasAudio, Func<Playlist, bool> isVfx)
         {
             var found = new List<(Playlist, Option)>();

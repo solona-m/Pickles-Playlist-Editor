@@ -120,9 +120,8 @@ namespace Pickles_Playlist_Editor
                         PenumbraMeta.AssertModRootUnchanged(modRoot);
                         if (target == null || !Playlist.GetAll().ContainsKey(target))
                         {
-                            var all = Playlist.GetAll();
-                            target = BlendIt.TargetName(source, all.Keys);
-                            if (all.ContainsKey(target)) throw new InvalidOperationException(string.Format(takenFormat, target));
+                            target = BlendIt.TargetName(source, Playlist.GetAll().Keys);
+                            if (Playlist.GetAll().ContainsKey(target)) throw new InvalidOperationException(string.Format(takenFormat, target)); // a fresh read: Create would merge into it
                             Playlist.Create(target, "", null);
                             createdThisRun = true;
                             savedInTarget = 0;
@@ -163,7 +162,6 @@ namespace Pickles_Playlist_Editor
                 }
                 ClearProgressDisplay();
                 if (result.Cancelled) ShowStatusNotice(AppStrings.BlendItCancelled(result.Saved, m));
-                if (result.Cancelled && result.Groups.All(g => g.Error == null)) return;
                 await ShowDialogAsync(AppStrings.Dlg_BlendIt_Title, BlendItSummary(result, m, target, skipped));
             }
             catch (Exception ex)
@@ -182,14 +180,7 @@ namespace Pickles_Playlist_Editor
 
         private static void RemoveEmptyBlendItTarget(string modRoot, string name)
         {
-            try
-            {
-                if (!Playlist.GetAll().TryGetValue(name, out var pl)) return;
-                pl.DeleteGroupOnly();
-                var referenced = Playlist.GetAll().Values.SelectMany(p => p.Options ?? new List<Option>())
-                    .Where(o => o?.Files != null).SelectMany(o => o.Files.Values);
-                Playlist.ReclaimUnusedAudioDirectories(modRoot, new[] { pl.GetScdDirectoryForNewFiles() }, referenced, onlyIfEmpty: true);
-            }
+            try { if (Playlist.GetAll().TryGetValue(name, out var pl)) RemoveCreatedPlaylist(modRoot, pl); }
             catch (Exception ex) { Logger.LogWarn("Blend it: could not remove the empty playlist '{Name}': {Error}", name, ex.Message); }
         }
 

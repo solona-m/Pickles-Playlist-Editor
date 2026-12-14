@@ -114,13 +114,7 @@ namespace Pickles_Playlist_Editor
                         catch
                         {
                             if (createdByUs && target == null) Playlist.GetAll().TryGetValue(name, out target);
-                            if (createdByUs && target != null)
-                            {
-                                target.DeleteGroupOnly();
-                                var referenced = Playlist.GetAll().Values.SelectMany(p => p.Options ?? new List<Option>())
-                                    .Where(o => o?.Files != null).SelectMany(o => o.Files.Values);
-                                Playlist.ReclaimUnusedAudioDirectories(modRoot, new[] { target.GetScdDirectoryForNewFiles() }, referenced, onlyIfEmpty: true);
-                            }
+                            if (createdByUs && target != null) RemoveCreatedPlaylist(modRoot, target);
                             throw;
                         }
                         // Saved: a cache error must never undo that.
@@ -154,6 +148,20 @@ namespace Pickles_Playlist_Editor
                 ClearProgressDisplay();
                 EndBlendRun();
             }
+        }
+
+        /// <summary>Removes a playlist this run created, and its folder only if empty. Skipped if the mod changed: the name could be another mod's playlist.</summary>
+        private static void RemoveCreatedPlaylist(string modRoot, Playlist created)
+        {
+            if (!string.Equals(PenumbraMeta.ModRoot, modRoot, StringComparison.OrdinalIgnoreCase))
+            {
+                Logger.LogWarn("Not removing playlist '{Name}': the mod folder changed.", created.Name);
+                return;
+            }
+            created.DeleteGroupOnly();
+            var referenced = Playlist.GetAll().Values.SelectMany(p => p.Options ?? new List<Option>())
+                .Where(o => o?.Files != null).SelectMany(o => o.Files.Values);
+            Playlist.ReclaimUnusedAudioDirectories(modRoot, new[] { created.GetScdDirectoryForNewFiles() }, referenced, onlyIfEmpty: true);
         }
 
         // The copy goes in the new playlist's own folder, under the source file's name (numbered if taken).

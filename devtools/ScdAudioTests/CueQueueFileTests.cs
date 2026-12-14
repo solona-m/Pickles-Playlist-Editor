@@ -33,6 +33,18 @@ public class CueQueueFileTests
         Assert.Equal(new DateTime(2026, 12, 12, 18, 45, 53, DateTimeKind.Utc), queues[0].SavedUtc!.Value.AddTicks(-(queues[0].SavedUtc!.Value.Ticks % TimeSpan.TicksPerSecond)));
     }
 
+    [Fact] // [AC-cue-queue-blend-it-1]
+    public void Parse_UndatedSortsLast()
+    {
+        var q = CueQueueFile.Parse("""
+        {"SavedQueues":[
+          {"Name":"Old","SavedUtc":"2026-01-01T00:00:00Z","Items":[]},
+          {"Name":"Undated","Items":[]},
+          {"Name":"New","SavedUtc":"2026-12-01T00:00:00Z","Items":[]}]}
+        """);
+        Assert.Equal(new[] { "New", "Old", "Undated" }, q.Select(x => x.Name));
+    }
+
     [Fact] // [EDGE-cue-queue-blend-it-2]
     public void Parse_Malformed_Throws()
     {

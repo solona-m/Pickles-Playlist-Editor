@@ -27,7 +27,12 @@ namespace Pickles_Playlist_Editor
             foreach (var q in queues)
                 CueQueueList.Items.Add(AppStrings.CueQueueEntry(q.Name, q.Items.Count,
                     q.SavedUtc is { } d ? d.ToLocalTime().ToString("g", CultureInfo.CurrentCulture) : "?"));
-            if (queues.Count > 0) CueQueueList.SelectedIndex = 0;
+            if (queues.Count > 0)
+            {
+                CueQueueList.SelectedIndex = 0;
+                _autoName = CueQueueImport.DefaultName(queues[0].Name, _taken); // set here too: SelectionChanged may not fire before load
+                CueQueueNameBox.Text = _autoName;
+            }
             Validate();
         }
 

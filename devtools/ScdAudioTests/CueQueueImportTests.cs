@@ -102,6 +102,20 @@ public class CueQueueImportTests
         Assert.Equal(new[] { ("p\\b.scd", "new\\b.scd") }, r.Copied);
     }
 
+    [Fact] // [EDGE-cue-queue-blend-it-13]
+    public void Run_NoDestination_SkipsWithoutDelete_ReportsProgress()
+    {
+        var t = Target();
+        var io = new FakeIo();
+        var noDst = new CueImportIo(src => src == "a.scd" ? throw new InvalidOperationException("outside") : io.Io.NewRelFor(src), io.Io.Copy, io.Io.DeleteCopy, io.Io.Save);
+        var progress = new List<int>();
+        var r = CueQueueImport.Run(t, Found(CueQueueResolverTests.Song("A", "a.scd"), CueQueueResolverTests.Song("B", "b.scd")), noDst, progress.Add, CancellationToken.None);
+        Assert.Equal(new[] { "Off", "B" }, t.Options.Select(o => o.Name));
+        Assert.Empty(io.Deleted);
+        Assert.Equal(CueMissReason.CopyFailed, r.Missed.Single().Reason);
+        Assert.Equal(new[] { 50, 100 }, progress);
+    }
+
     [Fact] // [EDGE-cue-queue-blend-it-14]
     public void Run_SaveFailure_DeletesCopiesAndRemovesClones()
     {

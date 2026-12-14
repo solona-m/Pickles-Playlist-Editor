@@ -68,7 +68,7 @@ public class CueQueueWiringTests
         InOrder(into, "PenumbraMeta.AssertModRootUnchanged(modRoot);", "Playlist.GetAll().Keys.Any(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase))",
             "throw new InvalidOperationException(takenError);", "try\n", "Playlist.Create(name, \"\", null);", "createdByUs = true;", "Playlist.GetAll()[name]",
             "CueQueueImport.Run(", "catch\n", "if (createdByUs && target == null) Playlist.GetAll().TryGetValue(name, out target);",
-            "if (createdByUs && target != null)", "target.DeleteGroupOnly();", "throw;");
+            "if (createdByUs && target != null) RemoveCreatedPlaylist(modRoot, target);", "throw;");
         InOrder(into, "AddCreatedPlaylist(name, false);", "RequestAiScanAfterImport();");
         Assert.Contains("await ShowGatedAsync(dialog)", Load());
         Assert.DoesNotContain("Playlist.Delete()", Ui());
@@ -78,7 +78,9 @@ public class CueQueueWiringTests
     [Fact] // [EDGE-cue-queue-blend-it-14]
     public void Load_RollbackReclaimEmptyOnly()
     {
-        Assert.Contains("Playlist.ReclaimUnusedAudioDirectories(modRoot, new[] { target.GetScdDirectoryForNewFiles() }, referenced, onlyIfEmpty: true);", Into());
+        string remove = Method(Ui(), "private static void RemoveCreatedPlaylist");
+        InOrder(remove, "if (!string.Equals(PenumbraMeta.ModRoot, modRoot, StringComparison.OrdinalIgnoreCase))", "return;", "created.DeleteGroupOnly();",
+            "Playlist.ReclaimUnusedAudioDirectories(modRoot, new[] { created.GetScdDirectoryForNewFiles() }, referenced, onlyIfEmpty: true);");
         InOrder(Into(), "catch (Exception ex) { failure = ex; }", "ClearProgressDisplay();", "LoadPlaylists(SearchText);", "ShowDialogAsync(AppStrings.Dlg_Error");
     }
 

@@ -24,6 +24,9 @@ public class BlendItTests
     [InlineData(7, 2, "2,2,3")]
     [InlineData(1, 3, "")]
     [InlineData(0, 3, "")]
+    [InlineData(6, 0, "2,2,2")]  // size clamped to 2
+    [InlineData(5, 1, "2,3")]
+    [InlineData(12, 11, "10,2")] // size clamped to 10
     public void Groups_ConsecutiveWithLeftoverRule(int songs, int size, string expected)
     {
         var list = Enumerable.Range(1, songs).ToList();
@@ -31,6 +34,7 @@ public class BlendItTests
         Assert.Equal(expected, string.Join(",", groups.Select(g => g.Count)));
         if (songs >= 2) Assert.Equal(list, groups.SelectMany(g => g)); // order kept, nothing lost
         Assert.Equal(groups.Count, BlendIt.MixCount(songs, size));
+        Assert.All(groups, g => Assert.InRange(g.Count, 2, 11));
     }
 
     [Fact] // [AC-cue-queue-blend-it-7] [EDGE-cue-queue-blend-it-28]

@@ -80,6 +80,18 @@ public class CueQueueResolverTests
         Assert.Single(bare.Found);
     }
 
+    [Fact] // [EDGE-cue-queue-blend-it-7]
+    public void Match_ExactElsewhereBeatsBaseNameInOwnGroup_StatsOnlyNameNotFound()
+    {
+        var exactElsewhere = Song("Song (120 BPM)", "o.scd");
+        var baseInOwn = Song("Song", "p.scd");
+        var r = Resolve(Queue(("P", "Song (120 BPM)")), null, null, List("P", baseInOwn), List("Other", exactElsewhere));
+        Assert.Equal(exactElsewhere, r.Found.Single().Song);
+
+        var statsOnly = Resolve(Queue(("P", "(120 BPM)")), null, null, List("P", Song("(128 BPM)", "x.scd")));
+        Assert.Equal(CueMissReason.NotFound, statsOnly.Missed.Single().Reason);
+    }
+
     [Fact] // [EDGE-cue-queue-blend-it-8]
     public void Candidates_GroupFirst_SkipNoAudio()
     {
