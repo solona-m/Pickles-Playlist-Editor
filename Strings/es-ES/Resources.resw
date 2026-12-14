@@ -634,4 +634,43 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>no hay suficiente memoria</value></data>
   <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>no se pudo cargar el modelo</value></data>
   <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>falló la separación de los stems</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Cargar cola</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Cargar una cola de Cue-cumber</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Crear</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Cola guardada</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Nombre de la lista</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} canciones — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} de {1} canciones encontradas en este mod</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Escribe un nombre para la lista.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Un nombre de lista no puede contener {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Ya existe una lista llamada '{0}'.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Cargar cola</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber no tiene colas guardadas en {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>No se pudo leer la configuración de Cue-cumber en {0}: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>No se pudo copiar ninguna canción, así que no se creó «{0}».</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Ninguna de las canciones de '{0}' está en las listas de este mod, así que no se creó nada.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>Se creó '{0}' con {1} de {2} canciones.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>No se añadieron:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>en otro mod ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>no está en tus listas</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>falta su archivo de audio</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>ya está en la lista</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>no se pudo copiar: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Copiando canciones…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>Se están copiando las canciones de la cola. Vuelve a cerrar la ventana cuando termine.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>No se pudo cargar la cola: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Mezclarla</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Mezclarla</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>¿Mezclar las {0} canciones de '{1}' en grupos de {2}, creando {3} mezclas, y guardarlas en una nueva lista '{4}'? Se usan los ajustes de mezcla del panel Blend y puede tardar un rato.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mezcla {0} de {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>Se guardaron {0} de {1} mezclas en '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>No se hicieron:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Mezcla detenida. Se guardaron {0} de {1} mezclas.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>No se hizo ninguna mezcla, así que no se creó ninguna lista.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>El nombre de lista '{0}' se ocupó mientras tanto.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' necesita al menos 2 canciones para mezclar.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Canciones por mezcla para Mezclarla</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Espera a que termine la mezcla o la carga de cola en curso.</value></data>
 </root>

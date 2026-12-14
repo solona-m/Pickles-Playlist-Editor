@@ -170,6 +170,8 @@ public class AiScanOnAddTests
             ("ui/MainWindow.YouTube.cs", "private async void YtDownloadButton_Click"),
             ("ui/NewPlaylistDialog.xaml.cs", "private void GoButton_Click"),
             ("ui/MainWindow.Blend.cs", "private async Task DoBlendAsync"), // [AC-dj-blend-4]
+            ("ui/MainWindow.CueQueue.cs", "private async Task LoadCueQueueIntoAsync"), // [AC-cue-queue-blend-it-2]
+            ("ui/MainWindow.BlendIt.cs", "private async Task DoBlendItAsync"), // [AC-cue-queue-blend-it-7]
         };
         var spans = methods.Select(m =>
         {
@@ -206,14 +208,14 @@ public class AiScanOnAddTests
             .Where(r => !Regex.IsMatch(r, @"(^|/)(bin|obj|devtools)/"))
             .Where(r => Src(r).Contains("Playlist.Create(", StringComparison.Ordinal))
             .OrderBy(r => r, StringComparer.Ordinal).ToList();
-        Assert.Equal(new[] { "ui/MainWindow.Blend.cs", "ui/MainWindow.YouTube.cs", "ui/NewPlaylistDialog.xaml.cs" }, creators);
+        Assert.Equal(new[] { "ui/MainWindow.Blend.cs", "ui/MainWindow.BlendIt.cs", "ui/MainWindow.CueQueue.cs", "ui/MainWindow.YouTube.cs", "ui/NewPlaylistDialog.xaml.cs" }, creators);
     }
 
     [Fact] // [AC-ai-scan-on-add-6] [EDGE-ai-scan-on-add-17] [EDGE-ai-scan-on-add-18] [EDGE-ai-scan-on-add-20]
     public void NoScanOutsideImports()
     {
         var ui = Directory.GetFiles(Path.Combine(Root(), "ui"), "*.cs").ToDictionary(f => "ui/" + Path.GetFileName(f), File.ReadAllText);
-        Assert.Equal(5, ui.Values.Sum(s => Count(s, "RequestAiScanAfterImport("))); // the fifth: a saved blend [AC-dj-blend-4]
+        Assert.Equal(7, ui.Values.Sum(s => Count(s, "RequestAiScanAfterImport("))); // the fifth: a saved blend [AC-dj-blend-4]; sixth and seventh: Load Queue and Blend it [AC-cue-queue-blend-it-2] [AC-cue-queue-blend-it-7]
 
         string ai = ui["ui/MainWindow.AiScore.cs"];
         int callers = ui.Values.Sum(s => Count(s, "StartLibraryAiScan();"));

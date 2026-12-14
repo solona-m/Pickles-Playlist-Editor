@@ -634,4 +634,43 @@ Vill du fortsätta?</value></data>
   <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>det finns inte tillräckligt med minne</value></data>
   <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>modellen kunde inte läsas in</value></data>
   <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>det gick inte att separera stemsen</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Läs in kö</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Läs in en Cue-cumber-kö</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Skapa</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Avbryt</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Sparad kö</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Spellistans namn</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} låtar — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} av {1} låtar hittades i den här modden</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Ange ett namn på spellistan.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Ett spellistnamn får inte innehålla {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Det finns redan en spellista som heter '{0}'.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Läs in kö</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber har inga sparade köer i {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Det gick inte att läsa Cue-cumbers inställningar i {0}: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>Ingen av låtarna kunde kopieras, så '{0}' skapades inte.</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Ingen av låtarna i '{0}' hittades i den här moddens spellistor, så inget skapades.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>Skapade '{0}' med {1} av {2} låtar.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Inte tillagda:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>i en annan modd ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>hittades inte i dina spellistor</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>ljudfilen saknas</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>finns redan i spellistan</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>kunde inte kopieras: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Kopierar låtar…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>Köns låtar kopieras. Stäng fönstret igen när det är klart.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Det gick inte att läsa in kön: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Mixa den</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Mixa den</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>Mixa de {0} låtarna i '{1}' i grupper om {2}, vilket blir {3} mixar, och spara dem i en ny spellista '{4}'? Blend-panelens mixinställningar används och det kan ta en stund.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} av {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>Sparade {0} av {1} mixar i '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Inte skapade:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Mixningen stoppades. {0} av {1} mixar sparades.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>Inga mixar skapades, så ingen spellista skapades.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>Spellistnamnet '{0}' togs under tiden.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' behöver minst 2 låtar att mixa.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Låtar per mix för Mixa den</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Vänta tills mixen eller inläsningen av kön som pågår är klar.</value></data>
 </root>

@@ -52,6 +52,8 @@ namespace Pickles_Playlist_Editor
                 _stemsSession);
         }
 
+        private int _stemsDeclines; // UI thread; Blend it stops asking once this moves
+
         // UI thread: what the opt-in outcome does to the box, the setting and the session.
         private StemsRequest ApplyStemsOutcome(AiOptInOutcome outcome)
         {
@@ -60,6 +62,7 @@ namespace Pickles_Playlist_Editor
             {
                 BlendAiStemsCheckBox.IsChecked = false; // its handler writes the setting
                 Settings.BlendAiStems = false;
+                _stemsDeclines++;
             }
             if (suppress) _stemsSession.Suppressed = fallback;
             Logger.LogInfo("Blend stems download: {Outcome}", outcome);

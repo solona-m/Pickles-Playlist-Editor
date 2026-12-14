@@ -271,6 +271,21 @@ namespace Pickles_Playlist_Editor
             set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendExpandOnAdd", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
         }
 
+        /// <summary>Songs per mix for Blend it: 2..10, default 3.</summary>
+        public static int BlendItGroupSize
+        {
+            get { try { using var key = Registry.CurrentUser.OpenSubKey(s_subKey); return ParseBlendItGroupSize(key?.GetValue("BlendItGroupSize")); } catch { return 3; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendItGroupSize", Math.Clamp(value, 2, 10), RegistryValueKind.DWord); } catch { } }
+        }
+
+        /// <summary>An int or long in 2..10; anything else is the default, 3.</summary>
+        internal static int ParseBlendItGroupSize(object? raw) => raw switch
+        {
+            int i when i is >= 2 and <= 10 => i,
+            long l when l is >= 2 and <= 10 => (int)l,
+            _ => 3,
+        };
+
         /// <summary>AiScoreEnabled has ever been written: only turning the score on or off does that. Unreadable counts as chosen.</summary>
         public static bool AiScoreChosenBefore
         {

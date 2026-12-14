@@ -1,0 +1,22 @@
+<ContentDialog
+    x:Class="Pickles_Playlist_Editor.CueQueueDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Uid="CueQueueDlg"
+    Title="Load a Cue-cumber queue"
+    PrimaryButtonText="Create"
+    CloseButtonText="Cancel"
+    PrimaryButtonClick="CreateButton_Click"
+    DefaultButton="Primary">
+
+    <StackPanel Spacing="8" MinWidth="520">
+        <TextBlock x:Uid="CueQueueListLabel" Text="Saved queue" FontWeight="SemiBold"/>
+        <ListView x:Name="CueQueueList" SelectionMode="Single" MaxHeight="260" SelectionChanged="CueQueueList_SelectionChanged"/>
+        <TextBlock x:Name="CueQueueFoundText" TextWrapping="Wrap" Opacity="0.8"/>
+
+        <TextBlock x:Uid="CueQueueNameLabel" Text="Playlist name" FontWeight="SemiBold" Margin="0,4,0,0"/>
+        <TextBox x:Name="CueQueueNameBox" TextChanged="CueQueueNameBox_TextChanged"/>
+        <TextBlock x:Name="CueQueueNameError" TextWrapping="Wrap" Visibility="Collapsed"
+                   Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
+    </StackPanel>
+</ContentDialog>

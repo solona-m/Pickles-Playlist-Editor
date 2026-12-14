@@ -33,6 +33,9 @@
             <AppBarButton x:Name="NewButton" x:Uid="NewButton" Label="New Playlist" Click="NewButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8F4;"/></AppBarButton.Icon>
             </AppBarButton>
+            <AppBarButton x:Name="LoadQueueButton" x:Uid="LoadQueueButton" Label="Load Queue" Click="LoadQueueButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8FD;"/></AppBarButton.Icon>
+            </AppBarButton>
             <AppBarButton x:Name="DeleteButton" x:Uid="DeleteButton" Label="Delete" IsEnabled="False" Click="DeleteButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE74D;"/></AppBarButton.Icon>
             </AppBarButton>

@@ -513,6 +513,42 @@ namespace Pickles_Playlist_Editor
         public static string Blend_WaitSaving => _r.GetString("Blend_WaitSaving");
         public static string BlendSavedHidden(string song) => string.Format(_r.GetString("Blend_SavedHidden"), song);
         public static string ErrorBlend(string error) => string.Format(_r.GetString("Error_Blend"), error);
+
+        // Load Queue (Cue-cumber)
+        public static string CueQueueEntry(string name, int count, string date) => string.Format(_r.GetString("CueQueue_Entry"), name, count, date);
+        public static string CueQueueFound(int found, int total) => string.Format(_r.GetString("CueQueue_Found"), found, total);
+        public static string CueQueue_NameEmpty => _r.GetString("CueQueue_NameEmpty");
+        public static string CueQueueNameInvalid(string chars) => string.Format(_r.GetString("CueQueue_NameInvalid"), chars);
+        public static string CueQueueNameTaken(string name) => string.Format(_r.GetString("CueQueue_NameTaken"), name);
+        public static string Dlg_CueQueue_Title => _r.GetString("Dlg_CueQueue_Title");
+        public static string CueQueueNoQueues(string path) => string.Format(_r.GetString("CueQueue_NoQueues"), path);
+        public static string CueQueueReadFailed(string path, string error) => string.Format(_r.GetString("CueQueue_ReadFailed"), path, error);
+        public static string CueQueueNoneFound(string queue) => string.Format(_r.GetString("CueQueue_NoneFound"), queue);
+        public static string CueQueueNoneCopied(string name) => string.Format(_r.GetString("CueQueue_NoneCopied"), name);
+        public static string CueQueueCreated(string name, int added, int total) => string.Format(_r.GetString("CueQueue_Created"), name, added, total);
+        public static string CueQueue_SkippedHeader => _r.GetString("CueQueue_SkippedHeader");
+        public static string CueQueueSkipOtherMod(string mod) => string.Format(_r.GetString("CueQueue_SkipOtherMod"), mod);
+        public static string CueQueue_SkipNotFound => _r.GetString("CueQueue_SkipNotFound");
+        public static string CueQueue_SkipNoAudio => _r.GetString("CueQueue_SkipNoAudio");
+        public static string CueQueue_SkipRepeat => _r.GetString("CueQueue_SkipRepeat");
+        public static string CueQueueSkipCopyFailed(string error) => string.Format(_r.GetString("CueQueue_SkipCopyFailed"), error);
+        public static string Prog_CueQueueCopying => _r.GetString("Prog_CueQueueCopying");
+        public static string CueQueue_WaitSaving => _r.GetString("CueQueue_WaitSaving");
+        public static string ErrorCueQueue(string error) => string.Format(_r.GetString("Error_CueQueue"), error);
+
+        // Blend it
+        public static string Menu_BlendIt => _r.GetString("Menu_BlendIt");
+        public static string Dlg_BlendIt_Title => _r.GetString("Dlg_BlendIt_Title");
+        public static string BlendItConfirm(int songs, string playlist, int size, int mixes, string target) => string.Format(_r.GetString("BlendIt_Confirm"), songs, playlist, size, mixes, target);
+        public static string ProgBlendIt(int k, int m, string phase) => string.Format(_r.GetString("Prog_BlendIt"), k, m, phase);
+        public static string BlendItDone(int saved, int total, string target) => string.Format(_r.GetString("BlendIt_Done"), saved, total, target);
+        public static string BlendIt_FailedHeader => _r.GetString("BlendIt_FailedHeader");
+        public static string BlendItGroupLine(string group, string reason) => string.Format(_r.GetString("BlendIt_GroupLine"), group, reason);
+        public static string BlendItCancelled(int saved, int total) => string.Format(_r.GetString("BlendIt_Cancelled"), saved, total);
+        public static string BlendIt_Busy => _r.GetString("BlendIt_Busy");
+        public static string BlendIt_NoneSaved => _r.GetString("BlendIt_NoneSaved");
+        public static string BlendItTargetTaken(string name) => string.Format(_r.GetString("BlendIt_TargetTaken"), name);
+        public static string BlendItTooFew(string playlist) => string.Format(_r.GetString("BlendIt_TooFew"), playlist);
         public static string Blend_NotEnoughSongs => _r.GetString("Blend_NotEnoughSongs");
         public static string BlendNoDiskSpace(string needed) => string.Format(_r.GetString("Blend_NoDiskSpace"), needed);
         public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");

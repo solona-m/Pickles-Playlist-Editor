@@ -107,6 +107,19 @@ namespace Pickles_Playlist_Editor.Utils
             }
         }
 
+        /// <summary>Copies BPM and duration to a copied file; a source with no entry clears the destination's.</summary>
+        public static void CopyCacheForSCD(string fromFullPath, string toFullPath)
+        {
+            try
+            {
+                if (bpmCache.TryGetValue(fromFullPath, out int bpm)) StatsCacheWrites.Write(() => bpmCache[toFullPath] = bpm);
+                else StatsCacheWrites.Write(() => bpmCache.Remove(toFullPath));
+                if (durationCache.TryGetValue(fromFullPath, out int duration)) StatsCacheWrites.Write(() => durationCache[toFullPath] = duration);
+                else StatsCacheWrites.Write(() => durationCache.Remove(toFullPath));
+            }
+            catch { } // a lost entry is only a re-analysis
+        }
+
         public static int GetBPMFromSCD(string scdFile)
         {
             try

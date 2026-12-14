@@ -97,6 +97,17 @@ namespace Pickles_Playlist_Editor.Utils
             catch { return null; }
         }
 
+        /// <summary>Copies the key to a copied file; a source with no entry clears the destination's.</summary>
+        internal static void CopyCacheForSCD(string fromFullPath, string toFullPath)
+        {
+            try
+            {
+                if (keyCache.TryGetValue(fromFullPath, out var key)) StatsCacheWrites.Write(() => keyCache[toFullPath] = key);
+                else StatsCacheWrites.Write(() => keyCache.Remove(toFullPath));
+            }
+            catch { } // a lost entry is only a re-analysis
+        }
+
         internal static void UpdateCacheForSCD(string oldFullPath, string newFullPath)
         {
             try

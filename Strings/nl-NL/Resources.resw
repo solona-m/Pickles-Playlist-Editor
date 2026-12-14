@@ -634,4 +634,43 @@ Wil je doorgaan?</value></data>
   <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>er is niet genoeg geheugen</value></data>
   <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>het model kon niet worden geladen</value></data>
   <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>het scheiden van de stems is mislukt</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Wachtrij laden</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Een Cue-cumber-wachtrij laden</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Maken</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Opgeslagen wachtrij</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Naam van de afspeellijst</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} nummers — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} van {1} nummers gevonden in deze mod</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Voer een naam voor de afspeellijst in.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Een afspeellijstnaam mag {0} niet bevatten</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Er bestaat al een afspeellijst met de naam '{0}'.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Wachtrij laden</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber heeft geen opgeslagen wachtrijen in {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Kan de instellingen van Cue-cumber in {0} niet lezen: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>Geen van de nummers kon worden gekopieerd, dus '{0}' is niet gemaakt.</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Geen van de nummers in '{0}' staat in de afspeellijsten van deze mod, dus er is niets gemaakt.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>'{0}' gemaakt met {1} van {2} nummers.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Niet toegevoegd:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>in een andere mod ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>niet gevonden in je afspeellijsten</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>het audiobestand ontbreekt</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>staat al in de afspeellijst</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>kon niet worden gekopieerd: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Nummers kopiëren…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>De nummers van de wachtrij worden gekopieerd. Sluit het venster opnieuw zodra dat klaar is.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Laden van de wachtrij mislukt: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Mixen</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Mixen</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>De {0} nummers in '{1}' mixen in groepen van {2}, wat {3} mixen oplevert, en ze opslaan in een nieuwe afspeellijst '{4}'? Dit gebruikt de mixinstellingen van het Blend-paneel en kan even duren.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} van {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>{0} van {1} mixen opgeslagen in '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Niet gemaakt:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Mixen gestopt. {0} van {1} mixen zijn opgeslagen.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>Er zijn geen mixen gemaakt, dus er is geen afspeellijst gemaakt.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>De afspeellijstnaam '{0}' is intussen in gebruik genomen.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' heeft minstens 2 nummers nodig om te mixen.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Nummers per mix voor Mixen</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Wacht tot de lopende mix of het laden van de wachtrij klaar is.</value></data>
 </root>

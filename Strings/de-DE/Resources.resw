@@ -634,4 +634,43 @@ Möchtest du fortfahren?</value></data>
   <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>es ist nicht genug Arbeitsspeicher verfügbar</value></data>
   <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>das Modell konnte nicht geladen werden</value></data>
   <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>das Trennen der Stems ist fehlgeschlagen</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Warteschlange laden</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Cue-cumber-Warteschlange laden</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Erstellen</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Gespeicherte Warteschlange</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Name der Playlist</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} Songs — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} von {1} Songs in diesem Mod gefunden</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Gib einen Namen für die Playlist ein.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Ein Playlist-Name darf {0} nicht enthalten</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Eine Playlist namens '{0}' gibt es schon.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Warteschlange laden</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber hat in {0} keine gespeicherten Warteschlangen.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Die Einstellungen von Cue-cumber in {0} konnten nicht gelesen werden: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>Keiner der Songs konnte kopiert werden, daher wurde „{0}“ nicht erstellt.</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Keiner der Songs in '{0}' wurde in den Playlists dieses Mods gefunden, daher wurde nichts erstellt.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>'{0}' mit {1} von {2} Songs erstellt.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Nicht hinzugefügt:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>in einem anderen Mod ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>nicht in deinen Playlists gefunden</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>die Audiodatei fehlt</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>schon in der Playlist</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>konnte nicht kopiert werden: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Songs werden kopiert…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>Die Songs der Warteschlange werden kopiert. Schließe das Fenster erneut, wenn das fertig ist.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Laden der Warteschlange fehlgeschlagen: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Durchmixen</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Durchmixen</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>Die {0} Songs in '{1}' in Gruppen zu {2} mischen, {3} Mixe erstellen und in einer neuen Playlist '{4}' speichern? Dabei werden die Mix-Einstellungen des Blend-Bereichs verwendet, und es kann eine Weile dauern.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} von {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>{0} von {1} Mixen in '{2}' gespeichert.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Nicht erstellt:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Durchmixen gestoppt. {0} von {1} Mixen wurden gespeichert.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>Es wurden keine Mixe erstellt, daher wurde keine Playlist angelegt.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>Der Playlist-Name '{0}' wurde inzwischen vergeben.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' braucht mindestens 2 Songs zum Mischen.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Songs pro Mix beim Durchmixen</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Warte, bis der laufende Mix oder das Laden der Warteschlange fertig ist.</value></data>
 </root>
