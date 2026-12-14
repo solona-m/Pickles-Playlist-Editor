@@ -65,7 +65,7 @@
     <PackageReference Include="SoundTouch.Net" Version="2.3.2" />
     <!-- Windows DPAPI, for encrypting the stored SoundCloud oauth token at rest.
          Not part of the .NET base framework; Windows-only, which suits a WinUI app. -->
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
     <PackageReference Include="Velopack" Version="1.2.161" />
     <!-- Folder pickers use System.Windows.Forms. NAudio 2's NAudio.WinForms brought this in; NAudio 3 does not. -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
