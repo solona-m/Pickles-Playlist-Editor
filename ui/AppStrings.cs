@@ -165,6 +165,15 @@ namespace Pickles_Playlist_Editor
         public static string BlendSeparating(int i, int n) => string.Format(_r.GetString("Prog_BlendSeparating"), i, n);
         public static string BlendSeparatingEta(int i, int n, string left) => string.Format(_r.GetString("Prog_BlendSeparatingEta"), i, n, left);
         public static string BlendAiStems(string reason) => string.Format(_r.GetString("Blend_AiStems"), reason);
+        public static string BlendStemName(Pickles_Playlist_Editor.Utils.Blend.Stem s) => _r.GetString(BlendStemsText.StemKey(s));
+        public static string BlendMoveName(Pickles_Playlist_Editor.Utils.Blend.StemMove m) => _r.GetString(BlendStemsText.MoveKey(m));
+        public static string BlendStemsRow(string moves) => string.Format(_r.GetString("Blend_StemsRow"), moves);
+        public static string BlendStemMoveItem(string stem, string move) => string.Format(_r.GetString("Blend_StemMoveItem"), stem, move);
+        public static string BlendStemsRowName(string from, string to, string moves) => string.Format(_r.GetString("Blend_StemsRowName"), from, to, moves);
+        public static string BlendStemsTitle(string from, string to) => string.Format(_r.GetString("Blend_StemsTitle"), from, to);
+        public static string BlendQueue_Stems => _r.GetString("BlendQueue_Stems");
+        public static string BlendStemMoves(string reason, string moves) => string.Format(_r.GetString("Blend_StemMoves"), reason, moves);
+        public static string BlendStemMovesUnused(string reason) => string.Format(_r.GetString("Blend_StemMovesUnused"), reason);
         public static string BlendStemsFallback(string reason) => string.Format(_r.GetString("Blend_StemsFallback"), reason);
         public static string StemsReason(string key) => _r.GetString(key);
         public static string ProgAiScoring(int done, int total) => string.Format(_r.GetString("Prog_AiScoring"), done, total);

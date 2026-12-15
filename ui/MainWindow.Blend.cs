@@ -133,12 +133,14 @@ namespace Pickles_Playlist_Editor
         {
             var sb = new StringBuilder(AppStrings.BlendComplete(songName, BlendJob.PlaylistName));
             if (render.Transitions.Count > 0) sb.AppendLine().AppendLine();
-            int i = 0;
-            foreach (var (from, to, t) in render.Transitions)
+            for (int j = 0; j < render.Transitions.Count; j++)
             {
+                var (from, to, t) = render.Transitions[j];
+                bool applied = render.StemTransitions.Contains(j);
                 string reason = AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode);
                 if (t.DrumSwapBeat != null) reason = AppStrings.BlendDrumsFirst(reason);
-                if (render.StemTransitions.Contains(i++)) reason = AppStrings.BlendAiStems(reason);
+                if (applied) reason = AppStrings.BlendAiStems(reason);
+                if (!t.Moves.IsAuto) reason = applied ? AppStrings.BlendStemMoves(reason, StemMovesText(t.Moves)) : AppStrings.BlendStemMovesUnused(reason);
                 sb.AppendLine(AppStrings.BlendTransitionLine(from, to, reason));
             }
             AppendStemsFallback(sb, render);

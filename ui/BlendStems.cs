@@ -47,6 +47,8 @@ namespace Pickles_Playlist_Editor
     internal static class BlendStemsText
     {
         public static string ReasonKey(StemsFallback f) => "Stems_Reason_" + f;
+        public static string MoveKey(StemMove m) => "BlendMove_" + m;
+        public static string StemKey(Stem s) => "BlendStem_" + s;
     }
 
     /// <summary>

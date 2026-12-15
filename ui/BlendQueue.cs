@@ -15,6 +15,9 @@ namespace Pickles_Playlist_Editor
         private int _position;
         private string _label = "";
         private string _statsText = "";
+        private bool _hasNext;
+        private string _stemsText = "";
+        private string _stemsName = "";
 
         internal BlendQueueItem(BlendSource source) => Source = source;
 
@@ -23,6 +26,9 @@ namespace Pickles_Playlist_Editor
         public int Position { get => _position; internal set => Set(ref _position, value, nameof(Position)); }
         public string Label { get => _label; internal set => Set(ref _label, value, nameof(Label)); }
         public string StatsText { get => _statsText; internal set => Set(ref _statsText, value, nameof(StatsText)); }
+        public bool HasNext { get => _hasNext; internal set => Set(ref _hasNext, value, nameof(HasNext)); }
+        public string StemsText { get => _stemsText; internal set => Set(ref _stemsText, value, nameof(StemsText)); }
+        public string StemsName { get => _stemsName; internal set => Set(ref _stemsName, value, nameof(StemsName)); }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -40,6 +46,8 @@ namespace Pickles_Playlist_Editor
     internal sealed class BlendQueue
     {
         private int _batchDepth;
+        // stem choices by song pair; kept while the pair isn't adjacent, dropped when the queue empties
+        private readonly Dictionary<(string From, string To), StemMoves> _moves = new(BlendJob.PairKeyComparer.Instance);
 
         public BlendQueue()
         {
@@ -107,6 +115,39 @@ namespace Pickles_Playlist_Editor
 
         public IReadOnlyList<BlendSource> Sources() => Items.Select(i => i.Source).ToList();
 
+        public bool HasNext(BlendQueueItem item) => PairAfter(item) != null;
+
+        /// <summary>The (item, next song) pair key; null for the last row or an item not queued.</summary>
+        public (string From, string To)? PairAfter(BlendQueueItem item)
+        {
+            int i = Items.IndexOf(item);
+            return i < 0 || i >= Items.Count - 1 ? null : BlendJob.PairKey(item.Source, Items[i + 1].Source);
+        }
+
+        public StemMoves MovesAfter(BlendQueueItem item) =>
+            PairAfter(item) is { } k && _moves.TryGetValue(k, out var m) ? m : default;
+
+        /// <summary>False for the last row or an item not queued. Auto removes the entry; Changed only on a real change.</summary>
+        public bool SetMovesAfter(BlendQueueItem item, StemMoves moves)
+        {
+            if (PairAfter(item) is not { } k) return false;
+            if (MovesAfter(item) == moves) return true;
+            Batch(() => { if (moves.IsAuto) _moves.Remove(k); else _moves[k] = moves; });
+            return true;
+        }
+
+        /// <summary>A snapshot of the non-Auto choices of the pairs adjacent now.</summary>
+        public IReadOnlyDictionary<(string From, string To), StemMoves> Moves()
+        {
+            var snap = new Dictionary<(string From, string To), StemMoves>(BlendJob.PairKeyComparer.Instance);
+            for (int i = 0; i < Items.Count - 1; i++)
+            {
+                var k = BlendJob.PairKey(Items[i].Source, Items[i + 1].Source);
+                if (_moves.TryGetValue(k, out var m) && !m.IsAuto) snap[k] = m;
+            }
+            return snap;
+        }
+
         private void Batch(Action body, Func<bool>? raise = null)
         {
             _batchDepth++;
@@ -117,7 +158,12 @@ namespace Pickles_Playlist_Editor
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            for (int i = 0; i < Items.Count; i++) Items[i].Position = i + 1;
+            for (int i = 0; i < Items.Count; i++)
+            {
+                Items[i].Position = i + 1;
+                Items[i].HasNext = i < Items.Count - 1;
+            }
+            if (Items.Count == 0) _moves.Clear();
             if (_batchDepth == 0) Changed?.Invoke();
         }
     }

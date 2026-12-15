@@ -673,4 +673,24 @@
   <data name="BlendIt_TooFew" xml:space="preserve"><value>“{0}”至少需要 2 首歌曲才能混音。</value></data>
   <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>一键混音每个混音的歌曲数</value></data>
   <data name="BlendIt_Busy" xml:space="preserve"><value>请等待正在进行的混音或队列载入完成。</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>鼓</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>贝斯</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>人声</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>旋律</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>自动</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>渐变</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>开头切换</value></data>
+  <data name="BlendMove_CutAtQuarter" xml:space="preserve"><value>1/4 处切换</value></data>
+  <data name="BlendMove_CutAtHalf" xml:space="preserve"><value>中间切换</value></data>
+  <data name="BlendMove_CutAtThreeQuarters" xml:space="preserve"><value>3/4 处切换</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>结尾切换</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>分轨：{0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0}（{1}）</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>从 {0} 到 {1} 的分轨：{2}</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>“自动”遵循“鼓点先入”和“交换低音线”。“渐变”在整个过渡中切换该分轨；“切换”在小节线上直接换过去。这些选项只用于对齐节拍的过渡，且仅在开启“分离分轨”时生效。</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>全部自动</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>到下一首歌的分轨…</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}；分轨：{1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}；未使用分轨设置</value></data>
 </root>

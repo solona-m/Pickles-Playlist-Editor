@@ -269,6 +269,19 @@
                                   Checked="BlendAiStems_Changed" Unchecked="BlendAiStems_Changed"/>
                     </StackPanel>
                     <Grid Grid.Row="4">
+                        <FlyoutBase.AttachedFlyout>
+                            <Flyout x:Name="BlendStemsFlyout" Closed="BlendStemsFlyout_Closed">
+                                <StackPanel Spacing="8" MaxWidth="320">
+                                    <TextBlock x:Name="BlendStemsTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                    <ComboBox x:Name="BlendStemDrumsBox" MinWidth="200" SelectionChanged="BlendStemBox_Changed"/>
+                                    <ComboBox x:Name="BlendStemBassBox" MinWidth="200" SelectionChanged="BlendStemBox_Changed"/>
+                                    <ComboBox x:Name="BlendStemVocalsBox" MinWidth="200" SelectionChanged="BlendStemBox_Changed"/>
+                                    <ComboBox x:Name="BlendStemOtherBox" MinWidth="200" SelectionChanged="BlendStemBox_Changed"/>
+                                    <Button x:Name="BlendStemsResetButton" x:Uid="BlendStemsResetButton" Content="All Auto" Click="BlendStemsResetButton_Click"/>
+                                    <TextBlock x:Name="BlendStemsHint" x:Uid="BlendStemsHint" TextWrapping="Wrap" Opacity="0.7" FontSize="12"/>
+                                </StackPanel>
+                            </Flyout>
+                        </FlyoutBase.AttachedFlyout>
                         <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"
                                   CanReorderItems="True" CanDragItems="True" AllowDrop="True" PreviewKeyDown="BlendQueueList_KeyDown">
                             <ListView.ItemTemplate>
@@ -279,11 +292,14 @@
                                                 <MenuFlyoutItem Tag="Filter" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="MoveUp" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="MoveDown" Click="BlendRowMenuItem_Click"/>
+                                                <MenuFlyoutItem Tag="Stems" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="Remove" Click="BlendRowMenuItem_Click"/>
                                             </MenuFlyout>
                                         </StackPanel.ContextFlyout>
                                         <TextBlock Text="{x:Bind Label, Mode=OneWay}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{x:Bind StatsText, Mode=OneWay}" Opacity="0.7"/>
+                                        <Button Click="BlendStemsButton_Click" Content="{x:Bind StemsText, Mode=OneWay}" Visibility="{x:Bind HasNext, Mode=OneWay}"
+                                                AutomationProperties.Name="{x:Bind StemsName, Mode=OneWay}" Margin="0,4,0,0" Padding="8,2,8,2" FontSize="12"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListView.ItemTemplate>

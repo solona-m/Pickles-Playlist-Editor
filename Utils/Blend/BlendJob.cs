@@ -44,6 +44,31 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public const string PlaylistName = "Blends";
         internal const double WavBytesPerSourceByte = 8, SpaceMargin = 1.3;
 
+        /// <summary>The key of a song pair's stem choices; compare with <see cref="PairKeyComparer"/>.</summary>
+        internal static (string From, string To) PairKey(BlendSource from, BlendSource to) => (ModPath.Key(from.ScdRel), ModPath.Key(to.ScdRel));
+
+        internal sealed class PairKeyComparer : IEqualityComparer<(string From, string To)>
+        {
+            public static readonly PairKeyComparer Instance = new();
+
+            public bool Equals((string From, string To) x, (string From, string To) y) =>
+                StringComparer.OrdinalIgnoreCase.Equals(x.From, y.From) && StringComparer.OrdinalIgnoreCase.Equals(x.To, y.To);
+
+            public int GetHashCode((string From, string To) k) =>
+                HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(k.From ?? ""), StringComparer.OrdinalIgnoreCase.GetHashCode(k.To ?? ""));
+        }
+
+        /// <summary>Gives each transition its pair's choices, by the songs actually analysed (a skipped song's neighbours meet on Auto).</summary>
+        internal static BlendPlan ApplyMoves(BlendPlan plan, IReadOnlyList<BlendSource> analysed, IReadOnlyDictionary<(string From, string To), StemMoves>? moves)
+        {
+            if (moves == null || moves.Count == 0) return plan;
+            var byPair = new Dictionary<(string From, string To), StemMoves>(PairKeyComparer.Instance);
+            foreach (var kv in moves) byPair[(ModPath.Key(kv.Key.From), ModPath.Key(kv.Key.To))] = kv.Value;
+            var ts = plan.Transitions.Select(t =>
+                byPair.TryGetValue(PairKey(analysed[t.From], analysed[t.To]), out var m) ? t with { Moves = m } : t).ToList();
+            return plan with { Transitions = ts };
+        }
+
         /// <summary>
         /// With <c>req.AiStems</c> and a beat-matched transition, <paramref name="resolveStems"/> is called once on this
         /// thread after planning (it may block on the consent and download dialogs); a null or throwing resolver means
@@ -108,7 +133,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
-                var plan = BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate);
+                var plan = ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate),
+                    analysed.Select(x => x.Src).ToList(), req.Moves);
                 var paths = analysed.Select(x => x.Path).ToList();
                 StemPhaseResult? stems = null;
                 bool silent = false;

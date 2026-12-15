@@ -673,4 +673,24 @@ Do you want to proceed?</value></data>
   <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' needs at least 2 songs to blend.</value></data>
   <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Songs per mix for Blend it</value></data>
   <data name="BlendIt_Busy" xml:space="preserve"><value>Wait for the blend or queue load that is running to finish.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Drums</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bass</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Vocals</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melody</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Fade</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Cut at the start</value></data>
+  <data name="BlendMove_CutAtQuarter" xml:space="preserve"><value>Cut at 1/4</value></data>
+  <data name="BlendMove_CutAtHalf" xml:space="preserve"><value>Cut halfway</value></data>
+  <data name="BlendMove_CutAtThreeQuarters" xml:space="preserve"><value>Cut at 3/4</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Cut at the end</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Stems from {0} into {1}: {2}</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Auto follows Drums first and Swap basslines. Fade crosses the stem over the whole transition; a cut swaps it on a bar line. These choices apply only to beat-matched transitions, and only when Separate stems is on.</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>All Auto</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Stems into the next song…</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem settings not used</value></data>
 </root>

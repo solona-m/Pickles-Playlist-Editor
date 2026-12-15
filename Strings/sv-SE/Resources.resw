@@ -673,4 +673,24 @@ Vill du fortsätta?</value></data>
   <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' behöver minst 2 låtar att mixa.</value></data>
   <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Låtar per mix för Mixa den</value></data>
   <data name="BlendIt_Busy" xml:space="preserve"><value>Vänta tills mixen eller inläsningen av kön som pågår är klar.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Trummor</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bas</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Sång</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melodi</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Tona över</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Klipp i början</value></data>
+  <data name="BlendMove_CutAtQuarter" xml:space="preserve"><value>Klipp vid 1/4</value></data>
+  <data name="BlendMove_CutAtHalf" xml:space="preserve"><value>Klipp halvvägs</value></data>
+  <data name="BlendMove_CutAtThreeQuarters" xml:space="preserve"><value>Klipp vid 3/4</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Klipp i slutet</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Stems från {0} till {1}: {2}</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Auto följer ”Trummor först” och ”Byt baslinjer”. Tona över för över stemmet under hela övergången; ett klipp byter det på ett taktstreck. Valen gäller bara övergångar med matchade beats, och bara när ”Separera stems” är på.</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>Allt på Auto</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Stems in i nästa låt…</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem-inställningar användes inte</value></data>
 </root>

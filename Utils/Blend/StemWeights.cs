@@ -13,11 +13,28 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// the swap beat as B's rest enters, A's rest is gone by 3/4. Classic: equal-power fades. Either way the basslines
     /// swap on the bass beat, A's vocals leave by the swap (or bass, or middle) beat and B's enter at 3/4, so two vocals
     /// never overlap. At frame 0 A is all 1 and B all 0; at the end A is all 0 and B all 1.
+    /// A non-Auto <see cref="TransitionPlan.Moves"/> stem replaces its curve with an equal-power fade or a bar-line cut.
     /// </summary>
     internal sealed class StemWeights
     {
         private readonly long _end, _s0, _s1, _q, _b0, _b1, _vA0, _vA1, _vB0, _vB1;
         private readonly bool _drumsFirst, _bassSwap;
+        private readonly StemMoves _moves;
+        private readonly (long Lo, long Hi)[] _cuts = new (long, long)[4];
+
+        internal const int CutRampDivisor = 64;
+
+        /// <summary>The cut's beat on the transition grid (a bar line in [0, bars·4]); -1 for Auto and Fade.</summary>
+        internal static int CutBeat(StemMove m, int bars)
+        {
+            double f = m switch
+            {
+                StemMove.CutAtStart => 0, StemMove.CutAtQuarter => 0.25, StemMove.CutAtHalf => 0.5,
+                StemMove.CutAtThreeQuarters => 0.75, StemMove.CutAtEnd => 1, _ => -1,
+            };
+            if (f < 0) return -1;
+            return Math.Clamp(4 * (int)Math.Round(bars * f, MidpointRounding.AwayFromZero), 0, Math.Max(0, bars * 4));
+        }
 
         public StemWeights(TransitionPlan t)
         {
@@ -35,9 +52,58 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             _vA1 = At(va);
             _vB0 = _q;
             _vB1 = At(n * 3 / 4 + 4);
+            _moves = t.Moves;
+            foreach (var (stem, move) in _moves.Custom)
+            {
+                int c = CutBeat(move, t.Bars);
+                if (c < 0) continue;
+                // the de-click ramp ends on the bar line, 1/64 of the beat it lands in
+                long beat = c < n ? At(c + 1) - At(c) : At(n) - At(n - 1);
+                long r = Math.Max(1, beat / CutRampDivisor);
+                long hi = Math.Clamp(At(c), Math.Min(r, _end), _end);
+                _cuts[(int)stem] = (Math.Max(0, hi - r), hi);
+            }
         }
 
         public (StemGains A, StemGains B) At(long i)
+        {
+            var (a, b) = Auto(i);
+            return _moves.IsAuto ? (a, b) : ApplyMoves(i, a, b);
+        }
+
+        private (StemGains A, StemGains B) ApplyMoves(long i, StemGains a, StemGains b)
+        {
+            foreach (var (stem, move) in _moves.Custom)
+            {
+                float ga, gb;
+                if (move == StemMove.Fade)
+                {
+                    // the classic expressions, so an all-Fade transition stays Uniform
+                    double x = _end > 0 ? i / (double)_end : 1;
+                    ga = x >= 1 ? 0f : (float)Math.Cos(Math.PI / 2 * x);
+                    gb = x >= 1 ? 1f : (float)Math.Sin(Math.PI / 2 * x);
+                }
+                else
+                {
+                    var (lo, hi) = _cuts[(int)stem];
+                    ga = Down(i, lo, hi);
+                    gb = Up(i, lo, hi);
+                }
+                a = Set(a, stem, ga);
+                b = Set(b, stem, gb);
+            }
+            return (a, b);
+        }
+
+        private static StemGains Set(StemGains g, Stem s, float v) => s switch
+        {
+            Stem.Drums => g with { D = v },
+            Stem.Bass => g with { B = v },
+            Stem.Vocals => g with { V = v },
+            _ => g with { O = v },
+        };
+
+        private (StemGains A, StemGains B) Auto(long i)
         {
             if (_drumsFirst)
             {
