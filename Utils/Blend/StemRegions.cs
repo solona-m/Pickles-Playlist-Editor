@@ -5,7 +5,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     /// <summary>
     /// The source spans a stems transition reads with partial weights: wherever a side's drum, bass or vocal gain
     /// differs from its "other" gain, mapped through the beat grid and widened for the stretcher's preroll, the splice
-    /// search and drift. Outside them the stems' coefficients are exactly 0.
+    /// search and drift, plus each echo's send beat. Outside them the stems' coefficients are exactly 0.
     /// </summary>
     internal static class StemRegions
     {
@@ -32,6 +32,13 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 return (from, to);
             }
             var (af, at) = Span(aLo, aHi, t.ASrcStart, beatA);
+            foreach (var (_, c) in w.Echoes)
+            {
+                // an echo's send is A's beat before the cut (the extra beat for a cut at the start), uniform gains or not
+                long from = (long)Math.Floor(t.ASrcStart + (c - 1) * beatA) - pad, to = (long)Math.Ceiling(t.ASrcStart + c * beatA) + pad;
+                if (af == at) (af, at) = (from, to);
+                else (af, at) = (Math.Min(af, from), Math.Max(at, to));
+            }
             var (bf, bt) = Span(bLo, bHi, t.BSrcStart, beatB);
             return (af, at, bf, bt);
         }

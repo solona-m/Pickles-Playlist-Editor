@@ -269,6 +269,56 @@
                                   Checked="BlendAiStems_Changed" Unchecked="BlendAiStems_Changed"/>
                     </StackPanel>
                     <Grid Grid.Row="4">
+                        <FlyoutBase.AttachedFlyout>
+                            <Flyout x:Name="BlendStemsFlyout" Closed="BlendStemsFlyout_Closed">
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style TargetType="FlyoutPresenter">
+                                        <Setter Property="MaxWidth" Value="400"/>
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <StackPanel Spacing="10" MaxWidth="400">
+                                    <TextBlock x:Name="BlendStemsTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Uid="BlendStemsLengthLabel" Text="Length"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <ToggleButton x:Name="BlendLenDefault" Tag="0" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen8" Tag="8" Content="8" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen16" Tag="16" Content="16" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen32" Tag="32" Content="32" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen64" Tag="64" Content="64" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <ToggleButton x:Name="BlendStemsPadsViewButton" x:Uid="BlendStemsPadsViewButton" Content="Pads" Click="BlendStemsView_Click" MinWidth="64" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendStemsListViewButton" x:Uid="BlendStemsListViewButton" Content="List" Click="BlendStemsView_Click" MinWidth="64" MinHeight="44"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BlendStemsPadsPanel" Spacing="8">
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadDrums" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadDrumsStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadBass" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadBassStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadVocals" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadVocalsStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadOther" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadOtherStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BlendStemsListPanel" Spacing="8">
+                                        <ComboBox x:Name="BlendStemDrumsBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                        <ComboBox x:Name="BlendStemBassBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                        <ComboBox x:Name="BlendStemVocalsBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                        <ComboBox x:Name="BlendStemOtherBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                    </StackPanel>
+                                    <Button x:Name="BlendStemsResetButton" x:Uid="BlendStemsResetButton" Content="All Auto" Click="BlendStemsResetButton_Click"/>
+                                    <TextBlock x:Name="BlendStemsHint" x:Uid="BlendStemsHint" TextWrapping="Wrap" Opacity="0.7" FontSize="12"/>
+                                </StackPanel>
+                            </Flyout>
+                        </FlyoutBase.AttachedFlyout>
                         <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"
                                   CanReorderItems="True" CanDragItems="True" AllowDrop="True" PreviewKeyDown="BlendQueueList_KeyDown">
                             <ListView.ItemTemplate>
@@ -279,11 +329,16 @@
                                                 <MenuFlyoutItem Tag="Filter" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="MoveUp" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="MoveDown" Click="BlendRowMenuItem_Click"/>
+                                                <MenuFlyoutItem Tag="Stems" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="Remove" Click="BlendRowMenuItem_Click"/>
                                             </MenuFlyout>
                                         </StackPanel.ContextFlyout>
                                         <TextBlock Text="{x:Bind Label, Mode=OneWay}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{x:Bind StatsText, Mode=OneWay}" Opacity="0.7"/>
+                                        <Button Click="BlendStemsButton_Click" Visibility="{x:Bind HasNext, Mode=OneWay}"
+                                                AutomationProperties.Name="{x:Bind StemsName, Mode=OneWay}" Margin="0,4,0,0" Padding="8,2,8,2" FontSize="12">
+                                            <TextBlock Text="{x:Bind StemsText, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        </Button>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListView.ItemTemplate>

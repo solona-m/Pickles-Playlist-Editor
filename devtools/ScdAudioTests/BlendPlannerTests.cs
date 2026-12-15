@@ -489,4 +489,75 @@ public class BlendPlannerTests
                 }
             }
     }
+
+    private static void AssertSamePlan(BlendPlan x, BlendPlan y)
+    {
+        Assert.Equal(x.TotalFrames, y.TotalFrames);
+        Assert.Equal(x.Tracks, y.Tracks);
+        Assert.Equal(x.Transitions.Count, y.Transitions.Count);
+        for (int i = 0; i < x.Transitions.Count; i++)
+        {
+            var (a, b) = (x.Transitions[i], y.Transitions[i]);
+            Assert.Equal(a.BeatOutOffsets, b.BeatOutOffsets);
+            Assert.Equal(a with { BeatOutOffsets = b.BeatOutOffsets }, b);
+        }
+    }
+
+    [Fact] // [AC-blend-stem-moves-12]
+    public void PairBars_PerPairOverride()
+    {
+        var tracks = new[] { Track(180, 600), Track(180, 600), Track(180, 600) };
+        var o = new BlendOptions(Bars: 16);
+        var plan = BlendPlanner.Plan(tracks, o, Rate, new int?[] { 64, null });
+        Assert.Equal(new[] { 64, 16 }, plan.Transitions.Select(t => t.Bars));
+        Assert.Equal(new int?[] { 128, 32 }, plan.Transitions.Select(t => t.BassSwapBeat));
+        Assert.Equal(new[] { 257, 65 }, plan.Transitions.Select(t => t.BeatOutOffsets.Count));
+        AssertNoHeadTailOverlap(plan);
+        var today = BlendPlanner.Plan(tracks, o, Rate);
+        AssertSamePlan(today, BlendPlanner.Plan(tracks, o, Rate, null));
+        AssertSamePlan(today, BlendPlanner.Plan(tracks, o, Rate, new int?[] { null, null }));
+        AssertSamePlan(today, BlendPlanner.Plan(tracks, o, Rate, new int?[] { 16 }));   // a short list: the rest use o.Bars
+    }
+
+    [Fact] // [AC-blend-stem-moves-12] [EDGE-blend-stem-moves-24]
+    public void PairBars_CapsAndHalvingStillApply()
+    {
+        var bars64 = new int?[] { 64 };
+        var clash = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 600, camelot: "8A"), Track(128, 600, camelot: "3B") }, new BlendOptions(), Rate, bars64).Transitions);
+        Assert.Equal(8, clash.Bars);
+        Assert.Equal(TransitionReason.KeyClashShortened, clash.Reason);
+        var phase = Assert.Single(BlendPlanner.Plan(new[] { Track(128, 600), Track(128, 600, ambiguous: true) }, new BlendOptions(), Rate, bars64).Transitions);
+        Assert.Equal(8, phase.Bars);
+        // 64 bars at 128 = 120 s a side: a 150 s middle song is halved
+        var halved = BlendPlanner.Plan(new[] { Track(128, 600), Track(128, 150), Track(128, 600) }, new BlendOptions(), Rate, new int?[] { 64, 64 });
+        Assert.All(halved.Transitions, t => Assert.True(t.Bars < 64));
+        AssertNoHeadTailOverlap(halved);
+        var cut = BlendPlanner.Plan(new[] { Track(128, 600), Track(128, 12), Track(128, 600) }, new BlendOptions(), Rate, new int?[] { 64, 64 });
+        Assert.Contains(cut.Transitions, t => t.Mode == TransitionMode.Cut && t.Reason == TransitionReason.TooShort);
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-3] [EDGE-blend-stem-moves-25]
+    public void PairBars_NonBeatMatched_Unchanged()
+    {
+        foreach (var (tracks, o) in new[]
+        {
+            (new[] { Track(100, 300), Track(128, 300) }, new BlendOptions()),          // too far apart: a cut
+            (new[] { Track(128, 300), Track(128, 300) }, new BlendOptions(BeatMatch: false)),
+            (new[] { Track(128, 300, confident: false), Track(128, 300) }, new BlendOptions()),
+        })
+        {
+            var today = BlendPlanner.Plan(tracks, o, Rate);
+            Assert.NotEqual(TransitionMode.BeatMatched, Assert.Single(today.Transitions).Mode);
+            AssertSamePlan(today, BlendPlanner.Plan(tracks, o, Rate, new int?[] { 64 }));
+        }
+    }
+
+    [Fact] // [AC-blend-stem-moves-7] [EDGE-blend-stem-moves-27]
+    public void TooLong_StillThrownByPlan()
+    {
+        // capped to 8 bars by the key clash: the estimate (64 bars) under-counts, the plan still refuses
+        var tracks = new[] { Track(128, 1500, camelot: "8A"), Track(128, 1500, camelot: "3B"), Track(128, 1500, camelot: "8A") };
+        var ex = Assert.Throws<BlendTooLongException>(() => BlendPlanner.Plan(tracks, new BlendOptions(), Rate, new int?[] { 64, 64 }));
+        Assert.True(ex.Length > BlendPlanner.MaxLength);
+    }
 }

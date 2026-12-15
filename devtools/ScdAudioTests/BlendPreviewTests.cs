@@ -101,4 +101,19 @@ public class BlendPreviewTests
             foreach (var o in new[] { new BlendOptions(), new BlendOptions(BeatMatch: false), new BlendOptions(Bars: 32, BassSwap: false) })
                 Assert.Equal(BlendPreview.EstimateLength(d, bpms, o), BlendPreview.EstimateLength(d, bpms, o with { DrumsFirst = true }));
     }
+
+    [Fact] // [AC-blend-stem-moves-7] [AC-blend-stem-moves-12] [EDGE-blend-stem-moves-27]
+    public void EstimateLength_PairBars()
+    {
+        var two = new TimeSpan?[] { TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(200) };
+        var three = new TimeSpan?[] { TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(200), TimeSpan.FromSeconds(200) };
+        var o = new BlendOptions(Bars: 32);
+        Assert.Equal(BlendPreview.EstimateLength(two, new int?[] { 120, 120 }, o), BlendPreview.EstimateLength(two, new int?[] { 120, 120 }, o, null));
+        // 2 × 195 s − 64 bars at 120 BPM (128 s)
+        Assert.Equal(TimeSpan.FromSeconds(262), BlendPreview.EstimateLength(two, new int?[] { 120, 120 }, o, new int?[] { 64 }));
+        // the first pair uses the pane's 32 bars (64 s), the second its own 16 (32 s)
+        Assert.Equal(TimeSpan.FromSeconds(3 * 195 - 64 - 32), BlendPreview.EstimateLength(three, new int?[] { 120, 120, 120 }, o, new int?[] { null, 16 }));
+        // unknown BPM keeps the 8 s fallback whatever the length
+        Assert.Equal(TimeSpan.FromSeconds(390 - 8), BlendPreview.EstimateLength(two, new int?[] { null, 120 }, o, new int?[] { 64 }));
+    }
 }

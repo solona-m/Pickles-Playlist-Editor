@@ -15,6 +15,9 @@ namespace Pickles_Playlist_Editor
         private int _position;
         private string _label = "";
         private string _statsText = "";
+        private bool _hasNext;
+        private string _stemsText = "";
+        private string _stemsName = "";
 
         internal BlendQueueItem(BlendSource source) => Source = source;
 
@@ -23,6 +26,9 @@ namespace Pickles_Playlist_Editor
         public int Position { get => _position; internal set => Set(ref _position, value, nameof(Position)); }
         public string Label { get => _label; internal set => Set(ref _label, value, nameof(Label)); }
         public string StatsText { get => _statsText; internal set => Set(ref _statsText, value, nameof(StatsText)); }
+        public bool HasNext { get => _hasNext; internal set => Set(ref _hasNext, value, nameof(HasNext)); }
+        public string StemsText { get => _stemsText; internal set => Set(ref _stemsText, value, nameof(StemsText)); }
+        public string StemsName { get => _stemsName; internal set => Set(ref _stemsName, value, nameof(StemsName)); }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -40,6 +46,8 @@ namespace Pickles_Playlist_Editor
     internal sealed class BlendQueue
     {
         private int _batchDepth;
+        // handover choices by song pair; kept while the pair isn't adjacent, dropped when the queue empties
+        private readonly Dictionary<(string From, string To), Handover> _handovers = new(BlendJob.PairKeyComparer.Instance);
 
         public BlendQueue()
         {
@@ -107,6 +115,48 @@ namespace Pickles_Playlist_Editor
 
         public IReadOnlyList<BlendSource> Sources() => Items.Select(i => i.Source).ToList();
 
+        public bool HasNext(BlendQueueItem item) => PairAfter(item) != null;
+
+        /// <summary>The (item, next song) pair key; null for the last row or an item not queued.</summary>
+        public (string From, string To)? PairAfter(BlendQueueItem item)
+        {
+            int i = Items.IndexOf(item);
+            return i < 0 || i >= Items.Count - 1 ? null : BlendJob.PairKey(item.Source, Items[i + 1].Source);
+        }
+
+        public Handover HandoverAfter(BlendQueueItem item) =>
+            PairAfter(item) is { } k && _handovers.TryGetValue(k, out var h) ? h : default;
+
+        /// <summary>False for the last row or an item not queued. A default handover removes the entry; Changed only on a real change.</summary>
+        public bool SetHandoverAfter(BlendQueueItem item, Handover handover)
+        {
+            if (PairAfter(item) is not { } k) return false;
+            if (HandoverAfter(item) == handover) return true;
+            Batch(() => { if (handover.IsDefault) _handovers.Remove(k); else _handovers[k] = handover; });
+            return true;
+        }
+
+        /// <summary>A snapshot of the non-default handovers of the pairs adjacent now.</summary>
+        public IReadOnlyDictionary<(string From, string To), Handover> Handovers()
+        {
+            var snap = new Dictionary<(string From, string To), Handover>(BlendJob.PairKeyComparer.Instance);
+            for (int i = 0; i < Items.Count - 1; i++)
+            {
+                var k = BlendJob.PairKey(Items[i].Source, Items[i + 1].Source);
+                if (_handovers.TryGetValue(k, out var h) && !h.IsDefault) snap[k] = h;
+            }
+            return snap;
+        }
+
+        /// <summary>Each adjacent pair's own length, or null for the pane's.</summary>
+        public IReadOnlyList<int?> PairBars()
+        {
+            var bars = new List<int?>();
+            for (int i = 0; i < Items.Count - 1; i++)
+                bars.Add(_handovers.TryGetValue(BlendJob.PairKey(Items[i].Source, Items[i + 1].Source), out var h) ? h.Bars : null);
+            return bars;
+        }
+
         private void Batch(Action body, Func<bool>? raise = null)
         {
             _batchDepth++;
@@ -117,7 +167,12 @@ namespace Pickles_Playlist_Editor
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            for (int i = 0; i < Items.Count; i++) Items[i].Position = i + 1;
+            for (int i = 0; i < Items.Count; i++)
+            {
+                Items[i].Position = i + 1;
+                Items[i].HasNext = i < Items.Count - 1;
+            }
+            if (Items.Count == 0) _handovers.Clear();
             if (_batchDepth == 0) Changed?.Invoke();
         }
     }

@@ -673,4 +673,37 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' necesita al menos 2 canciones para mezclar.</value></data>
   <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Canciones por mezcla para Mezclarla</value></data>
   <data name="BlendIt_Busy" xml:space="preserve"><value>Espera a que termine la mezcla o la carga de cola en curso.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Batería</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bajo</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Voces</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melodía</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Fundido</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Corte al inicio</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Corte al final</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>Todo en Auto</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; ajustes de stems no usados</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Transición de {0} a {1}: {2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Transición a la siguiente canción…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Haz clic en un pad para pasar por Auto, Fundido, Corte y Eco; para un corte o un eco, elige su compás. Auto sigue «Batería primero» e «Intercambiar bajos». Los ajustes de stems solo se aplican a transiciones con beats igualados y solo si «Separar stems» está activado. La duración se aplica con o sin stems.</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Corte en el compás {0}</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Salida con eco al inicio</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Salida con eco en el compás {0}</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>Salida con eco al final</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>Corte</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>Eco</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>inicio</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>final</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>Duración</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>Predeterminada</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>Duración de la transición: {0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} compases (predeterminado)</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>Pads</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lista</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

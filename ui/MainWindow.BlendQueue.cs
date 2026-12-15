@@ -18,7 +18,7 @@ namespace Pickles_Playlist_Editor
     // The Blend pane: a queue filled from the tree's "Add to blend", the mix options, and Blend.
     public sealed partial class MainWindow
     {
-        private static readonly int[] BarChoices = { 8, 16, 32 };
+        private static readonly int[] BarChoices = { 8, 16, 32, 64 };
         private const int DefaultBars = 32;
 
         private readonly BlendQueue _blendQueue = new();
@@ -29,6 +29,7 @@ namespace Pickles_Playlist_Editor
         private int _blendPlayable;     // queued rows whose file is there
         private bool _syncingBlendToggle;
         private BlendQueueItem? _blendRowTarget;
+        private FrameworkElement? _blendRowAnchor; // the right-clicked row, for the stems panel
         private List<(Playlist playlist, Option option)>? _blendDragTargets; // what this tree drag would add, resolved on first hover
         private List<(Playlist playlist, Option option)>? _pendingBlendDrop; // set by the pane's Drop, used once the drag completes
 
@@ -45,6 +46,7 @@ namespace Pickles_Playlist_Editor
             ToolTipService.SetToolTip(BlendPaneCloseButton, AppStrings.BlendPane_Close);
             ToolTipService.SetToolTip(BlendDrumsFirstCheckBox, AppStrings.BlendDrumsFirst_Tip);
             InitBlendStems();
+            InitBlendStemMoves();
             _blendQueue.Changed += RefreshBlendPane;
             BlendPaneDropArea.AddHandler(UIElement.DragOverEvent, new DragEventHandler(BlendPane_DragOver), true);
             BlendPaneDropArea.AddHandler(UIElement.DropEvent, new DragEventHandler(BlendPane_Drop), true);
@@ -101,9 +103,10 @@ namespace Pickles_Playlist_Editor
                 bpms.Add(bpm);
             }
             _blendPlayable = playable;
+            RefreshBlendStemsRows();
             BlendQueueEmptyText.Visibility = _blendQueue.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            var estimate = BlendPreview.EstimateLength(durations, bpms, BlendOptionsFromPane());
+            var estimate = BlendPreview.EstimateLength(durations, bpms, BlendOptionsFromPane(), _blendQueue.PairBars());
             _blendTooLong = BlendPreview.IsTooLong(estimate);
             BlendLengthText.Text = estimate is not { } e || _blendQueue.Items.Count < 2 ? ""
                 : _blendTooLong ? AppStrings.BlendTooLong(BlendPreview.Format(e))
@@ -148,6 +151,7 @@ namespace Pickles_Playlist_Editor
             BlendNameError.Visibility = error == NameError.None ? Visibility.Collapsed : Visibility.Visible;
             BlendGoButton.IsEnabled = error == NameError.None && !_blendTooLong && _blendPlayable >= 2 && !_blendRunning;
             BlendPane.IsEnabled = !_blendRunning;
+            if (_blendRunning) BlendStemsFlyout.Hide();
         }
 
         private void BlendNameBox_TextChanged(object sender, TextChangedEventArgs e)
@@ -160,6 +164,7 @@ namespace Pickles_Playlist_Editor
         {
             if (!_blendPaneReady) return;
             RefreshBlendPane();
+            RefreshBlendStemsPanel(); // Default-length labels follow the pane
         }
 
         // The right-clicked rows' songs; while the tree is filtered, a playlist row gives only the songs it shows.
@@ -279,14 +284,17 @@ namespace Pickles_Playlist_Editor
         {
             var menu = (MenuFlyout)sender;
             _blendRowTarget = menu.Target?.DataContext as BlendQueueItem;
+            _blendRowAnchor = menu.Target;
             MenuFlyoutItem Item(string tag) => menu.Items.OfType<MenuFlyoutItem>().First(i => i.Tag as string == tag);
             var filter = Item("Filter");
             var up = Item("MoveUp");
             var down = Item("MoveDown");
+            var stems = Item("Stems");
             var remove = Item("Remove");
             filter.Text = AppStrings.BlendQueue_FilterCompatible;
             up.Text = AppStrings.BlendQueue_MoveUp;
             down.Text = AppStrings.BlendQueue_MoveDown;
+            stems.Text = AppStrings.BlendQueue_Stems;
             remove.Text = AppStrings.BlendQueue_Remove;
             var (bpm, key) = _blendRowTarget is { } t ? CachedStats(t) : (null, null);
             filter.IsEnabled = _blendRowTarget != null && SearchFilterState.CanFilterCompatible(bpm, key);
@@ -294,6 +302,7 @@ namespace Pickles_Playlist_Editor
             int pos = _blendRowTarget?.Position ?? 0;
             up.IsEnabled = pos > 1;
             down.IsEnabled = pos > 0 && pos < _blendQueue.Items.Count;
+            stems.IsEnabled = _blendRowTarget != null && _blendQueue.HasNext(_blendRowTarget) && !_blendRunning;
             remove.IsEnabled = _blendRowTarget != null;
         }
 
@@ -305,6 +314,7 @@ namespace Pickles_Playlist_Editor
                 case "Filter": ApplyCompatibleFilter(item); break;
                 case "MoveUp": _blendQueue.Move(item, -1); break;
                 case "MoveDown": _blendQueue.Move(item, +1); break;
+                case "Stems": OpenBlendStems(item, _blendRowAnchor ?? BlendQueueList); break;
                 case "Remove": _blendQueue.Remove(item); break;
             }
         }
@@ -330,7 +340,7 @@ namespace Pickles_Playlist_Editor
             if (_blendRunning) return;
             if (_blendQueue.ResetIfModRootChanged(PenumbraMeta.ModRoot)) { ShowStatusNotice(AppStrings.Blend_QueueClearedModChanged); return; }
             if (BlendPreview.Validate(BlendNameBox.Text, BlendsNames()) != NameError.None) { RefreshBlendGate(); return; }
-            _ = DoBlendAsync(new BlendRequest(BlendNameBox.Text.Trim(), _blendQueue.Sources(), BlendOptionsFromPane(), BlendAiStemsCheckBox.IsChecked == true));
+            _ = DoBlendAsync(new BlendRequest(BlendNameBox.Text.Trim(), _blendQueue.Sources(), BlendOptionsFromPane(), BlendAiStemsCheckBox.IsChecked == true) { Handovers = _blendQueue.Handovers() });
         }
     }
 }

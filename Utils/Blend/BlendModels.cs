@@ -33,14 +33,97 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed record TransitionPlan(int From, int To, TransitionMode Mode, TransitionReason Reason, int Bars, bool BarPhaseUncertain,
         long OutStart, long OutFrames, long ASrcStart, long ASrcEnd, long BSrcStart, long BSrcEnd,
         double TempoFrom, double TempoTo, double BTempoMultiplier, IReadOnlyList<long> BeatOutOffsets, int? BassSwapBeat,
-        int? DrumSwapBeat = null);
+        int? DrumSwapBeat = null, StemMoves Moves = default);
 
     internal sealed record BlendPlan(int SampleRate, IReadOnlyList<TrackSpan> Tracks, IReadOnlyList<TransitionPlan> Transitions, long TotalFrames);
 
     internal sealed record BlendSource(string DisplayName, string PlaylistName, string ScdRel);
 
     /// <summary>AiStems: separate beat-matched transitions with HTDemucs (falls back to the standard engine).</summary>
-    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options, bool AiStems = false);
+    /// <summary>Handovers: per-pair length and stem choices keyed by <see cref="BlendJob.PairKey"/>; missing pairs use the defaults.</summary>
+    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options, bool AiStems = false)
+    {
+        public IReadOnlyDictionary<(string From, string To), Handover>? Handovers { get; init; }
+    }
+
+    /// <summary>One handover's choices: its own length (null = the pane's) and its stem moves.</summary>
+    internal readonly record struct Handover(int? Bars, StemMoves Moves)
+    {
+        public bool IsDefault => Bars == null && Moves.IsAuto;
+    }
+
+    /// <summary>"Other" is the residual; the UI calls it Melody.</summary>
+    internal enum Stem { Drums, Bass, Vocals, Other }
+
+    /// <summary>How one stem hands over in a stems transition. Cuts sit on a bar line of the transition (A's grid).</summary>
+    internal enum StemMove { Auto, Fade, CutAtStart, CutAtQuarter, CutAtHalf, CutAtThreeQuarters, CutAtEnd,
+        EchoAtStart, EchoAtQuarter, EchoAtHalf, EchoAtThreeQuarters, EchoAtEnd }
+
+    internal enum StemMoveKind { Auto, Fade, Cut, Echo }
+
+    /// <summary>A move's kind and point (0..4 = start, ¼, ½, ¾, end; -1 for Auto and Fade), and the pad cycle.</summary>
+    internal static class StemMoveInfo
+    {
+        public static StemMoveKind Kind(StemMove m) => m switch
+        {
+            StemMove.Auto => StemMoveKind.Auto,
+            StemMove.Fade => StemMoveKind.Fade,
+            >= StemMove.EchoAtStart => StemMoveKind.Echo,
+            _ => StemMoveKind.Cut,
+        };
+
+        public static int Point(StemMove m) => Kind(m) switch
+        {
+            StemMoveKind.Cut => m - StemMove.CutAtStart,
+            StemMoveKind.Echo => m - StemMove.EchoAtStart,
+            _ => -1,
+        };
+
+        public static StemMove Make(StemMoveKind kind, int point) => kind switch
+        {
+            StemMoveKind.Fade => StemMove.Fade,
+            StemMoveKind.Cut => StemMove.CutAtStart + Math.Clamp(point, 0, 4),
+            StemMoveKind.Echo => StemMove.EchoAtStart + Math.Clamp(point, 0, 4),
+            _ => StemMove.Auto,
+        };
+
+        /// <summary>Auto → Fade → Cut halfway → Echo at the same point → Auto.</summary>
+        public static StemMove Next(StemMove m) => Kind(m) switch
+        {
+            StemMoveKind.Auto => StemMove.Fade,
+            StemMoveKind.Fade => StemMove.CutAtHalf,
+            StemMoveKind.Cut => Make(StemMoveKind.Echo, Point(m)),
+            _ => StemMove.Auto,
+        };
+
+        public static StemMove WithPoint(StemMove m, int point) => Kind(m) is StemMoveKind.Cut or StemMoveKind.Echo ? Make(Kind(m), point) : m;
+    }
+
+    /// <summary>One transition's stem choices; default is all Auto (today's schedule).</summary>
+    internal readonly record struct StemMoves(StemMove Drums, StemMove Bass, StemMove Vocals, StemMove Other)
+    {
+        public bool IsAuto => Drums == StemMove.Auto && Bass == StemMove.Auto && Vocals == StemMove.Auto && Other == StemMove.Auto;
+
+        public StemMove this[Stem s] => s switch { Stem.Drums => Drums, Stem.Bass => Bass, Stem.Vocals => Vocals, _ => Other };
+
+        public StemMoves With(Stem s, StemMove m) => s switch
+        {
+            Stem.Drums => this with { Drums = m },
+            Stem.Bass => this with { Bass = m },
+            Stem.Vocals => this with { Vocals = m },
+            _ => this with { Other = m },
+        };
+
+        /// <summary>The non-Auto stems, in Drums, Bass, Vocals, Other order.</summary>
+        public IEnumerable<(Stem Stem, StemMove Move)> Custom
+        {
+            get
+            {
+                foreach (var s in Enum.GetValues<Stem>())
+                    if (this[s] != StemMove.Auto) yield return (s, this[s]);
+            }
+        }
+    }
 
     internal enum BlendPhase { Preparing, Analysing, Separating, Rendering, Saving }
 

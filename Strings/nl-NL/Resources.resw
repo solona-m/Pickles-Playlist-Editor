@@ -673,4 +673,37 @@ Wil je doorgaan?</value></data>
   <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' heeft minstens 2 nummers nodig om te mixen.</value></data>
   <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Nummers per mix voor Mixen</value></data>
   <data name="BlendIt_Busy" xml:space="preserve"><value>Wacht tot de lopende mix of het laden van de wachtrij klaar is.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Drums</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bas</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Zang</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melodie</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Overvloeien</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Knip aan het begin</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Knip aan het eind</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>Alles Auto</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem-instellingen niet gebruikt</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Overgang van {0} naar {1}: {2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Overgang naar het volgende nummer…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Klik op een pad om te wisselen tussen Auto, Overvloeien, Knip en Echo; kies voor een knip of echo de maat. Auto volgt ‘Drums eerst’ en ‘Baslijnen wisselen’. Stem-keuzes gelden alleen voor overgangen met gelijkgezette beats, en alleen als ‘Stems scheiden’ aan staat. De lengte geldt met of zonder stems.</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Knip bij maat {0}</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Echo-uitloop aan het begin</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Echo-uitloop bij maat {0}</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>Echo-uitloop aan het eind</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>Knip</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>Echo</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>begin</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>eind</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>Lengte</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>Overganglengte: {0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} maten (standaard)</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>Pads</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lijst</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

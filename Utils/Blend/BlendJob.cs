@@ -44,6 +44,57 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public const string PlaylistName = "Blends";
         internal const double WavBytesPerSourceByte = 8, SpaceMargin = 1.3;
 
+        /// <summary>The key of a song pair's stem choices; compare with <see cref="PairKeyComparer"/>.</summary>
+        internal static (string From, string To) PairKey(BlendSource from, BlendSource to) => (ModPath.Key(from.ScdRel), ModPath.Key(to.ScdRel));
+
+        internal sealed class PairKeyComparer : IEqualityComparer<(string From, string To)>
+        {
+            public static readonly PairKeyComparer Instance = new();
+
+            public bool Equals((string From, string To) x, (string From, string To) y) =>
+                StringComparer.OrdinalIgnoreCase.Equals(x.From, y.From) && StringComparer.OrdinalIgnoreCase.Equals(x.To, y.To);
+
+            public int GetHashCode((string From, string To) k) =>
+                HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(k.From ?? ""), StringComparer.OrdinalIgnoreCase.GetHashCode(k.To ?? ""));
+        }
+
+        private static Dictionary<(string From, string To), Handover>? Normalized(IReadOnlyDictionary<(string From, string To), Handover>? handovers)
+        {
+            if (handovers == null || handovers.Count == 0) return null;
+            var byPair = new Dictionary<(string From, string To), Handover>(PairKeyComparer.Instance);
+            foreach (var kv in handovers) byPair[(ModPath.Key(kv.Key.From), ModPath.Key(kv.Key.To))] = kv.Value;
+            return byPair;
+        }
+
+        /// <summary>One handover per analysed pair (a skipped song's neighbours meet on the defaults).</summary>
+        internal static IReadOnlyList<Handover> PairChoices(IReadOnlyList<BlendSource> analysed, IReadOnlyDictionary<(string From, string To), Handover>? handovers)
+        {
+            var byPair = Normalized(handovers);
+            var list = new List<Handover>();
+            for (int i = 0; i + 1 < analysed.Count; i++)
+                list.Add(byPair != null && byPair.TryGetValue(PairKey(analysed[i], analysed[i + 1]), out var h) ? h : default);
+            return list;
+        }
+
+        /// <summary>Puts each pair's stem moves on its transition.</summary>
+        internal static BlendPlan ApplyMoves(BlendPlan plan, IReadOnlyList<Handover> choices)
+        {
+            if (choices.All(c => c.Moves.IsAuto)) return plan;
+            return plan with { Transitions = plan.Transitions.Select(t => t.From < choices.Count ? t with { Moves = choices[t.From].Moves } : t).ToList() };
+        }
+
+        /// <summary>A song's analysis window: the longest transition that may touch it.</summary>
+        internal static int AnalysisBars(BlendSource s, int paneBars, IReadOnlyDictionary<(string From, string To), Handover>? handovers)
+        {
+            int bars = paneBars;
+            if (handovers == null) return bars;
+            string key = ModPath.Key(s.ScdRel);
+            foreach (var kv in handovers)
+                if (kv.Value.Bars is int b && (StringComparer.OrdinalIgnoreCase.Equals(ModPath.Key(kv.Key.From), key) || StringComparer.OrdinalIgnoreCase.Equals(ModPath.Key(kv.Key.To), key)))
+                    bars = Math.Max(bars, b);
+            return bars;
+        }
+
         /// <summary>
         /// With <c>req.AiStems</c> and a beat-matched transition, <paramref name="resolveStems"/> is called once on this
         /// thread after planning (it may block on the consent and download dialogs); a null or throwing resolver means
@@ -100,7 +151,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     p.Report(new BlendProgress(BlendPhase.Analysing, i, prepared.Count, 10 + i * 25 / prepared.Count, true));
                     try
                     {
-                        var a = TrackAnalyzer.Analyze(x.Path, x.Src.DisplayName, rate, x.Bpm is > 0 ? x.Bpm : null, x.Camelot, req.Options.Bars, ct);
+                        var a = TrackAnalyzer.Analyze(x.Path, x.Src.DisplayName, rate, x.Bpm is > 0 ? x.Bpm : null, x.Camelot, AnalysisBars(x.Src, req.Options.Bars, req.Handovers), ct);
                         analysed.Add((x.Src, x.Path, a));
                     }
                     catch (OperationCanceledException) { throw; }
@@ -108,7 +159,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
-                var plan = BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate);
+                var choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
+                var plan = ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
+                    req.Handovers == null ? null : choices.Select(c => c.Bars).ToList()), choices);
                 var paths = analysed.Select(x => x.Path).ToList();
                 StemPhaseResult? stems = null;
                 bool silent = false;
