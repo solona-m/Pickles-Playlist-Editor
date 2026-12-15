@@ -214,6 +214,9 @@ public class BlendStemMovesTests
         Assert.Equal((d / 2 + d + 100) * 2, odd.Length);
         Assert.Equal(0.0, odd[(d / 2 - 1) * 2 + 1], 1e-6);
         Assert.All(odd.Skip((d / 2 + d) * 2), v => Assert.Equal(0f, v));
+        int rShort = d / 2 / 64;                                                 // a short span ramps over its own 1/64
+        Assert.Equal(0.5 * 0.6 * Math.Sin(Math.PI / 2 * 2 / rShort), odd[2 * 2 + 1], 1e-6);
+        Assert.Equal(0.5 * 0.6, odd[rShort * 2 + 1], 1e-6);
     }
 
     [Fact] // [AC-blend-stem-moves-11]

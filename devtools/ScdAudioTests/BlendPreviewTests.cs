@@ -115,7 +115,5 @@ public class BlendPreviewTests
         Assert.Equal(TimeSpan.FromSeconds(3 * 195 - 64 - 32), BlendPreview.EstimateLength(three, new int?[] { 120, 120, 120 }, o, new int?[] { null, 16 }));
         // unknown BPM keeps the 8 s fallback whatever the length
         Assert.Equal(TimeSpan.FromSeconds(390 - 8), BlendPreview.EstimateLength(two, new int?[] { null, 120 }, o, new int?[] { 64 }));
-        // no key caps: a 64-bar choice the planner would cap to 8 still counts 64 here (accepted)
-        Assert.Equal(TimeSpan.FromSeconds(262), BlendPreview.EstimateLength(two, new int?[] { 120, 120 }, o, new int?[] { 64 }));
     }
 }

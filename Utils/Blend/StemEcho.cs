@@ -26,7 +26,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             {
                 var (at, len) = spans[k];
                 int play = Math.Min(len, d);
-                int r = Math.Max(1, Math.Min(d / StemWeights.CutRampDivisor, play / 2));
+                int r = Math.Min(Math.Max(1, Math.Min(d, len) / StemWeights.CutRampDivisor), Math.Max(1, play / 2));
                 for (int f = 0; f < play; f++)
                 {
                     float e = f < r ? (float)Math.Sin(Math.PI / 2 * f / r) : f >= play - r ? (float)Math.Cos(Math.PI / 2 * (f - (play - r) + 1) / r) : 1f;

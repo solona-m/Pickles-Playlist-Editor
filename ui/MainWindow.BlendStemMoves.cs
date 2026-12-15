@@ -126,6 +126,7 @@ namespace Pickles_Playlist_Editor
 
         private void BlendStemsFlyout_Closed(object sender, object e)
         {
+            if (BlendStemsFlyout.IsOpen) return; // reopened on another row
             _blendStemsTarget = null;
             _blendStemsPair = null;
         }

@@ -342,7 +342,7 @@ public class BlendQueueTests
     private static readonly Handover Echo = new(null, default(StemMoves).With(Stem.Vocals, StemMove.EchoAtHalf));
     private static readonly Handover Long = new(64, default);
 
-    [Fact] // [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-11]
+    [Fact] // [AC-blend-stem-moves-1] [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-1] [EDGE-blend-stem-moves-11]
     public void PairAfter_TracksAdjacency()
     {
         var q = new BlendQueue();
@@ -357,7 +357,7 @@ public class BlendQueueTests
         Assert.Null(q.PairAfter(new BlendQueueItem(S("x"))));
     }
 
-    [Fact] // [AC-blend-stem-moves-6]
+    [Fact] // [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-1]
     public void Handover_FollowsThePair()
     {
         var q = new BlendQueue();

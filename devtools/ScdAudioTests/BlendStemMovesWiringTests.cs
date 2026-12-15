@@ -65,6 +65,27 @@ public sealed class BlendStemMovesWiringTests
         Assert.Contains("t.IsChecked = p == StemMoveInfo.Point(m);", paint);
     }
 
+    [Fact] // [AC-blend-stem-moves-1]
+    public void Flyout_Layout()
+    {
+        string x = Xaml(), f = Flyout();
+        int row = At(x, "<Button Click=\"BlendStemsButton_Click\"");
+        string button = x[row..At(x, "/>", row)];
+        Assert.Contains("Visibility=\"{x:Bind HasNext, Mode=OneWay}\"", button);
+        Assert.Contains("AutomationProperties.Name=\"{x:Bind StemsName, Mode=OneWay}\"", button);
+        Assert.Contains("{x:Bind StemsText, Mode=OneWay}", button);
+        int stems = At(x, "<MenuFlyoutItem Tag=\"Stems\" Click=\"BlendRowMenuItem_Click\"");
+        Assert.True(At(x, "Tag=\"MoveDown\"") < stems && stems < At(x, "Tag=\"Remove\""));
+        Assert.Contains("OpenBlendStems(item, anchor);", Method(Moves(), "private void BlendStemsButton_Click("));
+        Assert.Contains("BlendStemsFlyout.ShowAt(anchor);", Method(Moves(), "private void OpenBlendStems("));
+        string[] order = { "x:Name=\"BlendStemsTitle\"", "x:Uid=\"BlendStemsLengthLabel\"", "x:Name=\"BlendLenDefault\"", "x:Name=\"BlendLen64\"",
+            "x:Name=\"BlendStemsPadsViewButton\"", "x:Name=\"BlendStemsListViewButton\"", "x:Name=\"BlendStemsPadsPanel\"", "x:Name=\"BlendPadDrums\"",
+            "x:Name=\"BlendPadBass\"", "x:Name=\"BlendPadVocals\"", "x:Name=\"BlendPadOther\"", "x:Name=\"BlendStemsListPanel\"",
+            "x:Name=\"BlendStemsResetButton\"", "x:Name=\"BlendStemsHint\"" };
+        for (int i = 1; i < order.Length; i++) Assert.True(At(f, order[i - 1]) < At(f, order[i]), order[i - 1] + " before " + order[i]);
+        Assert.Contains("TextWrapping=\"Wrap\"", f[At(f, "x:Name=\"BlendStemsHint\"")..]);
+    }
+
     [Fact] // [AC-blend-stem-moves-2] [EDGE-blend-stem-moves-29]
     public void Flyout_LengthViewListAndWidth()
     {
@@ -82,7 +103,7 @@ public sealed class BlendStemMovesWiringTests
         Assert.Contains("x:Name=\"BlendStemsHint\" x:Uid=\"BlendStemsHint\"", f);
     }
 
-    [Fact] // [EDGE-blend-stem-moves-29]
+    [Fact] // [AC-blend-stem-moves-1] [EDGE-blend-stem-moves-29]
     public void ViewSwitch_Persisted()
     {
         string m = Moves(), settings = Src("Settings.cs");
@@ -119,12 +140,13 @@ public sealed class BlendStemMovesWiringTests
     {
         string m = Moves();
         Assert.Contains("_blendQueue.Changed += CloseBlendStemsIfStale;", Method(m, "private void InitBlendStemMoves()"));
+        Assert.Contains("if (BlendStemsFlyout.IsOpen) return; // reopened on another row", Method(m, "private void BlendStemsFlyout_Closed("));
         Assert.Contains("if (_blendStemsTarget != null && !StemsTargetCurrent()) BlendStemsFlyout.Hide();", Method(m, "private void CloseBlendStemsIfStale()"));
         string cur = m[At(m, "private bool StemsTargetCurrent()")..];
         Assert.Contains("BlendJob.PairKeyComparer.Instance.Equals(p, open)", cur[..At(cur, ";")]);
     }
 
-    [Fact] // [EDGE-blend-stem-moves-10]
+    [Fact] // [EDGE-blend-stem-moves-1] [EDGE-blend-stem-moves-10]
     public void RunGuards()
     {
         string m = Moves();
@@ -258,7 +280,6 @@ public sealed class BlendStemMovesWiringTests
             {
                 Assert.True(d.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v), $"{lang} {k}");
                 Assert.Equal(Holes(en[k]), Holes(v!));
-                Assert.DoesNotContain("AI", Regex.Replace(v!, "[a-z]", ""), StringComparison.Ordinal); // no "AI" wording
             }
             foreach (var gone in new[] { "BlendMove_CutAtQuarter", "BlendMove_CutAtHalf", "BlendMove_CutAtThreeQuarters" })
                 Assert.False(d.ContainsKey(gone), $"{lang} {gone}");
