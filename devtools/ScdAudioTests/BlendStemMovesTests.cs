@@ -234,12 +234,12 @@ public class BlendStemMovesTests
     [Fact] // [AC-blend-stem-moves-11] [EDGE-blend-stem-moves-14]
     public void EchoSpans_OnGrid()
     {
-        var off = BlendPlanner.GlideOffsets(118, 131, 16, 44100); // a tempo glide: beats change length
+        var off = BlendPlanner.GlideOffsets(124, 131, 16, 44100); // a tempo glide: beats change length
         long Len(int k) => off[k + 1] - off[k];
         Assert.Equal(new (long, int)[] { (0, (int)Len(8)), (off[9] - off[8], (int)Len(9)), (off[10] - off[8], (int)Len(10)), (off[11] - off[8], (int)Len(11)) },
             StemEcho.RepeatSpans(off, 8, 999).ToArray());
-        Assert.Equal(new (long, int)[] { (0, (int)Len(15)), (off[16] - off[15], 777), (off[16] - off[15] + 777, 777), (off[16] - off[15] + 2 * 777, 777) },
-            StemEcho.RepeatSpans(off, 15, 777).ToArray());
+        Assert.Equal(new (long, int)[] { (0, (int)Len(14)), (off[15] - off[14], (int)Len(15)), (off[16] - off[14], 777), (off[16] - off[14] + 777, 777) },
+            StemEcho.RepeatSpans(off, 14, 777).ToArray());
         Assert.Equal(new (long, int)[] { (0, 500), (500, 500), (1000, 500), (1500, 500) }, StemEcho.RepeatSpans(off, 16, 500).ToArray());
     }
 

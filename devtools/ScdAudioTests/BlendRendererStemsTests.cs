@@ -23,12 +23,14 @@ public sealed class BlendRendererStemsTests : IDisposable
     private sealed record Run(BlendPlan Plan, float[] Mix, byte[] Bytes, List<string> Wavs, List<string> Stems);
 
     private Run Render(BlendOptions o, StemTrack[] tracks, bool stems = true, string?[]? camelot = null,
-        Func<BlendPlan, List<string>, IReadOnlyDictionary<int, TransitionStems>?>? custom = null)
+        Func<BlendPlan, List<string>, IReadOnlyDictionary<int, TransitionStems>?>? custom = null, StemMoves moves = default, Func<BlendPlan, BlendPlan>? edit = null)
     {
         var files = tracks.Select((t, i) => t.Write(_dir, $"t{i}-{Guid.NewGuid():N}")).ToList();
         var wavs = files.Select(f => f.Wav).ToList();
         var an = wavs.Select((p, i) => TrackAnalyzer.Analyze(p, "t" + i, R, (int)Math.Round(tracks[i].Bpm), camelot?[i], o.Bars, CancellationToken.None)).ToList();
         var plan = BlendPlanner.Plan(an, o, R);
+        if (!moves.IsAuto) plan = plan with { Transitions = plan.Transitions.Select(t => t with { Moves = moves }).ToList() };
+        if (edit != null) plan = edit(plan);
         IReadOnlyDictionary<int, TransitionStems>? dict = null;
         if (custom != null) dict = custom(plan, files.Select(f => f.Stems).ToList());
         else if (stems)
@@ -347,5 +349,225 @@ public sealed class BlendRendererStemsTests : IDisposable
         double soloPeakA = Enumerable.Range(0, (int)(t.OutStart - R) * 2).Max(i => Math.Abs(r.Mix[i]));
         _out.WriteLine($"stems body peak {BlendRenderer.LastStemPeaks[0]:0.000}, A solo peak {soloPeakA:0.000}");
         Assert.True(BlendRenderer.LastStemPeaks[0] <= soloPeakA * 2.0, "stems body too loud");
+    }
+
+    private static readonly BlendOptions Plain = new(Bars: 4, BassSwap: false, DrumsFirst: false);
+
+    private static StemMoves Only(Stem s, StemMove m) => default(StemMoves).With(s, m);
+
+    // A tone's level on beat k relative to the song's solo level.
+    private static double RelA(Run r, TransitionPlan t, double hz, int k) => ToneAt(r.Mix, hz, t, k) - SoloA(r.Mix, t, (a, b) => Tone(r.Mix, hz, a, b));
+    private static double RelB(Run r, TransitionPlan t, double hz, int k) => ToneAt(r.Mix, hz, t, k) - SoloB(r.Mix, t, (a, b) => Tone(r.Mix, hz, a, b));
+
+    [Fact] // [AC-blend-stem-moves-3]
+    public void Render_BassFade_FollowsEqualPower()
+    {
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Bass, StemMove.Fade));
+        var t = Assert.Single(r.Plan.Transitions);
+        var w = new StemWeights(t);
+        for (int k = 1; k < 15; k++)
+        {
+            double ea = WindowDb(t, k, i => w.At(i).A.B), eb = WindowDb(t, k, i => w.At(i).B.B);
+            double ga = RelA(r, t, 150, k), gb = RelB(r, t, 190, k);
+            _out.WriteLine($"beat {k}: A bass {ga:0.0} ({ea:0.0}), B bass {gb:0.0} ({eb:0.0})");
+            if (ea > -20) Assert.InRange(ga - ea, -1.5, 1.5);
+            if (eb > -20) Assert.InRange(gb - eb, -1.5, 1.5);
+        }
+    }
+
+    [Fact] // [AC-blend-stem-moves-4]
+    public void Render_DrumsCutAtQuarter_TicksSwap()
+    {
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Drums, StemMove.CutAtQuarter));
+        var t = Assert.Single(r.Plan.Transitions);
+        double tickA = Median(Enumerable.Range(2, 6).Select(m => TickDb(r.Mix, 1000, (long)Math.Round(t.OutStart - m * 60.0 / t.TempoFrom * R))));
+        double tickB = Median(Enumerable.Range(2, 6).Select(m => TickDb(r.Mix, 6000, (long)Math.Round(t.OutStart + t.OutFrames + m * 60.0 / t.TempoTo * R))));
+        foreach (int k in new[] { 1, 2, 3 })
+        {
+            Assert.InRange(TickDb(r.Mix, 1000, Beat(t, k)) - tickA, -1.5, 1.5);
+            Assert.True(TickDb(r.Mix, 6000, Beat(t, k)) - tickB <= -30, $"B tick on beat {k}");
+        }
+        foreach (int k in new[] { 5, 6, 7, 9, 10, 11 })
+        {
+            Assert.True(TickDb(r.Mix, 1000, Beat(t, k)) - tickA <= -30, $"A tick on beat {k}");
+            Assert.InRange(TickDb(r.Mix, 6000, Beat(t, k)) - tickB, -1.5, 1.5);
+        }
+    }
+
+    [Fact] // [AC-blend-stem-moves-4]
+    public void Render_VocalsCutAtThreeQuarters_MelodyCutAtEnd()
+    {
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Vocals, StemMove.CutAtThreeQuarters).With(Stem.Other, StemMove.CutAtEnd));
+        var t = Assert.Single(r.Plan.Transitions);
+        for (int k = 1; k < 16; k++)
+        {
+            Assert.InRange(RelA(r, t, 1500, k), -1.0, 1.0);                    // A's melody plays to the end
+            Assert.True(RelB(r, t, 2200, k) <= -30, $"B melody on beat {k}");
+            if (k < 12) { Assert.InRange(RelA(r, t, 400, k), -1.0, 1.0); Assert.True(RelB(r, t, 600, k) <= -30, $"B vocal on beat {k}"); }
+            else { Assert.True(RelA(r, t, 400, k) <= -30, $"A vocal on beat {k}"); Assert.InRange(RelB(r, t, 600, k), -1.0, 1.0); }
+        }
+    }
+
+    [Fact] // [AC-blend-stem-moves-5]
+    public void Render_NoEcho_EmitUntouched()
+    {
+        var auto = Render(Plain, [A(), B()], moves: new StemMoves(StemMove.Auto, StemMove.Auto, StemMove.Auto, StemMove.Auto));
+        Assert.Empty(BlendRenderer.LastEchoTails);
+        var dflt = Render(Plain, [A(), B()]);
+        Assert.Equal(dflt.Bytes, auto.Bytes);
+        var cut = Render(Plain, [A(), B()], moves: Only(Stem.Drums, StemMove.CutAtHalf));
+        Assert.Empty(BlendRenderer.LastEchoTails);
+        Assert.NotEqual(dflt.Bytes, cut.Bytes);
+    }
+
+    [Fact] // [AC-blend-stem-moves-7]
+    public void Render_MovesKeepTimeline()
+    {
+        var auto = Render(Plain, [A(), B()]);
+        var splices = BlendRenderer.LastSplices.ToList();
+        var lags = BlendRenderer.LastSpliceLags.ToList();
+        var moved = Render(Plain, [A(), B()], moves: new StemMoves(StemMove.CutAtStart, StemMove.Fade, StemMove.EchoAtEnd, StemMove.EchoAtQuarter));
+        Assert.Equal(auto.Plan.TotalFrames, moved.Plan.TotalFrames);
+        Assert.Equal(auto.Mix.Length, moved.Mix.Length);
+        Assert.Equal(splices, BlendRenderer.LastSplices);
+        Assert.Equal(lags, BlendRenderer.LastSpliceLags);
+        var t = Assert.Single(moved.Plan.Transitions);
+        int solo = (int)(t.OutStart - R) * 2;
+        Assert.True(auto.Mix.AsSpan(0, solo).SequenceEqual(moved.Mix.AsSpan(0, solo)));
+    }
+
+    [Fact] // [AC-blend-stem-moves-11]
+    public void Render_VocalsEchoAtHalf()
+    {
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Vocals, StemMove.EchoAtHalf));
+        var t = Assert.Single(r.Plan.Transitions);
+        Assert.Equal(Enumerable.Range(8, 4).Select(k => t.OutStart + t.BeatOutOffsets[k]), BlendRenderer.LastEchoRepeatStarts);
+        double[] expect = { 20 * Math.Log10(0.6), 20 * Math.Log10(0.3), 20 * Math.Log10(0.15), 20 * Math.Log10(0.075) };
+        for (int k = 0; k < 4; k++)
+        {
+            double got = RelA(r, t, 400, 8 + k);
+            _out.WriteLine($"beat {8 + k}: A vocal echo {got:0.0} dB (expect {expect[k]:0.0})");
+            Assert.InRange(got - expect[k], -1.5, 1.5);
+        }
+        for (int k = 12; k < 16; k++) Assert.True(RelA(r, t, 400, k) <= -30, $"A vocal on beat {k}");
+        Assert.True(RelB(r, t, 600, 8) >= -3, "B vocal on the cut line");
+        for (int k = 9; k < 16; k++) Assert.InRange(RelB(r, t, 600, k), -1.5, 1.5);
+        for (int k = 1; k < 8; k++) Assert.InRange(RelA(r, t, 400, k), -1.0, 1.0);
+    }
+
+    [Fact] // [AC-blend-stem-moves-11] [EDGE-blend-stem-moves-14]
+    public void Render_EchoOnGlide()
+    {
+        var r = Render(Plain, [A(124), B(130)], moves: Only(Stem.Drums, StemMove.EchoAtHalf));
+        var t = Assert.Single(r.Plan.Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.NotEqual(t.TempoFrom, t.TempoTo);
+        Assert.Equal(Enumerable.Range(8, 4).Select(k => t.OutStart + t.BeatOutOffsets[k]), BlendRenderer.LastEchoRepeatStarts);
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-14]
+    public void Render_HalfTimeB_CutAligns()
+    {
+        var r = Render(Plain, [A(124), B(62)], moves: Only(Stem.Drums, StemMove.CutAtHalf));
+        var t = Assert.Single(r.Plan.Transitions);
+        Assert.NotEqual(1.0, t.BTempoMultiplier);
+        double tickA = Median(Enumerable.Range(2, 6).Select(m => TickDb(r.Mix, 1000, (long)Math.Round(t.OutStart - m * 60.0 / t.TempoFrom * R))));
+        foreach (int k in new[] { 5, 6, 7 }) Assert.InRange(TickDb(r.Mix, 1000, Beat(t, k)) - tickA, -1.5, 1.5);
+        foreach (int k in new[] { 9, 10, 11 }) Assert.True(TickDb(r.Mix, 1000, Beat(t, k)) - tickA <= -30, $"A tick on beat {k}");
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-16]
+    public void Render_EchoesAllStems_PeakWithinCeiling()
+    {
+        var all = new StemMoves(StemMove.EchoAtHalf, StemMove.EchoAtHalf, StemMove.EchoAtHalf, StemMove.EchoAtHalf);
+        var r = Render(new BlendOptions(Bars: 4, BassSwap: true, DrumsFirst: true), [A(), B()], moves: all);
+        var t = Assert.Single(r.Plan.Transitions);
+        float peak = r.Mix.Max(Math.Abs);
+        Assert.True(peak <= Math.Pow(10, BlendPlanner.CeilingDb / 20) + 1e-3, "peak " + peak);
+        Assert.Equal(4, BlendRenderer.LastEchoTails.Count);
+        double soloPeakA = Enumerable.Range(0, (int)(t.OutStart - R) * 2).Max(i => Math.Abs(r.Mix[i]));
+        float sum = BlendRenderer.LastEchoTails.Sum(x => x.Peak);
+        _out.WriteLine($"tail peaks {string.Join(", ", BlendRenderer.LastEchoTails.Select(x => x.Peak.ToString("0.000")))}, A solo peak {soloPeakA:0.000}");
+        Assert.True(sum <= 0.6 * soloPeakA * 1.25, "tails louder than 0.6 x the send");
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-20]
+    public void Render_VocalsEchoAtStart()
+    {
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Vocals, StemMove.EchoAtStart));
+        var t = Assert.Single(r.Plan.Transitions);
+        double prev = double.PositiveInfinity;
+        for (int k = 0; k < 4; k++)
+        {
+            double got = RelA(r, t, 400, k);
+            _out.WriteLine($"beat {k}: A vocal echo {got:0.0} dB");
+            Assert.InRange(got - 20 * Math.Log10(0.6 * Math.Pow(0.5, k)), -1.5, 1.5);
+            Assert.True(got < prev);
+            prev = got;
+        }
+        for (int k = 4; k < 16; k++) Assert.True(RelA(r, t, 400, k) <= -30, $"A vocal on beat {k}");
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-21]
+    public void Render_VocalsEchoAtEnd_SpillsIntoSolo()
+    {
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Vocals, StemMove.EchoAtEnd));
+        var t = Assert.Single(r.Plan.Transitions);
+        long end = t.OutStart + t.OutFrames, beatB = (long)Math.Round(60.0 / t.TempoTo * R);
+        Assert.Equal(end, BlendRenderer.LastEchoRepeatStarts[0]);
+        double soloA = SoloA(r.Mix, t, (a, b) => Tone(r.Mix, 400, a, b));
+        for (int k = 1; k < 16; k++) Assert.InRange(RelA(r, t, 400, k), -1.0, 1.0);
+        var send = BlendRenderer.LastEchoTails[0];
+        Assert.Equal(end, send.Start);
+        for (int k = 0; k < 4; k++)
+        {
+            long at = BlendRenderer.LastEchoRepeatStarts[k];
+            double got = Tone(r.Mix, 400, at, at + beatB) - soloA;
+            _out.WriteLine($"repeat {k}: {got:0.0} dB");
+            Assert.InRange(got - 20 * Math.Log10(0.6 * Math.Pow(0.5, k)), -1.5, 1.5);
+        }
+        long after = BlendRenderer.LastEchoRepeatStarts[3] + beatB;
+        Assert.True(Tone(r.Mix, 400, after, after + beatB) - soloA <= -30, "tail ends after 4 repeats");
+    }
+
+    // B's solo cut to half a second: the mix ends inside the echo tail.
+    private static BlendPlan EndSoon(BlendPlan p)
+    {
+        var last = p.Tracks[^1];
+        long keep = R / 2;
+        return p with { Tracks = p.Tracks.Take(p.Tracks.Count - 1).Append(last with { SoloSrcEnd = last.SoloSrcStart + keep }).ToList(), TotalFrames = last.SoloOutStart + keep };
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-22]
+    public void Echo_TruncatedAtMixEnd()
+    {
+        var plain = Render(Plain, [A(), B()], edit: EndSoon);
+        var r = Render(Plain, [A(), B()], moves: Only(Stem.Other, StemMove.EchoAtEnd), edit: EndSoon);
+        var tail = Assert.Single(BlendRenderer.LastEchoTails);
+        Assert.True(tail.Start + tail.Frames > r.Plan.TotalFrames, "the tail should reach past the end");
+        Assert.Equal(plain.Mix.Length, r.Mix.Length);
+        Assert.Equal(r.Plan.TotalFrames * 2, r.Mix.Length);
+        Assert.False(plain.Bytes.SequenceEqual(r.Bytes)); // the tail's start is in the mix
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-23]
+    public void Render_AllStemsEchoAtHalf_EqualsFullEcho()
+    {
+        var all = new StemMoves(StemMove.EchoAtHalf, StemMove.EchoAtHalf, StemMove.EchoAtHalf, StemMove.EchoAtHalf);
+        var r = Render(Plain, [A(), B()], moves: all);
+        var t = Assert.Single(r.Plan.Transitions);
+        Assert.Equal(4, BlendRenderer.LastEchoTails.Count);
+        foreach (double hz in new[] { 150.0, 400, 1500 }) // every part of A echoes at the same level
+            Assert.InRange(RelA(r, t, hz, 8) - 20 * Math.Log10(0.6), -1.5, 1.5);
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-3]
+    public void Render_NonBeatMatched_IgnoresMoves()
+    {
+        var plain = Render(Plain, [A(124), B(90)]);
+        Assert.NotEqual(TransitionMode.BeatMatched, Assert.Single(plain.Plan.Transitions).Mode);
+        var moved = Render(Plain, [A(124), B(90)], moves: new StemMoves(StemMove.EchoAtHalf, StemMove.CutAtStart, StemMove.Fade, StemMove.EchoAtEnd));
+        Assert.Empty(BlendRenderer.LastEchoTails);
+        Assert.Equal(plain.Bytes, moved.Bytes);
     }
 }

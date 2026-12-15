@@ -228,4 +228,97 @@ public sealed class BlendStemsJobTests : IDisposable
         using var f = Run(Two(), true, Answer(StemsFallback.Declined), p: q);
         Assert.All(q.Reports.Where(x => x.Phase == BlendPhase.Rendering), x => Assert.Equal(35 + x.Done / 2, x.Percent));
     }
+
+    private BlendRender RunH(IReadOnlyList<BlendSource> sources, IReadOnlyDictionary<(string From, string To), Handover>? handovers, bool aiStems = true,
+        BlendOptions? o = null, Func<CancellationToken, StemsRequest>? resolve = null, IStemSeparator? sep = null) =>
+        BlendJob.Run(new BlendRequest("Mix", sources, o ?? new BlendOptions(Bars: 4, DrumsFirst: true), aiStems) { Handovers = handovers }, _mod,
+            new SyncProgress(), default, _ => long.MaxValue, new LibraryReadGate(), resolve ?? Answer(StemsFallback.None, "m.onnx"),
+            _ => sep ?? new FakeSeparator(), () => long.MaxValue);
+
+    private static Dictionary<(string From, string To), Handover> One(BlendSource a, BlendSource b, Handover h) => new() { [BlendJob.PairKey(a, b)] = h };
+
+    private static StemMoves Only(Stem s, StemMove m) => default(StemMoves).With(s, m);
+
+    [Fact] // [AC-blend-stem-moves-5] [AC-blend-stem-moves-9]
+    public void Handovers_NullEmptyDefault_ByteIdentical()
+    {
+        var songs = Two();
+        using var none = RunH(songs, null);
+        using var empty = RunH(songs, new Dictionary<(string, string), Handover>());
+        using var dflt = RunH(songs, One(songs[0], songs[1], default));
+        Assert.Equal(Hash(none.Wav), Hash(empty.Wav));
+        Assert.Equal(Hash(none.Wav), Hash(dflt.Wav));
+        using var echo = RunH(songs, One(songs[0], songs[1], new Handover(null, Only(Stem.Other, StemMove.EchoAtHalf))));  // the fake stems are silent: Other is the full signal
+        Assert.NotEqual(Hash(none.Wav), Hash(echo.Wav));
+        using var len = RunH(songs, One(songs[0], songs[1], new Handover(8, default)));
+        Assert.NotEqual(Hash(none.Wav), Hash(len.Wav));
+        Assert.Equal(8, Assert.Single(len.Plan.Transitions).Bars);
+    }
+
+    [Fact] // [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-2] [EDGE-blend-stem-moves-19]
+    public void PairChoices_ByAnalysedPair()
+    {
+        BlendSource S(string rel) => new(rel, "pl", rel);
+        var (a, b, c) = (S(@"Music\a.scd"), S(@"Music\b.scd"), S(@"Music\c.scd"));
+        var x = new Handover(null, Only(Stem.Drums, StemMove.CutAtHalf));
+        var y = new Handover(16, default);
+        var z = new Handover(8, Only(Stem.Vocals, StemMove.EchoAtEnd));
+        var hs = new Dictionary<(string, string), Handover> { [("MUSIC/A.SCD", @"music\b.scd")] = x, [(@"Music\b.scd", "music/c.scd")] = y, [(@"music\a.scd", @"music\c.scd")] = z };
+        Assert.Equal(new[] { x, y }, BlendJob.PairChoices(new[] { a, b, c }, hs));
+        Assert.Equal(new[] { z }, BlendJob.PairChoices(new[] { a, c }, hs));       // b skipped: a meets c on that pair's choice
+        Assert.Equal(new Handover[] { default }, BlendJob.PairChoices(new[] { b, a }, hs)); // direction matters
+        Assert.Equal(new Handover[] { default, default }, BlendJob.PairChoices(new[] { a, b, c }, null));
+        var plan = BlendPlanner.Plan(new[] { BlendPlannerTests.Track(128, 600), BlendPlannerTests.Track(128, 600), BlendPlannerTests.Track(128, 600) }, new BlendOptions(), 44100);
+        var applied = BlendJob.ApplyMoves(plan, new[] { x, y });
+        Assert.Equal(x.Moves, applied.Transitions[0].Moves);
+        Assert.True(applied.Transitions[1].Moves.IsAuto);
+        Assert.Same(plan, BlendJob.ApplyMoves(plan, new[] { y, default }));
+    }
+
+    [Fact] // [AC-blend-stem-moves-12] [EDGE-blend-stem-moves-28]
+    public void AnalysisBars_AndLengthApplied()
+    {
+        BlendSource S(string rel) => new(rel, "pl", rel);
+        var (a, b, c) = (S(@"Music\a.scd"), S(@"Music\b.scd"), S(@"Music\c.scd"));
+        var hs = new Dictionary<(string, string), Handover> { [(@"Music\a.scd", @"Music\b.scd")] = new(64, default), [(@"music\B.SCD", @"Music\c.scd")] = new(8, default) };
+        Assert.Equal(64, BlendJob.AnalysisBars(a, 16, hs));
+        Assert.Equal(64, BlendJob.AnalysisBars(b, 16, hs));   // both songs of the pair widen
+        Assert.Equal(16, BlendJob.AnalysisBars(c, 16, hs));   // a shorter choice never narrows the pane's
+        Assert.Equal(16, BlendJob.AnalysisBars(c, 16, null));
+
+        var songs = Two();
+        foreach (bool stems in new[] { true, false })
+        {
+            using var r = RunH(songs, One(songs[0], songs[1], new Handover(8, default)), stems);
+            Assert.Equal(8, Assert.Single(r.Plan.Transitions).Bars);
+        }
+        // 64 bars: plan-level only, on the standard engine (fast tempo, short render)
+        var fast = new List<BlendSource> { Song("f1", new BlendTrack { Bpm = 180, Seconds = 100 }), Song("f2", new BlendTrack { Bpm = 180, Seconds = 100, TickHz = 3000 }) };
+        using var big = RunH(fast, One(fast[0], fast[1], new Handover(64, default)), false);
+        var t = Assert.Single(big.Plan.Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        Assert.Equal(64, t.Bars);
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-4]
+    public void Fallback_IgnoresMoves_KeepsLength()
+    {
+        var songs = Two();
+        using var moved = RunH(songs, One(songs[0], songs[1], new Handover(8, Only(Stem.Drums, StemMove.EchoAtHalf))), resolve: Answer(StemsFallback.Declined));
+        using var plain = RunH(songs, One(songs[0], songs[1], new Handover(8, default)), resolve: Answer(StemsFallback.Declined));
+        Assert.Empty(moved.StemTransitions);
+        Assert.Equal(8, Assert.Single(moved.Plan.Transitions).Bars);
+        Assert.False(moved.Plan.Transitions[0].Moves.IsAuto);                // kept on the plan, so the summary says "not used"
+        Assert.Equal(Hash(plain.Wav), Hash(moved.Wav));
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-7]
+    public void AllFade_NothingSeparated()
+    {
+        var songs = Two();
+        var sep = new FakeSeparator();
+        var fade = new StemMoves(StemMove.Fade, StemMove.Fade, StemMove.Fade, StemMove.Fade);
+        using var r = RunH(songs, One(songs[0], songs[1], new Handover(null, fade)), o: new BlendOptions(Bars: 4, DrumsFirst: false, BassSwap: false), sep: sep);
+        Assert.Empty(sep.Calls);
+    }
 }
