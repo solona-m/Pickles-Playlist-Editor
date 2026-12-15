@@ -70,10 +70,10 @@ public sealed class BlendStemMovesWiringTests
     {
         string x = Xaml(), f = Flyout();
         int row = At(x, "<Button Click=\"BlendStemsButton_Click\"");
-        string button = x[row..At(x, "/>", row)];
+        string button = x[row..At(x, "</Button>", row)];
         Assert.Contains("Visibility=\"{x:Bind HasNext, Mode=OneWay}\"", button);
         Assert.Contains("AutomationProperties.Name=\"{x:Bind StemsName, Mode=OneWay}\"", button);
-        Assert.Contains("{x:Bind StemsText, Mode=OneWay}", button);
+        Assert.Contains("<TextBlock Text=\"{x:Bind StemsText, Mode=OneWay}\" TextWrapping=\"Wrap\"/>", button); // long rows wrap in the 340 px pane
         int stems = At(x, "<MenuFlyoutItem Tag=\"Stems\" Click=\"BlendRowMenuItem_Click\"");
         Assert.True(At(x, "Tag=\"MoveDown\"") < stems && stems < At(x, "Tag=\"Remove\""));
         Assert.Contains("OpenBlendStems(item, anchor);", Method(Moves(), "private void BlendStemsButton_Click("));
@@ -164,6 +164,7 @@ public sealed class BlendStemMovesWiringTests
         Assert.True(on < At(paint, "box.SelectedIndex =") && on < At(paint, "RefreshBlendStemPads(h.Moves, bars);"));
         Assert.Contains("finally { _fillingStemBoxes = false; }", paint);
         Assert.Contains("if (_fillingStemBoxes) return;", Method(Moves(), "private void BlendStemBox_Changed("));
+        Assert.True(At(paint, "box.SelectedIndex = -1;") < At(paint, "box.SelectedIndex = (int)h.Moves[stem];")); // [EDGE-blend-stem-moves-31] relabels the closed box
     }
 
     [Fact] // [AC-blend-stem-moves-13] [EDGE-blend-stem-moves-26] [EDGE-blend-stem-moves-31]

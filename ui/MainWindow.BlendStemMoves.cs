@@ -69,6 +69,7 @@ namespace Pickles_Playlist_Editor
                 foreach (var (stem, box) in StemBoxes())
                 {
                     foreach (var it in box.Items.OfType<ComboBoxItem>()) it.Content = AppStrings.BlendMoveName((StemMove)it.Tag, bars);
+                    box.SelectedIndex = -1; // re-select so the closed box shows the relabelled item
                     box.SelectedIndex = (int)h.Moves[stem];
                 }
                 RefreshBlendStemPads(h.Moves, bars);

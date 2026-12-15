@@ -335,8 +335,10 @@
                                         </StackPanel.ContextFlyout>
                                         <TextBlock Text="{x:Bind Label, Mode=OneWay}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{x:Bind StatsText, Mode=OneWay}" Opacity="0.7"/>
-                                        <Button Click="BlendStemsButton_Click" Content="{x:Bind StemsText, Mode=OneWay}" Visibility="{x:Bind HasNext, Mode=OneWay}"
-                                                AutomationProperties.Name="{x:Bind StemsName, Mode=OneWay}" Margin="0,4,0,0" Padding="8,2,8,2" FontSize="12"/>
+                                        <Button Click="BlendStemsButton_Click" Visibility="{x:Bind HasNext, Mode=OneWay}"
+                                                AutomationProperties.Name="{x:Bind StemsName, Mode=OneWay}" Margin="0,4,0,0" Padding="8,2,8,2" FontSize="12">
+                                            <TextBlock Text="{x:Bind StemsText, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        </Button>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
