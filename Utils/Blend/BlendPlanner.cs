@@ -23,14 +23,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             public double FadeSec = FallbackFadeSec;
         }
 
-        public static BlendPlan Plan(IReadOnlyList<TrackAnalysis> tracks, BlendOptions o, int sampleRate)
+        /// <summary><paramref name="pairBars"/>: a handover's own length (null entries use <c>o.Bars</c>); the caps and fit halving still apply.</summary>
+        public static BlendPlan Plan(IReadOnlyList<TrackAnalysis> tracks, BlendOptions o, int sampleRate, IReadOnlyList<int?>? pairBars = null)
         {
             if (tracks.Count < 2) throw new ArgumentException("A blend needs at least 2 tracks.");
             double target = TargetLufs(tracks.Select(t => (t.LoudnessLufs, t.SamplePeakDb)).ToList());
             var gains = tracks.Select(t => GainDb(t.LoudnessLufs, t.SamplePeakDb, target)).ToArray();
 
             var pairs = new Pair[tracks.Count - 1];
-            for (int i = 0; i < pairs.Length; i++) pairs[i] = Decide(tracks[i], tracks[i + 1], o);
+            for (int i = 0; i < pairs.Length; i++) pairs[i] = Decide(tracks[i], tracks[i + 1], o, pairBars is { } pb && i < pb.Count ? pb[i] : null);
 
             // Shorten until every track's head overlap ends before its tail overlap starts.
             // Each pass shortens one pair by one step, so the bound scales with the list.
@@ -98,9 +99,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return new BlendPlan(sampleRate, spans, transitions, outPos);
         }
 
-        private static Pair Decide(TrackAnalysis a, TrackAnalysis b, BlendOptions o)
+        private static Pair Decide(TrackAnalysis a, TrackAnalysis b, BlendOptions o, int? bars)
         {
-            var p = new Pair { Mode = TransitionMode.Crossfade, Bars = o.Bars };
+            var p = new Pair { Mode = TransitionMode.Crossfade, Bars = bars ?? o.Bars };
             if (!o.BeatMatch) { p.Reason = TransitionReason.BeatMatchOff; return p; }
             if (a.Tail is not { IsConfident: true } ga || b.Head is not { IsConfident: true } gb) { p.Reason = TransitionReason.BeatUnclear; return p; }
             var (m, ratio) = FoldTempo(ga.Bpm, gb.Bpm);

@@ -58,15 +58,41 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(k.From ?? ""), StringComparer.OrdinalIgnoreCase.GetHashCode(k.To ?? ""));
         }
 
-        /// <summary>Gives each transition its pair's choices, by the songs actually analysed (a skipped song's neighbours meet on Auto).</summary>
-        internal static BlendPlan ApplyMoves(BlendPlan plan, IReadOnlyList<BlendSource> analysed, IReadOnlyDictionary<(string From, string To), StemMoves>? moves)
+        private static Dictionary<(string From, string To), Handover>? Normalized(IReadOnlyDictionary<(string From, string To), Handover>? handovers)
         {
-            if (moves == null || moves.Count == 0) return plan;
-            var byPair = new Dictionary<(string From, string To), StemMoves>(PairKeyComparer.Instance);
-            foreach (var kv in moves) byPair[(ModPath.Key(kv.Key.From), ModPath.Key(kv.Key.To))] = kv.Value;
-            var ts = plan.Transitions.Select(t =>
-                byPair.TryGetValue(PairKey(analysed[t.From], analysed[t.To]), out var m) ? t with { Moves = m } : t).ToList();
-            return plan with { Transitions = ts };
+            if (handovers == null || handovers.Count == 0) return null;
+            var byPair = new Dictionary<(string From, string To), Handover>(PairKeyComparer.Instance);
+            foreach (var kv in handovers) byPair[(ModPath.Key(kv.Key.From), ModPath.Key(kv.Key.To))] = kv.Value;
+            return byPair;
+        }
+
+        /// <summary>One handover per analysed pair (a skipped song's neighbours meet on the defaults).</summary>
+        internal static IReadOnlyList<Handover> PairChoices(IReadOnlyList<BlendSource> analysed, IReadOnlyDictionary<(string From, string To), Handover>? handovers)
+        {
+            var byPair = Normalized(handovers);
+            var list = new List<Handover>();
+            for (int i = 0; i + 1 < analysed.Count; i++)
+                list.Add(byPair != null && byPair.TryGetValue(PairKey(analysed[i], analysed[i + 1]), out var h) ? h : default);
+            return list;
+        }
+
+        /// <summary>Puts each pair's stem moves on its transition.</summary>
+        internal static BlendPlan ApplyMoves(BlendPlan plan, IReadOnlyList<Handover> choices)
+        {
+            if (choices.All(c => c.Moves.IsAuto)) return plan;
+            return plan with { Transitions = plan.Transitions.Select(t => t.From < choices.Count ? t with { Moves = choices[t.From].Moves } : t).ToList() };
+        }
+
+        /// <summary>A song's analysis window: the longest transition that may touch it.</summary>
+        internal static int AnalysisBars(BlendSource s, int paneBars, IReadOnlyDictionary<(string From, string To), Handover>? handovers)
+        {
+            int bars = paneBars;
+            if (handovers == null) return bars;
+            string key = ModPath.Key(s.ScdRel);
+            foreach (var kv in handovers)
+                if (kv.Value.Bars is int b && (StringComparer.OrdinalIgnoreCase.Equals(ModPath.Key(kv.Key.From), key) || StringComparer.OrdinalIgnoreCase.Equals(ModPath.Key(kv.Key.To), key)))
+                    bars = Math.Max(bars, b);
+            return bars;
         }
 
         /// <summary>
@@ -125,7 +151,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     p.Report(new BlendProgress(BlendPhase.Analysing, i, prepared.Count, 10 + i * 25 / prepared.Count, true));
                     try
                     {
-                        var a = TrackAnalyzer.Analyze(x.Path, x.Src.DisplayName, rate, x.Bpm is > 0 ? x.Bpm : null, x.Camelot, req.Options.Bars, ct);
+                        var a = TrackAnalyzer.Analyze(x.Path, x.Src.DisplayName, rate, x.Bpm is > 0 ? x.Bpm : null, x.Camelot, AnalysisBars(x.Src, req.Options.Bars, req.Handovers), ct);
                         analysed.Add((x.Src, x.Path, a));
                     }
                     catch (OperationCanceledException) { throw; }
@@ -133,8 +159,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
-                var plan = ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate),
-                    analysed.Select(x => x.Src).ToList(), req.Moves);
+                var choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
+                var plan = ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
+                    req.Handovers == null ? null : choices.Select(c => c.Bars).ToList()), choices);
                 var paths = analysed.Select(x => x.Path).ToList();
                 StemPhaseResult? stems = null;
                 bool silent = false;

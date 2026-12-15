@@ -680,17 +680,30 @@ Möchtest du fortfahren?</value></data>
   <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="BlendMove_Fade" xml:space="preserve"><value>Überblenden</value></data>
   <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Schnitt am Anfang</value></data>
-  <data name="BlendMove_CutAtQuarter" xml:space="preserve"><value>Schnitt bei 1/4</value></data>
-  <data name="BlendMove_CutAtHalf" xml:space="preserve"><value>Schnitt in der Mitte</value></data>
-  <data name="BlendMove_CutAtThreeQuarters" xml:space="preserve"><value>Schnitt bei 3/4</value></data>
   <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Schnitt am Ende</value></data>
   <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
   <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
-  <data name="Blend_StemsRowName" xml:space="preserve"><value>Stems von {0} zu {1}: {2}</value></data>
   <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
-  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Auto folgt „Drums zuerst“ und „Basslines tauschen“. Überblenden wechselt den Stem über den ganzen Übergang; ein Schnitt tauscht ihn auf einem Taktstrich. Diese Einstellungen gelten nur für beat-synchrone Übergänge und nur, wenn „Stems trennen“ aktiviert ist.</value></data>
   <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>Alles Auto</value></data>
-  <data name="BlendQueue_Stems" xml:space="preserve"><value>Stems zum nächsten Song…</value></data>
   <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; Stems: {1}</value></data>
   <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; Stem-Einstellungen nicht verwendet</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Übergang von {0} zu {1}: {2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Übergang zum nächsten Song…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Klicke auf ein Pad, um zwischen Auto, Überblenden, Schnitt und Echo zu wechseln; wähle für einen Schnitt oder ein Echo den Takt. Auto folgt „Drums zuerst“ und „Basslines tauschen“. Stem-Einstellungen gelten nur für beat-synchrone Übergänge und nur, wenn „Stems trennen“ aktiviert ist. Die Länge gilt mit oder ohne Stems.</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Schnitt bei Takt {0}</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Echo-Ausklang am Anfang</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Echo-Ausklang bei Takt {0}</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>Echo-Ausklang am Ende</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>Schnitt</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>Echo</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>Anfang</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>Ende</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>Länge</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>Übergangslänge: {0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} Takte (Standard)</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>Pads</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Liste</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
 </root>

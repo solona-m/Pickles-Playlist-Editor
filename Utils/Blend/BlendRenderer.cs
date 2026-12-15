@@ -27,6 +27,12 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         /// <summary>Pre-limiter peak of each stems transition body in the last render, for tests.</summary>
         internal static List<float> LastStemPeaks { get; } = new();
 
+        /// <summary>(output start, frames, peak) of each echo tail in the last render, for tests.</summary>
+        internal static List<(long Start, int Frames, float Peak)> LastEchoTails { get; } = new();
+
+        /// <summary>Output frame of every echo repeat in the last render, for tests.</summary>
+        internal static List<long> LastEchoRepeatStarts { get; } = new();
+
         /// <summary>(lagA, lagB) of each stems transition's splices in the last render, for tests.</summary>
         internal static List<(int A, int B)> LastSpliceLags { get; } = new();
 
@@ -38,6 +44,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             LastPadEvents.Clear();
             LastLayeredPeaks.Clear();
             LastStemPeaks.Clear();
+            LastEchoTails.Clear();
+            LastEchoRepeatStarts.Clear();
             LastSpliceLags.Clear();
             using var job = new Job(plan, sources, wavPath, percent, ct, stems);
             job.Run();
@@ -114,6 +122,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             private readonly long[] _rawLag;
             private readonly long[] _consumed;
             private long _emitted, _skipLimiter;
+            private readonly List<(long Start, float[] Wet)> _tails = new(); // echo tails still ringing, by output frame
             private int _lastPercent = -1;
             private byte[] _pcm = new byte[Block * 4];
 
@@ -491,6 +500,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 LastSplices.Add(_emitted + splice);
                 Emit(outA);
+                foreach (var (stem, beat) in weights.Echoes)
+                    if (beat == 0) AddEcho(t, 0, EchoSend(sA, -lag, (int)extraA, stem, ga)); // send: A's extra beat, bounds-checked
                 int carryFrom = (int)extraA - lag;
                 var carry = new Queue<float>();
                 for (int i = carryFrom * stA.Channels; i < sA.Length; i++) carry.Enqueue(sA[i]);
@@ -516,6 +527,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     var mixed = MixStemBeat(bufA, bufB, t.BeatOutOffsets[k], weights, ga, gb);
                     foreach (float v in mixed) peak = Math.Max(peak, Math.Abs(v));
                     Emit(mixed);
+                    foreach (var (stem, beat) in weights.Echoes)
+                        if (beat == k + 1) AddEcho(t, beat, EchoSend(bufA, 0, len, stem, ga)); // send: the beat before the cut
                 }
                 LastPadEvents.Add(stA.PadEvents + stB.PadEvents);
                 LastStemPeaks.Add(peak);
@@ -616,10 +629,54 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
             private void Emit(Span<float> stereo)
             {
+                if (_tails.Count > 0) MixTails(stereo);
                 _emitted += stereo.Length / 2;
                 WriteLimited(stereo, flush: false);
                 int pct = (int)Math.Min(99, _emitted * 100 / Math.Max(1, _plan.TotalFrames));
                 if (pct != _lastPercent) { _lastPercent = pct; _percent(pct); }
+            }
+
+            // Adds the part of each tail that overlaps [_emitted, _emitted + frames); finished tails are dropped.
+            private void MixTails(Span<float> stereo)
+            {
+                long from = _emitted, to = _emitted + stereo.Length / 2;
+                for (int j = _tails.Count - 1; j >= 0; j--)
+                {
+                    var (start, wet) = _tails[j];
+                    long lo = Math.Max(from, start), hi = Math.Min(to, start + wet.Length / 2);
+                    for (long f = lo; f < hi; f++)
+                    {
+                        stereo[(int)(f - from) * 2] += wet[(f - start) * 2];
+                        stereo[(int)(f - from) * 2 + 1] += wet[(f - start) * 2 + 1];
+                    }
+                    if (start + wet.Length / 2 <= to) _tails.RemoveAt(j);
+                }
+            }
+
+            // Echo out: the stem's send (one beat, stereo) becomes a tail starting at the cut, at the current output frame.
+            private void AddEcho(TransitionPlan t, int cutBeat, float[] send)
+            {
+                int d = send.Length / 2;
+                if (d == 0) return;
+                var spans = StemEcho.RepeatSpans(t.BeatOutOffsets, cutBeat, d);
+                var tail = StemEcho.Tail(send, spans);
+                foreach (var (start, _) in spans) LastEchoRepeatStarts.Add(_emitted + start);
+                float peak = 0;
+                foreach (float v in tail) peak = Math.Max(peak, Math.Abs(v));
+                _tails.Add((_emitted, tail));
+                LastEchoTails.Add((_emitted, tail.Length / 2, peak));
+            }
+
+            private static float[] EchoSend(float[] buf8, int from, int frames, Stem stem, float gain)
+            {
+                var send = new float[frames * 2];
+                for (int f = 0; f < frames; f++)
+                {
+                    int si = from + f;
+                    if (si < 0 || si >= buf8.Length / 8) continue;
+                    StemEcho.Send(buf8, si, stem, gain, send.AsSpan(f * 2, 2));
+                }
+                return send;
             }
 
             private void WriteLimited(Span<float> stereo, bool flush)

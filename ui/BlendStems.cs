@@ -1,6 +1,7 @@
 using Pickles_Playlist_Editor.Utils;
 using Pickles_Playlist_Editor.Utils.Blend;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -47,8 +48,34 @@ namespace Pickles_Playlist_Editor
     internal static class BlendStemsText
     {
         public static string ReasonKey(StemsFallback f) => "Stems_Reason_" + f;
-        public static string MoveKey(StemMove m) => "BlendMove_" + m;
+        /// <summary>The middle three points share one "at bar {0}" key per kind.</summary>
+        public static string MoveKey(StemMove m) => (StemMoveInfo.Kind(m), StemMoveInfo.Point(m)) switch
+        {
+            (StemMoveKind.Cut, 0) => "BlendMove_CutAtStart",
+            (StemMoveKind.Cut, 4) => "BlendMove_CutAtEnd",
+            (StemMoveKind.Cut, _) => "BlendMove_CutAtBar",
+            (StemMoveKind.Echo, 0) => "BlendMove_EchoAtStart",
+            (StemMoveKind.Echo, 4) => "BlendMove_EchoAtEnd",
+            (StemMoveKind.Echo, _) => "BlendMove_EchoAtBar",
+            _ => "BlendMove_" + m,
+        };
+
         public static string StemKey(Stem s) => "BlendStem_" + s;
+
+        /// <summary>Bars elapsed at a cut or echo of a <paramref name="bars"/>-bar handover.</summary>
+        public static int BarNumber(StemMove m, int bars) => StemWeights.CutBeat(m, bars) / 4;
+
+        /// <summary>The bar strip's five values, e.g. 32 → {0, 8, 16, 24, 32}.</summary>
+        public static int[] StripBars(int bars) => Enumerable.Range(0, 5).Select(p => StemWeights.CutBeat(StemMove.CutAtStart + p, bars) / 4).ToArray();
+
+        /// <summary>The pad's theme background; null keeps the default (Auto).</summary>
+        public static string? PadBrushKey(StemMoveKind k) => k switch
+        {
+            StemMoveKind.Fade => "SystemFillColorAttentionBackgroundBrush",
+            StemMoveKind.Cut => "SystemFillColorCriticalBackgroundBrush",
+            StemMoveKind.Echo => "SystemFillColorCautionBackgroundBrush",
+            _ => null,
+        };
     }
 
     /// <summary>

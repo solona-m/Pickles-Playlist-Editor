@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Pickles_Playlist_Editor.Utils.Blend
 {
@@ -24,15 +26,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
         internal const int CutRampDivisor = 64;
 
-        /// <summary>The cut's beat on the transition grid (a bar line in [0, bars·4]); -1 for Auto and Fade.</summary>
+        /// <summary>Echo stems and their cut beats; their gains are the cut's, the renderer adds the tail.</summary>
+        public IReadOnlyList<(Stem Stem, int Beat)> Echoes { get; } = Array.Empty<(Stem, int)>();
+
+        /// <summary>A cut's or echo's beat on the transition grid (a bar line in [0, bars·4]); -1 for Auto and Fade.</summary>
         internal static int CutBeat(StemMove m, int bars)
         {
-            double f = m switch
-            {
-                StemMove.CutAtStart => 0, StemMove.CutAtQuarter => 0.25, StemMove.CutAtHalf => 0.5,
-                StemMove.CutAtThreeQuarters => 0.75, StemMove.CutAtEnd => 1, _ => -1,
-            };
-            if (f < 0) return -1;
+            int p = StemMoveInfo.Point(m);
+            if (p < 0) return -1;
+            double f = p / 4.0;
             return Math.Clamp(4 * (int)Math.Round(bars * f, MidpointRounding.AwayFromZero), 0, Math.Max(0, bars * 4));
         }
 
@@ -63,6 +65,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 long hi = Math.Clamp(At(c), Math.Min(r, _end), _end);
                 _cuts[(int)stem] = (Math.Max(0, hi - r), hi);
             }
+            var echoes = _moves.Custom.Where(c => StemMoveInfo.Kind(c.Move) == StemMoveKind.Echo).Select(c => (c.Stem, CutBeat(c.Move, t.Bars))).ToList();
+            if (echoes.Count > 0) Echoes = echoes;
         }
 
         public (StemGains A, StemGains B) At(long i)

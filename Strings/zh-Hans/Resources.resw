@@ -680,17 +680,30 @@
   <data name="BlendMove_Auto" xml:space="preserve"><value>自动</value></data>
   <data name="BlendMove_Fade" xml:space="preserve"><value>渐变</value></data>
   <data name="BlendMove_CutAtStart" xml:space="preserve"><value>开头切换</value></data>
-  <data name="BlendMove_CutAtQuarter" xml:space="preserve"><value>1/4 处切换</value></data>
-  <data name="BlendMove_CutAtHalf" xml:space="preserve"><value>中间切换</value></data>
-  <data name="BlendMove_CutAtThreeQuarters" xml:space="preserve"><value>3/4 处切换</value></data>
   <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>结尾切换</value></data>
   <data name="Blend_StemsRow" xml:space="preserve"><value>分轨：{0}</value></data>
   <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0}（{1}）</value></data>
-  <data name="Blend_StemsRowName" xml:space="preserve"><value>从 {0} 到 {1} 的分轨：{2}</value></data>
   <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
-  <data name="BlendStemsHint.Text" xml:space="preserve"><value>“自动”遵循“鼓点先入”和“交换低音线”。“渐变”在整个过渡中切换该分轨；“切换”在小节线上直接换过去。这些选项只用于对齐节拍的过渡，且仅在开启“分离分轨”时生效。</value></data>
   <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>全部自动</value></data>
-  <data name="BlendQueue_Stems" xml:space="preserve"><value>到下一首歌的分轨…</value></data>
   <data name="Blend_StemMoves" xml:space="preserve"><value>{0}；分轨：{1}</value></data>
   <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}；未使用分轨设置</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>从 {0} 到 {1} 的过渡：{2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>到下一首歌的过渡…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>点击打击垫在“自动”“渐变”“切换”“回声”之间切换；切换或回声需选择所在小节。“自动”遵循“鼓点先入”和“交换低音线”。分轨选项只用于对齐节拍的过渡，且仅在开启“分离分轨”时生效。长度无论是否分离分轨都会生效。</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>第 {0} 小节切换</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>开头回声淡出</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>第 {0} 小节回声淡出</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>结尾回声淡出</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>切换</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>回声</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>开头</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>结尾</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>长度</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>默认</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>过渡长度：{0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} 小节（默认）</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>打击垫</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>列表</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}：{1}</value></data>
 </root>

@@ -250,6 +250,15 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        internal const bool BlendStemsPadsDefault = true;
+
+        /// <summary>The Blend transition panel shows stem pads (else the list). Absent or unreadable reads as pads.</summary>
+        public static bool BlendStemsPads
+        {
+            get { try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("BlendStemsPads"), BlendStemsPadsDefault); } catch { return BlendStemsPadsDefault; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendStemsPads", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
         /// <summary>The startup AI intro got its answer (OK clicked, or an AI choice made in Settings).</summary>
         public static bool AiScoreIntroAnswered
         {

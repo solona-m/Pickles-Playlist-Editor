@@ -46,8 +46,8 @@ namespace Pickles_Playlist_Editor
     internal sealed class BlendQueue
     {
         private int _batchDepth;
-        // stem choices by song pair; kept while the pair isn't adjacent, dropped when the queue empties
-        private readonly Dictionary<(string From, string To), StemMoves> _moves = new(BlendJob.PairKeyComparer.Instance);
+        // handover choices by song pair; kept while the pair isn't adjacent, dropped when the queue empties
+        private readonly Dictionary<(string From, string To), Handover> _handovers = new(BlendJob.PairKeyComparer.Instance);
 
         public BlendQueue()
         {
@@ -124,28 +124,37 @@ namespace Pickles_Playlist_Editor
             return i < 0 || i >= Items.Count - 1 ? null : BlendJob.PairKey(item.Source, Items[i + 1].Source);
         }
 
-        public StemMoves MovesAfter(BlendQueueItem item) =>
-            PairAfter(item) is { } k && _moves.TryGetValue(k, out var m) ? m : default;
+        public Handover HandoverAfter(BlendQueueItem item) =>
+            PairAfter(item) is { } k && _handovers.TryGetValue(k, out var h) ? h : default;
 
-        /// <summary>False for the last row or an item not queued. Auto removes the entry; Changed only on a real change.</summary>
-        public bool SetMovesAfter(BlendQueueItem item, StemMoves moves)
+        /// <summary>False for the last row or an item not queued. A default handover removes the entry; Changed only on a real change.</summary>
+        public bool SetHandoverAfter(BlendQueueItem item, Handover handover)
         {
             if (PairAfter(item) is not { } k) return false;
-            if (MovesAfter(item) == moves) return true;
-            Batch(() => { if (moves.IsAuto) _moves.Remove(k); else _moves[k] = moves; });
+            if (HandoverAfter(item) == handover) return true;
+            Batch(() => { if (handover.IsDefault) _handovers.Remove(k); else _handovers[k] = handover; });
             return true;
         }
 
-        /// <summary>A snapshot of the non-Auto choices of the pairs adjacent now.</summary>
-        public IReadOnlyDictionary<(string From, string To), StemMoves> Moves()
+        /// <summary>A snapshot of the non-default handovers of the pairs adjacent now.</summary>
+        public IReadOnlyDictionary<(string From, string To), Handover> Handovers()
         {
-            var snap = new Dictionary<(string From, string To), StemMoves>(BlendJob.PairKeyComparer.Instance);
+            var snap = new Dictionary<(string From, string To), Handover>(BlendJob.PairKeyComparer.Instance);
             for (int i = 0; i < Items.Count - 1; i++)
             {
                 var k = BlendJob.PairKey(Items[i].Source, Items[i + 1].Source);
-                if (_moves.TryGetValue(k, out var m) && !m.IsAuto) snap[k] = m;
+                if (_handovers.TryGetValue(k, out var h) && !h.IsDefault) snap[k] = h;
             }
             return snap;
+        }
+
+        /// <summary>Each adjacent pair's own length, or null for the pane's.</summary>
+        public IReadOnlyList<int?> PairBars()
+        {
+            var bars = new List<int?>();
+            for (int i = 0; i < Items.Count - 1; i++)
+                bars.Add(_handovers.TryGetValue(BlendJob.PairKey(Items[i].Source, Items[i + 1].Source), out var h) ? h.Bars : null);
+            return bars;
         }
 
         private void Batch(Action body, Func<bool>? raise = null)
@@ -163,7 +172,7 @@ namespace Pickles_Playlist_Editor
                 Items[i].Position = i + 1;
                 Items[i].HasNext = i < Items.Count - 1;
             }
-            if (Items.Count == 0) _moves.Clear();
+            if (Items.Count == 0) _handovers.Clear();
             if (_batchDepth == 0) Changed?.Invoke();
         }
     }

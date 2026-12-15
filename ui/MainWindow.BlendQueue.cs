@@ -18,7 +18,7 @@ namespace Pickles_Playlist_Editor
     // The Blend pane: a queue filled from the tree's "Add to blend", the mix options, and Blend.
     public sealed partial class MainWindow
     {
-        private static readonly int[] BarChoices = { 8, 16, 32 };
+        private static readonly int[] BarChoices = { 8, 16, 32, 64 };
         private const int DefaultBars = 32;
 
         private readonly BlendQueue _blendQueue = new();
@@ -88,10 +88,8 @@ namespace Pickles_Playlist_Editor
             var durations = new List<TimeSpan?>();
             var bpms = new List<int?>();
             int playable = 0;
-            for (int qi = 0; qi < _blendQueue.Items.Count; qi++)
+            foreach (var item in _blendQueue.Items)
             {
-                var item = _blendQueue.Items[qi];
-                RefreshBlendStemsRow(item, qi + 1 < _blendQueue.Items.Count ? _blendQueue.Items[qi + 1] : null);
                 string rel = item.Source.ScdRel;
                 string? full = modRoot == null ? null : Path.Combine(modRoot, rel);
                 bool exists = BlendRowExists(modRoot, item);
@@ -105,9 +103,10 @@ namespace Pickles_Playlist_Editor
                 bpms.Add(bpm);
             }
             _blendPlayable = playable;
+            RefreshBlendStemsRows();
             BlendQueueEmptyText.Visibility = _blendQueue.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            var estimate = BlendPreview.EstimateLength(durations, bpms, BlendOptionsFromPane());
+            var estimate = BlendPreview.EstimateLength(durations, bpms, BlendOptionsFromPane(), _blendQueue.PairBars());
             _blendTooLong = BlendPreview.IsTooLong(estimate);
             BlendLengthText.Text = estimate is not { } e || _blendQueue.Items.Count < 2 ? ""
                 : _blendTooLong ? AppStrings.BlendTooLong(BlendPreview.Format(e))
@@ -165,6 +164,7 @@ namespace Pickles_Playlist_Editor
         {
             if (!_blendPaneReady) return;
             RefreshBlendPane();
+            RefreshBlendStemsPanel(); // Default-length labels follow the pane
         }
 
         // The right-clicked rows' songs; while the tree is filtered, a playlist row gives only the songs it shows.
@@ -340,7 +340,7 @@ namespace Pickles_Playlist_Editor
             if (_blendRunning) return;
             if (_blendQueue.ResetIfModRootChanged(PenumbraMeta.ModRoot)) { ShowStatusNotice(AppStrings.Blend_QueueClearedModChanged); return; }
             if (BlendPreview.Validate(BlendNameBox.Text, BlendsNames()) != NameError.None) { RefreshBlendGate(); return; }
-            _ = DoBlendAsync(new BlendRequest(BlendNameBox.Text.Trim(), _blendQueue.Sources(), BlendOptionsFromPane(), BlendAiStemsCheckBox.IsChecked == true, _blendQueue.Moves()));
+            _ = DoBlendAsync(new BlendRequest(BlendNameBox.Text.Trim(), _blendQueue.Sources(), BlendOptionsFromPane(), BlendAiStemsCheckBox.IsChecked == true) { Handovers = _blendQueue.Handovers() });
         }
     }
 }

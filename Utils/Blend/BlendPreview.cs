@@ -66,8 +66,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return BlendNameError.None;
         }
 
+        /// <summary>The lengths a handover can pick besides the pane's default.</summary>
+        internal static readonly int[] HandoverBars = { 8, 16, 32, 64 };
+
         /// <summary>Sum of song lengths (less import padding) minus the expected overlaps; null if any length is unknown.</summary>
-        public static TimeSpan? EstimateLength(IReadOnlyList<TimeSpan?> durations, IReadOnlyList<int?> bpms, BlendOptions o)
+        public static TimeSpan? EstimateLength(IReadOnlyList<TimeSpan?> durations, IReadOnlyList<int?> bpms, BlendOptions o, IReadOnlyList<int?>? pairBars = null)
         {
             if (durations.Count == 0 || durations.Any(d => d == null)) return null;
             double total = durations.Sum(d => Math.Max(0, d!.Value.TotalSeconds - ImportPaddingSec));
@@ -76,7 +79,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 double overlap = BlendPlanner.FallbackFadeSec;
                 if (o.BeatMatch && bpms[i] is int a && a > 0 && bpms[i + 1] is int b && b > 0)
                     overlap = BlendPlanner.WithinBeatMatch(BlendPlanner.FoldTempo(a, b).Ratio)
-                        ? o.Bars * 4 * 60.0 / a
+                        ? (pairBars is { } pb && i < pb.Count ? pb[i] ?? o.Bars : o.Bars) * 4 * 60.0 / a
                         : BlendPlanner.CutRampSec; // a cut on the beat shares only the de-click ramp
                 total -= overlap;
             }

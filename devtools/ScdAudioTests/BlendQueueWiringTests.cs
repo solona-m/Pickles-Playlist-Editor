@@ -80,7 +80,7 @@ public class BlendQueueWiringTests
         foreach (var n in new[] { "BlendNameError", "BlendBarsBox", "BlendQueueList", "BlendQueueEmptyText", "BlendLengthText", "BlendHint",
                      "BlendClearButton", "BlendGoButton", "BlendPaneCloseButton" })
             Named(pane, n);
-        Assert.Contains("private static readonly int[] BarChoices = { 8, 16, 32 };", Pane());
+        Assert.Contains("private static readonly int[] BarChoices = { 8, 16, 32, 64 };", Pane()); // [AC-blend-stem-moves-12] 64 added
         Assert.Contains("private const int DefaultBars = 32;", Pane()); // the pane opens on 32 bars
         Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, DefaultBars);", Method(Pane(), "private void InitBlendPane()"));
     }
@@ -211,7 +211,7 @@ public class BlendQueueWiringTests
         var flyout = list.Descendants(Ns + "MenuFlyout").Single();
         Assert.Equal("BlendRowMenu_Opening", (string?)flyout.Attribute("Opening"));
         var items = flyout.Elements(Ns + "MenuFlyoutItem").ToList();
-        Assert.Equal(new[] { "Filter", "MoveUp", "MoveDown", "Remove" }, items.Select(i => (string?)i.Attribute("Tag")));
+        Assert.Equal(new[] { "Filter", "MoveUp", "MoveDown", "Stems", "Remove" }, items.Select(i => (string?)i.Attribute("Tag")));
         Assert.All(items, i => Assert.Equal("BlendRowMenuItem_Click", (string?)i.Attribute("Click")));
         Assert.All(items, i => Assert.Null(i.Attribute(X + "Name")));
 
