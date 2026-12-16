@@ -392,10 +392,17 @@ namespace Pickles_Playlist_Editor.Utils
                 if (File.Exists(target))
                     throw new InvalidOperationException($"'{file.TargetRelative}' already exists in this mod.");
 
-                byte[] bytes = File.ReadAllBytes(source);
+                byte[] bytes;
                 // Re-checked here: the preview may be older than the file.
-                if (file.GamePath.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase) && DanceEffectCarry.RequestsSound(bytes))
-                    throw new InvalidOperationException($"'{file.GamePath}' now plays its own sound; add the dance again.");
+                if (file.GamePath.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (new FileInfo(source).Length > DanceEffectCarry.MaxAvfxBytes)
+                        throw new InvalidOperationException(
+                            $"'{file.GamePath}' is now larger than {DanceEffectCarry.MaxAvfxBytes / (1024 * 1024)} MB; add the dance again.");
+                    bytes = DanceEffectCarry.CarriedAvfxBytes(File.ReadAllBytes(source), out _)
+                        ?? throw new InvalidOperationException($"'{file.GamePath}' now plays its own sound; add the dance again.");
+                }
+                else bytes = File.ReadAllBytes(source);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 PenumbraMeta.AtomicWrite(target, bytes);
