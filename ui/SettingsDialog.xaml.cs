@@ -45,6 +45,8 @@ namespace Pickles_Playlist_Editor
                 FadeWithDistanceCheckBox.IsChecked = Settings.FadeWithDistance;
                 AutoReloadCheckBox.IsChecked = Settings.AutoReloadMod;
                 FadeBackgroundMusicCheckBox.IsChecked = Settings.FadeBackgroundMusic;
+                NameFromTagsCheckBox.IsChecked = Settings.NameSongsFromTags;
+                ToolTipService.SetToolTip(NameFromTagsCheckBox, AppStrings.Get("NameFromTags_Tip"));
                 ShowBpmInNameCheckBox.IsChecked = Settings.ShowBpmInName;
                 ShowKeyInNameCheckBox.IsChecked = Settings.ShowKeyInName;
                 ShowCamelotInNameCheckBox.IsChecked = Settings.ShowCamelotInName;
@@ -636,6 +638,7 @@ namespace Pickles_Playlist_Editor
                 || Settings.ShowLengthInName != (ShowLengthInNameCheckBox.IsChecked == true)
                 || Settings.ShowEnergyInName != (ShowEnergyInNameCheckBox.IsChecked == true);
 
+            Settings.NameSongsFromTags = NameFromTagsCheckBox.IsChecked == true; // new imports only: no library rename
             Settings.ShowBpmInName = ShowBpmInNameCheckBox.IsChecked == true;
             Settings.ShowKeyInName = ShowKeyInNameCheckBox.IsChecked == true;
             Settings.ShowCamelotInName = ShowCamelotInNameCheckBox.IsChecked == true;

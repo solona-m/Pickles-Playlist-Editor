@@ -31,6 +31,26 @@ namespace Pickles_Playlist_Editor.Utils
             return result;
         }
 
+        /// <summary>An ffmetadata file body (write it as UTF-8 without a BOM): keys and values escaped, so any text is data.</summary>
+        public static string Write(IEnumerable<KeyValuePair<string, string>> fields)
+        {
+            var sb = new StringBuilder(";FFMETADATA1\n");
+            // ffmpeg reads a line ending in an escaped "\" as continued, so a trailing "\" would swallow the next key
+            foreach (var (k, v) in fields) sb.Append(Esc(k.TrimEnd('\\'))).Append('=').Append(Esc(v.TrimEnd('\\'))).Append('\n');
+            return sb.ToString();
+        }
+
+        private static string Esc(string s)
+        {
+            var sb = new StringBuilder(s.Length);
+            foreach (char c in s)
+            {
+                if (c is '\\' or '=' or ';' or '#' or '\n' or '\r') sb.Append('\\');
+                sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
         private static string StripCr(string s) => s.EndsWith('\r') ? s[..^1] : s;
 
         // An odd number of trailing backslashes: the last one escapes the newline.

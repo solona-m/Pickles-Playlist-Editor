@@ -81,6 +81,7 @@
 
         <StackPanel Spacing="8">
             <TextBlock x:Uid="SongNameDetailsLabel" Style="{StaticResource SettingsSectionHeaderStyle}" Text="Show In Song Names"/>
+            <CheckBox x:Name="NameFromTagsCheckBox" x:Uid="NameFromTagsCheckBox" Content="Name new songs from their tags (Title - Artist)" IsChecked="True"/>
             <CheckBox x:Name="ShowBpmInNameCheckBox" x:Uid="ShowBpmInNameCheckBox" Content="BPM" IsChecked="True"/>
             <CheckBox x:Name="ShowKeyInNameCheckBox" x:Uid="ShowKeyInNameCheckBox" Content="Musical key" IsChecked="True"/>
             <CheckBox x:Name="ShowCamelotInNameCheckBox" x:Uid="ShowCamelotInNameCheckBox" Content="Camelot number" IsChecked="True"/>

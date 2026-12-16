@@ -49,6 +49,9 @@ namespace Pickles_Playlist_Editor
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
+            var renameFromTags = new MenuFlyoutItem { Text = AppStrings.Menu_RenameFromTags };
+            renameFromTags.Click += RenameFromTagsMenuItem_Click;
+            flyout.Items.Add(renameFromTags);
             flyout.Items.Add(new MenuFlyoutSeparator());
             _addToBlendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_AddToBlend };
             _addToBlendMenuItem.Click += AddToBlendMenuItem_Click;
@@ -74,6 +77,9 @@ namespace Pickles_Playlist_Editor
             var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
             backfill.Click += BackfillTagsMenuItem_Click;
             flyout.Items.Add(backfill);
+            var renameFromTags = new MenuFlyoutItem { Text = AppStrings.Menu_RenameFromTags };
+            renameFromTags.Click += RenameFromTagsMenuItem_Click;
+            flyout.Items.Add(renameFromTags);
             return flyout;
         }
 

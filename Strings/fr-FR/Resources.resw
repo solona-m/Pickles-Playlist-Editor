@@ -725,4 +725,32 @@ Voulez-vous continuer ?</value></data>
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Liste</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0} : {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Nommer les nouvelles chansons d'après leurs tags (Titre - Artiste)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Les nouveaux imports sont nommés « Titre - Artiste » d'après les tags du fichier, l'ordre que lit Cue-cumber. Les chansons sans tag de titre gardent le nom du fichier. Les chansons existantes ne sont pas renommées ; utilisez « Renommer d'après les tags… » pour elles.</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Renommer d'après les tags…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Renommer d'après les tags</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} chansons sur {1} seront renommées « Titre - Artiste » d'après leurs tags. BPM, tonalité, énergie et durée restent dans les noms.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Les files de Cue-cumber, les files enregistrées et l'énergie réglée à la main suivent les noms des chansons : les chansons renommées en sortent.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>« Renommer et enregistrer les tags dans les chansons » écrit aussi le titre, l'artiste et l'album dans les fichiers, sans réencodage. Ces fichiers changent, donc les outils de synchronisation les renvoient. Les originaux sont d'abord sauvegardés dans {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Renommer</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Renommer et enregistrer les tags dans les chansons</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Aucune de ces chansons n'a de tag de titre, d'artiste ou d'album : il n'y a rien à renommer. Pour les chansons importées avant que les tags soient gardés, essayez d'abord « Compléter les tags depuis un dossier… ».</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Renommer d'après les tags ou Compléter les tags est déjà en cours. Réessayez quand ce sera terminé.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>hors du dossier du mod, ignorée</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Lecture des tags des chansons…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Enregistrement des tags dans la chanson {0} sur {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} chansons sur {1} renommées.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} n'avaient pas de tag de titre utilisable et gardent leur nom.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} avaient déjà le nom de leurs tags.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} gardent leur nom : une autre chanson de la playlist porte déjà ce nom.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} ont été renommées, déplacées ou supprimées entre-temps et laissées telles quelles.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags enregistrés dans {0} fichiers de chansons.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} fichiers de chansons avaient déjà ces tags.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} fichiers de chansons sont des fichiers du jeu ou anciens qui ne prennent pas de tags, et sont restés tels quels.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} fichiers de chansons n'ont pas pu être réécrits sans changer l'audio ou leurs autres tags, et sont restés tels quels.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} fichiers de chansons ont changé entre-temps et sont restés tels quels.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>Les fichiers originaux des chansons sont sauvegardés dans {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>Pour annuler, recopiez le contenu du dossier daté par-dessus le dossier du mod avant de déplacer ou renommer des playlists.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Arrêté avant la fin : le dossier du mod a changé ou l'application se ferme.</value></data>
 </root>

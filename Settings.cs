@@ -923,6 +923,13 @@ namespace Pickles_Playlist_Editor
             set => WriteNameFlag("ShowEnergyInName", value);
         }
 
+        /// <summary>New imports are named "Title - Artist" from their tags (default on); existing names never change.</summary>
+        public static bool NameSongsFromTags
+        {
+            get => ReadNameFlag("NameSongsFromTags");
+            set => WriteNameFlag("NameSongsFromTags", value);
+        }
+
         private static bool ReadNameFlag(string name)
         {
             try

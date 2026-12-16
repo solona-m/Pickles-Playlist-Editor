@@ -9,8 +9,8 @@ namespace Pickles_Playlist_Editor.Utils
     {
         // One encode: padding and (optionally) normalization share the same filter chain.
         // Tags are dropped: large ones (e.g. Serato DJ data) bloat the Vorbis header and play silent in game.
-        // Artist, album and comment-type tags are read into SongTagCache instead (#20).
-        // The loop tags ImportOgg reads are carried over.
+        // Only a cleaned, byte-capped title, artist and album go back in, through an ffmetadata file; comment-type
+        // tags are read into SongTagCache instead (#20). The loop tags ImportOgg reads are carried over.
         // allowTrimSilence=false: the caller has already trimmed (a blend), so skip the whole-stream areverse pass.
         public static void ConvertToOgg(string sourcePath, string oggName, bool normalize, bool allowTrimSilence = true)
         {
@@ -18,7 +18,53 @@ namespace Pickles_Playlist_Editor.Utils
             string filter = "apad=pad_dur=5";
             if (normalize) filter = BuildNormalizeFilter(sourcePath, allowTrimSilence) + "," + filter;
             filter = StereoCap + "," + filter;
-            Run($"-i \"{sourcePath}\" -vn -map_metadata -1{LoopTagArgs(sourcePath)} -acodec libvorbis -f ogg -q:a 7 -af \"{filter}\" \"{oggName}\"");
+            var fields = SourceFields(sourcePath);
+            var (input, map, tagFile) = TagInputArgs(fields);
+            try
+            {
+                Run($"-i \"{sourcePath}\"{input} -vn -map_metadata -1{map}{LoopTagArgs(fields)} -acodec libvorbis -f ogg -q:a 7 -af \"{filter}\" \"{oggName}\"");
+            }
+            finally
+            {
+                if (tagFile != null) try { File.Delete(tagFile); } catch { }
+            }
+        }
+
+        // The source's global tags, read once per encode; a failed read only costs the tags.
+        private static IReadOnlyList<KeyValuePair<string, string>> SourceFields(string sourcePath)
+        {
+            try { return ReadFfMetadata(sourcePath); }
+            catch (Exception ex)
+            {
+                Logger.LogWarn("Could not read tags from '{File}': {Error}", Path.GetFileName(sourcePath), ex.Message);
+                return [];
+            }
+        }
+
+        /// <summary>The ffmetadata input and map for the cleaned title/artist/album, or empty when there are none.</summary>
+        internal static (string Input, string Map, string? TempFile) TagInputArgs(IReadOnlyList<KeyValuePair<string, string>> fields)
+        {
+            var embed = SongTagNaming.ForEmbed(Tools.SourceTagReader.FromFields(fields));
+            var pairs = EmbedPairs(embed);
+            if (pairs.Count == 0) return ("", "", null);
+            string tmp = WriteMetaFile(pairs, "pickles-tags-");
+            return ($" -f ffmetadata -i \"{tmp}\"", " -map_metadata 1", tmp);
+        }
+
+        private static List<KeyValuePair<string, string>> EmbedPairs(SongTags embed)
+        {
+            var pairs = new List<KeyValuePair<string, string>>();
+            if (embed.Title.Length > 0) pairs.Add(new("TITLE", embed.Title));
+            if (embed.Artist.Length > 0) pairs.Add(new("ARTIST", embed.Artist));
+            if (embed.Album.Length > 0) pairs.Add(new("ALBUM", embed.Album));
+            return pairs;
+        }
+
+        private static string WriteMetaFile(IEnumerable<KeyValuePair<string, string>> pairs, string prefix)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N") + ".txt");
+            File.WriteAllText(tmp, FfMetadata.Write(pairs), new System.Text.UTF8Encoding(false));
+            return tmp;
         }
 
         // Plain transcode to Vorbis: no padding or normalization, so it plays what the game plays.
@@ -42,12 +88,12 @@ namespace Pickles_Playlist_Editor.Utils
             length is { } d && d + d > TranscodeTimeout ? d + d : TranscodeTimeout;
 
         // " -metadata LoopStart=N -metadata LoopEnd=N" for whichever the source has, else "".
-        private static string LoopTagArgs(string sourcePath)
+        private static string LoopTagArgs(IReadOnlyList<KeyValuePair<string, string>> fields)
         {
             try
             {
                 string args = "";
-                foreach (var (rawKey, rawValue) in ReadFfMetadata(sourcePath))
+                foreach (var (rawKey, rawValue) in fields)
                 {
                     string key = rawKey.Trim();
                     if (!long.TryParse(rawValue.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long samples))
@@ -61,7 +107,7 @@ namespace Pickles_Playlist_Editor.Utils
             }
             catch (Exception ex)
             {
-                Logger.LogWarn("Could not read loop tags from '{File}': {Error}", sourcePath, ex.Message);
+                Logger.LogWarn("Could not read loop tags: {Error}", ex.Message);
                 return "";
             }
         }

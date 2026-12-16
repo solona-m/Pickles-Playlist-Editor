@@ -725,4 +725,32 @@ Möchtest du fortfahren?</value></data>
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Liste</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Neue Songs nach ihren Tags benennen (Titel - Interpret)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Neue Importe heißen „Titel - Interpret“ nach den Tags der Songdatei, in der Reihenfolge, die Cue-cumber liest. Songs ohne Titel-Tag behalten den Dateinamen. Vorhandene Songs werden nicht umbenannt; dafür gibt es „Aus Tags umbenennen…“.</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Aus Tags umbenennen…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Aus Tags umbenennen</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} von {1} Songs werden nach ihren Tags in „Titel - Interpret“ umbenannt. BPM, Tonart, Energie und Länge bleiben im Namen.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber-Warteschlangen, gespeicherte Warteschlangen und von Hand gesetzte Energie richten sich nach Songnamen, umbenannte Songs fallen dort heraus.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>„Umbenennen und Tags in die Songs schreiben“ schreibt Titel, Interpret und Album auch in die Songdateien, ohne neu zu kodieren. Diese Dateien ändern sich, Sync-Tools laden sie also erneut hoch. Die Originale werden vorher gesichert in {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Umbenennen</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Umbenennen und Tags in die Songs schreiben</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Keiner dieser Songs hat einen Titel-, Interpret- oder Album-Tag, es gibt also nichts umzubenennen. Für Songs, die importiert wurden, bevor Tags gespeichert wurden, zuerst „Tags aus Ordner ergänzen…“ versuchen.</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>„Aus Tags umbenennen“ oder „Tags ergänzen“ läuft bereits. Versuche es erneut, wenn es fertig ist.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>außerhalb des Mod-Ordners, übersprungen</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Song-Tags werden gelesen…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Tags werden in Song {0} von {1} geschrieben…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} von {1} Songs umbenannt.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} hatten keinen brauchbaren Titel-Tag und behalten ihren Namen.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} hatten ihren Tag-Namen schon.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} behalten ihren Namen: ein anderer Song in der Playlist heißt schon so.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} wurden währenddessen umbenannt, verschoben oder gelöscht und blieben unverändert.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags in {0} Songdateien geschrieben.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} Songdateien hatten diese Tags schon.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} Songdateien sind Spiel- oder ältere Dateien ohne Platz für Tags und blieben unverändert.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} Songdateien ließen sich nicht ohne Änderung am Ton oder an ihren anderen Tags umschreiben und blieben unverändert.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} Songdateien haben sich währenddessen geändert und blieben unverändert.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>Die originalen Songdateien sind gesichert in {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>Zum Rückgängigmachen den Inhalt des datierten Ordners zurück über den Mod-Ordner kopieren, bevor Playlists verschoben oder umbenannt werden.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vorzeitig beendet: Der Mod-Ordner hat sich geändert oder die App wird geschlossen.</value></data>
 </root>

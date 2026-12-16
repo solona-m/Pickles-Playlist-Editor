@@ -68,8 +68,8 @@ public sealed class SourceTagsAiMarkerFfmpegTests : IDisposable
         Assert.Equal("", t.Value.AiTool);
     }
 
-    [Fact] // [AC-gh-20-source-tags-ai-marker-1] [AC-gh-20-source-tags-ai-marker-2]
-    public void Import_ConvertedScdIsTagFree_ButSourceTagsCaptured()
+    [Fact] // [AC-name-from-tags-1] [AC-gh-20-source-tags-ai-marker-1] [AC-gh-20-source-tags-ai-marker-2] [EDGE-name-from-tags-45]
+    public void Import_ConvertedScdHasOnlyCleanTags_ButSourceTagsCaptured()
     {
         string src = SourceFiles.Make(_fx, "hc", ".m4a", Abc + "\ncomment=" + SourceFiles.Esc(SourceFiles.HolyCrit));
         string ogg = _fx.PathFor("hc-out.ogg");
@@ -77,9 +77,10 @@ public sealed class SourceTagsAiMarkerFfmpegTests : IDisposable
         string scd = TaggedScd.Wrap(_fx, ogg, "hc-out");
         byte[] bytes = File.ReadAllBytes(scd);
         var fromScd = SongTagReader.FromScdBytes(bytes);
-        Assert.Equal(SongTags.None, fromScd);
+        Assert.Equal(new SongTags("Emotional Oranges", "West Coast Love", "Song Title"), fromScd);
+        Assert.Subset(new HashSet<string> { "TITLE", "ARTIST", "ALBUM", "LOOPSTART", "LOOPEND", "ENCODER" }, CommentKeys(ogg));
         string text = System.Text.Encoding.UTF8.GetString(bytes);
-        foreach (var s in new[] { "Emotional Oranges", "made with suno", "handler_name", "major_brand" })
+        foreach (var s in new[] { "made with suno", "handler_name", "major_brand" })
             Assert.DoesNotContain(s, text, StringComparison.OrdinalIgnoreCase);
 
         var captured = SourceTagReader.ForImport(src, SourceTagReader.Read);
@@ -88,6 +89,10 @@ public sealed class SourceTagsAiMarkerFfmpegTests : IDisposable
         Assert.Equal("West Coast Love", captured.Value.Album);
         Assert.Equal("Suno", captured.Value.AiTool);
     }
+
+    /// <summary>Every Vorbis comment key, upper-cased, straight from the comment header.</summary>
+    internal static HashSet<string> CommentKeys(string ogg) =>
+        VorbisComments.Read(File.ReadAllBytes(ogg))!.Select(kv => kv.Key.ToUpperInvariant()).ToHashSet();
 
     // by name: NVorbis 0.10's Tags.All throws
     private static Dictionary<string, string> OggTags(string ogg)
@@ -98,21 +103,22 @@ public sealed class SourceTagsAiMarkerFfmpegTests : IDisposable
             .ToDictionary(k => k, k => r.Tags.GetTagSingle(k));
     }
 
-    [Fact] // [AC-gh-20-source-tags-ai-marker-2] [EDGE-gh-20-source-tags-ai-marker-4]
-    public void ConvertToOgg_KeepsLoopTagsOnly()
+    [Fact] // [AC-name-from-tags-1] [EDGE-gh-20-source-tags-ai-marker-4]
+    public void ConvertToOgg_KeepsLoopAndCleanTagsOnly()
     {
-        string src = SourceFiles.Make(_fx, "loop", ".flac", "artist=Someone\nLoopStart=1000\nLoopEnd=50000");
+        string src = SourceFiles.Make(_fx, "loop", ".flac", "artist=Someone\ngenre=Pop\nLoopStart=1000\nLoopEnd=50000");
         string ogg = _fx.PathFor("loop-out.ogg");
         FFMpeg.ConvertToOgg(src, ogg, false);
         var tags = OggTags(ogg);
         Assert.Equal("1000", tags["LOOPSTART"]);
         Assert.Equal("50000", tags["LOOPEND"]);
-        Assert.False(tags.ContainsKey("ARTIST"));
+        Assert.Equal("Someone", tags["ARTIST"]);
+        Assert.DoesNotContain("GENRE", CommentKeys(ogg));
     }
 
     private const string Lyrics = "[Verse]\nfirst line\n;semi line\n#hash line\n[Chorus]\nsecond line";
 
-    [Fact] // [AC-gh-20-source-tags-ai-marker-2] [EDGE-gh-20-source-tags-ai-marker-4]
+    [Fact] // [AC-name-from-tags-1] [EDGE-gh-20-source-tags-ai-marker-4]
     public void ConvertToOgg_LoopStartAfterBracketLyrics_StillCarried()
     {
         string src = SourceFiles.Make(_fx, "lyr", ".flac", "artist=Someone\ncomment=" + SourceFiles.Esc(Lyrics) + "\nLoopStart=1234\nLoopEnd=56789");
@@ -121,7 +127,8 @@ public sealed class SourceTagsAiMarkerFfmpegTests : IDisposable
         var tags = OggTags(ogg);
         Assert.Equal("1234", tags["LOOPSTART"]);
         Assert.Equal("56789", tags["LOOPEND"]);
-        Assert.False(tags.ContainsKey("ARTIST"));
+        Assert.Equal("Someone", tags["ARTIST"]);
+        Assert.DoesNotContain("COMMENT", CommentKeys(ogg));
     }
 
     [Fact] // [EDGE-gh-20-source-tags-ai-marker-4]
@@ -740,13 +747,19 @@ public sealed class SourceTagsAiMarkerWiringTests
         return src[start..];
     }
 
-    [Fact] // [AC-gh-20-source-tags-ai-marker-2] [AC-gh-20-source-tags-ai-marker-9]
+    [Fact] // [AC-name-from-tags-1] [AC-name-from-tags-2] [AC-gh-20-source-tags-ai-marker-9]
     public void FFMpeg_StripsMetadata_MetadataRunsBounded()
     {
         string f = Src("Utils/FFMpeg.cs");
-        Assert.Contains("-map_metadata -1", Method(f, "public static void ConvertToOgg("));
+        string convert = Method(f, "public static void ConvertToOgg(");
+        Assert.Contains("-map_metadata -1", convert);
+        Assert.Contains("TagInputArgs(fields)", convert);
+        string tagArgs = Method(f, "internal static (string Input, string Map, string? TempFile) TagInputArgs(");
+        Assert.Contains("-f ffmetadata -i", tagArgs);
+        Assert.Contains("-map_metadata 1", tagArgs);
+        Assert.Contains("SongTagNaming.ForEmbed(", tagArgs);
         Assert.Contains("-map_metadata -1", Method(f, "public static void TranscodeToOgg("));
-        Assert.Contains("ReadFfMetadata(", Method(f, "private static string LoopTagArgs("));
+        Assert.Contains("ReadFfMetadata(", Method(f, "private static IReadOnlyList<KeyValuePair<string, string>> SourceFields("));
         Assert.Contains("TimeSpan.FromSeconds(15)", Method(f, "internal static IReadOnlyList<KeyValuePair<string, string>> ReadFfMetadata("));
         string run = Method(f, "private static string Run(");
         Assert.Contains("Kill(entireProcessTree: true)", run);
