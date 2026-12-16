@@ -682,6 +682,7 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
                 case "body": b[p.Offset + p.Length - 1] ^= 0xFF; break; // the last body byte; CRC left stale
                 case "granule": b[p.Offset + 6] ^= 0x01; break;
                 case "lacing": // same total length, other packet boundaries
+                    p = l.AudioPages.First(q => Enumerable.Range(0, b[q.Offset + 26] - 1).Any(i => b[q.Offset + 27 + i] != b[q.Offset + 28 + i]));
                     int laces = p.Offset + 27, n = b[p.Offset + 26];
                     int k = Enumerable.Range(0, n - 1).First(i => b[laces + i] != b[laces + i + 1]);
                     (b[laces + k], b[laces + k + 1]) = (b[laces + k + 1], b[laces + k]);
@@ -892,6 +893,7 @@ public sealed class NameFromTagsWiringTests
             "using (snapshots.Enter()) pl.Save();", "_backfilledPlaylists.Remove(pl);", "StatsRename.Revert(changes);", "UpdateStatsNodes(pl, changes);");
         Assert.Contains("catch (OperationCanceledException) { stopped = true; }", f);
         Assert.Contains("!t.playlist.IsVFXGroup()", f);
+        Assert.Contains("if (_tagRenameRunning) { await ShowDialogAsync(", Src("ui/MainWindow.Backfill.cs")); // the guard works both ways
     }
 
     [Fact] // [AC-name-from-tags-6] [EDGE-name-from-tags-19] [EDGE-name-from-tags-20]
