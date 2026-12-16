@@ -28,6 +28,25 @@ namespace Pickles_Playlist_Editor.Utils
 
         public int UprightHeight => QuarterTurns % 2 == 0 ? Rect.Height : Rect.Width;
 
+        /// <summary>The shape the game shows, when it is not the stored one (0 = the rect's own).</summary>
+        public int DisplayWidth { get; init; }
+        public int DisplayHeight { get; init; }
+
+        /// <summary>Written opaque: the picture replaces the texture's alpha instead of keeping it.</summary>
+        public bool Opaque { get; init; }
+
+        /// <summary>Part of the V6 booth (Venue Setup and Street Sessions), not the V5 table.</summary>
+        public bool V6 { get; init; }
+
+        /// <summary>Only shows while the option that maps it is on, so the card names that option.</summary>
+        public bool NamesOption { get; init; }
+
+        /// <summary>When set, only game paths under this folder count, and the disk name is no fallback.</summary>
+        public string GameDirectory { get; init; } = string.Empty;
+
+        public int ShownWidth => DisplayWidth > 0 ? DisplayWidth : UprightWidth;
+        public int ShownHeight => DisplayHeight > 0 ? DisplayHeight : UprightHeight;
+
         /// <summary>
         /// Fits the picture to the panel and turns it into the texture's own orientation.
         ///
@@ -37,9 +56,24 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public BgraImage ToTextureSpace(BgraImage picture, FitMode fit)
         {
-            var upright = ImageOps.FitTo(picture, UprightWidth, UprightHeight, fit);
+            var upright = ImageOps.FitTo(picture, ShownWidth, ShownHeight, fit, UprightWidth, UprightHeight);
+            if (Opaque) upright = ImageOps.FlattenOntoBlack(upright);
             return ImageOps.Rotate(upright, -QuarterTurns);
         }
+
+        /// <summary>An upright read-back at the shape the game shows; opaque surfaces drawn on black.</summary>
+        public BgraImage ToShown(BgraImage upright)
+        {
+            var shown = upright.Width == ShownWidth && upright.Height == ShownHeight
+                ? upright : ImageOps.Resize(upright, ShownWidth, ShownHeight);
+            return Opaque ? ImageOps.FlattenOntoBlack(shown) : shown;
+        }
+
+        /// <summary>True for a picture already squashed to the stored shape, which wants Stretch.</summary>
+        public bool LooksPreSquashed(int width, int height) =>
+            width > 0 && height > 0
+            && (long)ShownWidth * UprightHeight != (long)ShownHeight * UprightWidth
+            && (long)width * UprightHeight == (long)height * UprightWidth;
     }
 
     /// <summary>A surface located in a real mod, with the file backing it.</summary>
@@ -62,11 +96,19 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public bool IsCustomised { get; set; }
 
+        /// <summary>The option whose mapping this file came from; empty for default data.</summary>
+        public string OptionGroup { get; init; } = string.Empty;
+        public string OptionName { get; init; } = string.Empty;
+
+        /// <summary>The option that must be on for this picture to show, when the surface says so.</summary>
+        public (string Group, string Option)? RequiredOption =>
+            Surface.NamesOption && OptionGroup.Length > 0 ? (OptionGroup, OptionName) : null;
+
         public override string ToString() => $"{Surface.Key} -> {Relative}";
     }
 
-    /// <summary>Why a surface could not be found in the chosen mod.</summary>
-    internal sealed record DjTextureProblem(DjTextureSurface Surface, string Reason);
+    /// <summary>Why a surface could not be found in the chosen mod. Unreferenced: the mod never names it.</summary>
+    internal sealed record DjTextureProblem(DjTextureSurface Surface, string Reason, bool Unreferenced = false);
 
     /// <summary>A mod in the Penumbra folder that holds at least one of these pictures.</summary>
     internal sealed record DjTextureModCandidate(string Name, string Folder, int SurfaceCount)
@@ -108,7 +150,25 @@ namespace Pickles_Playlist_Editor.Utils
             new("table", "eq55.atex", 1024, 1024, new TexRect(165, 398, 440, 289), 2),
             new("laptop", "eq3.atex", 4096, 4096, new TexRect(2993, 2759, 387, 656), 1),
             new("lidlogo", "eq3.atex", 4096, 4096, new TexRect(3109, 3660, 196, 196), 1),
+
+            // The V6 booth (DJ Pickles V6.43). The big screen is the "v6 Custom Screen" front panel:
+            // shown 4:1 but stored 2:1, and its alpha is a logo mask, so it is written opaque.
+            new("screen", "custom_screen.atex", 2048, 1024, new TexRect(0, 0, 2048, 1024), 0)
+            {
+                DisplayWidth = 2048, DisplayHeight = 512, Opaque = true, V6 = true, NamesOption = true,
+                GameDirectory = "vfx/dj_display/",
+            },
+            new("v6laptop", "black_laptop.atex", 2048, 2048, new TexRect(1108, 840, 816, 460), 0)
+            {
+                V6 = true, GameDirectory = "vfx/dj_display/",
+            },
         };
+
+        /// <summary>Whether the V6 booth section means anything for this mod.</summary>
+        public static bool ShowsV6Booth(IEnumerable<DjTextureTarget> targets, IEnumerable<DjTextureProblem> problems) =>
+            targets.Any(t => t.Surface.V6) || problems.Any(p => p.Surface.V6 && !p.Unreferenced);
+
+        private readonly record struct Mapping(string GamePath, string Relative, string Group, string Option);
 
         /// <summary>
         /// Every mod in the Penumbra folder that actually holds one of these pictures, best first.
@@ -164,61 +224,102 @@ namespace Pickles_Playlist_Editor.Utils
             // common\4\eq55.atex but asks the game for it as vfx/atex/eq56.atex, so a lookup on the
             // game path alone misses a table that is plainly there. The game path is still tried
             // first: it is what the effect actually references, and the file on disk is only storage.
-            var byGamePath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            var byDiskName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // Every mapping is kept, in manifest order: V6.43 maps the big screen twice, the Off
+            // option's 256x64 blank first, and only the On option's file is the real screen.
+            var byGamePath = new Dictionary<string, List<Mapping>>(StringComparer.OrdinalIgnoreCase);
+            var byDiskName = new Dictionary<string, List<Mapping>>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var option in PenumbraOptions.Read(modRoot))
             {
+                string group = option.IsDefaultData ? string.Empty : option.GroupName;
+                string name = option.IsDefaultData ? string.Empty : option.Name;
                 foreach (var (gamePath, relative) in option.Files)
                 {
-                    string gameName = gamePath[(gamePath.LastIndexOf('/') + 1)..];
-                    if (!byGamePath.ContainsKey(gameName)) byGamePath[gameName] = relative;
-
-                    string diskName = relative[(relative.LastIndexOfAny(new[] { '\\', '/' }) + 1)..];
-                    if (!byDiskName.ContainsKey(diskName)) byDiskName[diskName] = relative;
+                    var mapping = new Mapping(gamePath, relative, group, name);
+                    Add(byGamePath, gamePath[(gamePath.LastIndexOf('/') + 1)..], mapping);
+                    Add(byDiskName, relative[(relative.LastIndexOfAny(new[] { '\\', '/' }) + 1)..], mapping);
                 }
             }
 
             foreach (var surface in Surfaces)
             {
-                if (!byGamePath.TryGetValue(surface.FileName, out string? relative)
-                    && !byDiskName.TryGetValue(surface.FileName, out relative))
+                var candidates = Candidates(surface, byGamePath, byDiskName);
+                if (candidates.Count == 0)
                 {
-                    problems.Add(new DjTextureProblem(surface, $"This mod has no {surface.FileName}."));
+                    problems.Add(new DjTextureProblem(surface, $"This mod has no {surface.FileName}.", Unreferenced: true));
                     continue;
                 }
 
-                // Pasting overwrites this file, so it must be inside the mod.
-                string? full = ModPath.ResolveInside(modRoot, relative);
-                if (full == null)
+                // The first mapping whose file passes every check wins; one that fails is never written.
+                DjTextureTarget? target = null;
+                string? firstReason = null, namedReason = null;
+                foreach (var mapping in candidates)
                 {
-                    problems.Add(new DjTextureProblem(surface, $"The mod lists {relative}, which is outside the mod folder."));
-                    continue;
-                }
-                if (!File.Exists(full))
-                {
-                    problems.Add(new DjTextureProblem(surface,
-                        $"The mod lists {relative} but that file is not there."));
-                    continue;
+                    string? reason = Check(modRoot, mapping.Relative, surface, out string? full);
+                    if (reason == null)
+                    {
+                        target = new DjTextureTarget
+                        {
+                            Surface = surface,
+                            ModName = modName,
+                            FullPath = full!,
+                            Relative = mapping.Relative,
+                            OptionGroup = mapping.Group,
+                            OptionName = mapping.Option,
+                        };
+                        break;
+                    }
+                    firstReason ??= reason;
+                    if (namedReason == null && string.Equals(DiskName(mapping.Relative), surface.FileName,
+                            StringComparison.OrdinalIgnoreCase))
+                        namedReason = reason;
                 }
 
-                string? reason = Verify(full, surface);
-                if (reason != null)
-                {
-                    problems.Add(new DjTextureProblem(surface, reason));
-                    continue;
-                }
-
-                found.Add(new DjTextureTarget
-                {
-                    Surface = surface,
-                    ModName = modName,
-                    FullPath = full,
-                    Relative = relative,
-                });
+                if (target != null) found.Add(target);
+                else problems.Add(new DjTextureProblem(surface, namedReason ?? firstReason!));
             }
 
             return found;
+        }
+
+        private static void Add(Dictionary<string, List<Mapping>> index, string key, Mapping mapping)
+        {
+            if (!index.TryGetValue(key, out var list)) index[key] = list = new List<Mapping>();
+            list.Add(mapping);
+        }
+
+        private static string DiskName(string relative) => relative[(relative.LastIndexOfAny(new[] { '\\', '/' }) + 1)..];
+
+        /// <summary>Game-path matches then disk-name matches, each file once, in manifest order.</summary>
+        private static List<Mapping> Candidates(DjTextureSurface surface,
+            Dictionary<string, List<Mapping>> byGamePath, Dictionary<string, List<Mapping>> byDiskName)
+        {
+            var result = new List<Mapping>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            bool scoped = surface.GameDirectory.Length > 0;
+
+            if (byGamePath.TryGetValue(surface.FileName, out var games))
+                foreach (var mapping in games)
+                    if ((!scoped || mapping.GamePath.Replace('\\', '/').StartsWith(surface.GameDirectory,
+                            StringComparison.OrdinalIgnoreCase)) && seen.Add(mapping.Relative))
+                        result.Add(mapping);
+
+            // A generic name like custom_screen.atex is no evidence on disk alone; eq55 is.
+            if (!scoped && byDiskName.TryGetValue(surface.FileName, out var disks))
+                foreach (var mapping in disks)
+                    if (seen.Add(mapping.Relative)) result.Add(mapping);
+
+            return result;
+        }
+
+        /// <summary>Null when this mapping's file is one to edit, else why not.</summary>
+        private static string? Check(string modRoot, string relative, DjTextureSurface surface, out string? full)
+        {
+            // Pasting overwrites this file, so it must be inside the mod.
+            full = ModPath.ResolveInside(modRoot, relative);
+            if (full == null) return $"The mod lists {relative}, which is outside the mod folder.";
+            if (!File.Exists(full)) return $"The mod lists {relative} but that file is not there.";
+            return Verify(full, surface);
         }
 
         /// <summary>Whether this file is the texture the surface expects, or a sentence saying it is not.</summary>

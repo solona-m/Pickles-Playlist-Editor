@@ -15,8 +15,11 @@
         <x:Double x:Key="ContentDialogMaxWidth">1120</x:Double>
     </ContentDialog.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="560">
+    <!-- The status line sits outside the scroll area, so it stays in view while the user is
+         scrolled down to the V6 cards. -->
     <StackPanel Spacing="10" Width="1060">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="560">
+    <StackPanel Spacing="10">
 
         <!-- The pictures live in the VFX mod, not the music mod this app otherwise edits. Named at
              the top for the same reason the dances dialog names it: editing the wrong mod is the
@@ -178,10 +181,104 @@
                     </StackPanel>
                 </Border>
             </Grid>
-        </StackPanel>
 
-        <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity="0.9"/>
+            <!-- The V6 booth (Venue Setup and Street Sessions), shown only for a mod that has it. -->
+            <StackPanel x:Name="V6Section" Spacing="10" Visibility="Collapsed">
+            <TextBlock x:Uid="V6SectionTitle" Text="V6 booth (Venue Setup and Street Sessions)" FontWeight="SemiBold"/>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Big screen: the V6 booth front ("v6 Custom Screen"), shown 4:1, so it takes two columns -->
+                <Border Grid.Column="0" Grid.ColumnSpan="2" Padding="12" CornerRadius="6" BorderThickness="1"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Uid="ScreenCardTitle" Text="Big screen" FontWeight="SemiBold"/>
+
+                        <Border x:Name="ScreenDropTarget" Tag="screen" AllowDrop="True"
+                                DragOver="Preview_DragOver" Drop="Preview_Drop"
+                                Height="190" CornerRadius="4" BorderThickness="1"
+                                Background="#FF0B0B0B"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                            <Image x:Name="ScreenPreview" Stretch="Uniform" Margin="6"/>
+                        </Border>
+
+                        <TextBlock x:Name="ScreenState" TextWrapping="Wrap" Opacity="0.8"/>
+                        <TextBlock x:Name="ScreenOptionNote" TextWrapping="Wrap" Opacity="0.8" Visibility="Collapsed"/>
+                        <TextBlock x:Name="ScreenSquashHint" TextWrapping="Wrap" Opacity="0.8" Visibility="Collapsed"/>
+
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="ScreenFit" Grid.Column="0" Width="104" Tag="screen"
+                                      SelectionChanged="Fit_SelectionChanged">
+                                <ComboBoxItem x:Uid="FitFill4" Content="Fill"/>
+                                <ComboBoxItem x:Uid="FitWhole4" Content="Whole"/>
+                                <ComboBoxItem x:Uid="FitStretch4" Content="Stretch"/>
+                            </ComboBox>
+                            <Button x:Name="ScreenChoose" x:Uid="ChooseScreenPictureButton" Grid.Column="1" Tag="screen"
+                                    Click="Choose_Click" HorizontalAlignment="Stretch"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Content="Choose a picture…"/>
+                        </Grid>
+
+                        <Button x:Name="ScreenRestore" x:Uid="RestoreScreenPictureButton" Tag="screen"
+                                Click="Restore_Click" HorizontalAlignment="Stretch"
+                                Content="Put the original back"/>
+                    </StackPanel>
+                </Border>
+                <!-- V6 laptop screen -->
+                <Border Grid.Column="2" Padding="12" CornerRadius="6" BorderThickness="1"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <StackPanel Spacing="8">
+                        <TextBlock x:Uid="V6LaptopCardTitle" Text="V6 laptop screen" FontWeight="SemiBold"/>
+
+                        <Border x:Name="V6LaptopDropTarget" Tag="v6laptop" AllowDrop="True"
+                                DragOver="Preview_DragOver" Drop="Preview_Drop"
+                                Height="190" CornerRadius="4" BorderThickness="1"
+                                Background="#FF0B0B0B"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                            <Image x:Name="V6LaptopPreview" Stretch="Uniform" Margin="6"/>
+                        </Border>
+
+                        <TextBlock x:Name="V6LaptopState" TextWrapping="Wrap" Opacity="0.8"/>
+
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="V6LaptopFit" Grid.Column="0" Width="104" Tag="v6laptop"
+                                      SelectionChanged="Fit_SelectionChanged">
+                                <ComboBoxItem x:Uid="FitFill5" Content="Fill"/>
+                                <ComboBoxItem x:Uid="FitWhole5" Content="Whole"/>
+                                <ComboBoxItem x:Uid="FitStretch5" Content="Stretch"/>
+                            </ComboBox>
+                            <Button x:Name="V6LaptopChoose" x:Uid="ChooseV6LaptopPictureButton" Grid.Column="1" Tag="v6laptop"
+                                    Click="Choose_Click" HorizontalAlignment="Stretch"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Content="Choose a picture…"/>
+                        </Grid>
+
+                        <Button x:Name="V6LaptopRestore" x:Uid="RestoreV6LaptopPictureButton" Tag="v6laptop"
+                                Click="Restore_Click" HorizontalAlignment="Stretch"
+                                Content="Put the original back"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            </StackPanel>
+        </StackPanel>
 
     </StackPanel>
     </ScrollViewer>
+
+    <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity="0.9"/>
+    </StackPanel>
 </ContentDialog>

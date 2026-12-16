@@ -348,6 +348,22 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="FitStretch3.Content" xml:space="preserve"><value>Estirar</value></data>
   <data name="ChooseLidPictureButton.Content" xml:space="preserve"><value>Elegir una imagen…</value></data>
   <data name="RestoreLidPictureButton.Content" xml:space="preserve"><value>Devolver la original</value></data>
+  <data name="V6SectionTitle.Text" xml:space="preserve"><value>Cabina V6 (Venue Setup y Street Sessions)</value></data>
+  <data name="ScreenCardTitle.Text" xml:space="preserve"><value>Pantalla grande</value></data>
+  <data name="V6LaptopCardTitle.Text" xml:space="preserve"><value>Pantalla del portátil V6</value></data>
+  <data name="FitFill4.Content" xml:space="preserve"><value>Llenar</value></data>
+  <data name="FitWhole4.Content" xml:space="preserve"><value>Entera</value></data>
+  <data name="FitStretch4.Content" xml:space="preserve"><value>Estirar</value></data>
+  <data name="FitFill5.Content" xml:space="preserve"><value>Llenar</value></data>
+  <data name="FitWhole5.Content" xml:space="preserve"><value>Entera</value></data>
+  <data name="FitStretch5.Content" xml:space="preserve"><value>Estirar</value></data>
+  <data name="ChooseScreenPictureButton.Content" xml:space="preserve"><value>Elegir una imagen…</value></data>
+  <data name="RestoreScreenPictureButton.Content" xml:space="preserve"><value>Devolver la original</value></data>
+  <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Elegir una imagen…</value></data>
+  <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Devolver la original</value></data>
+  <data name="Textures_OptionNeeded" xml:space="preserve"><value>Solo se ve en el juego mientras «{0}» esté en «{1}» en Penumbra. Activarlo sustituye las pantallas frontales animadas por esta imagen.</value></data>
+  <data name="Textures_AnimStillOnly" xml:space="preserve"><value>La cabina V6 solo muestra imágenes fijas, así que se usa el primer fotograma de esta animación.</value></data>
+  <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>¿Ya la aplastaste a 2:1 para el mod? Elige Estirar.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>se recorta el {0}% de tu imagen</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>el {0}% del panel queda en negro</value></data>
   <data name="Textures_FitSquashed" xml:space="preserve"><value>deformada un {0}% para encajar</value></data>

@@ -71,7 +71,7 @@ namespace Pickles_Playlist_Editor.Utils
             try
             {
                 var rect = TexPaste.ReadRect(Current(target), target.Surface.Rect, out error);
-                return rect == null ? null : ImageOps.Rotate(rect, target.Surface.QuarterTurns);
+                return rect == null ? null : target.Surface.ToShown(ImageOps.Rotate(rect, target.Surface.QuarterTurns));
             }
             catch (Exception ex)
             {
@@ -97,8 +97,9 @@ namespace Pickles_Playlist_Editor.Utils
 
                 // RoundTripRect, not the full paste: a preview only ever shows mip 0, and building a
                 // whole new 22 MB file to look at a 387x656 rectangle is the allocation this avoids.
-                var rect = TexPaste.RoundTripRect(Current(target), surface.Rect, inTextureSpace, out error);
-                return rect == null ? null : ImageOps.Rotate(rect, surface.QuarterTurns);
+                var rect = TexPaste.RoundTripRect(Current(target), surface.Rect, inTextureSpace, out error,
+                    replaceAlpha: surface.Opaque);
+                return rect == null ? null : surface.ToShown(ImageOps.Rotate(rect, surface.QuarterTurns));
             }
             catch (Exception ex)
             {
@@ -128,13 +129,13 @@ namespace Pickles_Playlist_Editor.Utils
                 var state = EnsureOriginal(target);
 
                 byte[]? pasted = TexPaste.PasteRect(Current(target), target.Surface.Rect,
-                    target.Surface.ToTextureSpace(picture, fit), out error);
+                    target.Surface.ToTextureSpace(picture, fit), out error, replaceAlpha: target.Surface.Opaque);
                 if (pasted == null) return false;
 
                 Commit(target, state, pasted, applied: true);
 
                 var rect = TexPaste.ReadRect(pasted, target.Surface.Rect, out _);
-                if (rect != null) written = ImageOps.Rotate(rect, target.Surface.QuarterTurns);
+                if (rect != null) written = target.Surface.ToShown(ImageOps.Rotate(rect, target.Surface.QuarterTurns));
 
                 Logger.LogInfo("Replaced the {Surface} picture in {Mod} ({File}).",
                     target.Surface.Key, target.ModName, target.Relative);
@@ -179,7 +180,8 @@ namespace Pickles_Playlist_Editor.Utils
                     var rect = TexPaste.ReadRect(original, target.Surface.Rect, out error);
                     if (rect == null) return false;
 
-                    var restored = TexPaste.PasteRect(Current(target), target.Surface.Rect, rect, out error);
+                    var restored = TexPaste.PasteRect(Current(target), target.Surface.Rect, rect, out error,
+                        replaceAlpha: target.Surface.Opaque);
                     if (restored == null) return false;
                     result = restored;
                 }
