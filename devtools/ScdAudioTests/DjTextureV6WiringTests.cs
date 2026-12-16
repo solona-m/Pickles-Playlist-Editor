@@ -83,7 +83,11 @@ public class DjTextureV6WiringTests
         Assert.Equal("Collapsed", (string?)Named(doc, "ScreenSquashHint").Attribute("Visibility"));
 
         string cs = Src("ui/TexturesDialog.xaml.cs");
-        Assert.Contains("LooksPreSquashed(loaded.Still.Width, loaded.Still.Height)", Method(cs, "private async Task TakePictureAsync("));
+        Assert.Contains("UpdateSquashHint(card);", Method(cs, "private async Task TakePictureAsync("));
+        Assert.Contains("UpdateSquashHint(card);", Method(cs, "private async void Fit_SelectionChanged("));
+        string update = Method(cs, "private void UpdateSquashHint(");
+        Assert.Contains("SelectedFit(card) != FitMode.Stretch", update);
+        Assert.Contains("LooksPreSquashed(picked.Width, picked.Height)", update);
         Assert.Contains("AppStrings.TexturesScreenAlreadySquashed", Method(cs, "private void ShowSquashHint("));
 
         // Reset on every load, after the busy guard and before any card gets its target.
@@ -134,7 +138,7 @@ public class DjTextureV6WiringTests
     public void Wiring_FitTextUsesShownSize()
     {
         string cs = Src("ui/TexturesDialog.xaml.cs");
-        Assert.Contains("target.Surface.ShownWidth, target.Surface.ShownHeight, fit", Method(cs, "private async Task RefreshPreviewAsync("));
+        Assert.Contains("target.Surface.DescribeFit(picture.Width, picture.Height, fit)", Method(cs, "private async Task RefreshPreviewAsync("));
         Assert.Contains("ShownWidth", Method(cs, "private static string StateText("));
     }
 

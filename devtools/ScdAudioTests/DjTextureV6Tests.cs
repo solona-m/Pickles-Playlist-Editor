@@ -406,6 +406,27 @@ public sealed class DjTextureV6Tests : IDisposable
         }
     }
 
+    [Fact] // [EDGE-v6-booth-pictures-17]
+    public void Screen_PreSquashedStretchDescribedAsExact()
+    {
+        var screen = Surface("screen");
+        Assert.Equal(new FitEffect(FitEffectKind.Exact, 0), screen.DescribeFit(2048, 1024, FitMode.Stretch));
+        Assert.Equal(new FitEffect(FitEffectKind.Exact, 0), screen.DescribeFit(4096, 1024, FitMode.Stretch));
+        Assert.Equal(FitEffectKind.Squashed, screen.DescribeFit(1920, 1080, FitMode.Stretch).Kind);
+        Assert.Equal(new FitEffect(FitEffectKind.Cropped, 50), screen.DescribeFit(2048, 1024, FitMode.Fill));
+        var laptop = Surface("v6laptop");
+        Assert.Equal(ImageOps.DescribeFit(2048, 1024, laptop.ShownWidth, laptop.ShownHeight, FitMode.Stretch),
+                     laptop.DescribeFit(2048, 1024, FitMode.Stretch));
+    }
+
+    [Fact] // [AC-v6-booth-pictures-4]
+    public void RequiredOption_NullForUnnamedOption()
+    {
+        var target = new DjTextureTarget { Surface = Surface("screen"), ModName = "m", FullPath = "x", Relative = "x",
+            OptionGroup = "Screens", OptionName = "" };
+        Assert.Null(target.RequiredOption);
+    }
+
     // ---- paste, restore and state ----------------------------------------------------------------
 
     [Fact] // [EDGE-v6-booth-pictures-21]

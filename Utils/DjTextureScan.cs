@@ -74,6 +74,12 @@ namespace Pickles_Playlist_Editor.Utils
             width > 0 && height > 0
             && (long)ShownWidth * UprightHeight != (long)ShownHeight * UprightWidth
             && (long)width * UprightHeight == (long)height * UprightWidth;
+
+        /// <summary>What the fit does to the picture as shown; a pre-squashed picture under Stretch shows as designed.</summary>
+        public FitEffect DescribeFit(int width, int height, FitMode fit) =>
+            fit == FitMode.Stretch && LooksPreSquashed(width, height)
+                ? new FitEffect(FitEffectKind.Exact, 0)
+                : ImageOps.DescribeFit(width, height, ShownWidth, ShownHeight, fit);
     }
 
     /// <summary>A surface located in a real mod, with the file backing it.</summary>
@@ -102,7 +108,7 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>The option that must be on for this picture to show, when the surface says so.</summary>
         public (string Group, string Option)? RequiredOption =>
-            Surface.NamesOption && OptionGroup.Length > 0 ? (OptionGroup, OptionName) : null;
+            Surface.NamesOption && OptionGroup.Length > 0 && OptionName.Length > 0 ? (OptionGroup, OptionName) : null;
 
         public override string ToString() => $"{Surface.Key} -> {Relative}";
     }

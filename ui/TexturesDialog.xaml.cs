@@ -444,7 +444,7 @@ namespace Pickles_Playlist_Editor
                     PictureNote.TableOnly => AppStrings.TexturesAnimationTableOnly,
                     _ => null,
                 };
-                if (card.Key == "screen") ShowSquashHint(card.Target?.Surface.LooksPreSquashed(loaded.Still.Width, loaded.Still.Height) == true);
+                UpdateSquashHint(card);
                 await RefreshPreviewAsync(card);
                 UpdateApplyButton();
             }
@@ -460,6 +460,7 @@ namespace Pickles_Playlist_Editor
             if (!_ready || sender is not FrameworkElement { Tag: string key }) return;
             if (!_cards.TryGetValue(key, out var card) || !card.HasPending) return;
 
+            UpdateSquashHint(card);
             await RefreshPreviewAsync(card);
         }
 
@@ -518,8 +519,7 @@ namespace Pickles_Playlist_Editor
             // SetBusy ran above with Picked already set, so Restore has picked up its second
             // job: with a picture pending but unwritten, that button cancels the choice rather
             // than undoing anything on disk.
-            var effect = ImageOps.DescribeFit(picture.Width, picture.Height,
-                target.Surface.ShownWidth, target.Surface.ShownHeight, fit);
+            var effect = target.Surface.DescribeFit(picture.Width, picture.Height, fit);
             card.State.Text = AppStrings.TexturesPending(card.PickedName)
                 + "\n" + AppStrings.TexturesFitEffect(effect)
                 + (card.PickedNote is { } note ? "\n" + note : string.Empty);
@@ -570,8 +570,7 @@ namespace Pickles_Playlist_Editor
             }
 
             StatusText.Text = string.Empty;
-            var effect = ImageOps.DescribeFit(frames[0].Width, frames[0].Height,
-                target.Surface.ShownWidth, target.Surface.ShownHeight, fit);
+            var effect = target.Surface.DescribeFit(frames[0].Width, frames[0].Height, fit);
             string text = AppStrings.TexturesAnimationPending(card.PickedName, summary.Frames, summary.Seconds,
                     (summary.AddedBytes + 524288) / 1048576)
                 + (summary.CapNote ? "\n" + AppStrings.TexturesAnimationCapped(frames.Count, animation.SourceFrameCount) : string.Empty)
@@ -1018,6 +1017,14 @@ namespace Pickles_Playlist_Editor
                 tableCard.View = TableCard.ScanFailed(
                     DjAnimationScan.TryReadState(DjTableAnimation.StateFolderFor(target.ModName)) != null);
             }
+        }
+
+        // Shown for a 2:1 picture on the big screen until Stretch is chosen.
+        private void UpdateSquashHint(Card card)
+        {
+            if (card.Key != "screen") return;
+            ShowSquashHint(card.Picked is { } picked && SelectedFit(card) != FitMode.Stretch
+                && card.Target?.Surface.LooksPreSquashed(picked.Width, picked.Height) == true);
         }
 
         private void ShowSquashHint(bool show)
