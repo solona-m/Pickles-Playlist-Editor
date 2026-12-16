@@ -117,6 +117,24 @@ namespace Pickles_Playlist_Editor
                 Choose = LidChoose,
                 Restore = LidRestore,
             };
+            _cards["screen"] = new Card
+            {
+                Key = "screen",
+                Preview = ScreenPreview,
+                State = ScreenState,
+                Fit = ScreenFit,
+                Choose = ScreenChoose,
+                Restore = ScreenRestore,
+            };
+            _cards["v6laptop"] = new Card
+            {
+                Key = "v6laptop",
+                Preview = V6LaptopPreview,
+                State = V6LaptopState,
+                Fit = V6LaptopFit,
+                Choose = V6LaptopChoose,
+                Restore = V6LaptopRestore,
+            };
 
             PrimaryButtonText = AppStrings.Textures_Apply;
             IsPrimaryButtonEnabled = false;
@@ -206,6 +224,11 @@ namespace Pickles_Playlist_Editor
                     return;
                 }
 
+                ScreenSquashHint.Visibility = Visibility.Collapsed;
+                ScreenSquashHint.Text = string.Empty;
+                ScreenOptionNote.Visibility = Visibility.Collapsed;
+                ScreenOptionNote.Text = string.Empty;
+
                 _modFolder = folder;
                 DjModMemory.PicturesLoaded(Settings.DjMods, folder, picked, targets.Count);
                 ModText.Text = displayName;
@@ -224,6 +247,13 @@ namespace Pickles_Playlist_Editor
                     card.Picked = null;
                     card.PickedName = string.Empty;
                     card.PickedAnimation = null;
+                }
+                V6Section.Visibility = DjTextureScan.ShowsV6Booth(targets, problems) ? Visibility.Visible : Visibility.Collapsed;
+                // The big screen only shows while the option that maps it is on, and the app cannot switch it.
+                if (_cards["screen"].Target?.RequiredOption is { } required)
+                {
+                    ScreenOptionNote.Text = AppStrings.TexturesOptionNeeded(required.Group, required.Option);
+                    ScreenOptionNote.Visibility = Visibility.Visible;
                 }
                 // The laptop is animated through the table's effect files, so both scan together.
                 await RescanTableAsync(_cards["table"]);
@@ -410,9 +440,11 @@ namespace Pickles_Playlist_Editor
                     PictureNote.TableOnly when table && card.View?.StateKey == TableText.ScanFailed =>
                         AppStrings.TexturesAnimationScanFailed(card.ScanError ?? string.Empty),
                     PictureNote.TableOnly when laptop && card.Site != null => AppStrings.TexturesAnimationLaptopStill,
+                    PictureNote.TableOnly when card.Target?.Surface.V6 == true => AppStrings.TexturesAnimationStillOnly,
                     PictureNote.TableOnly => AppStrings.TexturesAnimationTableOnly,
                     _ => null,
                 };
+                UpdateSquashHint(card);
                 await RefreshPreviewAsync(card);
                 UpdateApplyButton();
             }
@@ -428,6 +460,7 @@ namespace Pickles_Playlist_Editor
             if (!_ready || sender is not FrameworkElement { Tag: string key }) return;
             if (!_cards.TryGetValue(key, out var card) || !card.HasPending) return;
 
+            UpdateSquashHint(card);
             await RefreshPreviewAsync(card);
         }
 
@@ -486,8 +519,7 @@ namespace Pickles_Playlist_Editor
             // SetBusy ran above with Picked already set, so Restore has picked up its second
             // job: with a picture pending but unwritten, that button cancels the choice rather
             // than undoing anything on disk.
-            var effect = ImageOps.DescribeFit(picture.Width, picture.Height,
-                target.Surface.UprightWidth, target.Surface.UprightHeight, fit);
+            var effect = target.Surface.DescribeFit(picture.Width, picture.Height, fit);
             card.State.Text = AppStrings.TexturesPending(card.PickedName)
                 + "\n" + AppStrings.TexturesFitEffect(effect)
                 + (card.PickedNote is { } note ? "\n" + note : string.Empty);
@@ -538,8 +570,7 @@ namespace Pickles_Playlist_Editor
             }
 
             StatusText.Text = string.Empty;
-            var effect = ImageOps.DescribeFit(frames[0].Width, frames[0].Height,
-                target.Surface.UprightWidth, target.Surface.UprightHeight, fit);
+            var effect = target.Surface.DescribeFit(frames[0].Width, frames[0].Height, fit);
             string text = AppStrings.TexturesAnimationPending(card.PickedName, summary.Frames, summary.Seconds,
                     (summary.AddedBytes + 524288) / 1048576)
                 + (summary.CapNote ? "\n" + AppStrings.TexturesAnimationCapped(frames.Count, animation.SourceFrameCount) : string.Empty)
@@ -713,6 +744,7 @@ namespace Pickles_Playlist_Editor
                 card.Picked = null;
                 card.PickedName = string.Empty;
                 card.PickedAnimation = null;
+                if (card.Key == "screen") ShowSquashHint(false);
                 await RefreshCardAsync(card);
                 UpdateApplyButton();
                 return;
@@ -876,6 +908,7 @@ namespace Pickles_Playlist_Editor
         {
             if (card.Target is not { } target)
             {
+                if (card.Key == "screen") ShowSquashHint(false);
                 card.Preview.Source = null;
                 card.State.Text = card.Problem ?? AppStrings.Textures_NotInThisMod;
                 card.Choose.IsEnabled = false;
@@ -885,6 +918,7 @@ namespace Pickles_Playlist_Editor
             }
 
             card.Player?.Stop();
+            if (card.Key == "screen" && !card.HasPending) ShowSquashHint(false);
             card.Preview.Source = image == null ? null : ToBitmap(image);
             card.State.Text = image == null ? (error ?? string.Empty) : StateText(card, target);
             EnableCard(card);
@@ -908,7 +942,7 @@ namespace Pickles_Playlist_Editor
         /// <summary>What the card says about what is on the surface; the table also says what is animating it.</summary>
         private static string StateText(Card card, DjTextureTarget target)
         {
-            int w = target.Surface.UprightWidth, h = target.Surface.UprightHeight;
+            int w = target.Surface.ShownWidth, h = target.Surface.ShownHeight;
             string plain = target.IsCustomised ? AppStrings.TexturesYours(w, h) : AppStrings.TexturesShipped(w, h);
 
             string text = card.View?.StateKey switch
@@ -941,7 +975,7 @@ namespace Pickles_Playlist_Editor
         /// </summary>
         private async Task RescanTableAsync(Card card)
         {
-            if (card.Key == "lidlogo") return;
+            if (card.Key is not ("table" or "laptop")) return;
             var tableCard = _cards["table"];
             var laptopCard = _cards["laptop"];
             laptopCard.Site = null;
@@ -983,6 +1017,20 @@ namespace Pickles_Playlist_Editor
                 tableCard.View = TableCard.ScanFailed(
                     DjAnimationScan.TryReadState(DjTableAnimation.StateFolderFor(target.ModName)) != null);
             }
+        }
+
+        // Shown for a 2:1 picture on the big screen until Stretch is chosen.
+        private void UpdateSquashHint(Card card)
+        {
+            if (card.Key != "screen") return;
+            ShowSquashHint(card.Picked is { } picked && SelectedFit(card) != FitMode.Stretch
+                && card.Target?.Surface.LooksPreSquashed(picked.Width, picked.Height) == true);
+        }
+
+        private void ShowSquashHint(bool show)
+        {
+            ScreenSquashHint.Text = show ? AppStrings.TexturesScreenAlreadySquashed : string.Empty;
+            ScreenSquashHint.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void UpdateApplyButton() =>

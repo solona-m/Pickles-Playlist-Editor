@@ -143,6 +143,60 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         }
 
         /// <summary>
+        /// Fits at one shape and stores at another, resampling once: the crop or letterbox is worked
+        /// out at shownWidth x shownHeight, then the result is drawn straight at outWidth x outHeight.
+        /// For the V6 big screen, shown 4:1 but stored 2:1, so no row of detail is thrown away.
+        /// </summary>
+        public static BgraImage FitTo(BgraImage source, int shownWidth, int shownHeight, FitMode mode,
+            int outWidth, int outHeight)
+        {
+            if (shownWidth == outWidth && shownHeight == outHeight) return FitTo(source, outWidth, outHeight, mode);
+            if (mode == FitMode.Stretch) return Resize(source, outWidth, outHeight);
+
+            double sx = (double)outWidth / shownWidth, sy = (double)outHeight / shownHeight;
+            if (mode == FitMode.Fill)
+            {
+                // The part of the source that covers the shown shape, then one resample to the output.
+                double cover = Math.Max((double)shownWidth / source.Width, (double)shownHeight / source.Height);
+                int cropWidth = Math.Clamp((int)Math.Round(shownWidth / cover), 1, source.Width);
+                int cropHeight = Math.Clamp((int)Math.Round(shownHeight / cover), 1, source.Height);
+                var window = Crop(source, (source.Width - cropWidth) / 2, (source.Height - cropHeight) / 2,
+                    cropWidth, cropHeight);
+                return Resize(window, outWidth, outHeight);
+            }
+
+            double contain = Math.Min((double)shownWidth / source.Width, (double)shownHeight / source.Height);
+            int scaledWidth = Math.Clamp((int)Math.Round(source.Width * contain * sx), 1, outWidth);
+            int scaledHeight = Math.Clamp((int)Math.Round(source.Height * contain * sy), 1, outHeight);
+            var scaled = Resize(source, scaledWidth, scaledHeight);
+
+            var padded = new BgraImage(outWidth, outHeight);
+            for (int i = 3; i < padded.Pixels.Length; i += 4) padded.Pixels[i] = 255;
+            int left = (outWidth - scaledWidth) / 2, top = (outHeight - scaledHeight) / 2;
+            for (int row = 0; row < scaledHeight; row++)
+                Buffer.BlockCopy(scaled.Pixels, row * scaled.Stride,
+                                 padded.Pixels, ((top + row) * outWidth + left) * 4, scaledWidth * 4);
+            return padded;
+        }
+
+        /// <summary>Composites onto opaque black: what a see-through part shows on a black backing.</summary>
+        public static BgraImage FlattenOntoBlack(BgraImage source)
+        {
+            var result = new BgraImage(source.Width, source.Height);
+            var from = source.Pixels;
+            var to = result.Pixels;
+            for (int i = 0; i < from.Length; i += 4)
+            {
+                int a = from[i + 3];
+                to[i] = (byte)((from[i] * a + 127) / 255);
+                to[i + 1] = (byte)((from[i + 1] * a + 127) / 255);
+                to[i + 2] = (byte)((from[i + 2] * a + 127) / 255);
+                to[i + 3] = 255;
+            }
+            return result;
+        }
+
+        /// <summary>
         /// How much this mode will visibly change the picture, without doing the work.
         ///
         /// Worth saying out loud in the UI, because the difference between the three modes can be
