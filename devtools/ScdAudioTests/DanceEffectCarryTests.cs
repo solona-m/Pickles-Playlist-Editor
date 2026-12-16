@@ -186,7 +186,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         var (s, _) = Source(new[] { ("C173", "vfx/custom/x.avfx") }, own: new[] { E("vfx/custom/x.avfx", F.Avfx()) });
         var plan = PlanAdd(s);
         Assert.Contains("vfx/custom/x.avfx", plan.Carry.Files.Select(f => f.GamePath));
-        Assert.DoesNotContain(plan.Warnings, w => w.Contains("differ from") || w.Contains("removed"));
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("from ones already in this mod") || w.Contains("removed"));
     }
 
     [Fact] // regression: the skip reason must not point at a sibling's copy
@@ -952,7 +952,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         Target();
         var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
         var plan = DanceEffectCarry.Place(Discover(s, pap), Dst, "d");
-        Assert.Contains(plan.Warnings, w => w == $"'{Flame}' is copied without its own sound, so it can't clash with the music.");
+        Assert.Contains(plan.Warnings, w => w == $"'{Flame}' is copied without its own sound.");
     }
 
     [Fact] // [EDGE-dance-vfx-strip-sound-15]
@@ -1031,7 +1031,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
         d = Discover(s, pap);
         Assert.Equal(new[] { Flame }, d.Conflicts);
-        Assert.Contains(d.Warnings, w => w.Contains("differ from ones already in this mod"));
+        Assert.Contains(d.Warnings, w => w.Contains("from ones already in this mod"));
     }
 
     [Fact] // [EDGE-dance-vfx-strip-sound-10]
@@ -1053,6 +1053,14 @@ public sealed class DanceEffectCarryTests : IDisposable
         Target(new[] { E(Flame, loud) });
         var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
         Assert.DoesNotContain(Discover(s, pap).Warnings, w => w.Contains("always-on copy"));
+    }
+
+    [Fact] // regression: singular verb
+    public void Discover_OneConflict_SingularWording()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, F.Avfx(tex: new[] { "vfx/t/o.atex" })) }));
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.Avfx()) });
+        Assert.Contains(Discover(s, pap).Warnings, w => w.StartsWith("1 effect file this dance brings differs from"));
     }
 
     [Fact] // [EDGE-dance-vfx-strip-sound-6]
@@ -1107,9 +1115,9 @@ public sealed class DanceEffectCarryTests : IDisposable
             Assert.Equal(loudSource, d.Files[0].SoundStripped);
             Assert.Empty(d.SkippedRoots);
             Assert.Contains(d.Warnings, w => w == $"'{Flame}' also has a copy in another option of this mod that plays its own " +
-                "sound; it can play if that option takes priority.");
+                "sound; while both are on, whichever option takes priority is the one that plays.");
             Assert.Empty(d.Conflicts);
-            Assert.DoesNotContain(d.Warnings, w => w.Contains("differ from"));
+            Assert.DoesNotContain(d.Warnings, w => w.Contains("from ones already in this mod"));
         }
     }
 
@@ -1203,7 +1211,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
         Assert.Equal(new[] { Flame }, Carried(d));
         Assert.True(d.Files[0].SoundStripped);
-        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy") || w.Contains("differ from"));
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy") || w.Contains("from ones already in this mod"));
     }
 
     [Fact] // [EDGE-dance-vfx-strip-sound-22]
@@ -1233,7 +1241,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         // (iii) loud own file only in the dance's own (sibling) option: carried stripped, no warning about it.
         d = Run(("Dances", "Mine", new[] { E(Flame, F.LoudAvfx()) }));
         Assert.True(Assert.Single(d.Files).SoundStripped);
-        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy") || w.Contains("differ from"));
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy") || w.Contains("from ones already in this mod"));
 
         // (iv) loud own file in DefaultData: not carried; the always-on copy is what plays.
         d = Run(("", "", new[] { E(Flame, F.LoudAvfx()) }));

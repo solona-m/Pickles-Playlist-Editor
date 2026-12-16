@@ -348,19 +348,20 @@ namespace Pickles_Playlist_Editor.Utils
             var carriedLoud = otherLoud.Where(carried.ContainsKey).ToList();
             if (carriedLoud.Count == 1)
                 warnings.Add($"'{carriedLoud[0]}' also has a copy in another option of this mod that plays its own " +
-                    "sound; it can play if that option takes priority.");
+                    "sound; while both are on, whichever option takes priority is the one that plays.");
             else if (carriedLoud.Count > 1)
                 warnings.Add($"{carriedLoud.Count} effect files also have a copy in another option of this mod that " +
-                    $"plays its own sound; they can play if that option takes priority (for example {carriedLoud[0]}).");
+                    $"plays its own sound; while both are on, whichever option takes priority is the one that plays " +
+                    $"(for example {carriedLoud[0]}).");
 
             var carriedConflicts = conflicts.Where(carried.ContainsKey).ToList();
             if (carriedConflicts.Count > 0)
                 warnings.Add($"{carriedConflicts.Count} effect file" + (carriedConflicts.Count == 1 ? "" : "s") +
-                    " this dance brings differ from ones already in this mod; the dance uses its own copy while " +
+                    $" this dance brings {(carriedConflicts.Count == 1 ? "differs" : "differ")} from ones already in this mod; the dance uses its own copy while " +
                     $"it is selected (for example {carriedConflicts[0]}).");
             if (defaultDiffers.Count > 0)
                 warnings.Add($"{defaultDiffers.Count} effect file" + (defaultDiffers.Count == 1 ? "" : "s") +
-                    " this dance uses differ from this mod's always-on copy, which is kept " +
+                    $" this dance uses {(defaultDiffers.Count == 1 ? "differs" : "differ")} from this mod's always-on copy, which is kept " +
                     $"(for example {defaultDiffers[0]}).");
 
             return new EffectDiscovery
@@ -510,10 +511,10 @@ namespace Pickles_Playlist_Editor.Utils
             }
             var silenced = files.Where(f => f.SoundStripped).ToList();
             if (silenced.Count == 1)
-                warnings.Add($"'{silenced[0].GamePath}' is copied without its own sound, so it can't clash with the music.");
+                warnings.Add($"'{silenced[0].GamePath}' is copied without its own sound.");
             else if (silenced.Count > 1)
-                warnings.Add($"{silenced.Count} effect files are copied without their own sounds, so they can't clash " +
-                    $"with the music (for example {silenced[0].GamePath}).");
+                warnings.Add($"{silenced.Count} effect files are copied without their own sounds " +
+                    $"(for example {silenced[0].GamePath}).");
             return new EffectCarryPlan
             {
                 SourceModRoot = discovery.SourceModRoot,
