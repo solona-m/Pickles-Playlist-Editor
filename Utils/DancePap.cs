@@ -169,6 +169,24 @@ namespace Pickles_Playlist_Editor.Utils
             };
         }
 
+        /// <summary>The effect paths this timeline fires (C012/C173), as written, skipping unreadable ones.</summary>
+        public static List<string> OwnEffectPaths(TmbLayout layout)
+        {
+            var paths = new List<string>();
+            foreach (var entry in layout.Entries)
+            {
+                if (!TmbTrackBundle.IsEffectEntry(entry.Magic)) continue;
+                foreach (var field in entry.Fields)
+                {
+                    if (field.Kind != TmbFieldKind.String) continue;
+                    if (TmbBinary.TryResolveString(layout, entry, field, out string path, out _)
+                        && path.Length > 0 && !paths.Contains(path))
+                        paths.Add(path);
+                }
+            }
+            return paths;
+        }
+
         /// <summary>
         /// The prepared .pap. The input array is not modified.
         ///

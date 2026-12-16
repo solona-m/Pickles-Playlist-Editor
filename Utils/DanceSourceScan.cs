@@ -23,6 +23,13 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>The emote slot it was authored for — dance03, sp05, dance_male, ...</summary>
         public string Slot { get; init; } = string.Empty;
 
+        /// <summary>Full path of the mod this dance came from.</summary>
+        public string ModRoot { get; init; } = string.Empty;
+
+        /// <summary>The option the dance was found in: game path to mod-relative path.</summary>
+        public IReadOnlyDictionary<string, string> OptionFiles { get; init; } =
+            new Dictionary<string, string>();
+
         public IReadOnlyList<string> Races => LoopByRace.Keys.OrderBy(r => r, StringComparer.Ordinal).ToList();
 
         public override string ToString() => $"{Label} [{string.Join(" ", Races)}]";
@@ -144,15 +151,15 @@ namespace Pickles_Playlist_Editor.Utils
                     var loop = DancePath.Match(gamePath);
                     if (loop.Success && IsDanceSlot(loop.Groups["slot"].Value))
                     {
-                        Slot(bySlot, loop.Groups["slot"].Value).Loops["c" + loop.Groups["race"].Value]
-                            = Resolve(modDirectory, diskPath);
+                        if (Resolve(modDirectory, diskPath) is string loopFile)
+                            Slot(bySlot, loop.Groups["slot"].Value).Loops["c" + loop.Groups["race"].Value] = loopFile;
                         continue;
                     }
 
                     var start = StartPath.Match(gamePath);
-                    if (start.Success && IsDanceSlot(start.Groups["slot"].Value))
-                        Slot(bySlot, start.Groups["slot"].Value).Starts["c" + start.Groups["race"].Value]
-                            = Resolve(modDirectory, diskPath);
+                    if (start.Success && IsDanceSlot(start.Groups["slot"].Value)
+                        && Resolve(modDirectory, diskPath) is string startFile)
+                        Slot(bySlot, start.Groups["slot"].Value).Starts["c" + start.Groups["race"].Value] = startFile;
                 }
 
                 // The mod's own label, falling back to the mod name for a dance shipped as default
@@ -179,6 +186,8 @@ namespace Pickles_Playlist_Editor.Utils
                         LoopByRace = files.Loops,
                         StartByRace = files.Starts,
                         Slot = slot,
+                        ModRoot = Path.GetFullPath(modDirectory),
+                        OptionFiles = option.Files,
                     });
                 }
             }
@@ -214,8 +223,9 @@ namespace Pickles_Playlist_Editor.Utils
             return files;
         }
 
-        private static string Resolve(string modDirectory, string diskPath) =>
-            Path.GetFullPath(Path.Combine(modDirectory, diskPath.Replace('\\', Path.DirectorySeparatorChar)));
+        // Null for a path that escapes the mod: a stranger's manifest must not point the import at any file on disk.
+        private static string? Resolve(string modDirectory, string diskPath) =>
+            ModPath.ResolveInside(modDirectory, diskPath);
 
         /// <summary>
         /// Collapses folders that hold the same mod.

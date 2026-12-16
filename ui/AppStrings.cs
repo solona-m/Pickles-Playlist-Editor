@@ -267,6 +267,8 @@ namespace Pickles_Playlist_Editor
         public static string AddDanceFiles(int files, int paths, double megabytes) =>
             string.Format(_r.GetString(files == 1 ? "Dances_AddFilesOne" : "Dances_AddFiles"),
                 files, paths, megabytes);
+        public static string AddDanceEffects(int files, double megabytes) =>
+            string.Format(_r.GetString(files == 1 ? "Dances_AddEffectsOne" : "Dances_AddEffects"), files, megabytes);
         public static string AddDanceBodies(int bodies) =>
             string.Format(_r.GetString(bodies == 1 ? "Dances_AddBodiesOne" : "Dances_AddBodies"), bodies);
         public static string AddDanceDone(string dance) =>
