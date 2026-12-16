@@ -22,7 +22,7 @@ namespace Pickles_Playlist_Editor.Tools
         public static TagWriteResult Write(string fullScdPath, SongTags embed, string backupPath, Func<bool>? stillCurrent = null,
             Action<string, SongTags>? rewrite = null, Action<string>? afterBackupTempWritten = null)
         {
-            rewrite ??= FFMpeg.RewriteOggTags;
+            rewrite ??= OggCommentWriter.Rewrite;
             if (stillCurrent != null && !stillCurrent()) return new(TagWriteOutcome.ChangedMeanwhile);
 
             var before = new FileInfo(fullScdPath);

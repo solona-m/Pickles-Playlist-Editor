@@ -92,7 +92,7 @@ public sealed class SourceTagsAiMarkerFfmpegTests : IDisposable
 
     /// <summary>Every Vorbis comment key, upper-cased, straight from the comment header.</summary>
     internal static HashSet<string> CommentKeys(string ogg) =>
-        FFMpeg.ReadOggComments(ogg).Select(kv => kv.Key.ToUpperInvariant()).ToHashSet();
+        VorbisComments.Read(File.ReadAllBytes(ogg))!.Select(kv => kv.Key.ToUpperInvariant()).ToHashSet();
 
     // by name: NVorbis 0.10's Tags.All throws
     private static Dictionary<string, string> OggTags(string ogg)

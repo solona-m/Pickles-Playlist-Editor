@@ -67,45 +67,6 @@ namespace Pickles_Playlist_Editor.Utils
             return tmp;
         }
 
-        /// <summary>An ogg's own Vorbis comments (stream metadata), bounded at 15 s. Throws on failure.</summary>
-        internal static IReadOnlyList<KeyValuePair<string, string>> ReadOggComments(string ogg)
-        {
-            string meta = Path.Combine(Path.GetTempPath(), "pickles-meta-" + Guid.NewGuid().ToString("N") + ".txt");
-            try
-            {
-                Run($"-y -i \"{ogg}\" -map_metadata 0:s:a:0 -f ffmetadata \"{meta}\"", TimeSpan.FromSeconds(15));
-                return FfMetadata.ParseGlobal(File.ReadAllText(meta, System.Text.Encoding.UTF8));
-            }
-            finally
-            {
-                try { File.Delete(meta); } catch { }
-            }
-        }
-
-        /// <summary>
-        /// Rewrites an ogg's title/artist/album without re-encoding: those keys are replaced only by non-empty values,
-        /// every other comment (loop points, comment) is kept, and ffmpeg's encoder comment is written fresh.
-        /// </summary>
-        internal static void RewriteOggTags(string ogg, SongTags embed)
-        {
-            var add = EmbedPairs(embed);
-            var replaced = new HashSet<string>(add.Select(p => p.Key), StringComparer.OrdinalIgnoreCase) { "encoder" };
-            var merged = ReadOggComments(ogg).Where(f => !replaced.Contains(f.Key.Trim())).Concat(add).ToList();
-            string meta = WriteMetaFile(merged, "pickles-tags-");
-            string dir = Path.GetDirectoryName(ogg) ?? Path.GetTempPath();
-            string output = Path.Combine(dir, Path.GetFileNameWithoutExtension(ogg) + ".tags-" + Guid.NewGuid().ToString("N") + ".ogg");
-            try
-            {
-                Run($"-y -i \"{ogg}\" -f ffmetadata -i \"{meta}\" -map 0:a:0 -c:a copy -map_metadata -1 -map_metadata 1 \"{output}\"", TranscodeTimeout);
-                File.Move(output, ogg, true);
-            }
-            finally
-            {
-                try { File.Delete(meta); } catch { }
-                try { if (File.Exists(output)) File.Delete(output); } catch { }
-            }
-        }
-
         // Plain transcode to Vorbis: no padding or normalization, so it plays what the game plays.
         // -y: the destination may already exist.
         public static void TranscodeToOgg(string sourcePath, string oggName, long? loopStartSamples, long? loopEndSamples, TimeSpan? timeout = null,

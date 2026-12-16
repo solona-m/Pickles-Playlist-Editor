@@ -488,7 +488,7 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
     private static Dictionary<string, List<string>> Comments(string ogg)
     {
         var d = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (k, v) in FFMpeg.ReadOggComments(ogg))
+        foreach (var (k, v) in VorbisComments.Read(File.ReadAllBytes(ogg))!)
         {
             if (!d.TryGetValue(k, out var l)) d[k] = l = [];
             l.Add(v);
@@ -540,9 +540,9 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         Assert.Equal(title, c["TITLE"].Single());
         Assert.Equal("-x\" -i \"C:\\x, y=z", c["ARTIST"].Single()); // ";" splits artists, as at #20
 
-        FFMpeg.RewriteOggTags(ogg, T("ends in\\", "Next")); // a trailing "\" must not swallow the next key
+        OggCommentWriter.Rewrite(ogg, T("ends in\\", "Next")); // no ffmetadata on the rewrite: a trailing "\" stays
         c = Comments(ogg);
-        Assert.Equal("ends in", c["TITLE"].Single());
+        Assert.Equal("ends in\\", c["TITLE"].Single());
         Assert.Equal("Next", c["ARTIST"].Single());
     }
 
@@ -598,25 +598,25 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         string bad = _fx.PathFor("garbage.ogg");
         File.WriteAllBytes(bad, Encoding.ASCII.GetBytes("not an ogg"));
         int metas = SourceFiles.TempMetaFiles();
-        Assert.ThrowsAny<Exception>(() => FFMpeg.RewriteOggTags(bad, T("x")));
+        Assert.ThrowsAny<Exception>(() => OggCommentWriter.Rewrite(bad, T("x")));
         Assert.Equal(before, TempTagFiles());
         Assert.Equal(metas, SourceFiles.TempMetaFiles());
         Assert.Empty(Directory.GetFiles(_fx.Dir, "garbage.tags-*"));
     }
 
     [Fact] // [AC-name-from-tags-8] [EDGE-name-from-tags-25] [EDGE-name-from-tags-45]
-    public void RewriteOggTags_Lossless_KeepsOtherComments()
+    public void CommentWriter_Lossless_KeepsOtherComments()
     {
         string ogg = TaggedScd.Ogg(_fx, "rw", "-metadata title=Old -metadata comment=Keep -metadata LoopStart=1000 -metadata Album=OldAlbum", 4);
         var before = OggLayout.Read(File.ReadAllBytes(ogg))!.Value;
-        FFMpeg.RewriteOggTags(ogg, T("New Title", "New Artist"));
+        OggCommentWriter.Rewrite(ogg, T("New Title", "New Artist"));
         var after = OggLayout.Read(File.ReadAllBytes(ogg))!.Value;
         Assert.True(OggLayout.SameAudio(before.AudioPages, after.AudioPages));
         var c = Comments(ogg);
         Assert.Equal("New Title", c["TITLE"].Single());
         Assert.Equal("New Artist", c["ARTIST"].Single());
         Assert.Equal("OldAlbum", c["ALBUM"].Single());
-        Assert.Equal("Keep", c["COMMENT"].Single());
+        Assert.Equal("Keep", c["DESCRIPTION"].Single()); // ffmpeg's encode stores "comment" as DESCRIPTION
         Assert.Equal("1000", c["LOOPSTART"].Single());
         using var r = new NVorbis.VorbisReader(ogg);
         Assert.Single(r.Tags.GetTagMulti("ENCODER")); // replaced, not duplicated
@@ -681,15 +681,15 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
     }
 
     [Fact] // [AC-name-from-tags-8] [EDGE-name-from-tags-25]
-    public void RewriteOggTags_KeepsCrLfComment()
+    public void CommentWriter_KeepsCrLfComment()
     {
         string meta = _fx.PathFor("crlf.ffmeta.txt");
         File.WriteAllText(meta, FfMetadata.Write([new("COMMENT", "x\r\nmade with suno"), new("TITLE", "Old")]), new UTF8Encoding(false));
         string ogg = _fx.PathFor("crlf.ogg");
         AdpcmScdFixture.RunFfmpeg($"-y -v error -f lavfi -i anoisesrc=d=2:a=0.3 -i \"{meta}\" -map_metadata 1 -c:a libvorbis \"{ogg}\"");
-        static string Comment(string f) => Comments(f)["COMMENT"].Single();
+        static string Comment(string f) => Comments(f)["DESCRIPTION"].Single(); // ffmpeg's encode stores "comment" as DESCRIPTION
         Assert.Equal("x\r\nmade with suno", Comment(ogg));
-        FFMpeg.RewriteOggTags(ogg, T("New"));
+        OggCommentWriter.Rewrite(ogg, T("New"));
         Assert.Equal("x\r\nmade with suno", Comment(ogg));
     }
 
@@ -709,7 +709,13 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
     {
         string scd = Scd("lost", "-metadata comment=\"made with suno\" -metadata description=Notes");
         byte[] before = File.ReadAllBytes(scd);
-        Assert.Equal(TagWriteOutcome.CommentsLost, ScdTagWriter.Write(scd, T("Song"), Backup("lost")).Outcome);
+        void Lossy(string ogg, SongTags embed) // a rewrite that drops a comment, as ffmpeg's ffmetadata round trip did
+        {
+            byte[] b = File.ReadAllBytes(ogg);
+            var keep = VorbisComments.Read(b)!.Where(kv => !kv.Value.Contains("suno")).ToList();
+            File.WriteAllBytes(ogg, OggCommentWriter.Rewrite(OggCommentWriter.WithComments(b, keep), embed));
+        }
+        Assert.Equal(TagWriteOutcome.CommentsLost, ScdTagWriter.Write(scd, T("Song"), Backup("lost"), rewrite: Lossy).Outcome);
         Assert.Equal(before, File.ReadAllBytes(scd));
         Assert.False(File.Exists(Backup("lost")));
         Assert.Equal("Suno", SongTagReader.Read(scd)!.Value.AiTool);
@@ -720,10 +726,67 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
     {
         string scd = Scd("wrong");
         byte[] before = File.ReadAllBytes(scd);
-        var r = ScdTagWriter.Write(scd, T("Song"), Backup("wrong"), rewrite: (o, _) => FFMpeg.RewriteOggTags(o, T("Other")));
+        var r = ScdTagWriter.Write(scd, T("Song"), Backup("wrong"), rewrite: (o, _) => OggCommentWriter.Rewrite(o, T("Other")));
         Assert.Equal(TagWriteOutcome.CommentsLost, r.Outcome);
         Assert.Equal(before, File.ReadAllBytes(scd));
         Assert.False(File.Exists(Backup("wrong")));
+    }
+
+    /// <summary>Decodes the whole file with CRC checks fatal: a bad page or checksum fails the test.</summary>
+    private static void DecodesClean(string ogg) =>
+        AdpcmScdFixture.RunFfmpeg($"-v error -err_detect crccheck+explode -xerror -i \"{ogg}\" -f null -");
+
+    [Theory] // [AC-name-from-tags-8] [EDGE-name-from-tags-23]
+    [InlineData("-page_duration 100000")]   // small pages, as other encoders write
+    [InlineData("-page_duration 5000000")]  // large pages
+    [InlineData("")]                        // ffmpeg's default
+    public void ScdTagWriter_AnyPagination_Written(string pageArgs)
+    {
+        string scd = Scd("pg" + pageArgs.Length, pageArgs + " -metadata title=Old -metadata LoopStart=1000");
+        byte[] ogg0 = OggOf(scd);
+        var l0 = OggLayout.Read(ogg0)!.Value;
+        SetLoop(scd, l0.AudioPages[1].Offset, l0.AudioPages[^1].Offset);
+        var r = ScdTagWriter.Write(scd, T("Song", "Me"), Backup("pg" + pageArgs.Length));
+        Assert.Equal(TagWriteOutcome.Written, r.Outcome);
+        byte[] ogg1 = OggOf(scd);
+        var l1 = OggLayout.Read(ogg1)!.Value;
+        Assert.True(OggLayout.SameAudio(l0.AudioPages, l1.AudioPages));
+        Assert.Equal(l1.AudioPages[1].Offset, EntryOf(scd).LoopStart);
+        Assert.Equal(l1.AudioPages[^1].Offset, EntryOf(scd).LoopEnd);
+        string written = WriteOgg(scd);
+        DecodesClean(written);
+        var c = Comments(written);
+        Assert.Equal("Song", c["TITLE"].Single());
+        Assert.Equal("1000", c["LOOPSTART"].Single());
+    }
+
+    [Fact] // [AC-name-from-tags-8] [EDGE-name-from-tags-25]
+    public void ScdTagWriter_CoverArtAndRepeatsKept_HeaderOverManyPages()
+    {
+        string picture = Convert.ToBase64String(Enumerable.Range(0, 120_000).Select(i => (byte)(i * 7)).ToArray());
+        string scd = Scd("art");
+        byte[] withArt = OggCommentWriter.Rewrite(OggOf(scd), T("Old"));
+        var all = VorbisComments.Read(withArt)!;
+        all.Add(new("METADATA_BLOCK_PICTURE", picture));
+        all.Add(new("ARTIST", "Alpha"));
+        all.Add(new("ARTIST", "Beta"));
+        all.Add(new("COMMENT", "made with suno"));
+        string seeded = _fx.PathFor("art-seed.ogg");
+        File.WriteAllBytes(seeded, OggCommentWriter.WithComments(withArt, all));
+        string seededScd = TaggedScd.Wrap(_fx, seeded, "art-seeded");
+
+        var r = ScdTagWriter.Write(seededScd, T("Song", "", "Rec"), Backup("art"));
+        Assert.Equal(TagWriteOutcome.Written, r.Outcome);
+        string written = WriteOgg(seededScd);
+        DecodesClean(written);
+        var c = Comments(written);
+        Assert.Equal(picture, c["METADATA_BLOCK_PICTURE"].Single());
+        Assert.Equal(["Alpha", "Beta"], c["ARTIST"]);
+        Assert.Equal("made with suno", c["COMMENT"].Single());
+        Assert.Equal("Song", c["TITLE"].Single());
+        Assert.Equal("Rec", c["ALBUM"].Single());
+        Assert.Equal("Suno", SongTagReader.Read(seededScd)!.Value.AiTool);
+        Assert.Equal(TagWriteOutcome.AlreadyTagged, ScdTagWriter.Write(seededScd, T("Song", "", "Rec"), Backup("art2")).Outcome);
     }
 
     [Fact] // [EDGE-name-from-tags-47]
@@ -787,7 +850,7 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         byte[] before = File.ReadAllBytes(scd);
         void Break(string ogg, SongTags embed)
         {
-            FFMpeg.RewriteOggTags(ogg, embed);
+            OggCommentWriter.Rewrite(ogg, embed);
             byte[] b = File.ReadAllBytes(ogg);
             var l = OggLayout.Read(b)!.Value;
             var p = l.AudioPages[1];
@@ -877,7 +940,7 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         string scd = Scd("meanwhile");
         void Touch(string ogg, SongTags embed)
         {
-            FFMpeg.RewriteOggTags(ogg, embed);
+            OggCommentWriter.Rewrite(ogg, embed);
             File.SetLastWriteTimeUtc(scd, DateTime.UtcNow.AddMinutes(5));
         }
         byte[] before = File.ReadAllBytes(scd);
@@ -1123,3 +1186,4 @@ public sealed class NameFromTagsWiringTests
             Assert.Contains(s, readme);
     }
 }
+
