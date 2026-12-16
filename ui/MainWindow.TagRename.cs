@@ -56,7 +56,7 @@ namespace Pickles_Playlist_Editor
                 return;
             }
 
-            string runRoot = Path.Combine(Playlist.BackupDir, "song-files", PenumbraMeta.SnapshotFolderNameForMod(),
+            string runRoot = Path.Combine(BackupDrive.SongFilesRoot(), PenumbraMeta.SnapshotFolderNameForMod(),
                 DateTime.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
             var choice = await ShowDialogAsync(title, TagRenameText.Confirm(plan, runRoot, AppStrings.Get),
                 AppStrings.Get("RenameFromTags_Rename"), AppStrings.Get("RenameFromTags_RenameAndSave"), AppStrings.Btn_Cancel);
