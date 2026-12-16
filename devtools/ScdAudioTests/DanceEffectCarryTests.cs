@@ -178,14 +178,40 @@ public sealed class DanceEffectCarryTests : IDisposable
     }
 
     [Fact] // regression
-    public void PlanAdd_SourceShipsEffectASiblingAlsoMaps_CarriedWithoutOtherCopyWording()
+    public void PlanAdd_SourceShipsEffectASiblingMapsDifferently_CarriedNoConflict()
     {
         Target(Array.Empty<(string, string, byte[]?)>(),
             ("Dances", "Mine", new[] { E("vfx/custom/x.avfx", F.Avfx(raw: new[] { "vfx/custom/other.atex" }), "dances\\mine\\x.avfx") }));
         var (s, _) = Source(new[] { ("C173", "vfx/custom/x.avfx") }, own: new[] { E("vfx/custom/x.avfx", F.Avfx()) });
         var plan = PlanAdd(s);
         Assert.Contains("vfx/custom/x.avfx", plan.Carry.Files.Select(f => f.GamePath));
-        Assert.DoesNotContain(plan.Warnings, w => w.Contains("other copy") || w.Contains("removed"));
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("differ from") || w.Contains("removed"));
+    }
+
+    [Fact] // regression: the skip reason must not point at a sibling's copy
+    public void PlanAdd_LoudEffectASiblingAlsoMaps_SkippedWithoutOtherCopyWording()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(),
+            ("Dances", "Mine", new[] { E("vfx/custom/x.avfx", F.Avfx(), "dances\\mine\\x.avfx") }));
+        var (s, _) = Source(new[] { ("C173", "vfx/custom/x.avfx") }, own: new[] { E("vfx/custom/x.avfx", F.Avfx(sound: "sound/s.scd")) });
+        var plan = PlanAdd(s);
+        Assert.Empty(plan.Carry.Files);
+        Assert.Contains(plan.Warnings, w => w.Contains("'vfx/custom/x.avfx'") && w.Contains("the dance plays without it"));
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("other copy"));
+        Assert.DoesNotContain("vfx/custom/x.avfx", DanceRepair.SuppliedPaths(Dst, "Dances")!);
+    }
+
+    [Fact] // regression
+    public void Discover_DependencyOnlyInSibling_NotTreatedAsSupplied()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(),
+            ("Dances", "Mine", new[] { E("vfx/custom/x.avfx", F.Avfx(sound: "sound/s.scd"), "dances\\mine\\x.avfx") }));
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") },
+            own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/x.avfx" })) });
+        var mine = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        Assert.Contains("vfx/custom/a.avfx", Carried(mine));
+        Assert.Contains("vfx/custom/x.avfx", mine.UnshippedDependencies);
+        Assert.Contains("vfx/custom/a.avfx", Discover(s, pap).SkippedRoots);
     }
 
     [Fact] // regression
