@@ -748,7 +748,7 @@ Do you want to proceed?</value></data>
   <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags saved into {0} song files.</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} song files already had these tags.</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} song files are game or older files that can't take tags, and were left as they are.</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} song files could not be rewritten without changing the audio, and were left as they are.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} song files could not be rewritten without changing the audio or their other tags, and were left as they are.</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} song files changed while this ran and were left alone.</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>The original song files are backed up in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>To undo, copy the dated folder's contents back over the mod folder before moving or renaming playlists.</value></data>

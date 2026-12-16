@@ -205,8 +205,9 @@ namespace Pickles_Playlist_Editor
             if (!fromTags) return fileName;
             string? name = SongTagNaming.NameFrom(sourceTags) ?? SongTagNaming.NameFrom(scdTags);
             if (name == null) return fileName;
+            string nameBase = OptionStatsNaming.BaseName(name); // as the stats suffix will leave it
             foreach (var existing in existingNames)
-                if (existing != null && OptionStatsNaming.BaseName(existing).Equals(name, StringComparison.OrdinalIgnoreCase)) return fileName;
+                if (existing != null && OptionStatsNaming.BaseName(existing).Equals(nameBase, StringComparison.OrdinalIgnoreCase)) return fileName;
             return name;
         }
 

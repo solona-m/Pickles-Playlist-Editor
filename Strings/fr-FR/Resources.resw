@@ -748,7 +748,7 @@ Voulez-vous continuer ?</value></data>
   <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags enregistrés dans {0} fichiers de chansons.</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} fichiers de chansons avaient déjà ces tags.</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} fichiers de chansons sont des fichiers du jeu ou anciens qui ne prennent pas de tags, et sont restés tels quels.</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} fichiers de chansons n'ont pas pu être réécrits sans changer l'audio, et sont restés tels quels.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} fichiers de chansons n'ont pas pu être réécrits sans changer l'audio ou leurs autres tags, et sont restés tels quels.</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} fichiers de chansons ont changé entre-temps et sont restés tels quels.</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>Les fichiers originaux des chansons sont sauvegardés dans {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Pour annuler, recopiez le contenu du dossier daté par-dessus le dossier du mod avant de déplacer ou renommer des playlists.</value></data>

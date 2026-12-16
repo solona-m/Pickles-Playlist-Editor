@@ -1,5 +1,6 @@
 using Pickles_Playlist_Editor.Utils;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using VfxEditor.ScdFormat;
@@ -7,7 +8,8 @@ using VfxEditor.ScdFormat.Music.Data;
 
 namespace Pickles_Playlist_Editor.Tools
 {
-    internal enum TagWriteOutcome { Written, AlreadyTagged, NotPlainVorbis, MultiStream, LayoutChanged, ChangedMeanwhile }
+    // CommentsLost: the rewrite would drop or merge another comment (cover art, a repeated key), so it isn't used.
+    internal enum TagWriteOutcome { Written, AlreadyTagged, NotPlainVorbis, MultiStream, LayoutChanged, ChangedMeanwhile, CommentsLost }
 
     internal sealed record TagWriteResult(TagWriteOutcome Outcome, string? OldHash = null, string? NewHash = null);
 
@@ -53,6 +55,7 @@ namespace Pickles_Playlist_Editor.Tools
                 byte[] newOgg = File.ReadAllBytes(ogg);
                 if (OggLayout.Read(newOgg) is not { } newLayout || newLayout.StreamCount > 1
                     || !OggLayout.SameAudio(oldLayout.AudioPages, newLayout.AudioPages)) return new(TagWriteOutcome.LayoutChanged);
+                if (!CommentsKept(oldOgg, newOgg, embed)) return new(TagWriteOutcome.CommentsLost);
 
                 var old = scd.Audio[0];
                 var entry = ScdVorbis.ImportOggAsIs(ogg, old);
@@ -83,16 +86,26 @@ namespace Pickles_Playlist_Editor.Tools
         }
 
         // Each wanted value present exactly once, exactly as wanted.
-        private static bool AlreadyTagged(byte[] ogg, SongTags embed)
+        private static bool AlreadyTagged(byte[] ogg, SongTags embed) =>
+            VorbisComments.Read(ogg) is { } c && Has(c, embed);
+
+        private static bool Has(List<KeyValuePair<string, string>> c, SongTags embed)
         {
-            try
-            {
-                using var r = new NVorbis.VorbisReader(new MemoryStream(ogg), true);
-                bool Has(string key, string want) =>
-                    want.Length == 0 || r.Tags.GetTagMulti(key) is { Count: 1 } v && v[0] == want;
-                return Has("TITLE", embed.Title) && Has("ARTIST", embed.Artist) && Has("ALBUM", embed.Album);
-            }
-            catch { return false; }
+            bool One(string key, string want) => want.Length == 0 || VorbisComments.Get(c, key) is { Count: 1 } v && v[0] == want;
+            return One("TITLE", embed.Title) && One("ARTIST", embed.Artist) && One("ALBUM", embed.Album);
+        }
+
+        // Every comment not being replaced comes back exactly (order aside), and the wanted values are in.
+        private static bool CommentsKept(byte[] oldOgg, byte[] newOgg, SongTags embed)
+        {
+            if (VorbisComments.Read(oldOgg) is not { } before || VorbisComments.Read(newOgg) is not { } after || !Has(after, embed)) return false;
+            var replaced = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ENCODER" };
+            if (embed.Title.Length > 0) replaced.Add("TITLE");
+            if (embed.Artist.Length > 0) replaced.Add("ARTIST");
+            if (embed.Album.Length > 0) replaced.Add("ALBUM");
+            static List<string> Kept(List<KeyValuePair<string, string>> c, HashSet<string> skip) =>
+                c.Where(kv => !skip.Contains(kv.Key)).Select(kv => kv.Key.ToUpperInvariant() + "=" + kv.Value).Order(StringComparer.Ordinal).ToList();
+            return Kept(before, replaced).SequenceEqual(Kept(after, replaced));
         }
 
         // Temp then move: a failure partway leaves no file at the backup path.

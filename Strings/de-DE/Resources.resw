@@ -748,7 +748,7 @@ Möchtest du fortfahren?</value></data>
   <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags in {0} Songdateien geschrieben.</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} Songdateien hatten diese Tags schon.</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} Songdateien sind Spiel- oder ältere Dateien ohne Platz für Tags und blieben unverändert.</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} Songdateien ließen sich nicht ohne Änderung am Ton umschreiben und blieben unverändert.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} Songdateien ließen sich nicht ohne Änderung am Ton oder an ihren anderen Tags umschreiben und blieben unverändert.</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} Songdateien haben sich währenddessen geändert und blieben unverändert.</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>Die originalen Songdateien sind gesichert in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Zum Rückgängigmachen den Inhalt des datierten Ordners zurück über den Mod-Ordner kopieren, bevor Playlists verschoben oder umbenannt werden.</value></data>

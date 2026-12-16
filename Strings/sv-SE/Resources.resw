@@ -748,7 +748,7 @@ Vill du fortsätta?</value></data>
   <data name="RenameFromTags_Written" xml:space="preserve"><value>Taggar sparade i {0} låtfiler.</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} låtfiler hade redan de här taggarna.</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} låtfiler är spel- eller äldre filer som inte tar taggar och lämnades som de var.</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} låtfiler kunde inte skrivas om utan att ljudet ändrades och lämnades som de var.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} låtfiler kunde inte skrivas om utan att ljudet eller deras andra taggar ändrades och lämnades som de var.</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} låtfiler ändrades under tiden och lämnades orörda.</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>De ursprungliga låtfilerna är säkerhetskopierade i {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>För att ångra: kopiera innehållet i den daterade mappen tillbaka över modmappen innan du flyttar eller byter namn på spellistor.</value></data>

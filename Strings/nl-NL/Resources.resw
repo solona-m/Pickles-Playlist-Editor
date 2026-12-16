@@ -748,7 +748,7 @@ Wil je doorgaan?</value></data>
   <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags opgeslagen in {0} nummerbestanden.</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} nummerbestanden hadden deze tags al.</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} nummerbestanden zijn spel- of oudere bestanden die geen tags aannemen, en bleven zoals ze waren.</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} nummerbestanden konden niet worden herschreven zonder de audio te veranderen, en bleven zoals ze waren.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} nummerbestanden konden niet worden herschreven zonder de audio of hun andere tags te veranderen, en bleven zoals ze waren.</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} nummerbestanden veranderden intussen en bleven ongemoeid.</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>De originele nummerbestanden zijn bewaard in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Om het ongedaan te maken: kopieer de inhoud van de gedateerde map terug over de modmap voordat je afspeellijsten verplaatst of hernoemt.</value></data>

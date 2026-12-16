@@ -195,7 +195,7 @@ namespace Pickles_Playlist_Editor
                                 break;
                             case TagWriteOutcome.AlreadyTagged: already++; break;
                             case TagWriteOutcome.NotPlainVorbis or TagWriteOutcome.MultiStream: cantHold++; break;
-                            case TagWriteOutcome.LayoutChanged: layout++; break;
+                            case TagWriteOutcome.LayoutChanged or TagWriteOutcome.CommentsLost: layout++; break;
                             case TagWriteOutcome.ChangedMeanwhile: changed++; break;
                         }
                     }

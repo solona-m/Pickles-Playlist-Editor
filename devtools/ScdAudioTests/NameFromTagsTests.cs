@@ -11,6 +11,7 @@ using Xunit;
 namespace ScdAudioTests;
 
 /// <summary>Name from tags: cleaning, naming and the rename plan, without ffmpeg.</summary>
+[Collection("ffmpeg")] // LoadDefault copies the shared default.scd
 public sealed class NameFromTagsTests
 {
     private static SongTags T(string title, string artist = "", string album = "") => new(artist, album, title);
@@ -22,6 +23,7 @@ public sealed class NameFromTagsTests
     [InlineData("Cafe\u0301", "Café")]
     [InlineData("ends in \\\\", "ends in")]
     [InlineData("x\\\\ \\\\", "x")]
+    [InlineData("👨\u200D👩\u200D👧 and می\u200Cخواهم", "👨\u200D👩\u200D👧 and می\u200Cخواهم")] // joiners are kept
     [InlineData("emoji 😀 ok", "emoji 😀 ok")]
     public void Clean_Normalizes(string raw, string want) => Assert.Equal(want, SongTagNaming.Clean(T(raw)).Title);
 
@@ -93,6 +95,8 @@ public sealed class NameFromTagsTests
     [Fact] // [EDGE-name-from-tags-9]
     public void NameFrom_InnerDashBecomesEnDash()
     {
+        Assert.Equal("A – - B", SongTagNaming.NameFrom(T("A -", "B")));
+        Assert.Equal("A - – B", SongTagNaming.NameFrom(T("A", "- B")));
         Assert.Equal("Song – Remastered - A – B", SongTagNaming.NameFrom(T("Song - Remastered", "A - B")));
         Assert.Equal("Song - Remastered", SongTagNaming.ForEmbed(T("Song - Remastered")).Title);
     }
@@ -145,6 +149,7 @@ public sealed class NameFromTagsTests
         Assert.Equal("file name", Name(T("t", "a"), existing: "T - A (128 BPM)"));
         Assert.Equal("file name", Name(T("T", "A"), existing: "t - a [E5] (130 BPM)"));
         Assert.Equal("T - A", Name(T("T", "A"), existing: "T - B"));
+        Assert.Equal("file name", Name(T("Song [Extended Mix]"), existing: "Song (120 BPM) [8A Am] (00:03:20)")); // compared as the suffix will leave it
     }
 
     [Fact] // [EDGE-name-from-tags-11]
@@ -310,7 +315,7 @@ public sealed class NameFromTagsTests
             "Tags saved into 4 song files.",
             "1 song files already had these tags.",
             "2 song files are game or older files that can't take tags, and were left as they are.",
-            "1 song files could not be rewritten without changing the audio, and were left as they are.",
+            "1 song files could not be rewritten without changing the audio or their other tags, and were left as they are.",
             "1 song files changed while this ran and were left alone.",
             @"The original song files are backed up in C:\b\run",
             En("RenameFromTags_Restore"),
@@ -605,6 +610,28 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         Assert.Equal("x\r\nmade with suno", Comment(ogg));
         FFMpeg.RewriteOggTags(ogg, T("New"));
         Assert.Equal("x\r\nmade with suno", Comment(ogg));
+    }
+
+    [Fact] // [AC-name-from-tags-5] [EDGE-name-from-tags-22]
+    public void ValueWithEquals_ReadWhole_AndSecondWriteIsAlreadyTagged()
+    {
+        string scd = Scd("equals", "-metadata \"TITLE=E=MC2\" -metadata \"ARTIST=Big Audio Dynamite\"");
+        Assert.Equal("E=MC2 - Big Audio Dynamite", SongTagNaming.NameFrom(SongTagReader.Read(scd)));
+        var embed = T("a=b", "=x");
+        Assert.Equal(TagWriteOutcome.Written, ScdTagWriter.Write(scd, embed, Backup("eq1")).Outcome);
+        Assert.Equal(TagWriteOutcome.AlreadyTagged, ScdTagWriter.Write(scd, embed, Backup("eq2")).Outcome);
+        Assert.False(File.Exists(Backup("eq2")));
+    }
+
+    [Fact] // [AC-name-from-tags-8] [EDGE-name-from-tags-25]
+    public void ScdTagWriter_CommentsWouldBeLost_Refused()
+    {
+        string scd = Scd("lost", "-metadata comment=\"made with suno\" -metadata description=Notes");
+        byte[] before = File.ReadAllBytes(scd);
+        Assert.Equal(TagWriteOutcome.CommentsLost, ScdTagWriter.Write(scd, T("Song"), Backup("lost")).Outcome);
+        Assert.Equal(before, File.ReadAllBytes(scd));
+        Assert.False(File.Exists(Backup("lost")));
+        Assert.Equal("Suno", SongTagReader.Read(scd)!.Value.AiTool);
     }
 
     [Fact] // [EDGE-name-from-tags-47]

@@ -13,6 +13,7 @@ namespace Pickles_Playlist_Editor.Utils
     {
         public const int EmbedBudgetBytes = 300, TitleMaxBytes = 160, ArtistMaxBytes = 100, NamePartMaxChars = 120;
         private const string Ellipsis = "…";
+        private static readonly Regex LooseDash = new(@"^-(?=\s)|(?<=\s)-$");
         private static readonly Regex PlaceholderTitle = new(@"^(track\s*\d*|unknown( title)?|untitled)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -72,7 +73,7 @@ namespace Pickles_Playlist_Editor.Utils
         // " - " inside a part would make Cue-cumber split the name in the wrong place.
         private static string NamePart(string s)
         {
-            s = s.Replace(" - ", " – ");
+            s = LooseDash.Replace(s.Replace(" - ", " – "), "–"); // also a part starting "- " or ending " -"
             return s.Length <= NamePartMaxChars ? s : SongTags.SafeCut(s, NamePartMaxChars - 1).TrimEnd() + Ellipsis;
         }
 
@@ -107,6 +108,6 @@ namespace Pickles_Playlist_Editor.Utils
         }
 
         private static bool IsInvisible(char c) =>
-            c is >= '\u200B' and <= '\u200F' or '\u061C' or '\uFEFF' or >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069';
+            c is '\u200B' or '\u200E' or '\u200F' or '\u061C' or '\uFEFF' or >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069';
     }
 }

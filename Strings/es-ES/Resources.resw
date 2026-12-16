@@ -748,7 +748,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="RenameFromTags_Written" xml:space="preserve"><value>Etiquetas guardadas en {0} archivos de canciones.</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} archivos de canciones ya tenían estas etiquetas.</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} archivos de canciones son del juego o antiguos y no admiten etiquetas; se dejaron como estaban.</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} archivos de canciones no se pudieron reescribir sin cambiar el audio; se dejaron como estaban.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} archivos de canciones no se pudieron reescribir sin cambiar el audio o sus otras etiquetas; se dejaron como estaban.</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} archivos de canciones cambiaron mientras tanto y se dejaron como estaban.</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>Los archivos originales de las canciones están copiados en {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Para deshacerlo, copia el contenido de la carpeta con fecha sobre la carpeta del mod antes de mover o renombrar listas.</value></data>

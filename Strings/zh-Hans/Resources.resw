@@ -748,7 +748,7 @@
   <data name="RenameFromTags_Written" xml:space="preserve"><value>已将标签写入 {0} 个歌曲文件。</value></data>
   <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} 个歌曲文件已有这些标签。</value></data>
   <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} 个歌曲文件是游戏或旧格式文件，无法写入标签，保持原样。</value></data>
-  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} 个歌曲文件无法在不改变音频的情况下重写，保持原样。</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} 个歌曲文件无法在不改变音频或其他标签的情况下重写，保持原样。</value></data>
   <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} 个歌曲文件在运行期间发生变化，未作改动。</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>原始歌曲文件已备份到 {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>如需撤销，请在移动或重命名播放列表之前，把带日期的文件夹内容复制回模组文件夹。</value></data>
