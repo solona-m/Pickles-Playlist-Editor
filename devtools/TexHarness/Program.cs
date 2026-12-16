@@ -304,13 +304,14 @@ internal static class Program
     private static void OpaqueAtEveryMip(TexHeader header, IBlockCodec codec, TexRect rect, byte[] pasted)
     {
         var tile = new byte[64];
-        int lowest = 255;
+        int lowest = 255, checkedMips = 0;
         for (int level = 0; level < header.MipCount; level++)
         {
             int x = rect.X >> level, y = rect.Y >> level;
             int width = Math.Max(1, rect.Width >> level), height = Math.Max(1, rect.Height >> level);
             // Below 4x4 a block is mostly padding the paste never wrote; the shipped chain stops at 8x4.
             if (header.MipWidth(level) < 4 || header.MipHeight(level) < 4) continue;
+            checkedMips++;
             int blocksAcross = header.BlocksAcross(level);
             for (int by = y / 4; by <= (y + height - 1) / 4; by++)
                 for (int bx = x / 4; bx <= (x + width - 1) / 4; bx++)
@@ -325,7 +326,7 @@ internal static class Program
                     }
                 }
         }
-        Assert(lowest >= 254, $"opaque at every mip (lowest alpha {lowest})");
+        Assert(checkedMips > 0 && lowest >= 254, $"opaque at every mip ({checkedMips} mips checked, lowest alpha {lowest})");
     }
 
     /// <summary>Every block the rectangle does not cover must come through untouched.</summary>

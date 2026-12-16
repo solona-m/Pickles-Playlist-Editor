@@ -158,6 +158,19 @@ public sealed class DjTextureV6Tests : IDisposable
         Assert.True(DjTextureScan.ShowsV6Booth(found, problems));
     }
 
+    [Fact] // [EDGE-v6-booth-pictures-2]
+    public void Locate_NoDiskNameMatch_ReportsFirstReason()
+    {
+        Put(@"venue lasers\screen_off.atex", Off());
+        Meta(("v6 Custom Screen", "Off", new[] { (ScreenGame, @"venue lasers\screen_off.atex") }));
+        var found = DjTextureScan.Locate(_mod, _modName, out var problems);
+        Assert.DoesNotContain(found, t => t.Surface.Key == "screen");
+        var problem = Assert.Single(problems, p => p.Surface.Key == "screen");
+        Assert.Contains("256x64", problem.Reason);
+        Assert.False(problem.Unreferenced);
+        Assert.True(DjTextureScan.ShowsV6Booth(found, problems));
+    }
+
     [Fact] // [AC-v6-booth-pictures-8] [EDGE-v6-booth-pictures-3]
     public void Locate_FirstVerifyingUnchangedForV5()
     {
@@ -184,8 +197,9 @@ public sealed class DjTextureV6Tests : IDisposable
         Put(@"venue lasers\custom_screen.atex", Screen());
         Meta(("v6 Custom Screen", "Evil", new[] { (ScreenGame, @"..\Victim\custom_screen.atex") }),
              ("v6 Custom Screen", "On", new[] { (ScreenGame, @"venue lasers\custom_screen.atex") }));
-        var found = DjTextureScan.Locate(_mod, _modName, out _);
-        Assert.Equal(@"venue lasers\custom_screen.atex", found.Single(t => t.Surface.Key == "screen").Relative);
+        var target = DjTextures.Locate(_mod, _modName, out _).Single(t => t.Surface.Key == "screen");
+        Assert.Equal(@"venue lasers\custom_screen.atex", target.Relative);
+        Assert.True(DjTextures.Apply(target, Solid(400, 100, 1, 2, 3), FitMode.Fill, out _, out string error), error);
         Assert.Equal(victimBytes, File.ReadAllBytes(Path.Combine(victim, "custom_screen.atex")));
     }
 
@@ -266,6 +280,31 @@ public sealed class DjTextureV6Tests : IDisposable
         var s = Surface("screen");
         Assert.Equal(FitEffectKind.Exact, ImageOps.DescribeFit(800, 200, s.ShownWidth, s.ShownHeight, FitMode.Fill).Kind);
         Assert.Equal(new FitEffect(FitEffectKind.Cropped, 50), ImageOps.DescribeFit(2048, 1024, s.ShownWidth, s.ShownHeight, FitMode.Fill));
+    }
+
+    [Fact] // [AC-v6-booth-pictures-5]
+    public void Screen_LetterboxAndCropMatchDescribeFit()
+    {
+        var s = Surface("screen");
+        // A square picture shown whole on a 4:1 screen: 512 of 2048 shown columns, so stored columns 768..1279.
+        var whole = s.ToTextureSpace(Solid(600, 600, 0, 255, 0), FitMode.Fit);
+        Assert.Equal((2048, 1024), (whole.Width, whole.Height));
+        foreach (int x in new[] { 10, 760, 1290, 2040 })
+            for (int y = 0; y < 1024; y += 511)
+            {
+                int i = (y * 2048 + x) * 4;
+                Assert.True(whole.Pixels[i + 1] < 8 && whole.Pixels[i + 3] == 255, $"black bar at {x},{y}");
+            }
+        foreach (int x in new[] { 775, 1024, 1272 })
+            Assert.True(whole.Pixels[(512 * 2048 + x) * 4 + 1] > 240, $"picture at {x}");
+        Assert.Equal(new FitEffect(FitEffectKind.Letterboxed, 75), ImageOps.DescribeFit(600, 600, s.ShownWidth, s.ShownHeight, FitMode.Fit));
+
+        // A 16:9 picture filled onto 4:1 loses its top and bottom; a red band in the top tenth must be gone.
+        var picture = Solid(1600, 900, 255, 0, 0);
+        for (int i = 0; i < 1600 * 90 * 4; i += 4) { picture.Pixels[i] = 0; picture.Pixels[i + 2] = 255; }
+        var filled = s.ToTextureSpace(picture, FitMode.Fill);
+        for (int i = 0; i < filled.Pixels.Length; i += 4 * 97) Assert.True(filled.Pixels[i + 2] < 8, "top band cropped away");
+        Assert.Equal(FitEffectKind.Cropped, ImageOps.DescribeFit(1600, 900, s.ShownWidth, s.ShownHeight, FitMode.Fill).Kind);
     }
 
     [Fact] // [AC-v6-booth-pictures-2] [EDGE-v6-booth-pictures-20]

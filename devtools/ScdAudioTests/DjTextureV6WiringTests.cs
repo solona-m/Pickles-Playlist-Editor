@@ -93,6 +93,10 @@ public class DjTextureV6WiringTests
         int note = load.IndexOf("ScreenOptionNote.Visibility = Visibility.Collapsed;", StringComparison.Ordinal);
         int assign = load.IndexOf("card.Target = ", StringComparison.Ordinal);
         Assert.True(guard >= 0 && hint > guard && note > guard && hint < assign && note < assign);
+        Assert.Contains("if (card.Key == \"screen\") ShowSquashHint(false);", Method(cs, "private async void Restore_Click("));
+        string show = Method(cs, "private void ShowCard(");
+        Assert.Contains("if (card.Key == \"screen\") ShowSquashHint(false);", show);
+        Assert.Contains("if (card.Key == \"screen\" && !card.HasPending) ShowSquashHint(false);", show);
         Assert.True(load.IndexOf("ScreenOptionNote.Visibility = Visibility.Visible;", StringComparison.Ordinal)
                     > load.IndexOf("RequiredOption is { } required", StringComparison.Ordinal));
     }
