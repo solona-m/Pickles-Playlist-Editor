@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Pickles_Playlist_Editor.Utils
@@ -92,9 +93,22 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public static List<SoundRef> FindReferences(byte[] bytes, string path)
         {
-            var found = new List<SoundRef>();
             string wanted = Normalize(path);
-            if (bytes == null || bytes.Length < HeaderBytes || wanted.Length == 0)
+            if (wanted.Length == 0) return new List<SoundRef>();
+            return Scan(bytes, wanted);
+        }
+
+        /// <summary>Every Sound field in <paramref name="bytes"/>, whatever it names. Never throws.</summary>
+        public static List<string> RequestedSounds(byte[] bytes) =>
+            Scan(bytes, null)
+                .Select(r => Normalize(Encoding.ASCII.GetString(bytes, r.PathOffset, r.PathLength)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+        private static List<SoundRef> Scan(byte[] bytes, string? wanted)
+        {
+            var found = new List<SoundRef>();
+            if (bytes == null || bytes.Length < HeaderBytes)
                 return found;
 
             for (int i = 0; i + ScdExtension.Length <= bytes.Length; i++)
@@ -120,13 +134,13 @@ namespace Pickles_Playlist_Editor.Utils
                 for (int candidate = start; candidate < i; candidate++)
                 {
                     int length = end - candidate;
-                    if (length != wanted.Length)
+                    if (wanted != null && length != wanted.Length)
                         continue;
                     if (BitConverter.ToInt32(bytes, candidate - 4) != length + 1)
                         continue;
                     if (!MatchesTag(bytes, candidate - HeaderBytes))
                         continue;
-                    if (!string.Equals(Encoding.ASCII.GetString(bytes, candidate, length), wanted,
+                    if (wanted != null && !string.Equals(Encoding.ASCII.GetString(bytes, candidate, length), wanted,
                             StringComparison.OrdinalIgnoreCase))
                         continue;
 

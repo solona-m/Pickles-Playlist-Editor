@@ -446,6 +446,7 @@ namespace Pickles_Playlist_Editor
         }
 
         private AddDancePlan? _addPlan;
+        private readonly EffectCarryCache _carryCache = new();
 
         private void RefreshAddPreview()
         {
@@ -461,14 +462,17 @@ namespace Pickles_Playlist_Editor
 
             _addPlan = DanceModWrites.PlanAdd(_group, _dances, source, source.Races,
                 DanceNameBox.Text?.Trim() ?? string.Empty,
-                IncludeStartCheckBox.IsChecked == true, _bundle, _djStrings);
+                IncludeStartCheckBox.IsChecked == true, _bundle, _djStrings, _carryCache);
 
             AddPreviewText.Text = _addPlan.CanApply
                 ? AppStrings.AddDancePreview(_addPlan.OldAnimationName, PapFile.DanceAnimationName,
                       _addPlan.SoundPathsRemoved.Count, _addPlan.Tracks, _addPlan.Effects.Count)
                   + "\n" + AppStrings.AddDanceBodies(_addPlan.Races.Count)
                   + " " + AppStrings.AddDanceFiles(_addPlan.Writes.Count,
-                      _addPlan.Files.Count, _addPlan.Bytes / 1048576.0)
+                      _addPlan.Files.Count - _addPlan.Carry.Files.Count, _addPlan.Bytes / 1048576.0)
+                  + (_addPlan.Carry.Files.Count > 0
+                      ? "\n" + AppStrings.AddDanceEffects(_addPlan.Carry.Files.Count, _addPlan.Carry.Bytes / 1048576.0)
+                      : string.Empty)
                   + (_addPlan.Warnings.Count > 0 ? "\n\n" + string.Join("\n", _addPlan.Warnings) : string.Empty)
                 : AppStrings.DanceCannotAdd + "\n" + string.Join("\n", _addPlan.Errors);
 
