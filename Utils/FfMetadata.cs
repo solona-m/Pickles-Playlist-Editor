@@ -45,7 +45,7 @@ namespace Pickles_Playlist_Editor.Utils
             var sb = new StringBuilder(s.Length);
             foreach (char c in s)
             {
-                if (c is '\\' or '=' or ';' or '#' or '\n') sb.Append('\\');
+                if (c is '\\' or '=' or ';' or '#' or '\n' or '\r') sb.Append('\\');
                 sb.Append(c);
             }
             return sb.ToString();

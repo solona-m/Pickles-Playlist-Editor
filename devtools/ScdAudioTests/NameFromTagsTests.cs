@@ -21,6 +21,7 @@ public sealed class NameFromTagsTests
     [InlineData("Line\u0001Two", "Line Two")]
     [InlineData("Cafe\u0301", "Café")]
     [InlineData("ends in \\\\", "ends in")]
+    [InlineData("x\\\\ \\\\", "x")]
     [InlineData("emoji 😀 ok", "emoji 😀 ok")]
     public void Clean_Normalizes(string raw, string want) => Assert.Equal(want, SongTagNaming.Clean(T(raw)).Title);
 
@@ -356,7 +357,7 @@ public sealed class NameFromTagsTests
     [Fact] // [EDGE-name-from-tags-21]
     public void IsPlainOgg_FalseForXorAndLegacy()
     {
-        static ScdVorbis Read(short encodeMode, int seekTableSize)
+        static ScdVorbis Read(short encodeMode, int seekTableSize, int vorbisHeaderSize = 0)
         {
             var (_, old) = AdpcmScdFixture.LoadDefault();
             var entry = new ScdAudioEntry(old, 0, 2, 44100, SscfWaveFormat.Vorbis) { DataLength = 16 };
@@ -364,17 +365,20 @@ public sealed class NameFromTagsTests
             using (var w = new BinaryWriter(ms, Encoding.ASCII, true))
             {
                 w.Write(encodeMode); w.Write((short)0); w.Write(0); w.Write(0); w.Write(0.1f); w.Write(seekTableSize);
-                w.Write(0); w.Write(0); w.Write(0); w.Write(new byte[0x35C + 64]);
+                w.Write(new byte[0x35C]); // a legacy SCD skips these; a current one reads its header sizes from them
+                w.Write("OggS"u8); w.Write(new byte[60]); // one page start, for the legacy seek table
             }
+            if (vorbisHeaderSize != 0) { ms.Position = 20; new BinaryWriter(ms).Write(vorbisHeaderSize); }
             ms.Position = 0;
             return new ScdVorbis(new BinaryReader(ms), entry);
         }
         Assert.True(Read(0, 0).IsPlainOgg);
         Assert.False(Read(0x2002, 0).IsPlainOgg);
         Assert.False(Read(0x2003, 0).IsPlainOgg);
-        // a legacy SCD needs a real legacy header to load; the rule itself:
-        Assert.Contains("IsPlainOgg => !LegacyImported && EncodeMode == 0 && VorbisHeaderSize == 0",
-            File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ScdFormat", "Music", "Data", "ScdVorbis.cs")));
+        var legacy = Read(0, BitConverter.ToInt32("Xvor"u8));
+        Assert.True(legacy.LegacyImported);
+        Assert.False(legacy.IsPlainOgg);
+        Assert.False(Read(0, 0, vorbisHeaderSize: 4).IsPlainOgg);
     }
 
     [Fact] // [EDGE-name-from-tags-50]
@@ -528,7 +532,8 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         Assert.Equal("OldAlbum", c["ALBUM"].Single());
         Assert.Equal("Keep", c["COMMENT"].Single());
         Assert.Equal("1000", c["LOOPSTART"].Single());
-        Assert.Single(c["ENCODER"]);
+        using var r = new NVorbis.VorbisReader(ogg);
+        Assert.Single(r.Tags.GetTagMulti("ENCODER")); // replaced, not duplicated
     }
 
     [Fact] // [EDGE-name-from-tags-29]
@@ -589,6 +594,19 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         f.Write(bw);
     }
 
+    [Fact] // [AC-name-from-tags-8] [EDGE-name-from-tags-25]
+    public void RewriteOggTags_KeepsCrLfComment()
+    {
+        string meta = _fx.PathFor("crlf.ffmeta.txt");
+        File.WriteAllText(meta, FfMetadata.Write([new("COMMENT", "x\r\nmade with suno"), new("TITLE", "Old")]), new UTF8Encoding(false));
+        string ogg = _fx.PathFor("crlf.ogg");
+        AdpcmScdFixture.RunFfmpeg($"-y -v error -f lavfi -i anoisesrc=d=2:a=0.3 -i \"{meta}\" -map_metadata 1 -c:a libvorbis \"{ogg}\"");
+        static string Comment(string f) => Comments(f)["COMMENT"].Single();
+        Assert.Equal("x\r\nmade with suno", Comment(ogg));
+        FFMpeg.RewriteOggTags(ogg, T("New"));
+        Assert.Equal("x\r\nmade with suno", Comment(ogg));
+    }
+
     [Fact] // [EDGE-name-from-tags-47]
     public void ScdTagWriter_KeepsExistingValues_WhenNewEmpty()
     {
@@ -640,7 +658,7 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         Assert.Equal(after, File.ReadAllBytes(scd));
     }
 
-    public static TheoryData<string> LayoutBreakers => ["reencode", "body", "granule", "garbage"];
+    public static TheoryData<string> LayoutBreakers => ["reencode", "body", "granule", "lacing", "garbage"];
 
     [Theory] // [EDGE-name-from-tags-23] [EDGE-name-from-tags-38] [EDGE-name-from-tags-50]
     [MemberData(nameof(LayoutBreakers))]
@@ -663,6 +681,11 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
                     return;
                 case "body": b[p.Offset + p.Length - 1] ^= 0xFF; break; // the last body byte; CRC left stale
                 case "granule": b[p.Offset + 6] ^= 0x01; break;
+                case "lacing": // same total length, other packet boundaries
+                    int laces = p.Offset + 27, n = b[p.Offset + 26];
+                    int k = Enumerable.Range(0, n - 1).First(i => b[laces + i] != b[laces + i + 1]);
+                    (b[laces + k], b[laces + k + 1]) = (b[laces + k + 1], b[laces + k]);
+                    break;
                 default: b = Encoding.ASCII.GetBytes("garbage"); break;
             }
             File.WriteAllBytes(ogg, b);
@@ -894,6 +917,7 @@ public sealed class NameFromTagsWiringTests
         InOrder(w, "ModPath.ResolveInside(modRoot, rel)", "TagRename.BackupPathFor(runRoot, rel)", "RenameFromTags_OutsideMod", "ScdTagWriter.Write(");
         Assert.DoesNotContain("ContainedScdPath(", w);
         Assert.Contains("plan.ToWrite", Flow);
+        Assert.Contains("rel => AiScoreCache.Key(SongTagCache.FullPathOf(rel, modRoot))", Flow); // the ToWrite dedupe key
     }
 
     [Fact] // [EDGE-name-from-tags-51]

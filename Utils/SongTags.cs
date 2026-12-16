@@ -7,7 +7,7 @@ namespace Pickles_Playlist_Editor.Utils
 {
     /// <summary>
     /// A song's artist, album and title, from the Vorbis comments in its SCD or, for mp3/m4a/flac/wav imports, from the
-    /// source file. Title is kept for later features and is never shown or searched. AiTool: the AI generator the file's
+    /// source file. Title names songs ("Title - Artist", SongTagNaming); it is not searched. AiTool: the AI generator the file's
     /// own tags name ("Suno"/"Udio"), or "". MarkerText: the source file's comment-type fields, kept so the marker
     /// vocabulary can be re-applied without the source. All empty means "read, nothing found".
     /// </summary>

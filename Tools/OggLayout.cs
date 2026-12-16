@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Pickles_Playlist_Editor.Tools
 {
-    internal sealed record OggPage(int Offset, int Length, long Granule, ReadOnlyMemory<byte> Body);
+    internal sealed record OggPage(int Offset, int Length, long Granule, ReadOnlyMemory<byte> Body, ReadOnlyMemory<byte> Page);
 
     /// <summary>
     /// An Ogg file's page layout: where the three Vorbis header packets end and the audio pages after them. CRCs are
@@ -40,19 +40,23 @@ namespace Pickles_Playlist_Editor.Tools
                     packets += ends;
                     if (packets >= 3) headerEnd = pos + len;
                 }
-                else audio.Add(new OggPage(pos, len, granule, ogg.AsMemory(pos + 27 + segments, bodyLen)));
+                else audio.Add(new OggPage(pos, len, granule, ogg.AsMemory(pos + 27 + segments, bodyLen), ogg.AsMemory(pos, len)));
                 pos += len;
             }
             if (headerEnd < 0) return null;
             return (headerEnd, audio, Math.Max(serials.Count, bos));
         }
 
-        /// <summary>Same audio pages: count, length, body bytes and granule.</summary>
+        /// <summary>Same audio pages, byte for byte except serial, sequence number and CRC (a remux may renumber them).</summary>
         public static bool SameAudio(IReadOnlyList<OggPage> a, IReadOnlyList<OggPage> b)
         {
             if (a.Count != b.Count) return false;
             for (int i = 0; i < a.Count; i++)
-                if (a[i].Length != b[i].Length || a[i].Granule != b[i].Granule || !a[i].Body.Span.SequenceEqual(b[i].Body.Span)) return false;
+            {
+                var x = a[i].Page.Span;
+                var y = b[i].Page.Span;
+                if (x.Length != y.Length || !x[..14].SequenceEqual(y[..14]) || !x[26..].SequenceEqual(y[26..])) return false;
+            }
             return true;
         }
 

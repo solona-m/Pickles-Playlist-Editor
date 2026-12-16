@@ -103,7 +103,7 @@ namespace Pickles_Playlist_Editor.Utils
                 if (char.IsLowSurrogate(c) || IsInvisible(c)) continue;
                 sb.Append(c);
             }
-            return SongTags.Sanitize(sb.ToString().Normalize(NormalizationForm.FormC)).TrimEnd('\\').TrimEnd(); // see FfMetadata.Write
+            return SongTags.Sanitize(sb.ToString().Normalize(NormalizationForm.FormC)).TrimEnd('\\', ' '); // see FfMetadata.Write
         }
 
         private static bool IsInvisible(char c) =>

@@ -64,8 +64,9 @@ namespace Pickles_Playlist_Editor
 
             SetProgressBarText(AppStrings.Get("Summary_RenameFromTags"));
             var errors = new List<string>();
-            int renamed = 0, reverted = 0;
+            int renamed = 0, reverted = 0, reached = 0; // reached: planned renames in playlists the run got to
             bool stopped = false;
+            var plannedIn = plan.Order.GroupBy(o => o.Entry.PlaylistName).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
             var snapshots = new SnapshotBatch(); // one manifest snapshot for the whole run
             try
             {
@@ -73,6 +74,7 @@ namespace Pickles_Playlist_Editor
                 {
                     ct.ThrowIfCancellationRequested();
                     CheckMod(modKey);
+                    reached += plannedIn[name];
                     if (!Playlists.TryGetValue(name, out var pl)) continue; // renamed meanwhile
                     var (changes, dirty, _) = StatsRename.ApplyOne(pl, plan.Names, Playlist.GetScdPath, _backfilledPlaylists.Contains(pl),
                         requireSamePlaylist: true);
@@ -114,7 +116,7 @@ namespace Pickles_Playlist_Editor
             RefreshSongTooltips();
 
             var result = new TagRenameResult(renamed, plan.Order.Count, plan.NoTitle, plan.Unchanged, plan.NameTaken,
-                Math.Max(0, plan.Order.Count - renamed - reverted), written != null, written?.Written ?? 0, written?.AlreadyTagged ?? 0,
+                Math.Max(0, reached - renamed - reverted), written != null, written?.Written ?? 0, written?.AlreadyTagged ?? 0,
                 written?.CantHold ?? 0, written?.LayoutChanged ?? 0, written?.ChangedMeanwhile ?? 0, runRoot, errors,
                 stopped || written?.Stopped == true);
             await ShowDialogAsync(title, TagRenameText.Summary(result, AppStrings.Get));
@@ -179,7 +181,7 @@ namespace Pickles_Playlist_Editor
                             songErrors.Add($"{rel}: {AppStrings.Get("RenameFromTags_OutsideMod")}");
                             continue;
                         }
-                        if (!File.Exists(io)) continue;
+                        if (!File.Exists(io)) { changed++; continue; }
                         string full = SongTagCache.FullPathOf(rel, modRoot);
                         long gen = gens.TryGetValue(AiScoreCache.Key(full), out long g) ? g : SongTagCache.Default.Generation(full);
                         var r = ScdTagWriter.Write(io, embed, backup, () => SongTagCache.Default.Generation(full) == gen);
