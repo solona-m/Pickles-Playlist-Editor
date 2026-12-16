@@ -33,7 +33,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed record TransitionPlan(int From, int To, TransitionMode Mode, TransitionReason Reason, int Bars, bool BarPhaseUncertain,
         long OutStart, long OutFrames, long ASrcStart, long ASrcEnd, long BSrcStart, long BSrcEnd,
         double TempoFrom, double TempoTo, double BTempoMultiplier, IReadOnlyList<long> BeatOutOffsets, int? BassSwapBeat,
-        int? DrumSwapBeat = null, StemMoves Moves = default);
+        int? DrumSwapBeat = null, StemMoves Moves = default, StemMoves AutoMoves = default)
+    {
+        /// <summary>What the stems engine plays: the explicit moves, with Auto stems taking the job's Auto pick.</summary>
+        public StemMoves Rendered => Moves.Resolve(AutoMoves);
+    }
 
     internal sealed record BlendPlan(int SampleRate, IReadOnlyList<TrackSpan> Tracks, IReadOnlyList<TransitionPlan> Transitions, long TotalFrames);
 
@@ -113,6 +117,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             Stem.Vocals => this with { Vocals = m },
             _ => this with { Other = m },
         };
+
+        /// <summary>Each Auto stem takes <paramref name="auto"/>'s move.</summary>
+        public StemMoves Resolve(StemMoves auto) => new(
+            Drums == StemMove.Auto ? auto.Drums : Drums, Bass == StemMove.Auto ? auto.Bass : Bass,
+            Vocals == StemMove.Auto ? auto.Vocals : Vocals, Other == StemMove.Auto ? auto.Other : Other);
 
         /// <summary>The non-Auto stems, in Drums, Bass, Vocals, Other order.</summary>
         public IEnumerable<(Stem Stem, StemMove Move)> Custom

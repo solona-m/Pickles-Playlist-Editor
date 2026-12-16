@@ -54,7 +54,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             _vA1 = At(va);
             _vB0 = _q;
             _vB1 = At(n * 3 / 4 + 4);
-            _moves = t.Moves;
+            _moves = t.Rendered; // Auto stems take the job's pick; an unresolved plan keeps the curves below
             foreach (var (stem, move) in _moves.Custom)
             {
                 int c = CutBeat(move, t.Bars);

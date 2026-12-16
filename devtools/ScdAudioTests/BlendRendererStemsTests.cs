@@ -570,4 +570,39 @@ public sealed class BlendRendererStemsTests : IDisposable
         Assert.Empty(BlendRenderer.LastEchoTails);
         Assert.Equal(plain.Bytes, moved.Bytes);
     }
+
+    private static BlendPlan WithAuto(BlendPlan p, StemMoves m) => p with { Transitions = p.Transitions.Select(t => t with { AutoMoves = m }).ToList() };
+
+    private static StemMoves AutoPick(KeyRelation k, bool wide, int flavour) => StemAuto.Pick(new AutoContext(k, wide, false, true, flavour));
+
+    [Fact] // [AC-blend-auto-moves-7]
+    public void Render_AutoMovesEqualExplicit()
+    {
+        var o = new BlendOptions(Bars: 4);
+        foreach (var m in new[] { AutoPick(KeyRelation.Compatible, false, 0), AutoPick(KeyRelation.Compatible, false, 1),
+                     AutoPick(KeyRelation.Clash, false, 0), AutoPick(KeyRelation.Compatible, true, 0) })
+        {
+            var auto = Render(o, [A(), B()], edit: p => WithAuto(p, m));
+            var hand = Render(o, [A(), B()], moves: m);
+            Assert.Equal(TransitionMode.BeatMatched, Assert.Single(auto.Plan.Transitions).Mode);
+            Assert.True(auto.Bytes.SequenceEqual(hand.Bytes), m.ToString());
+        }
+    }
+
+    [Fact] // [AC-blend-auto-moves-8]
+    public void Render_ExplicitIgnoresAutoMoves()
+    {
+        var all = new StemMoves(StemMove.Fade, StemMove.CutAtQuarter, StemMove.EchoAtHalf, StemMove.CutAtEnd);
+        var plain = Render(Plain, [A(), B()], moves: all);
+        var stamped = Render(Plain, [A(), B()], moves: all, edit: p => WithAuto(p, AutoPick(KeyRelation.Compatible, true, 1)));
+        Assert.True(plain.Bytes.SequenceEqual(stamped.Bytes));
+    }
+
+    [Fact] // [AC-blend-auto-moves-8] [EDGE-blend-auto-moves-9]
+    public void Render_StandardEngine_IgnoresAutoMoves()
+    {
+        var plain = Render(Plain, [A(), B()], stems: false);
+        var stamped = Render(Plain, [A(), B()], stems: false, edit: p => WithAuto(p, AutoPick(KeyRelation.Compatible, true, 1)));
+        Assert.True(plain.Bytes.SequenceEqual(stamped.Bytes));
+    }
 }

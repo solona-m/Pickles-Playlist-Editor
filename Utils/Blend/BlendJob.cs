@@ -83,6 +83,20 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return plan with { Transitions = plan.Transitions.Select(t => t.From < choices.Count ? t with { Moves = choices[t.From].Moves } : t).ToList() };
         }
 
+        /// <summary>One Auto context per analysed pair, from the songs' cached BPM and key.</summary>
+        internal static IReadOnlyList<AutoContext> AutoContexts(IReadOnlyList<(BlendSource Src, int? Bpm, string? Camelot)> songs, BlendOptions o)
+        {
+            var list = new List<AutoContext>();
+            for (int i = 0; i + 1 < songs.Count; i++)
+                list.Add(StemAuto.For(songs[i].Src, songs[i + 1].Src, (songs[i].Bpm, songs[i].Camelot), (songs[i + 1].Bpm, songs[i + 1].Camelot), o));
+            return list;
+        }
+
+        /// <summary>Stamps Auto's picks on beat-matched transitions; the others never render stems.</summary>
+        internal static BlendPlan ApplyAuto(BlendPlan plan, IReadOnlyList<AutoContext> autos)
+            => plan with { Transitions = plan.Transitions.Select(t => t.Mode == TransitionMode.BeatMatched && t.From < autos.Count
+                ? t with { AutoMoves = StemAuto.Pick(autos[t.From]) } : t).ToList() };
+
         /// <summary>A song's analysis window: the longest transition that may touch it.</summary>
         internal static int AnalysisBars(BlendSource s, int paneBars, IReadOnlyDictionary<(string From, string To), Handover>? handovers)
         {
@@ -143,7 +157,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 if (prepared.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
                 int rate = OutputRate(prepared.Select(x => { try { return AudioSource.NativeRate(x.Path); } catch { return 0; } }));
-                var analysed = new List<(BlendSource Src, string Path, TrackAnalysis A)>();
+                var analysed = new List<(BlendSource Src, string Path, TrackAnalysis A, int? Bpm)>();
                 for (int i = 0; i < prepared.Count; i++)
                 {
                     ct.ThrowIfCancellationRequested();
@@ -152,7 +166,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     try
                     {
                         var a = TrackAnalyzer.Analyze(x.Path, x.Src.DisplayName, rate, x.Bpm is > 0 ? x.Bpm : null, x.Camelot, AnalysisBars(x.Src, req.Options.Bars, req.Handovers), ct);
-                        analysed.Add((x.Src, x.Path, a));
+                        analysed.Add((x.Src, x.Path, a, x.Bpm));
                     }
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex) { skipped.Add(ex.Message == "no audio" ? (x.Src.DisplayName, BlendSkipReason.Silent, "") : (x.Src.DisplayName, BlendSkipReason.Unreadable, ex.Message)); }
@@ -160,8 +174,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
                 var choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
-                var plan = ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
-                    req.Handovers == null ? null : choices.Select(c => c.Bars).ToList()), choices);
+                var plan = ApplyAuto(ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
+                    req.Handovers == null ? null : choices.Select(c => c.Bars).ToList()), choices),
+                    AutoContexts(analysed.Select(x => (x.Src, x.Bpm, x.A.CamelotCode)).ToList(), req.Options));
                 var paths = analysed.Select(x => x.Path).ToList();
                 StemPhaseResult? stems = null;
                 bool silent = false;

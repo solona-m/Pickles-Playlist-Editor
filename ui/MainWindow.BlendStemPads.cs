@@ -22,6 +22,7 @@ namespace Pickles_Playlist_Editor
             foreach (var (stem, pad, strip) in StemPads())
             {
                 pad.Tag = stem;
+                pad.HorizontalAlignment = HorizontalAlignment.Stretch;
                 strip.Tag = stem;
                 for (int p = 0; p < 5; p++)
                 {
@@ -32,7 +33,7 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        private void RefreshBlendStemPads(StemMoves moves, int bars)
+        private void RefreshBlendStemPads(StemMoves moves, StemMoves auto, int bars, int autoBars)
         {
             int[] marks = BlendStemsText.StripBars(bars);
             foreach (var (stem, pad, strip) in StemPads())
@@ -44,13 +45,14 @@ namespace Pickles_Playlist_Editor
                     Children =
                     {
                         new TextBlock { Text = AppStrings.BlendStemName(stem), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center },
-                        new TextBlock { Text = AppStrings.BlendKindName(kind), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center },
+                        new TextBlock { Text = kind == StemMoveKind.Auto ? AutoLabel(auto[stem], autoBars) : AppStrings.BlendKindName(kind), FontSize = 12,
+                            TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center },
                     },
                 };
                 if (BlendStemsText.PadBrushKey(kind) is { } key && Application.Current.Resources.TryGetValue(key, out var brush) && brush is Brush b)
                     pad.Background = b;
                 else pad.ClearValue(Control.BackgroundProperty);
-                AutomationProperties.SetName(pad, AppStrings.BlendPadName(AppStrings.BlendStemName(stem), AppStrings.BlendMoveName(m, bars)));
+                AutomationProperties.SetName(pad, AppStrings.BlendPadName(AppStrings.BlendStemName(stem), MoveLabel(m, auto[stem], bars, autoBars)));
 
                 strip.Visibility = kind is StemMoveKind.Cut or StemMoveKind.Echo ? Visibility.Visible : Visibility.Collapsed;
                 foreach (var t in strip.Children.OfType<ToggleButton>())

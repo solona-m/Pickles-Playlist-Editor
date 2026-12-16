@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Pickles_Playlist_Editor.Utils;
 using Pickles_Playlist_Editor.Utils.Blend;
 using System;
 using System.Linq;
@@ -61,18 +62,22 @@ namespace Pickles_Playlist_Editor
         {
             if (_blendStemsTarget is not { } target) return;
             var h = _blendQueue.HandoverAfter(target);
+            var ctx = AutoContextAfter(target);
+            var auto = ctx is { } c ? StemAuto.Pick(c) : default;
             int bars = EffectiveBars(h);
+            int autoBars = BlendStemsText.PanelBars(bars, ctx?.Key ?? KeyRelation.Unknown);
             _fillingStemBoxes = true;
             try
             {
                 foreach (var b in LengthButtons()) b.IsChecked = int.Parse((string)b.Tag) == (h.Bars ?? 0);
                 foreach (var (stem, box) in StemBoxes())
                 {
-                    foreach (var it in box.Items.OfType<ComboBoxItem>()) it.Content = AppStrings.BlendMoveName((StemMove)it.Tag, bars);
+                    foreach (var it in box.Items.OfType<ComboBoxItem>())
+                        it.Content = (StemMove)it.Tag == StemMove.Auto ? AutoLabel(auto[stem], autoBars) : AppStrings.BlendMoveName((StemMove)it.Tag, bars);
                     box.SelectedIndex = -1; // re-select so the closed box shows the relabelled item
                     box.SelectedIndex = (int)h.Moves[stem];
                 }
-                RefreshBlendStemPads(h.Moves, bars);
+                RefreshBlendStemPads(h.Moves, auto, bars, autoBars);
             }
             finally { _fillingStemBoxes = false; }
         }
@@ -141,6 +146,27 @@ namespace Pickles_Playlist_Editor
         private bool StemsTargetCurrent() =>
             _blendStemsTarget is { } t && _blendQueue.PairAfter(t) is { } p && _blendStemsPair is { } open
             && BlendJob.PairKeyComparer.Instance.Equals(p, open);
+
+        // What Auto would pick for the handover after item, from the same cached stats and options the job reads.
+        private AutoContext? AutoContextAfter(BlendQueueItem item)
+        {
+            int i = _blendQueue.Items.IndexOf(item);
+            if (i < 0 || i + 1 >= _blendQueue.Items.Count) return null;
+            var next = _blendQueue.Items[i + 1];
+            var (bpmA, keyA) = CachedStats(item);
+            var (bpmB, keyB) = CachedStats(next);
+            return StemAuto.For(item.Source, next.Source, (bpmA, Camelot.Code(keyA)), (bpmB, Camelot.Code(keyB)), BlendOptionsFromPane());
+        }
+
+        private static string AutoLabel(StemMove auto, int autoBars) => auto == StemMove.Auto
+            ? AppStrings.BlendMoveName(StemMove.Auto, autoBars) : AppStrings.BlendAutoAs(AppStrings.BlendMoveName(auto, autoBars));
+
+        private static string MoveLabel(StemMove chosen, StemMove auto, int bars, int autoBars)
+            => chosen == StemMove.Auto ? AutoLabel(auto, autoBars) : AppStrings.BlendMoveName(chosen, bars);
+
+        // The summary's list: all four stems as rendered, Auto picks marked.
+        private static string RenderedMovesText(StemMoves chosen, StemMoves auto, int bars)
+            => string.Join(", ", Enum.GetValues<Stem>().Select(s => AppStrings.BlendStemMoveItem(AppStrings.BlendStemName(s), MoveLabel(chosen[s], auto[s], bars, bars))));
 
         private static string StemMovesText(StemMoves m, int bars) => m.IsAuto ? AppStrings.BlendMoveName(StemMove.Auto, bars)
             : string.Join(", ", m.Custom.Select(c => AppStrings.BlendStemMoveItem(AppStrings.BlendStemName(c.Stem), AppStrings.BlendMoveName(c.Move, bars))));

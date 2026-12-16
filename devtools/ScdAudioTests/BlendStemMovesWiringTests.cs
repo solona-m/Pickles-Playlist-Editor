@@ -55,7 +55,7 @@ public sealed class BlendStemMovesWiringTests
         string init = Method(pads, "private void InitBlendStemPads()");
         Assert.Contains("new ToggleButton { Tag = p, MinWidth = 44, MinHeight = 44 }", init);
         Assert.Contains("b.Click += BlendStemBar_Click;", init);
-        string paint = Method(pads, "private void RefreshBlendStemPads(StemMoves moves, int bars)");
+        string paint = Method(pads, "private void RefreshBlendStemPads(StemMoves moves, StemMoves auto, int bars, int autoBars)");
         Assert.Contains("AutomationProperties.SetName(pad, AppStrings.BlendPadName(", paint);
         Assert.Contains("AutomationProperties.SetName(t, AppStrings.BlendPadName(", paint);
         Assert.Contains("BlendStemsText.PadBrushKey(kind)", paint);
@@ -161,7 +161,7 @@ public sealed class BlendStemMovesWiringTests
     {
         string paint = Method(Moves(), "private void RefreshBlendStemsPanel()");
         int on = At(paint, "_fillingStemBoxes = true;");
-        Assert.True(on < At(paint, "box.SelectedIndex =") && on < At(paint, "RefreshBlendStemPads(h.Moves, bars);"));
+        Assert.True(on < At(paint, "box.SelectedIndex =") && on < At(paint, "RefreshBlendStemPads(h.Moves, auto, bars, autoBars);"));
         Assert.Contains("finally { _fillingStemBoxes = false; }", paint);
         Assert.Contains("if (_fillingStemBoxes) return;", Method(Moves(), "private void BlendStemBox_Changed("));
         Assert.True(At(paint, "box.SelectedIndex = -1;") < At(paint, "box.SelectedIndex = (int)h.Moves[stem];")); // [EDGE-blend-stem-moves-31] relabels the closed box
@@ -217,7 +217,7 @@ public sealed class BlendStemMovesWiringTests
         string s = Method(Blend(), "private static string Summary(string songName, BlendRender render)");
         int ai = At(s, "AppStrings.BlendAiStems(reason);");
         Assert.True(ai < At(s, "render.StemTransitions.Contains(i - 1)"));
-        Assert.True(ai < At(s, "StemMovesText(t.Moves, t.Bars)"));
+        Assert.True(ai < At(s, "RenderedMovesText(t.Moves, t.AutoMoves, t.Bars)"));
         Assert.Contains("AppStrings.BlendStemMovesUnused(reason)", s);
     }
 
