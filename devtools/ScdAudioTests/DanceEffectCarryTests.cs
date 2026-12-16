@@ -166,6 +166,42 @@ public sealed class DanceEffectCarryTests : IDisposable
         Assert.Contains(plan.Warnings, w => w.Contains("'vfx/custom/loud.avfx' was not copied because it plays its own sound"));
     }
 
+    [Fact] // regression: a sibling dance's carried effect is not active alongside the new dance
+    public void PlanAdd_EffectOnlyInSiblingDance_AsyncClipStillDropped()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(),
+            ("Dances", "Mine", new[] { E("vfx/custom/x.avfx", F.Avfx(), "dances\\mine\\vfx\\custom\\x.avfx") }));
+        var (s, _) = Source(new[] { ("C173", "vfx/custom/x.avfx") });
+        var plan = PlanAdd(s);
+        Assert.Contains(plan.Warnings, w => w.Contains("removed") && w.Contains("vfx/custom/x.avfx"));
+        Assert.Empty(plan.Carry.Files);
+    }
+
+    [Fact] // regression
+    public void PlanAdd_SourceShipsEffectASiblingAlsoMaps_CarriedWithoutOtherCopyWording()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(),
+            ("Dances", "Mine", new[] { E("vfx/custom/x.avfx", F.Avfx(raw: new[] { "vfx/custom/other.atex" }), "dances\\mine\\x.avfx") }));
+        var (s, _) = Source(new[] { ("C173", "vfx/custom/x.avfx") }, own: new[] { E("vfx/custom/x.avfx", F.Avfx()) });
+        var plan = PlanAdd(s);
+        Assert.Contains("vfx/custom/x.avfx", plan.Carry.Files.Select(f => f.GamePath));
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("other copy") || w.Contains("removed"));
+    }
+
+    [Fact] // regression
+    public void SuppliedPaths_ExceptGroup_DropsSiblingsKeepsDefaultAndOtherGroups()
+    {
+        Target(new[] { E("vfx/custom/always.avfx") },
+            ("Dances", "Mine", new[] { E("vfx/custom/sib.avfx") }),
+            ("Venue", "On", new[] { E("vfx/custom/venue.avfx") }));
+        var all = DanceRepair.SuppliedPaths(Dst)!;
+        var mine = DanceRepair.SuppliedPaths(Dst, "Dances")!;
+        Assert.Contains("vfx/custom/sib.avfx", all);
+        Assert.DoesNotContain("vfx/custom/sib.avfx", mine);
+        Assert.Contains("vfx/custom/always.avfx", mine);
+        Assert.Contains("vfx/custom/venue.avfx", mine);
+    }
+
     // ---- Discover / Place ----
 
     [Fact] // [AC-dance-vfx-carry-2]
@@ -742,16 +778,16 @@ public sealed class DanceEffectCarryTests : IDisposable
     }
 
     [Fact] // [EDGE-dance-vfx-carry-26]
-    public void CacheKey_ChangesWithIncludeStartSourcePapsAndManifestStamp()
+    public void CacheKey_ChangesWithDanceGroupSourcePapsAndManifestStamp()
     {
         Target();
         var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") });
-        string k = DanceEffectCarry.CacheKey(Src, new[] { pap }, false, Dst, NoDj);
-        Assert.Equal(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, false, Dst, NoDj));
-        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, true, Dst, NoDj));
-        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap, pap + "2" }, false, Dst, NoDj));
+        string k = DanceEffectCarry.CacheKey(Src, new[] { pap }, null, Dst, NoDj);
+        Assert.Equal(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, null, Dst, NoDj));
+        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, "Dances", Dst, NoDj));
+        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap, pap + "2" }, null, Dst, NoDj));
         File.SetLastWriteTimeUtc(Path.Combine(Dst, "meta.json"), DateTime.UtcNow.AddMinutes(5));
-        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, false, Dst, NoDj));
+        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, null, Dst, NoDj));
     }
 
     [Fact] // [EDGE-dance-vfx-carry-26]
@@ -760,16 +796,16 @@ public sealed class DanceEffectCarryTests : IDisposable
         Directory.CreateDirectory(Src);
         var a = new Dictionary<string, string> { ["vfx/a.avfx"] = "one\\a.avfx" };
         var b = new Dictionary<string, string> { ["vfx/a.avfx"] = "two\\a.avfx" };
-        Assert.NotEqual(DanceEffectCarry.CacheKey(Src, new[] { "p" }, false, Dst, NoDj, a),
-            DanceEffectCarry.CacheKey(Src, new[] { "p" }, false, Dst, NoDj, b));
+        Assert.NotEqual(DanceEffectCarry.CacheKey(Src, new[] { "p" }, null, Dst, NoDj, a),
+            DanceEffectCarry.CacheKey(Src, new[] { "p" }, null, Dst, NoDj, b));
     }
 
     [Fact] // [EDGE-dance-vfx-carry-26]
     public void CacheKey_ChangesWithDjPaths()
     {
         Directory.CreateDirectory(Src);
-        string k = DanceEffectCarry.CacheKey(Src, new[] { "p" }, false, Dst, NoDj);
-        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { "p" }, false, Dst,
+        string k = DanceEffectCarry.CacheKey(Src, new[] { "p" }, null, Dst, NoDj);
+        Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { "p" }, null, Dst,
             new HashSet<string> { "vfx/dj/a.avfx" }));
     }
 
@@ -915,7 +951,7 @@ public sealed class DanceEffectCarryTests : IDisposable
     public void Add_Wiring_PreparesAgainstCarriedSupplies_AndCopiesBeforeManifest()
     {
         string add = AddMethod();
-        Assert.Contains("DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot), plan.Carry)", add);
+        Assert.Contains("DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot, group.Name), plan.Carry)", add);
         Assert.True(At(add, "CopyCarriedEffects(") < At(add, "DanceGroupIO.Mutate("));
         Assert.True(At(add, "try") < At(add, "CopyCarriedEffects("));
     }
@@ -954,7 +990,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         string plan = PlanAddMethod();
         string factory = Method(plan, "EffectDiscovery Discover()");
         Assert.Contains("UnshippedDependencies", factory);
-        Assert.Contains("Logger.LogWarn", factory);
+        Assert.Contains("Logger.LogInfo", factory);
     }
 
     [Fact] // [EDGE-dance-vfx-carry-26]

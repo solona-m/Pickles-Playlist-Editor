@@ -139,7 +139,7 @@ namespace Pickles_Playlist_Editor.Utils
             // What the mod itself provides, read before the animations are inspected: an async-VFX
             // clip naming a file that is not in here has to be dropped rather than carried, so the
             // inspection needs the answer.
-            var supplied = DanceRepair.SuppliedPaths(group.ModRoot);
+            var supplied = DanceRepair.SuppliedPaths(group.ModRoot, group.Name);
             var droppedEffects = new List<string>();
 
             // Null means the manifest could not be read, and every check below then silently passes:
@@ -159,13 +159,15 @@ namespace Pickles_Playlist_Editor.Utils
                 var sourcePaps = writes.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 EffectDiscovery Discover()
                 {
-                    var found = DanceEffectCarry.Discover(source, sourcePaps, group.ModRoot, djPaths);
-                    foreach (string dependency in found.UnshippedDependencies)
-                        Logger.LogWarn("Dance effect dependency {Path} is not shipped by {Mod}", dependency, source.ModRoot);
+                    var found = DanceEffectCarry.Discover(source, sourcePaps, group.ModRoot, djPaths, group.Name);
+                    // Mostly game textures outside the known stock roots: one line, not one per path.
+                    if (found.UnshippedDependencies.Count > 0)
+                        Logger.LogInfo("{Count} effect dependencies of a dance in {Mod} are not in that mod (game files or missing), e.g. {Path}",
+                            found.UnshippedDependencies.Count, source.ModRoot, found.UnshippedDependencies[0]);
                     return found;
                 }
                 var discovery = carryCache?.GetOrAdd(DanceEffectCarry.CacheKey(source.ModRoot, sourcePaps,
-                    includeStart, group.ModRoot, djPaths, source.OptionFiles), Discover) ?? Discover();
+                    group.Name, group.ModRoot, djPaths, source.OptionFiles), Discover) ?? Discover();
                 carry = DanceEffectCarry.Place(discovery, group.ModRoot, danceFolder);
 
                 // A .pap mapping always wins; whatever loses is dropped from the carry too.
@@ -324,7 +326,7 @@ namespace Pickles_Playlist_Editor.Utils
                         ? Rename(File.ReadAllBytes(sourceFile), PapFile.StartAnimationName)
                         : DancePap.Prepare(File.ReadAllBytes(sourceFile), bundle, djStrings,
                             PapFile.DanceAnimationName,
-                            DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot), plan.Carry));
+                            DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot, group.Name), plan.Carry));
 
                     string target = targets[relative]!;
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);

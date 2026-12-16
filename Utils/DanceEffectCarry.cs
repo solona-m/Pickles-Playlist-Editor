@@ -129,7 +129,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// can't be read.
         /// </summary>
         public static EffectDiscovery Discover(DanceSource source, IReadOnlyCollection<string> sourcePaps,
-            string targetModRoot, ISet<string> djPaths)
+            string targetModRoot, ISet<string> djPaths, string? danceGroup = null)
         {
             if (string.IsNullOrWhiteSpace(source.ModRoot) || !Directory.Exists(source.ModRoot))
                 return EffectDiscovery.None;
@@ -142,7 +142,8 @@ namespace Pickles_Playlist_Editor.Utils
 
             // Target: game path -> suppliers, DefaultData first.
             var targetSuppliers = new Dictionary<string, List<(string Relative, bool IsDefault)>>(StringComparer.OrdinalIgnoreCase);
-            foreach (var option in targetOptions.OrderByDescending(o => o.IsDefaultData))
+            // Sibling dances are never active alongside the new one, so they supply nothing to it.
+            foreach (var option in targetOptions.Where(o => !DanceRepair.IsSibling(o, danceGroup)).OrderByDescending(o => o.IsDefaultData))
                 foreach (var (gamePath, relative) in option.Files)
                 {
                     string key = Normalize(gamePath);
@@ -499,7 +500,7 @@ namespace Pickles_Playlist_Editor.Utils
             || AvfxReferences(avfx).Any(p => p.EndsWith(".scd", StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Everything the discovery depends on, including both manifests' last write times.</summary>
-        public static string CacheKey(string sourceRoot, IEnumerable<string> sourcePaps, bool includeStart,
+        public static string CacheKey(string sourceRoot, IEnumerable<string> sourcePaps, string? danceGroup,
             string targetRoot, ISet<string> djPaths, IReadOnlyDictionary<string, string>? optionFiles = null)
         {
             string option = string.Join("\n", (optionFiles ?? new Dictionary<string, string>())
@@ -507,7 +508,7 @@ namespace Pickles_Playlist_Editor.Utils
             string dj = string.Join("\n", djPaths.Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Select(p => p.ToLowerInvariant()));
             string contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dj + "\0" + option)));
-            return string.Join("|", sourceRoot, includeStart,
+            return string.Join("|", sourceRoot, danceGroup ?? "",
                 string.Join(";", sourcePaps.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p, StringComparer.OrdinalIgnoreCase)),
                 targetRoot, ManifestStamp(sourceRoot), ManifestStamp(targetRoot), contentHash);
         }

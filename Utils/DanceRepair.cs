@@ -152,10 +152,20 @@ namespace Pickles_Playlist_Editor.Utils
         /// paths those dances live at, so a set with nothing in it means the read failed, never that
         /// the mod genuinely supplies nothing. Callers treat null as "do not touch anything".
         /// </summary>
-        public static HashSet<string>? SuppliedPaths(string modRoot) =>
-            KnownOrNull(new HashSet<string>(
-                PenumbraOptions.Read(modRoot).SelectMany(o => o.Files.Keys),
-                StringComparer.OrdinalIgnoreCase));
+        public static HashSet<string>? SuppliedPaths(string modRoot, string? exceptGroup = null)
+        {
+            var options = PenumbraOptions.Read(modRoot);
+            if (KnownOrNull(new HashSet<string>(options.SelectMany(o => o.Files.Keys),
+                    StringComparer.OrdinalIgnoreCase)) == null) return null;
+            // A new dance can't rely on its siblings: they are not active while it is.
+            return new HashSet<string>(options.Where(o => !IsSibling(o, exceptGroup)).SelectMany(o => o.Files.Keys),
+                StringComparer.OrdinalIgnoreCase);
+        }
+
+        /// <summary>An option in <paramref name="group"/> other than its always-on data.</summary>
+        public static bool IsSibling(ModOption option, string? group) =>
+            group != null && !option.IsDefaultData
+            && string.Equals(option.GroupName, group, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>An empty supplied set is a failed read, not a mod that supplies nothing.</summary>
         private static HashSet<string>? KnownOrNull(HashSet<string> supplied) =>
