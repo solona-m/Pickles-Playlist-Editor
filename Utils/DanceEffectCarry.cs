@@ -226,29 +226,25 @@ namespace Pickles_Playlist_Editor.Utils
                     warnings.Add($"This mod lists '{node.Path}' but its file is missing, so the dance brings its own copy.");
                 }
 
-                if (relative == null)
+                void NotShipped()
                 {
                     node.Kind = NodeKind.NotShipped;
+                    if (isRoot) return;
                     // Another option of the target may supply it; that copy plays too, so check it for sound.
-                    if (!isRoot && suppliers != null && isAvfx) node.Bad = TargetAvfxProblem(targetModRoot, suppliers);
-                    else if (!isRoot) unshippedDeps.Add(node.Path);
-                    continue;
+                    if (suppliers != null) { if (isAvfx) node.Bad = TargetAvfxProblem(targetModRoot, suppliers); }
+                    else unshippedDeps.Add(node.Path);
                 }
+
+                if (relative == null) { NotShipped(); continue; }
 
                 string? full = ModPath.ResolveInside(source.ModRoot, relative);
                 if (full == null)
                 {
-                    node.Kind = NodeKind.NotShipped;
                     warnings.Add($"The source mod points '{node.Path}' outside its own folder, so it was not copied.");
-                    if (!isRoot) unshippedDeps.Add(node.Path);
+                    NotShipped();
                     continue;
                 }
-                if (!File.Exists(full))
-                {
-                    node.Kind = NodeKind.NotShipped;
-                    if (!isRoot) unshippedDeps.Add(node.Path);
-                    continue;
-                }
+                if (!File.Exists(full)) { NotShipped(); continue; }
 
                 string? canonical = ModPath.CanonicalRelative(node.Path);
                 if (canonical == null || canonical.Split('\\').Any(ModPath.IsReservedDeviceName))
@@ -272,7 +268,7 @@ namespace Pickles_Playlist_Editor.Utils
                 node.SourceFull = full;
                 node.Canonical = canonical;
                 try { node.Bytes = new FileInfo(full).Length; }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { node.Kind = NodeKind.NotShipped; continue; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { NotShipped(); continue; }
 
                 if (suppliers != null && suppliers.Any(s => !SameContentAt(full, targetModRoot, s.Relative, isAvfx)))
                     conflicts.Add(node.Path);
@@ -378,15 +374,19 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>Why a target .avfx that will play alongside the dance blocks carrying, or null if it's fine.</summary>
         private static string? TargetAvfxProblem(string targetModRoot, List<(string Relative, bool IsDefault)>? suppliers)
         {
-            var supplier = suppliers?.FirstOrDefault();
-            string? full = supplier is { Relative: not null } s ? ModPath.ResolveInside(targetModRoot, s.Relative) : null;
-            if (full == null || !File.Exists(full)) return "unreadable";
-            try
+            if (suppliers == null || suppliers.Count == 0) return "unreadable";
+            foreach (var (relative, _) in suppliers)
             {
-                if (new FileInfo(full).Length > MaxAvfxBytes) return "size";
-                return RequestsSound(File.ReadAllBytes(full)) ? "sound" : null;
+                string? full = ModPath.ResolveInside(targetModRoot, relative);
+                if (full == null || !File.Exists(full)) return "unreadable";
+                try
+                {
+                    if (new FileInfo(full).Length > MaxAvfxBytes) return "size";
+                    if (RequestsSound(File.ReadAllBytes(full))) return "sound";
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "unreadable"; }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "unreadable"; }
+            return null;
         }
 
         private static bool SameContentAt(string sourceFull, string targetModRoot, string targetRelative, bool compareBytes)
@@ -506,10 +506,10 @@ namespace Pickles_Playlist_Editor.Utils
                 .OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase).Select(f => f.Key + "=" + f.Value));
             string dj = string.Join("\n", djPaths.Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Select(p => p.ToLowerInvariant()));
-            string djHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dj + "\0" + option)));
+            string contentHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dj + "\0" + option)));
             return string.Join("|", sourceRoot, includeStart,
                 string.Join(";", sourcePaps.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p, StringComparer.OrdinalIgnoreCase)),
-                targetRoot, ManifestStamp(sourceRoot), ManifestStamp(targetRoot), djHash);
+                targetRoot, ManifestStamp(sourceRoot), ManifestStamp(targetRoot), contentHash);
         }
 
         private static long ManifestStamp(string modRoot)

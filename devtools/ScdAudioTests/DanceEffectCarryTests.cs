@@ -390,6 +390,28 @@ public sealed class DanceEffectCarryTests : IDisposable
         var d = Discover(s, pap);
         Assert.Contains("vfx/custom/a.avfx", d.SkippedRoots);
         Assert.DoesNotContain("vfx/custom/x.avfx", d.UnshippedDependencies);
+
+        // Listed by the source but missing on disk: the target's copy is still checked.
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Other", "Opt", new[] { E("vfx/custom/x.avfx", F.Avfx(sound: "sound/bpmloop.scd")) }));
+        (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[]
+            { E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/x.avfx" })), ("vfx/custom/x.avfx", "fx\\gone.avfx", (byte[]?)null) });
+        Assert.Contains("vfx/custom/a.avfx", Discover(s, pap).SkippedRoots);
+
+        // A clean target copy doesn't block it; any sound-requesting supplier does.
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Other", "Opt", new[] { E("vfx/custom/x.avfx", F.Avfx()) }));
+        (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") },
+            own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/x.avfx" })) });
+        Assert.Equal(new[] { "vfx/custom/a.avfx" }, Carried(Discover(s, pap)));
+
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(),
+            ("Other", "Opt", new[] { E("vfx/custom/x.avfx", F.Avfx(), "fx\\clean.avfx") }),
+            ("Other", "Opt2", new[] { E("vfx/custom/x.avfx", F.Avfx(sound: "sound/s.scd"), "fx\\loud.avfx") }));
+        (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") },
+            own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/x.avfx" })) });
+        Assert.Contains("vfx/custom/a.avfx", Discover(s, pap).SkippedRoots);
     }
 
     [Fact] // [EDGE-dance-vfx-carry-6]
