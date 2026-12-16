@@ -386,6 +386,87 @@ public sealed class NameFromTagsTests
         Assert.False(Read(0, 0, vorbisHeaderSize: 4).IsPlainOgg);
     }
 
+    // ── VorbisComments, on hand-built pages (CRCs aren't read) ──
+
+    private static byte[] Packet(string vendor, params string[] entries)
+    {
+        using var ms = new MemoryStream();
+        using var w = new BinaryWriter(ms);
+        w.Write((byte)3); w.Write("vorbis"u8);
+        byte[] v = Encoding.UTF8.GetBytes(vendor);
+        w.Write(v.Length); w.Write(v);
+        w.Write(entries.Length);
+        foreach (var e in entries) { byte[] b = Encoding.UTF8.GetBytes(e); w.Write(b.Length); w.Write(b); }
+        w.Write((byte)1);
+        return ms.ToArray();
+    }
+
+    // Laces the packets onto pages of at most maxSegments segments each.
+    private static byte[] Pages(uint serial, int maxSegments, params byte[][] packets)
+    {
+        var laces = new List<(byte Lace, byte[] Data, int Start)>();
+        foreach (var pk in packets)
+        {
+            int at = 0;
+            while (true)
+            {
+                int n = Math.Min(255, pk.Length - at);
+                laces.Add(((byte)n, pk, at));
+                at += n;
+                if (n < 255) break;
+            }
+        }
+        using var ms = new MemoryStream();
+        int seq = 0;
+        for (int i = 0; i < laces.Count; i += maxSegments)
+        {
+            var page = laces.Skip(i).Take(maxSegments).ToList();
+            ms.Write("OggS"u8); ms.WriteByte(0); ms.WriteByte((byte)(i == 0 ? 2 : 0));
+            ms.Write(new byte[8]); ms.Write(BitConverter.GetBytes(serial)); ms.Write(BitConverter.GetBytes(seq++)); ms.Write(new byte[4]);
+            ms.WriteByte((byte)page.Count);
+            foreach (var l in page) ms.WriteByte(l.Lace);
+            foreach (var l in page) ms.Write(l.Data, l.Start, l.Lace);
+        }
+        return ms.ToArray();
+    }
+
+    private static readonly byte[] IdPacket = [1, .. "vorbis"u8, .. new byte[23]];
+
+    [Fact] // [AC-name-from-tags-5] [EDGE-name-from-tags-22]
+    public void VorbisComments_ReadsEntries_RepeatsAndEquals()
+    {
+        byte[] ogg = Pages(7, 255, IdPacket, Packet("v", "ARTIST=A", "artist=B", "TITLE=E=MC2", "noequals", "=empty", "ALBUM="), [5, 0, 0]);
+        var c = VorbisComments.Read(ogg)!;
+        Assert.Equal(["A", "B"], VorbisComments.Get(c, "Artist"));
+        Assert.Equal(["E=MC2"], VorbisComments.Get(c, "title"));
+        Assert.Equal([""], VorbisComments.Get(c, "ALBUM"));
+        Assert.Equal(4, c.Count); // "noequals" and "=empty" are skipped
+    }
+
+    [Fact] // [EDGE-name-from-tags-50]
+    public void VorbisComments_PacketAcrossPages()
+    {
+        string big = new('x', 2000);
+        byte[] ogg = Pages(7, 3, IdPacket, Packet("v", "METADATA_BLOCK_PICTURE=" + big, "TITLE=T"), [5, 0, 0]);
+        var c = VorbisComments.Read(ogg)!;
+        Assert.Equal(big, VorbisComments.Get(c, "METADATA_BLOCK_PICTURE").Single());
+        Assert.Equal("T", VorbisComments.Get(c, "TITLE").Single());
+    }
+
+    [Fact] // [EDGE-name-from-tags-50]
+    public void VorbisComments_NullOrIgnored()
+    {
+        byte[] ok = Pages(7, 255, IdPacket, Packet("v", "TITLE=T"), [5, 0, 0]);
+        Assert.Null(VorbisComments.Read(ok[..(ok.Length / 2)])); // cut off
+        Assert.Null(VorbisComments.Read(Pages(7, 255, IdPacket, [5, .. "vorbis"u8, 0, 0], [5]))); // not a comment header
+        byte[] other = Pages(9, 255, [9, 9], [9, 9, 9]);
+        // a second stream's pages interleaved before ours don't count
+        byte[] firstIsOurs = [.. Pages(7, 255, IdPacket), .. other, .. Pages(7, 255, Packet("v", "TITLE=Ours"), [5, 0, 0])];
+        Assert.Equal("Ours", VorbisComments.Get(VorbisComments.Read(firstIsOurs)!, "TITLE").Single());
+        byte[] hugeCount = Pages(7, 255, IdPacket, [3, .. "vorbis"u8, 1, 0, 0, 0, (byte)'v', 0xFF, 0xFF, 0xFF, 0x7F], [5]);
+        Assert.Null(VorbisComments.Read(hugeCount));
+    }
+
     [Fact] // [EDGE-name-from-tags-50]
     public void OggLayout_NullMapping()
     {
@@ -634,6 +715,17 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         Assert.Equal("Suno", SongTagReader.Read(scd)!.Value.AiTool);
     }
 
+    [Fact] // [AC-name-from-tags-8]
+    public void ScdTagWriter_WrongValuesWritten_Refused()
+    {
+        string scd = Scd("wrong");
+        byte[] before = File.ReadAllBytes(scd);
+        var r = ScdTagWriter.Write(scd, T("Song"), Backup("wrong"), rewrite: (o, _) => FFMpeg.RewriteOggTags(o, T("Other")));
+        Assert.Equal(TagWriteOutcome.CommentsLost, r.Outcome);
+        Assert.Equal(before, File.ReadAllBytes(scd));
+        Assert.False(File.Exists(Backup("wrong")));
+    }
+
     [Fact] // [EDGE-name-from-tags-47]
     public void ScdTagWriter_KeepsExistingValues_WhenNewEmpty()
     {
@@ -709,9 +801,9 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
                 case "body": b[p.Offset + p.Length - 1] ^= 0xFF; break; // the last body byte; CRC left stale
                 case "granule": b[p.Offset + 6] ^= 0x01; break;
                 case "lacing": // same total length, other packet boundaries
-                    p = l.AudioPages.First(q => Enumerable.Range(0, b[q.Offset + 26] - 1).Any(i => b[q.Offset + 27 + i] != b[q.Offset + 28 + i]));
+                    p = l.AudioPages.First(q => Enumerable.Range(0, Math.Max(0, b[q.Offset + 26] - 1)).Any(i => b[q.Offset + 27 + i] != b[q.Offset + 28 + i]));
                     int laces = p.Offset + 27, n = b[p.Offset + 26];
-                    int k = Enumerable.Range(0, n - 1).First(i => b[laces + i] != b[laces + i + 1]);
+                    int k = Enumerable.Range(0, Math.Max(0, n - 1)).First(i => b[laces + i] != b[laces + i + 1]);
                     (b[laces + k], b[laces + k + 1]) = (b[laces + k + 1], b[laces + k]);
                     break;
                 default: b = Encoding.ASCII.GetBytes("garbage"); break;
