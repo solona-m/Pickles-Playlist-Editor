@@ -12,11 +12,11 @@ namespace Pickles_Playlist_Editor.Utils
 {
     /// <summary>A source effect file the dance will bring with it, before the dance folder is known.</summary>
     internal sealed record CarryCandidate(string GamePath, string CanonicalRelative, string SourceFull, long Bytes,
-        IReadOnlyList<string> Spellings);
+        IReadOnlyList<string> Spellings, bool SoundStripped = false);
 
     /// <summary>A source effect file placed in the new dance's folder.</summary>
     internal sealed record CarriedFile(string GamePath, string TargetRelative, string SourceFull, long Bytes,
-        IReadOnlyList<string> Spellings);
+        IReadOnlyList<string> Spellings, bool SoundStripped = false);
 
     /// <summary>What a dance's own effects need from its source mod, independent of the dance's name.</summary>
     internal sealed class EffectDiscovery
@@ -120,6 +120,7 @@ namespace Pickles_Playlist_Editor.Utils
             public string SourceFull = string.Empty;
             public string Canonical = string.Empty;
             public long Bytes;
+            public bool SoundStripped;
             public readonly List<string> Children = new();
         }
 
@@ -178,6 +179,7 @@ namespace Pickles_Playlist_Editor.Utils
             var unshippedDeps = new List<string>();
             var conflicts = new List<string>();
             var defaultDiffers = new List<string>();
+            var otherLoud = new List<string>();
             int shipped = 0;
             bool truncated = false;
 
@@ -219,7 +221,9 @@ namespace Pickles_Playlist_Editor.Utils
                     {
                         node.Kind = NodeKind.TargetDefault;
                         string? sourceFull = relative == null ? null : ModPath.ResolveInside(source.ModRoot, relative);
-                        if (sourceFull != null && File.Exists(sourceFull) && !SameContent(sourceFull, defaultFull, isAvfx))
+                        if (sourceFull != null && File.Exists(sourceFull) && !(isAvfx
+                                ? SameCarriedContent(sourceFull, defaultFull)
+                                : SameContent(sourceFull, defaultFull, false)))
                             defaultDiffers.Add(node.Path);
                         if (isAvfx) node.Bad = TargetAvfxProblem(targetModRoot, suppliers);
                         continue;
@@ -271,17 +275,27 @@ namespace Pickles_Playlist_Editor.Utils
                 try { node.Bytes = new FileInfo(full).Length; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { NotShipped(); continue; }
 
-                if (suppliers != null && suppliers.Any(s => !SameContentAt(full, targetModRoot, s.Relative, isAvfx)))
-                    conflicts.Add(node.Path);
-
-                if (!isAvfx) continue;
+                if (!isAvfx)
+                {
+                    if (suppliers != null && suppliers.Any(s => !SameContentAt(full, targetModRoot, s.Relative, false)))
+                        conflicts.Add(node.Path);
+                    continue;
+                }
                 if (node.Bytes > MaxAvfxBytes) { node.Bad = "size"; continue; }
 
-                byte[] bytes;
-                try { bytes = File.ReadAllBytes(full); }
+                byte[] raw;
+                try { raw = File.ReadAllBytes(full); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { node.Bad = "unreadable"; continue; }
 
-                if (RequestsSound(bytes)) { node.Bad = "sound"; continue; }
+                // A loud effect is carried with its sounds stripped; one that can't be is skipped.
+                byte[]? bytes = CarriedAvfxBytes(raw, out bool stripped);
+                if (bytes == null) { node.Bad = "sound"; continue; }
+                node.SoundStripped = stripped;
+                node.Bytes = bytes.Length;
+
+                if (OtherCopyPlaysSound(targetModRoot, suppliers)) otherLoud.Add(node.Path);
+                else if (suppliers != null && suppliers.Any(s => !SameCarriedContentAt(bytes, targetModRoot, s.Relative)))
+                    conflicts.Add(node.Path);
 
                 foreach (string reference in AvfxReferences(bytes))
                 {
@@ -331,21 +345,30 @@ namespace Pickles_Playlist_Editor.Utils
             if (truncated)
                 warnings.Add($"This dance's effects use more than {MaxFiles} files, so the ones past that were not copied.");
 
+            var carriedLoud = otherLoud.Where(carried.ContainsKey).ToList();
+            if (carriedLoud.Count == 1)
+                warnings.Add($"'{carriedLoud[0]}' also has a copy in another option of this mod that plays its own " +
+                    "sound; while both are on, whichever option takes priority is the one that plays.");
+            else if (carriedLoud.Count > 1)
+                warnings.Add($"{carriedLoud.Count} effect files also have a copy in another option of this mod that " +
+                    $"plays its own sound; while both are on, whichever option takes priority is the one that plays " +
+                    $"(for example {carriedLoud[0]}).");
+
             var carriedConflicts = conflicts.Where(carried.ContainsKey).ToList();
             if (carriedConflicts.Count > 0)
                 warnings.Add($"{carriedConflicts.Count} effect file" + (carriedConflicts.Count == 1 ? "" : "s") +
-                    " this dance brings differ from ones already in this mod; the dance uses its own copy while " +
+                    $" this dance brings {(carriedConflicts.Count == 1 ? "differs" : "differ")} from ones already in this mod; the dance uses its own copy while " +
                     $"it is selected (for example {carriedConflicts[0]}).");
             if (defaultDiffers.Count > 0)
                 warnings.Add($"{defaultDiffers.Count} effect file" + (defaultDiffers.Count == 1 ? "" : "s") +
-                    " this dance uses differ from this mod's always-on copy, which is kept " +
+                    $" this dance uses {(defaultDiffers.Count == 1 ? "differs" : "differ")} from this mod's always-on copy, which is kept " +
                     $"(for example {defaultDiffers[0]}).");
 
             return new EffectDiscovery
             {
                 SourceModRoot = Path.GetFullPath(source.ModRoot),
                 Files = carried.Values.Select(n => new CarryCandidate(n.Path, n.Canonical, n.SourceFull, n.Bytes,
-                    spellingsFor[n.Path])).ToList(),
+                    spellingsFor[n.Path], n.SoundStripped)).ToList(),
                 NotShipped = notShipped,
                 SkippedRoots = skipped,
                 Conflicts = carriedConflicts,
@@ -396,6 +419,63 @@ namespace Pickles_Playlist_Editor.Utils
             return full != null && File.Exists(full) && SameContent(sourceFull, full, compareBytes);
         }
 
+        /// <summary>The bytes a carried .avfx is written as: the original, its sounds stripped, or null if still loud.</summary>
+        public static byte[]? CarriedAvfxBytes(byte[] avfx, out bool stripped)
+        {
+            stripped = false;
+            if (!RequestsSound(avfx)) return avfx;
+            byte[]? silent = AvfxSoundStrip.Strip(avfx);
+            if (silent == null || RequestsSound(silent)) return null;
+            stripped = true;
+            return silent;
+        }
+
+        /// <summary>Whether a target copy of this path that exists, fits the cap and reads requests a sound.</summary>
+        private static bool OtherCopyPlaysSound(string targetModRoot, List<(string Relative, bool IsDefault)>? suppliers)
+        {
+            foreach (var (relative, _) in suppliers ?? new())
+            {
+                string? full = ModPath.ResolveInside(targetModRoot, relative);
+                if (full == null || !File.Exists(full)) continue;
+                try
+                {
+                    if (new FileInfo(full).Length > MaxAvfxBytes) continue;
+                    if (RequestsSound(File.ReadAllBytes(full))) return true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+            return false;
+        }
+
+        private static bool SameCarriedContentAt(byte[] carried, string targetModRoot, string targetRelative)
+        {
+            string? full = ModPath.ResolveInside(targetModRoot, targetRelative);
+            return full != null && File.Exists(full) && SameBytes(carried, full);
+        }
+
+        /// <summary>A source .avfx against a target file: the same if either its raw or its carried bytes match.</summary>
+        private static bool SameCarriedContent(string sourceFull, string targetFull)
+        {
+            try
+            {
+                if (new FileInfo(sourceFull).Length > MaxAvfxBytes) return SameContent(sourceFull, targetFull, false);
+                if (SameContent(sourceFull, targetFull, true)) return true;
+                byte[]? carried = CarriedAvfxBytes(File.ReadAllBytes(sourceFull), out bool stripped);
+                return stripped && SameBytes(carried!, targetFull);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        }
+
+        private static bool SameBytes(byte[] carried, string targetFull)
+        {
+            try
+            {
+                if (new FileInfo(targetFull).Length != carried.Length) return false;
+                return File.ReadAllBytes(targetFull).AsSpan().SequenceEqual(carried);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        }
+
         /// <summary>Sizes first; bytes only for .avfx under the size cap.</summary>
         private static bool SameContent(string a, string b, bool compareBytes)
         {
@@ -427,8 +507,14 @@ namespace Pickles_Playlist_Editor.Utils
                     warnings.Add($"'{c.GamePath}' would land outside this mod, so it was not copied.");
                     continue;
                 }
-                files.Add(new CarriedFile(c.GamePath, relative, c.SourceFull, c.Bytes, c.Spellings));
+                files.Add(new CarriedFile(c.GamePath, relative, c.SourceFull, c.Bytes, c.Spellings, c.SoundStripped));
             }
+            var silenced = files.Where(f => f.SoundStripped).ToList();
+            if (silenced.Count == 1)
+                warnings.Add($"'{silenced[0].GamePath}' is copied without its own sound.");
+            else if (silenced.Count > 1)
+                warnings.Add($"{silenced.Count} effect files are copied without their own sounds " +
+                    $"(for example {silenced[0].GamePath}).");
             return new EffectCarryPlan
             {
                 SourceModRoot = discovery.SourceModRoot,

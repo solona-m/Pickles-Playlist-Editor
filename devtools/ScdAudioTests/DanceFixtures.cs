@@ -62,15 +62,34 @@ internal static class DanceFixtures
         return tmb.ToArray();
     }
 
-    /// <summary>An AVFX with Tex chunks, extra path strings in a leaf, and optionally an emitter sound.</summary>
-    public static byte[] Avfx(IEnumerable<string>? tex = null, IEnumerable<string>? raw = null, string? sound = null)
+    /// <summary>
+    /// An AVFX with Tex chunks, extra path strings in a leaf, and optionally a sound. <paramref name="sound"/> is a
+    /// top-level SdNm with no SdNo, which can't be stripped; <paramref name="emitters"/> are real Emit containers.
+    /// </summary>
+    public static byte[] Avfx(IEnumerable<string>? tex = null, IEnumerable<string>? raw = null, string? sound = null,
+        IEnumerable<AvfxChunk>? emitters = null)
     {
         var children = new List<AvfxChunk> { AvfxChunk.Leaf("Ver", BitConverter.GetBytes(0x20110913)) };
         foreach (string t in tex ?? Array.Empty<string>()) children.Add(AvfxChunk.Leaf("Tex", AvfxChunk.TextBytes(t)));
         foreach (string r in raw ?? Array.Empty<string>()) children.Add(AvfxChunk.Leaf("Modl", AvfxChunk.TextBytes(r)));
         if (sound != null) children.Add(AvfxChunk.Leaf("SdNm", AvfxChunk.TextBytes(sound)));
+        children.AddRange(emitters ?? Array.Empty<AvfxChunk>());
         return AvfxChunk.Container("AVFX", children).ToBytes();
     }
+
+    /// <summary>An emitter: a sound name if given, then SdNo if <paramref name="soundNo"/> is set.</summary>
+    public static AvfxChunk Emitter(string? sound = null, int? soundNo = 0, params AvfxChunk[] extra)
+    {
+        var children = new List<AvfxChunk> { AvfxChunk.Leaf("EVT", BitConverter.GetBytes(1)) };
+        children.AddRange(extra);
+        if (sound != null) children.Add(AvfxChunk.Leaf("SdNm", AvfxChunk.TextBytes(sound)));
+        if (soundNo != null) children.Add(AvfxChunk.Leaf("SdNo", BitConverter.GetBytes(soundNo.Value)));
+        return AvfxChunk.Container("Emit", children);
+    }
+
+    /// <summary>A strippable loud effect: one emitter requesting a sound, one silent.</summary>
+    public static byte[] LoudAvfx(string sound = "sound/ocn/firedance.scd", IEnumerable<string>? raw = null) =>
+        Avfx(raw: raw, emitters: new[] { Emitter(sound), Emitter(soundNo: -1) });
 
     /// <summary>
     /// A v4 mod folder: DefaultData plus groups of options. Each file entry is (game path, relative, bytes);

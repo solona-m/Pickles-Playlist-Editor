@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using Pickles_Playlist_Editor.Utils;
+using Pickles_Playlist_Editor.Utils.Avfx;
 using Pickles_Playlist_Editor.Utils.Tmb;
 using Xunit;
 using F = ScdAudioTests.DanceFixtures;
@@ -185,7 +186,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         var (s, _) = Source(new[] { ("C173", "vfx/custom/x.avfx") }, own: new[] { E("vfx/custom/x.avfx", F.Avfx()) });
         var plan = PlanAdd(s);
         Assert.Contains("vfx/custom/x.avfx", plan.Carry.Files.Select(f => f.GamePath));
-        Assert.DoesNotContain(plan.Warnings, w => w.Contains("differ from") || w.Contains("removed"));
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("from ones already in this mod") || w.Contains("removed"));
     }
 
     [Fact] // regression: the skip reason must not point at a sibling's copy
@@ -514,7 +515,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         Assert.Equal(new[] { "vfx/custom/a.avfx" }, Carried(Discover(s, pap)));
     }
 
-    [Fact] // [EDGE-dance-vfx-carry-15]
+    [Fact] // [EDGE-dance-vfx-carry-15] [EDGE-dance-vfx-strip-sound-22]
     public void Discover_SourceIsTarget_NoConflictWarning()
     {
         byte[] pap = F.SyntheticPap(101, ("C173", "vfx/custom/a.avfx"));
@@ -620,7 +621,7 @@ public sealed class DanceEffectCarryTests : IDisposable
 
     // ---- sound ----
 
-    [Fact] // [AC-dance-vfx-carry-10]
+    [Fact] // [AC-dance-vfx-carry-10] [AC-dance-vfx-strip-sound-4] [EDGE-dance-vfx-strip-sound-3]
     public void Discover_AvfxWithSdNm_RootSkippedWithSoundWarning()
     {
         Target();
@@ -845,7 +846,7 @@ public sealed class DanceEffectCarryTests : IDisposable
         return (plan, Path.Combine(Dst, "dances", "new"), Path.Combine(_sandbox, "backup"));
     }
 
-    [Fact] // [AC-dance-vfx-carry-1]
+    [Fact] // [AC-dance-vfx-carry-1] [AC-dance-vfx-strip-sound-7]
     public void CopyCarriedEffects_WritesSourceBytesInsideDanceFolder()
     {
         var (plan, folder, backup) = CopyFixture();
@@ -896,13 +897,408 @@ public sealed class DanceEffectCarryTests : IDisposable
         Assert.ThrowsAny<IOException>(() => DanceModWrites.CopyCarriedEffects(plan, Dst, folder, backup, 0));
     }
 
-    [Fact] // [EDGE-dance-vfx-carry-34]
+    [Fact] // [EDGE-dance-vfx-carry-34] [AC-dance-vfx-strip-sound-8] [EDGE-dance-vfx-strip-sound-13]
     public void CopyCarriedEffects_AvfxNowRequestsSound_Throws()
     {
         var (plan, folder, backup) = CopyFixture();
         File.WriteAllBytes(plan.Files[0].SourceFull, F.Avfx(sound: "sound/x.scd"));
         Assert.Throws<InvalidOperationException>(() => DanceModWrites.CopyCarriedEffects(plan, Dst, folder, backup, 0));
         Assert.False(File.Exists(Path.Combine(folder, "vfx", "custom", "a.avfx")));
+    }
+
+    // ---- carried with sounds stripped ----
+
+    private const string Flame = "vfx/ocn/flamedance.avfx";
+
+    [Fact] // [AC-dance-vfx-strip-sound-1]
+    public void PlanAdd_LoudStrippableC173_CarriedAndClipKept()
+    {
+        Target();
+        var (s, _) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var plan = PlanAdd(s);
+        Assert.Contains(Flame, plan.Files.Keys);
+        Assert.True(Assert.Single(plan.Carry.Files).SoundStripped);
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("removed") || w.Contains("plays its own sound"));
+        Assert.Empty(plan.Carry.SkippedRoots);
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-1]
+    public void Discover_LoudStrippableRoot_CarriedNotSkipped()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var d = Discover(s, pap);
+        Assert.Equal(new[] { Flame }, Carried(d));
+        Assert.Empty(d.SkippedRoots);
+        Assert.True(d.Files[0].SoundStripped);
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-3] [EDGE-dance-vfx-strip-sound-11]
+    public void Discover_StrippedFile_BytesIsStrippedLength()
+    {
+        Target();
+        byte[] loud = F.LoudAvfx();
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
+        var d = Discover(s, pap);
+        long expected = AvfxSoundStrip.Strip(loud)!.Length;
+        Assert.True(expected < loud.Length);
+        Assert.Equal(expected, d.Files[0].Bytes);
+        Assert.Equal(expected, DanceEffectCarry.Place(d, Dst, "d").Bytes);
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-3]
+    public void Place_StrippedFile_WarnsCopiedWithoutSound()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var plan = DanceEffectCarry.Place(Discover(s, pap), Dst, "d");
+        Assert.Contains(plan.Warnings, w => w == $"'{Flame}' is copied without its own sound.");
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-15]
+    public void Place_StrippedWarning_OneVsManyWording()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", "vfx/a/one.avfx"), ("C173", "vfx/a/two.avfx") },
+            own: new[] { E("vfx/a/one.avfx", F.LoudAvfx()), E("vfx/a/two.avfx", F.LoudAvfx("sound/x/two.scd")) });
+        var warnings = DanceEffectCarry.Place(Discover(s, pap), Dst, "d").Warnings;
+        var w = Assert.Single(warnings, x => x.Contains("without their own sounds") || x.Contains("without its own sound"));
+        Assert.StartsWith("2 effect files are copied without their own sounds", w);
+        Assert.Contains("(for example ", w);
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-15]
+    public void Place_StrippedFileDroppedForTwoSpellings_NotReportedAsCopied()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx"), ("C173", "vfx/./custom/a.avfx") },
+            own: new[] { E("vfx/custom/a.avfx", F.LoudAvfx(), "fx\\1.avfx"), E("vfx/./custom/a.avfx", F.LoudAvfx(), "fx\\2.avfx") });
+        var plan = DanceEffectCarry.Place(Discover(s, pap), Dst, "d");
+        Assert.Empty(plan.Files);
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("without its own sound") || w.Contains("without their own sounds"));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-4] [EDGE-dance-vfx-strip-sound-2]
+    public void Discover_SdNmWithoutSdNo_SkippedWithSoundWarning()
+    {
+        Target();
+        byte[] bad = F.Avfx(emitters: new[] { F.Emitter("sound/x.scd", soundNo: null) });
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, bad) });
+        var d = Discover(s, pap);
+        Assert.Equal(new[] { Flame }, d.SkippedRoots);
+        Assert.Contains(d.Warnings, w => w.Contains("plays its own sound") && w.Contains("plays without it"));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-5] [EDGE-dance-vfx-strip-sound-8]
+    public void Discover_TargetSuppliedStrippableLoudAvfx_StillRejectsRoot_NotRewritten()
+    {
+        byte[] loud = F.LoudAvfx();
+        var dep = new[] { "vfx/custom/dep.avfx" };
+
+        // DefaultData.
+        Target(new[] { E("vfx/custom/dep.avfx", loud) });
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: dep)) });
+        Assert.Contains("vfx/custom/a.avfx", Discover(s, pap).SkippedRoots);
+        Assert.Equal(loud, File.ReadAllBytes(Path.Combine(Dst, "fx", "vfx", "custom", "dep.avfx")));
+
+        // DJ path.
+        Directory.Delete(_sandbox, true);
+        Target(new[] { E("vfx/dj/x.avfx", loud) });
+        (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/dj/x.avfx" })) });
+        var dj = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "vfx/dj/x.avfx" };
+        Assert.Contains("vfx/custom/a.avfx", Discover(s, pap, dj).SkippedRoots);
+
+        // Another option, for a path the source doesn't ship.
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E("vfx/custom/dep.avfx", loud) }));
+        (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: dep)) });
+        Assert.Contains("vfx/custom/a.avfx", Discover(s, pap).SkippedRoots);
+        Assert.Equal(loud, File.ReadAllBytes(Path.Combine(Dst, "fx", "vfx", "custom", "dep.avfx")));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-6] [EDGE-dance-vfx-strip-sound-9]
+    public void Discover_ConflictUsesStrippedBytes()
+    {
+        byte[] loud = F.LoudAvfx();
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, AvfxSoundStrip.Strip(loud)) }));
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
+        var d = Discover(s, pap);
+        Assert.Equal(new[] { Flame }, Carried(d));
+        Assert.Empty(d.Conflicts);
+
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, F.Avfx(tex: new[] { "vfx/t/other.atex" })) }));
+        (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
+        d = Discover(s, pap);
+        Assert.Equal(new[] { Flame }, d.Conflicts);
+        Assert.Contains(d.Warnings, w => w.Contains("from ones already in this mod"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-10]
+    public void Discover_DefaultDataEqualsStripped_NoDiffersWarning()
+    {
+        byte[] loud = F.LoudAvfx();
+        Target(new[] { E(Flame, AvfxSoundStrip.Strip(loud)) });
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
+        var d = Discover(s, pap);
+        Assert.Empty(d.Files);
+        Assert.Empty(d.SkippedRoots);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("always-on copy"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-10]
+    public void Discover_DefaultDataIdenticalLoudBytes_NoDiffersWarning()
+    {
+        byte[] loud = F.LoudAvfx();
+        Target(new[] { E(Flame, loud) });
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
+        Assert.DoesNotContain(Discover(s, pap).Warnings, w => w.Contains("always-on copy"));
+    }
+
+    [Fact] // regression: singular verb
+    public void Discover_OneConflict_SingularWording()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, F.Avfx(tex: new[] { "vfx/t/o.atex" })) }));
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.Avfx()) });
+        Assert.Contains(Discover(s, pap).Warnings, w => w.StartsWith("1 effect file this dance brings differs from"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-6]
+    public void Discover_NestedStrippableLoudDependency_BothCarried_DependencyStripped()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[]
+        {
+            E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/b.avfx" })), E("vfx/custom/b.avfx", F.LoudAvfx()),
+        });
+        var d = Discover(s, pap);
+        Assert.Equal(new[] { "vfx/custom/a.avfx", "vfx/custom/b.avfx" }, Carried(d));
+        Assert.True(d.Files.Single(f => f.GamePath == "vfx/custom/b.avfx").SoundStripped);
+        Assert.False(d.Files.Single(f => f.GamePath == "vfx/custom/a.avfx").SoundStripped);
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-7]
+    public void Discover_StrippedScdNotCarriedNorListedUnshipped()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", Flame) },
+            own: new[] { E(Flame, F.LoudAvfx()), E("sound/ocn/firedance.scd") });
+        var d = Discover(s, pap);
+        Assert.Equal(new[] { Flame }, Carried(d));
+        Assert.DoesNotContain("sound/ocn/firedance.scd", d.UnshippedDependencies);
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-17]
+    public void Discover_TwoRootsShareStrippableLoudDependency_BothCarried()
+    {
+        Target();
+        var dep = new[] { "vfx/custom/b.avfx" };
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx"), ("C173", "vfx/custom/c.avfx") }, own: new[]
+        {
+            E("vfx/custom/a.avfx", F.Avfx(raw: dep)), E("vfx/custom/c.avfx", F.Avfx(raw: dep)), E("vfx/custom/b.avfx", F.LoudAvfx()),
+        });
+        var d = Discover(s, pap);
+        Assert.Equal(new[] { "vfx/custom/a.avfx", "vfx/custom/b.avfx", "vfx/custom/c.avfx" }, Carried(d));
+        Assert.Single(d.Files, f => f.SoundStripped);
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-9] [EDGE-dance-vfx-strip-sound-18]
+    public void Discover_OtherOptionLoudCopy_CarriedWithWarning_CleanAndLoudSource()
+    {
+        foreach (bool loudSource in new[] { false, true })
+        {
+            if (Directory.Exists(_sandbox)) Directory.Delete(_sandbox, true);
+            Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, F.LoudAvfx("sound/venue/x.scd")) }));
+            var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loudSource ? F.LoudAvfx() : F.Avfx()) });
+            var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+            Assert.Equal(new[] { Flame }, Carried(d));
+            Assert.Equal(loudSource, d.Files[0].SoundStripped);
+            Assert.Empty(d.SkippedRoots);
+            Assert.Contains(d.Warnings, w => w == $"'{Flame}' also has a copy in another option of this mod that plays its own " +
+                "sound; while both are on, whichever option takes priority is the one that plays.");
+            Assert.Empty(d.Conflicts);
+            Assert.DoesNotContain(d.Warnings, w => w.Contains("from ones already in this mod"));
+        }
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-9] [EDGE-dance-vfx-strip-sound-18]
+    public void PlanAdd_OtherOptionLoudCopy_CarriedWithWarning()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, F.LoudAvfx("sound/venue/x.scd")) }));
+        var (s, _) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var plan = PlanAdd(s);
+        Assert.Contains(Flame, plan.Carry.Files.Select(f => f.GamePath));
+        Assert.Contains(plan.Warnings, w => w.Contains("also has a copy in another option"));
+        Assert.DoesNotContain(plan.Warnings, w => w.Contains("removed") || w.Contains("was not copied"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-18]
+    public void Discover_OtherOptionLoudCopyOfDependency_CarriedWithWarning()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E("vfx/custom/b.avfx", F.LoudAvfx()) }));
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[]
+        {
+            E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/b.avfx" })), E("vfx/custom/b.avfx", F.Avfx()),
+        });
+        var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        Assert.Equal(new[] { "vfx/custom/a.avfx", "vfx/custom/b.avfx" }, Carried(d));
+        var w = Assert.Single(d.Warnings, x => x.Contains("also has a copy in another option"));
+        Assert.StartsWith("'vfx/custom/b.avfx'", w);
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-18]
+    public void Discover_OtherOptionLoudCopies_GroupedWarning()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[]
+        {
+            E("vfx/a/one.avfx", F.LoudAvfx()), E("vfx/a/two.avfx", F.LoudAvfx()),
+        }));
+        var (s, pap) = Source(new[] { ("C173", "vfx/a/one.avfx"), ("C173", "vfx/a/two.avfx") },
+            own: new[] { E("vfx/a/one.avfx", F.Avfx()), E("vfx/a/two.avfx", F.Avfx(tex: new[] { "vfx/t/x.atex" })) });
+        var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        var w = Assert.Single(d.Warnings, x => x.Contains("also have a copy in another option") || x.Contains("also has a copy"));
+        Assert.StartsWith("2 effect files also have a copy in another option", w);
+        Assert.Contains("(for example ", w);
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-19]
+    public void Discover_OtherOptionSupplierMissingOrOutside_NotSoundChecked_ConflictAsBefore()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { (Flame, "fx\\gone.avfx", (byte[]?)null) }));
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        Assert.Equal(new[] { Flame }, Carried(d));
+        Assert.Equal(new[] { Flame }, d.Conflicts);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy"));
+
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { (Flame, "..\\outside.avfx", (byte[]?)null) }));
+        File.WriteAllBytes(Path.Combine(Dst, "..", "outside.avfx"), F.LoudAvfx());
+        (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        Assert.Equal(new[] { Flame }, d.Conflicts);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-20]
+    public void Discover_OtherOptionSupplierOversizeOrUnreadable_CarriedNoSoundWarning()
+    {
+        var big = new byte[DanceEffectCarry.MaxAvfxBytes + 1];
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, big) }));
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        Assert.Equal(new[] { Flame }, Carried(d));
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy"));
+        Assert.Equal(new[] { Flame }, d.Conflicts);
+
+        Directory.Delete(_sandbox, true);
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Venue", "On", new[] { E(Flame, F.LoudAvfx("sound/v/x.scd")) }));
+        (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        using (new FileStream(Path.Combine(Dst, "fx", "vfx", "ocn", "flamedance.avfx"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+            Assert.Equal(new[] { Flame }, Carried(d));
+            Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy"));
+            Assert.Equal(new[] { Flame }, d.Conflicts);
+        }
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-21]
+    public void Discover_LoudCopyOnlyInSibling_SourceCarriedStripped()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Dances", "Mine", new[] { E(Flame, F.LoudAvfx(), "dances\\mine\\f.avfx") }));
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, F.LoudAvfx()) });
+        var d = DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, "Dances");
+        Assert.Equal(new[] { Flame }, Carried(d));
+        Assert.True(d.Files[0].SoundStripped);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy") || w.Contains("from ones already in this mod"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-22]
+    public void Discover_SourceIsTarget_FourOutcomes()
+    {
+        byte[] pap = F.SyntheticPap(101, ("C173", Flame));
+        EffectDiscovery Run(params (string, string, (string, string, byte[]?)[])[] extra)
+        {
+            if (Directory.Exists(_sandbox)) Directory.Delete(_sandbox, true);
+            var dance = ("Dances", "Mine", new[] { (LoopGame, Pap, (byte[]?)pap) });
+            F.WriteMod(Dst, extra.Where(e => e.Item1 == "").SelectMany(e => e.Item3).ToArray(),
+                extra.Where(e => e.Item1 != "" && e.Item2 != "Mine").Append(dance with
+                {
+                    Item3 = dance.Item3.Concat(extra.Where(e => e.Item2 == "Mine").SelectMany(e => e.Item3)).ToArray(),
+                }).ToArray());
+            var opt = PenumbraOptions.Read(Dst).First(o => o.Name == "Mine");
+            var s = new DanceSource { ModRoot = Dst, OptionFiles = opt.Files };
+            return DanceEffectCarry.Discover(s, new[] { Path.Combine(Dst, Pap) }, Dst, NoDj, "Dances");
+        }
+
+        // (ii) loud own file in another group's option: carried stripped, other-copy warning, no conflict.
+        var d = Run(("Venue", "On", new[] { E(Flame, F.LoudAvfx()) }));
+        Assert.True(Assert.Single(d.Files).SoundStripped);
+        Assert.Contains(d.Warnings, w => w.Contains("also has a copy in another option"));
+        Assert.Empty(d.Conflicts);
+
+        // (iii) loud own file only in the dance's own (sibling) option: carried stripped, no warning about it.
+        d = Run(("Dances", "Mine", new[] { E(Flame, F.LoudAvfx()) }));
+        Assert.True(Assert.Single(d.Files).SoundStripped);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("also has a copy") || w.Contains("from ones already in this mod"));
+
+        // (iv) loud own file in DefaultData: not carried; the always-on copy is what plays.
+        d = Run(("", "", new[] { E(Flame, F.LoudAvfx()) }));
+        Assert.Empty(d.Files);
+        Assert.Empty(d.SkippedRoots);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("without its own sound") || w.Contains("always-on copy"));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-2]
+    public void CopyCarriedEffects_LoudSource_WritesStrippedBytes_SourceUntouched_BackupMatches()
+    {
+        byte[] loud = F.LoudAvfx();
+        var (plan, folder, backup) = CopyFixture(loud);
+        Assert.True(plan.Files[0].SoundStripped);
+        DanceModWrites.CopyCarriedEffects(plan, Dst, folder, backup, 0);
+        byte[] written = File.ReadAllBytes(Path.Combine(folder, "vfx", "custom", "a.avfx"));
+        Assert.Equal(AvfxSoundStrip.Strip(loud), written);
+        Assert.False(DanceEffectCarry.RequestsSound(written));
+        Assert.Equal(loud, File.ReadAllBytes(plan.Files[0].SourceFull));
+        Assert.Equal(written, File.ReadAllBytes(Path.Combine(backup, "00.a.avfx")));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-8] [EDGE-dance-vfx-strip-sound-12]
+    public void CopyCarriedEffects_SourceBecameStrippableLoud_WritesStripped()
+    {
+        var (plan, folder, backup) = CopyFixture();
+        byte[] loud = F.LoudAvfx();
+        File.WriteAllBytes(plan.Files[0].SourceFull, loud);
+        DanceModWrites.CopyCarriedEffects(plan, Dst, folder, backup, 0);
+        Assert.Equal(AvfxSoundStrip.Strip(loud), File.ReadAllBytes(Path.Combine(folder, "vfx", "custom", "a.avfx")));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-8] [EDGE-dance-vfx-strip-sound-24]
+    public void CopyCarriedEffects_AvfxNowOversize_Throws()
+    {
+        var (plan, folder, backup) = CopyFixture();
+        File.WriteAllBytes(plan.Files[0].SourceFull, new byte[DanceEffectCarry.MaxAvfxBytes + 1]);
+        Assert.Throws<InvalidOperationException>(() => DanceModWrites.CopyCarriedEffects(plan, Dst, folder, backup, 0));
+        Assert.False(File.Exists(Path.Combine(folder, "vfx", "custom", "a.avfx")));
+    }
+
+    [Fact] // [EDGE-dance-vfx-strip-sound-14]
+    public void CopyCarriedEffects_CleanAvfxWithTrailingBytes_ByteIdentical()
+    {
+        byte[] clean = F.Avfx(emitters: new[] { F.Emitter(soundNo: -1) }).Concat(new byte[] { 9, 8, 7 }).ToArray();
+        var (plan, folder, backup) = CopyFixture(clean);
+        DanceModWrites.CopyCarriedEffects(plan, Dst, folder, backup, 0);
+        Assert.Equal(clean, File.ReadAllBytes(Path.Combine(folder, "vfx", "custom", "a.avfx")));
+    }
+
+    [Fact] // [AC-dance-vfx-strip-sound-8]
+    public void CopyCarriedEffects_Wiring_UsesCarriedAvfxBytes()
+    {
+        string copy = Method(SrcText("Utils/DanceModWrites.cs"), "internal static int CopyCarriedEffects(");
+        Assert.Contains("DanceEffectCarry.CarriedAvfxBytes(", copy);
+        Assert.Contains("MaxAvfxBytes", copy);
+        Assert.DoesNotContain("DanceEffectCarry.RequestsSound(", copy);
     }
 
     // ---- scan / read ----
