@@ -103,9 +103,8 @@ namespace Pickles_Playlist_Editor.Tools
             if (embed.Title.Length > 0) replaced.Add("TITLE");
             if (embed.Artist.Length > 0) replaced.Add("ARTIST");
             if (embed.Album.Length > 0) replaced.Add("ALBUM");
-            static string Key(string k) => k.ToUpperInvariant() is "COMMENT" ? "DESCRIPTION" : k.ToUpperInvariant(); // ffmpeg may rename one to the other
             static List<string> Kept(List<KeyValuePair<string, string>> c, HashSet<string> skip) =>
-                c.Where(kv => !skip.Contains(kv.Key)).Select(kv => Key(kv.Key) + "=" + kv.Value).Order(StringComparer.Ordinal).ToList();
+                c.Where(kv => !skip.Contains(kv.Key)).Select(kv => kv.Key.ToUpperInvariant() + "=" + kv.Value).Order(StringComparer.Ordinal).ToList();
             return Kept(before, replaced).SequenceEqual(Kept(after, replaced));
         }
 
