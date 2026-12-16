@@ -151,6 +151,21 @@ public sealed class DanceEffectCarryTests : IDisposable
         Assert.DoesNotContain(plan.Warnings, w => w.Contains("neither this mod nor the source"));
     }
 
+    [Fact] // [AC-dance-vfx-carry-4] [EDGE-dance-vfx-carry-22]
+    public void PlanAdd_C012Warnings_SkippedStockAndUnshipped()
+    {
+        Target();
+        var (s, _) = Source(new[] { ("C012", "vfx/custom/loud.avfx"), ("C012", "vfx/common/eff/x.avfx"), ("C012", "vfx/custom/gone.avfx") },
+            own: new[] { E("vfx/custom/loud.avfx", F.Avfx(sound: "sound/own.scd")) });
+        var plan = PlanAdd(s);
+        var neither = plan.Warnings.Where(w => w.Contains("neither this mod nor the source mod ships")).ToList();
+        Assert.Single(neither);
+        Assert.Contains("vfx/custom/gone.avfx", neither[0]);
+        Assert.DoesNotContain("loud", neither[0]);
+        Assert.DoesNotContain("vfx/common", neither[0]);
+        Assert.Contains(plan.Warnings, w => w.Contains("'vfx/custom/loud.avfx' was not copied because it plays its own sound"));
+    }
+
     // ---- Discover / Place ----
 
     [Fact] // [AC-dance-vfx-carry-2]
@@ -337,21 +352,66 @@ public sealed class DanceEffectCarryTests : IDisposable
     [Fact] // [EDGE-dance-vfx-carry-9]
     public void Discover_CapCountsShippedOnly_TruncatedNodeRejectsReachingRoots()
     {
+        // Shipped files fit the cap; unshipped references push the total past it and must not count.
         Target();
-        var tex = Enumerable.Range(0, DanceEffectCarry.MaxFiles + 5).Select(i => $"vfx/custom/t/{i}.atex").ToArray();
+        int fits = DanceEffectCarry.MaxFiles - 6;
+        var tex = Enumerable.Range(0, fits).Select(i => $"vfx/custom/t/{i}.atex").ToArray();
         var unshipped = Enumerable.Range(0, 20).Select(i => $"vfx/custom/u/{i}.atex");
-        var own = new List<(string, string, byte[]?)>
+        var own = new List<(string, string, byte[]?)> { E("vfx/custom/a.avfx", F.Avfx(tex: unshipped.Concat(tex))) };
+        own.AddRange(tex.Select(t => E(t)));
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: own.ToArray());
+        var d = Discover(s, pap);
+        Assert.Contains("vfx/custom/a.avfx", Carried(d));
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("more than"));
+
+        // Past the cap: the root reaching a truncated node is skipped, a small root is not.
+        Directory.Delete(_sandbox, true);
+        Target();
+        tex = Enumerable.Range(0, DanceEffectCarry.MaxFiles + 5).Select(i => $"vfx/custom/t/{i}.atex").ToArray();
+        own = new List<(string, string, byte[]?)>
         {
             E("vfx/custom/small.avfx", F.Avfx(tex: new[] { "vfx/custom/t/0.atex" })),
-            E("vfx/custom/big.avfx", F.Avfx(tex: unshipped.Concat(tex))),
+            E("vfx/custom/big.avfx", F.Avfx(tex: tex)),
         };
         own.AddRange(tex.Select(t => E(t)));
-        var (s, pap) = Source(new[] { ("C173", "vfx/custom/small.avfx"), ("C173", "vfx/custom/big.avfx") }, own: own.ToArray());
-        var d = Discover(s, pap);
+        (s, pap) = Source(new[] { ("C173", "vfx/custom/small.avfx"), ("C173", "vfx/custom/big.avfx") }, own: own.ToArray());
+        d = Discover(s, pap);
         Assert.Contains("vfx/custom/big.avfx", d.SkippedRoots);
-        Assert.DoesNotContain("vfx/custom/small.avfx", d.SkippedRoots);
         Assert.Contains("vfx/custom/small.avfx", Carried(d));
         Assert.Contains(d.Warnings, w => w.Contains($"more than {DanceEffectCarry.MaxFiles}"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-carry-31]
+    public void Discover_UnshippedAvfxDepSuppliedByTargetOption_CheckedForSound()
+    {
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Other", "Opt", new[] { E("vfx/custom/x.avfx", F.Avfx(sound: "sound/bpmloop.scd")) }));
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") },
+            own: new[] { E("vfx/custom/a.avfx", F.Avfx(raw: new[] { "vfx/custom/x.avfx" })) });
+        var d = Discover(s, pap);
+        Assert.Contains("vfx/custom/a.avfx", d.SkippedRoots);
+        Assert.DoesNotContain("vfx/custom/x.avfx", d.UnshippedDependencies);
+    }
+
+    [Fact] // [EDGE-dance-vfx-carry-6]
+    public void Place_TwoSpellingsOfOneFile_NeitherCarried()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx"), ("C173", "vfx/./custom/a.avfx"), ("C173", "vfx/custom/ok.avfx") },
+            own: new[] { E("vfx/custom/a.avfx", F.Avfx(), "fx\\1.avfx"), E("vfx/./custom/a.avfx", F.Avfx(), "fx\\2.avfx"), E("vfx/custom/ok.avfx", F.Avfx()) });
+        var plan = DanceEffectCarry.Place(Discover(s, pap), Dst, "d");
+        Assert.Equal(new[] { "vfx/custom/ok.avfx" }, plan.Files.Select(f => f.GamePath));
+        Assert.DoesNotContain("vfx/custom/a.avfx", plan.Spellings);
+        Assert.Contains(plan.Warnings, w => w.Contains("spelled two ways"));
+    }
+
+    [Fact] // [EDGE-dance-vfx-carry-6]
+    public void Discover_DeviceNameSegment_NotCarried()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", "vfx/aux/a.avfx") }, own: new[] { ("vfx/aux/a.avfx", "fx\\a.avfx", (byte[]?)F.Avfx()) });
+        var d = Discover(s, pap);
+        Assert.Empty(d.Files);
+        Assert.Contains(d.Warnings, w => w.Contains("not a safe file name"));
     }
 
     [Fact] // [EDGE-dance-vfx-carry-10]
@@ -670,6 +730,16 @@ public sealed class DanceEffectCarryTests : IDisposable
         Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap, pap + "2" }, false, Dst, NoDj));
         File.SetLastWriteTimeUtc(Path.Combine(Dst, "meta.json"), DateTime.UtcNow.AddMinutes(5));
         Assert.NotEqual(k, DanceEffectCarry.CacheKey(Src, new[] { pap }, false, Dst, NoDj));
+    }
+
+    [Fact] // [EDGE-dance-vfx-carry-26]
+    public void CacheKey_ChangesWithSourceOption()
+    {
+        Directory.CreateDirectory(Src);
+        var a = new Dictionary<string, string> { ["vfx/a.avfx"] = "one\\a.avfx" };
+        var b = new Dictionary<string, string> { ["vfx/a.avfx"] = "two\\a.avfx" };
+        Assert.NotEqual(DanceEffectCarry.CacheKey(Src, new[] { "p" }, false, Dst, NoDj, a),
+            DanceEffectCarry.CacheKey(Src, new[] { "p" }, false, Dst, NoDj, b));
     }
 
     [Fact] // [EDGE-dance-vfx-carry-26]

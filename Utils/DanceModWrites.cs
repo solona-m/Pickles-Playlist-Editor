@@ -165,7 +165,7 @@ namespace Pickles_Playlist_Editor.Utils
                     return found;
                 }
                 var discovery = carryCache?.GetOrAdd(DanceEffectCarry.CacheKey(source.ModRoot, sourcePaps,
-                    includeStart, group.ModRoot, djPaths), Discover) ?? Discover();
+                    includeStart, group.ModRoot, djPaths, source.OptionFiles), Discover) ?? Discover();
                 carry = DanceEffectCarry.Place(discovery, group.ModRoot, danceFolder);
 
                 // A .pap mapping always wins; whatever loses is dropped from the carry too.

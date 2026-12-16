@@ -229,7 +229,9 @@ namespace Pickles_Playlist_Editor.Utils
                 if (relative == null)
                 {
                     node.Kind = NodeKind.NotShipped;
-                    if (!isRoot) unshippedDeps.Add(node.Path);
+                    // Another option of the target may supply it; that copy plays too, so check it for sound.
+                    if (!isRoot && suppliers != null && isAvfx) node.Bad = TargetAvfxProblem(targetModRoot, suppliers);
+                    else if (!isRoot) unshippedDeps.Add(node.Path);
                     continue;
                 }
 
@@ -249,7 +251,7 @@ namespace Pickles_Playlist_Editor.Utils
                 }
 
                 string? canonical = ModPath.CanonicalRelative(node.Path);
-                if (canonical == null)
+                if (canonical == null || canonical.Split('\\').Any(ModPath.IsReservedDeviceName))
                 {
                     node.Kind = NodeKind.Unsafe;
                     warnings.Add($"The effect path '{node.Path}' is not a safe file name, so it was not copied.");
@@ -269,7 +271,8 @@ namespace Pickles_Playlist_Editor.Utils
                 node.Relative = relative;
                 node.SourceFull = full;
                 node.Canonical = canonical;
-                node.Bytes = new FileInfo(full).Length;
+                try { node.Bytes = new FileInfo(full).Length; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { node.Kind = NodeKind.NotShipped; continue; }
 
                 if (suppliers != null && suppliers.Any(s => !SameContentAt(full, targetModRoot, s.Relative, isAvfx)))
                     conflicts.Add(node.Path);
@@ -411,7 +414,11 @@ namespace Pickles_Playlist_Editor.Utils
         {
             var files = new List<CarriedFile>();
             var warnings = new List<string>(discovery.Warnings);
-            foreach (var c in discovery.Files)
+            var duplicate = discovery.Files.GroupBy(c => c.CanonicalRelative, StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Count() > 1).SelectMany(g => g).ToList();
+            foreach (var c in duplicate)
+                warnings.Add($"'{c.GamePath}' is spelled two ways in the source mod, so it was not copied.");
+            foreach (var c in discovery.Files.Except(duplicate))
             {
                 string relative = (danceFolder.Length == 0 ? "" : danceFolder + "\\") + c.CanonicalRelative;
                 if (ModPath.ResolveInside(targetModRoot, relative) == null)
@@ -493,11 +500,13 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>Everything the discovery depends on, including both manifests' last write times.</summary>
         public static string CacheKey(string sourceRoot, IEnumerable<string> sourcePaps, bool includeStart,
-            string targetRoot, ISet<string> djPaths)
+            string targetRoot, ISet<string> djPaths, IReadOnlyDictionary<string, string>? optionFiles = null)
         {
+            string option = string.Join("\n", (optionFiles ?? new Dictionary<string, string>())
+                .OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase).Select(f => f.Key + "=" + f.Value));
             string dj = string.Join("\n", djPaths.Select(Normalize).Distinct(StringComparer.OrdinalIgnoreCase)
                 .OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Select(p => p.ToLowerInvariant()));
-            string djHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dj)));
+            string djHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(dj + "\0" + option)));
             return string.Join("|", sourceRoot, includeStart,
                 string.Join(";", sourcePaps.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p, StringComparer.OrdinalIgnoreCase)),
                 targetRoot, ManifestStamp(sourceRoot), ManifestStamp(targetRoot), djHash);
