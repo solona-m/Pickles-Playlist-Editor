@@ -84,6 +84,21 @@ public sealed class AvfxSoundStripTests
         Assert.Equal(input.Length - 32, stripped!.Length);
     }
 
+    [Fact] // [AC-dance-vfx-strip-sound-2] [EDGE-dance-vfx-strip-sound-16]
+    public void Strip_TwoLoudEmitters_EqualsIndependentSplice()
+    {
+        byte[] input = Cat(
+            Chunk("AVFX", Cat(
+                Chunk("Ver", Int(0x20110913)),
+                Chunk("Emit", Cat(Chunk("SdNm", Text("sound/a/one_long_name.scd")), Chunk("SdNo", Int(0)), Chunk("EVT", Int(1)))),
+                Chunk("Name", Encoding.ASCII.GetBytes("x"), new byte[] { 7, 7, 7 }),
+                Chunk("Emit", Cat(Chunk("EVT", Int(2)), Chunk("SdNm", Text("sound/b.scd")), Chunk("SdNo", Int(1)))))),
+            new byte[] { 5, 6 });
+        byte[]? stripped = AvfxSoundStrip.Strip(input);
+        Assert.Equal(Splice(input), stripped);
+        Assert.Empty(AvfxSoundPath.RequestedSounds(stripped!));
+    }
+
     [Fact] // [AC-dance-vfx-strip-sound-2]
     public void Strip_RemovesSdNmAndSetsSdNoMinusOne()
     {

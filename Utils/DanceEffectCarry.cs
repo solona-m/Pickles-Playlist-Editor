@@ -452,14 +452,15 @@ namespace Pickles_Playlist_Editor.Utils
             return full != null && File.Exists(full) && SameBytes(carried, full);
         }
 
-        /// <summary>A source .avfx, as it would be carried, against a target file.</summary>
+        /// <summary>A source .avfx against a target file: the same if either its raw or its carried bytes match.</summary>
         private static bool SameCarriedContent(string sourceFull, string targetFull)
         {
             try
             {
                 if (new FileInfo(sourceFull).Length > MaxAvfxBytes) return SameContent(sourceFull, targetFull, false);
-                byte[] raw = File.ReadAllBytes(sourceFull);
-                return SameBytes(CarriedAvfxBytes(raw, out _) ?? raw, targetFull);
+                if (SameContent(sourceFull, targetFull, true)) return true;
+                byte[]? carried = CarriedAvfxBytes(File.ReadAllBytes(sourceFull), out bool stripped);
+                return stripped && SameBytes(carried!, targetFull);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
         }

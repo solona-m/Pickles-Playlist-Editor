@@ -1046,6 +1046,15 @@ public sealed class DanceEffectCarryTests : IDisposable
         Assert.DoesNotContain(d.Warnings, w => w.Contains("always-on copy"));
     }
 
+    [Fact] // [EDGE-dance-vfx-strip-sound-10]
+    public void Discover_DefaultDataIdenticalLoudBytes_NoDiffersWarning()
+    {
+        byte[] loud = F.LoudAvfx();
+        Target(new[] { E(Flame, loud) });
+        var (s, pap) = Source(new[] { ("C173", Flame) }, own: new[] { E(Flame, loud) });
+        Assert.DoesNotContain(Discover(s, pap).Warnings, w => w.Contains("always-on copy"));
+    }
+
     [Fact] // [EDGE-dance-vfx-strip-sound-6]
     public void Discover_NestedStrippableLoudDependency_BothCarried_DependencyStripped()
     {
@@ -1229,7 +1238,8 @@ public sealed class DanceEffectCarryTests : IDisposable
         // (iv) loud own file in DefaultData: not carried; the always-on copy is what plays.
         d = Run(("", "", new[] { E(Flame, F.LoudAvfx()) }));
         Assert.Empty(d.Files);
-        Assert.DoesNotContain(d.Warnings, w => w.Contains("without its own sound"));
+        Assert.Empty(d.SkippedRoots);
+        Assert.DoesNotContain(d.Warnings, w => w.Contains("without its own sound") || w.Contains("always-on copy"));
     }
 
     [Fact] // [AC-dance-vfx-strip-sound-2]
