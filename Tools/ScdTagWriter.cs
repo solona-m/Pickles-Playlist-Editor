@@ -99,7 +99,7 @@ namespace Pickles_Playlist_Editor.Tools
         private static bool CommentsKept(byte[] oldOgg, byte[] newOgg, SongTags embed)
         {
             if (VorbisComments.Read(oldOgg) is not { } before || VorbisComments.Read(newOgg) is not { } after || !Has(after, embed)) return false;
-            var replaced = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "ENCODER" };
+            var replaced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (embed.Title.Length > 0) replaced.Add("TITLE");
             if (embed.Artist.Length > 0) replaced.Add("ARTIST");
             if (embed.Album.Length > 0) replaced.Add("ALBUM");

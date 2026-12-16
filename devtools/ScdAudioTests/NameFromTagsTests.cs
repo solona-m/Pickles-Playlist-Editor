@@ -619,7 +619,7 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         Assert.Equal("Keep", c["DESCRIPTION"].Single()); // ffmpeg's encode stores "comment" as DESCRIPTION
         Assert.Equal("1000", c["LOOPSTART"].Single());
         using var r = new NVorbis.VorbisReader(ogg);
-        Assert.Single(r.Tags.GetTagMulti("ENCODER")); // replaced, not duplicated
+        Assert.Single(r.Tags.GetTagMulti("ENCODER")); // kept as it was, not duplicated
     }
 
     [Fact] // [EDGE-name-from-tags-29]
@@ -758,6 +758,39 @@ public sealed class NameFromTagsFfmpegTests : IDisposable
         var c = Comments(written);
         Assert.Equal("Song", c["TITLE"].Single());
         Assert.Equal("1000", c["LOOPSTART"].Single());
+    }
+
+    [Theory] // [AC-name-from-tags-8] [EDGE-name-from-tags-50]
+    [InlineData(0)]   // the comment packet ends on a closing 0 lace
+    [InlineData(-1)]  // one byte short of it
+    public void CommentWriter_PacketAtLacingBoundary_DecodesClean(int delta)
+    {
+        string ogg = TaggedScd.Ogg(_fx, "lace" + (delta + 1), "", 2);
+        byte[] b = File.ReadAllBytes(ogg);
+        var all = VorbisComments.Read(b)!;
+        byte[] probe = OggCommentWriter.WithComments(b, [.. all, new("PAD", "")]);
+        int packetLen = Comment2Length(probe);
+        int pad = 255 * 300 - packetLen + delta; // a multiple of 255, over a page's 255 segments
+        byte[] out1 = OggCommentWriter.WithComments(b, [.. all, new("PAD", new string('p', pad))]);
+        Assert.Equal(255 * 300 + delta, Comment2Length(out1));
+        string path = _fx.PathFor("lace-out" + (delta + 1) + ".ogg");
+        File.WriteAllBytes(path, out1);
+        DecodesClean(path);
+        Assert.Equal(pad, Comments(path)["PAD"].Single().Length);
+    }
+
+    // The comment packet's length: what VorbisComments reads back, re-serialized the same way the writer does.
+    private static int Comment2Length(byte[] ogg)
+    {
+        var c = VorbisComments.Read(ogg)!;
+        int vendor = BitConverter.ToInt32(SecondPage(ogg), 7);
+        return 7 + 4 + vendor + 4 + c.Sum(kv => 4 + Encoding.UTF8.GetByteCount(kv.Key + "=" + kv.Value)) + 1;
+    }
+
+    private static byte[] SecondPage(byte[] ogg)
+    {
+        int first = 27 + ogg[26] + Enumerable.Range(0, ogg[26]).Sum(i => ogg[27 + i]);
+        return ogg[(first + 27 + ogg[first + 26])..];
     }
 
     [Fact] // [AC-name-from-tags-8] [EDGE-name-from-tags-25]
