@@ -126,6 +126,7 @@ namespace Pickles_Playlist_Editor
         public static string Menu_ComputeStats => _r.GetString("Menu_ComputeStats");
         // Backfill tags from folder
         public static string Menu_BackfillTags => _r.GetString("Menu_BackfillTags");
+        public static string Menu_RenameFromTags => _r.GetString("Menu_RenameFromTags");
         public static string Menu_MoveToPlaylist => _r.GetString("Menu_MoveToPlaylist");
         public static string Summary_BackfillTags => _r.GetString("Summary_BackfillTags");
         public static string Backfill_PickFolder => _r.GetString("Backfill_PickFolder");

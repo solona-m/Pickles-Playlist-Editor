@@ -725,4 +725,32 @@
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>列表</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>按标签命名新歌曲（标题 - 艺术家）</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>新导入的歌曲按文件标签命名为“标题 - 艺术家”，即 Cue-cumber 读取的顺序。没有标题标签的歌曲保留文件名。已有歌曲不会改名；如需改名请使用“按标签重命名…”。</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>按标签重命名…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>按标签重命名</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{1} 首歌曲中有 {0} 首将按标签重命名为“标题 - 艺术家”。BPM、调性、能量和时长保留在名称中。</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber 的队列、已保存的队列和手动设置的能量都按歌曲名称记录，因此重命名的歌曲会从中消失。</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>“重命名并将标签写入歌曲”还会把标题、艺术家和专辑写入歌曲文件，不重新编码。这些文件会改变，同步工具会重新上传它们。原文件会先备份到 {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>重命名并将标签写入歌曲</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>这些歌曲都没有标题、艺术家或专辑标签，没有可重命名的内容。对于在保存标签之前导入的歌曲，请先尝试“从文件夹补全标签…”。</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>“按标签重命名”或“补全标签”已在运行。请在完成后重试。</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>在模组文件夹之外，已跳过</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>正在读取歌曲标签…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>正在将标签写入第 {0} 首（共 {1} 首）…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{1} 首歌曲中已重命名 {0} 首。</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} 首没有可用的标题标签，保留原名。</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} 首已经是标签名称。</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} 首保留原名：播放列表中已有同名歌曲。</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} 首在运行期间被重命名、移动或删除，未作改动。</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>已将标签写入 {0} 个歌曲文件。</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} 个歌曲文件已有这些标签。</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} 个歌曲文件是游戏或旧格式文件，无法写入标签，保持原样。</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} 个歌曲文件无法在不改变音频的情况下重写，保持原样。</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} 个歌曲文件在运行期间发生变化，未作改动。</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>原始歌曲文件已备份到 {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>如需撤销，请在移动或重命名播放列表之前，把带日期的文件夹内容复制回模组文件夹。</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>已提前停止：模组文件夹已更改或应用正在关闭。</value></data>
 </root>

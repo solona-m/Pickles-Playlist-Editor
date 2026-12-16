@@ -725,4 +725,32 @@ Vill du fortsätta?</value></data>
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lista</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Namnge nya låtar efter deras taggar (Titel - Artist)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Nya importer får namnet "Titel - Artist" från filens taggar, den ordning Cue-cumber läser. Låtar utan titeltagg behåller filnamnet. Befintliga låtar byter inte namn; använd "Byt namn från taggar…" för dem.</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Byt namn från taggar…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Byt namn från taggar</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} av {1} låtar får namnet "Titel - Artist" från sina taggar. BPM, tonart, energi och längd finns kvar i namnen.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumbers köer, sparade köer och handsatt energi följer låtnamnen, så låtar som byter namn försvinner ur dem.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Byt namn och spara taggar i låtarna" skriver också titel, artist och album i låtfilerna, utan omkodning. De filerna ändras, så synkverktyg laddar upp dem igen. Originalen säkerhetskopieras först till {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Byt namn</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Byt namn och spara taggar i låtarna</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Ingen av de här låtarna har en titel-, artist- eller albumtagg, så det finns inget att byta namn på. För låtar som importerades innan taggar sparades, prova "Fyll i taggar från mapp…" först.</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Byt namn från taggar eller Fyll i taggar körs redan. Försök igen när det är klart.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>utanför modmappen, hoppades över</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Läser låttaggar…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Sparar taggar i låt {0} av {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} av {1} låtar bytte namn.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} hade ingen användbar titeltagg och behöll sina namn.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} hade redan sitt taggnamn.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} behöll sina namn: en annan låt i spellistan heter redan så.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} bytte namn, flyttades eller togs bort under tiden och lämnades orörda.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Taggar sparade i {0} låtfiler.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} låtfiler hade redan de här taggarna.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} låtfiler är spel- eller äldre filer som inte tar taggar och lämnades som de var.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} låtfiler kunde inte skrivas om utan att ljudet ändrades och lämnades som de var.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} låtfiler ändrades under tiden och lämnades orörda.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>De ursprungliga låtfilerna är säkerhetskopierade i {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>För att ångra: kopiera innehållet i den daterade mappen tillbaka över modmappen innan du flyttar eller byter namn på spellistor.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Stoppades i förtid: modmappen ändrades eller appen stängs.</value></data>
 </root>

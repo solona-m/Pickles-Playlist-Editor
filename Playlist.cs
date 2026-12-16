@@ -194,6 +194,22 @@ namespace Pickles_Playlist_Editor
             return root;
         }
 
+        /// <summary>
+        /// A new song's name: the Blend's own name, else "Title - Artist" from the source's tags, then the SCD's, else the
+        /// file name. A tag name already in the playlist (stats ignored) falls back to the file name.
+        /// </summary>
+        internal static string ImportOptionName(string? songNameOverride, bool fromTags, SongTags? sourceTags, SongTags? scdTags,
+            string fileName, IEnumerable<string?> existingNames)
+        {
+            if (songNameOverride != null) return songNameOverride;
+            if (!fromTags) return fileName;
+            string? name = SongTagNaming.NameFrom(sourceTags) ?? SongTagNaming.NameFrom(scdTags);
+            if (name == null) return fileName;
+            foreach (var existing in existingNames)
+                if (existing != null && OptionStatsNaming.BaseName(existing).Equals(name, StringComparison.OrdinalIgnoreCase)) return fileName;
+            return name;
+        }
+
         /// <summary>The .scd stem an import writes for a file before any _N collision suffix; "" when nothing usable is left.</summary>
         internal static string ImportScdStem(string file)
         {
@@ -220,15 +236,6 @@ namespace Pickles_Playlist_Editor
             try
             {
                 ScdFile scdFile = ScdFile.Import(file, options?.TrimSilence ?? true);
-                string filenameroot = options?.SongName ?? ImportSongName(file);
-                string playlistScdDirectory = ResolvePlaylistScdDirectory(playlistName, group);
-                string outDir = ModPath.ResolveInside(modRoot ?? SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName), playlistScdDirectory) ?? throw new InvalidOperationException("Playlist folder is outside the mod folder.");
-                Directory.CreateDirectory(outDir);
-
-                string safeFileName = options?.SongName is { } named ? AvoidDeviceName(SanitizeFileName(named)) : ImportScdStem(file);
-                if (string.IsNullOrWhiteSpace(safeFileName))
-                    safeFileName = "audio";
-
                 // Encoded up front rather than straight to the file, so it can be compared against
                 // what is already sitting at the target name. Importing re-encodes — the bytes here
                 // are not the source file's — so comparing our OUTPUT to the existing file is the
@@ -240,6 +247,20 @@ namespace Pickles_Playlist_Editor
                         scdFile.Write(writer);
                     encoded = buffer.ToArray();
                 }
+
+                // Read before naming: the name can come from them. Never fail the import.
+                SongTags? scdTags = null, srcTags = null;
+                try { scdTags = Pickles_Playlist_Editor.Tools.SongTagReader.FromScdBytes(encoded); } catch { }
+                try { srcTags = Pickles_Playlist_Editor.Tools.SourceTagReader.ForImport(file, Pickles_Playlist_Editor.Tools.SourceTagReader.Read); } catch { }
+                string filenameroot = ImportOptionName(options?.SongName, Settings.NameSongsFromTags, srcTags, scdTags, ImportSongName(file),
+                    group.Options.Select(o => o?.Name));
+                string playlistScdDirectory = ResolvePlaylistScdDirectory(playlistName, group);
+                string outDir = ModPath.ResolveInside(modRoot ?? SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName), playlistScdDirectory) ?? throw new InvalidOperationException("Playlist folder is outside the mod folder.");
+                Directory.CreateDirectory(outDir);
+
+                string safeFileName = options?.SongName is { } named ? AvoidDeviceName(SanitizeFileName(named)) : ImportScdStem(file);
+                if (string.IsNullOrWhiteSpace(safeFileName))
+                    safeFileName = "audio";
 
                 string desiredPath = Path.Combine(outDir, safeFileName + ".scd");
                 string desiredRelative = ModPath.Key(
@@ -276,10 +297,9 @@ namespace Pickles_Playlist_Editor
                     EnergyDetector.Forget(targetPath);
                 }
 
-                // From the bytes just encoded, so the new song needs no tag read; never fails the import.
-                try { if (Pickles_Playlist_Editor.Tools.SongTagReader.FromScdBytes(encoded) is { } tags) SongTagCache.Default.Store(targetPath, tags); } catch { }
-                // mp3/m4a/flac/wav: the SCD carries no tags, so keep the source file's (#20); never fails the import
-                try { if (Pickles_Playlist_Editor.Tools.SourceTagReader.ForImport(file, Pickles_Playlist_Editor.Tools.SourceTagReader.Read) is { } src) SongTagCache.Default.StoreSource(targetPath, src); } catch { }
+                // Never fails the import. mp3/m4a/flac/wav: the source's tags are kept for the comment-type fields (#20).
+                try { if (scdTags is { } tags) SongTagCache.Default.Store(targetPath, tags); } catch { }
+                try { if (srcTags is { } src) SongTagCache.Default.StoreSource(targetPath, src); } catch { }
 
                 string targetRelative = Path.Combine(playlistScdDirectory, Path.GetFileName(targetPath));
 

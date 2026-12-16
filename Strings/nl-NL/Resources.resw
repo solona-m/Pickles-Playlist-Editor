@@ -725,4 +725,32 @@ Wil je doorgaan?</value></data>
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lijst</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Nieuwe nummers naar hun tags noemen (Titel - Artiest)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Nieuwe imports heten "Titel - Artiest" naar de tags van het bestand, de volgorde die Cue-cumber leest. Nummers zonder titeltag houden de bestandsnaam. Bestaande nummers worden niet hernoemd; gebruik daarvoor "Hernoemen naar tags…".</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Hernoemen naar tags…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Hernoemen naar tags</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} van {1} nummers worden naar hun tags hernoemd tot "Titel - Artiest". BPM, toonsoort, energie en lengte blijven in de namen.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber-wachtrijen, opgeslagen wachtrijen en met de hand gezette energie volgen de namen, dus hernoemde nummers vallen daaruit.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Hernoemen en tags in de nummers opslaan" schrijft ook titel, artiest en album in de bestanden, zonder opnieuw te coderen. Die bestanden veranderen, dus synchronisatietools uploaden ze opnieuw. De originelen worden eerst bewaard in {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Hernoemen</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Hernoemen en tags in de nummers opslaan</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Geen van deze nummers heeft een titel-, artiest- of albumtag, dus er is niets te hernoemen. Probeer voor nummers die zijn geïmporteerd voordat tags werden bewaard eerst "Tags aanvullen uit map…".</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Hernoemen naar tags of Tags aanvullen loopt al. Probeer het opnieuw als het klaar is.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>buiten de modmap, overgeslagen</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Tags van nummers lezen…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Tags opslaan in nummer {0} van {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} van {1} nummers hernoemd.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} hadden geen bruikbare titeltag en houden hun naam.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} hadden hun tagnaam al.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} houden hun naam: een ander nummer in de afspeellijst heet al zo.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} zijn intussen hernoemd, verplaatst of verwijderd en bleven ongemoeid.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags opgeslagen in {0} nummerbestanden.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} nummerbestanden hadden deze tags al.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} nummerbestanden zijn spel- of oudere bestanden die geen tags aannemen, en bleven zoals ze waren.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} nummerbestanden konden niet worden herschreven zonder de audio te veranderen, en bleven zoals ze waren.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} nummerbestanden veranderden intussen en bleven ongemoeid.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>De originele nummerbestanden zijn bewaard in {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>Om het ongedaan te maken: kopieer de inhoud van de gedateerde map terug over de modmap voordat je afspeellijsten verplaatst of hernoemt.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vroegtijdig gestopt: de modmap is veranderd of de app wordt gesloten.</value></data>
 </root>

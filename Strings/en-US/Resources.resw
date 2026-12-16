@@ -725,4 +725,32 @@ Do you want to proceed?</value></data>
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>List</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Name new songs from their tags (Title - Artist)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>New imports are named "Title - Artist" from the song file's tags, the order Cue-cumber reads. Songs without a title tag keep the file name. Existing songs are not renamed; use "Rename from tags…" for those.</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Rename from tags…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Rename from tags</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} of {1} songs will be renamed "Title - Artist" from their tags. BPM, key, energy and length stay in the names.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber queues, saved queues and hand-set energy follow song names, so renamed songs drop out of them.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Rename and save tags into the songs" also writes the title, artist and album into the song files, without re-encoding. Those files change, so sync tools upload them again. The originals are backed up first to {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Rename and save tags into the songs</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>None of these songs has a title, artist or album tag, so there is nothing to rename. For songs imported before tags were kept, try "Backfill tags from folder…" first.</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Rename from tags or Backfill tags is already running. Try again when it has finished.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>outside the mod folder, skipped</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Reading song tags…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Saving tags into song {0} of {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} of {1} songs renamed.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} had no usable title tag and kept their names.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} already had their tag name.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} kept their names: another song in the playlist already has that name.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} were renamed, moved or deleted while this ran and were left alone.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags saved into {0} song files.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} song files already had these tags.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} song files are game or older files that can't take tags, and were left as they are.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} song files could not be rewritten without changing the audio, and were left as they are.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} song files changed while this ran and were left alone.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>The original song files are backed up in {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>To undo, copy the dated folder's contents back over the mod folder before moving or renaming playlists.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Stopped early: the mod folder changed or the app is closing.</value></data>
 </root>

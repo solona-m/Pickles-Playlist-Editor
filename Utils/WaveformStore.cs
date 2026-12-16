@@ -274,6 +274,14 @@ namespace Pickles_Playlist_Editor.Utils
             }
         }
 
+        /// <summary>A rewritten song with the same audio keeps its envelope: copied to the new hash, the old one kept.</summary>
+        internal bool CarryOver(string oldHash, string newHash)
+        {
+            if (oldHash == newHash || HasValidEnvelope(newHash) || !HasValidEnvelope(oldHash)) return false;
+            WriteAtomic(newHash, File.ReadAllBytes(EnvelopePath(oldHash)));
+            return true;
+        }
+
         /// <summary>For the display: the song's envelope, or null. Hashes through the cache; I/O errors propagate.</summary>
         public WaveformEnvelope? TryLoad(string full)
         {

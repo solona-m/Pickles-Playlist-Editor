@@ -725,4 +725,32 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lista</value></data>
   <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
   <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Nombrar las canciones nuevas por sus etiquetas (Título - Artista)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Las importaciones nuevas se llaman "Título - Artista" según las etiquetas del archivo, el orden que lee Cue-cumber. Las canciones sin etiqueta de título conservan el nombre del archivo. Las canciones existentes no se renombran; para ellas usa "Renombrar desde etiquetas…".</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Renombrar desde etiquetas…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Renombrar desde etiquetas</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} de {1} canciones se renombrarán "Título - Artista" según sus etiquetas. BPM, tonalidad, energía y duración se mantienen en los nombres.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Las colas de Cue-cumber, las colas guardadas y la energía puesta a mano siguen los nombres de las canciones, así que las canciones renombradas salen de ellas.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Renombrar y guardar etiquetas en las canciones" también escribe título, artista y álbum en los archivos de las canciones, sin recodificar. Esos archivos cambian, así que las herramientas de sincronización los vuelven a subir. Antes se hace una copia de los originales en {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Renombrar</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Renombrar y guardar etiquetas en las canciones</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Ninguna de estas canciones tiene etiqueta de título, artista o álbum, así que no hay nada que renombrar. Para canciones importadas antes de que se guardaran las etiquetas, prueba primero "Completar etiquetas desde carpeta…".</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Renombrar desde etiquetas o Completar etiquetas ya se está ejecutando. Inténtalo de nuevo cuando termine.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>fuera de la carpeta del mod, omitida</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Leyendo etiquetas de las canciones…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Guardando etiquetas en la canción {0} de {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} de {1} canciones renombradas.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} no tenían una etiqueta de título útil y conservaron su nombre.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} ya tenían el nombre de sus etiquetas.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} conservaron su nombre: otra canción de la lista ya se llama así.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} se renombraron, movieron o borraron mientras tanto y se dejaron como estaban.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Etiquetas guardadas en {0} archivos de canciones.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} archivos de canciones ya tenían estas etiquetas.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} archivos de canciones son del juego o antiguos y no admiten etiquetas; se dejaron como estaban.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} archivos de canciones no se pudieron reescribir sin cambiar el audio; se dejaron como estaban.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} archivos de canciones cambiaron mientras tanto y se dejaron como estaban.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>Los archivos originales de las canciones están copiados en {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>Para deshacerlo, copia el contenido de la carpeta con fecha sobre la carpeta del mod antes de mover o renombrar listas.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Se detuvo antes de tiempo: la carpeta del mod cambió o la aplicación se está cerrando.</value></data>
 </root>

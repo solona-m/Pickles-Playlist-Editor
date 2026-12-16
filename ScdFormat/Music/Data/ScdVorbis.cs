@@ -29,6 +29,9 @@ namespace VfxEditor.ScdFormat.Music.Data {
         private readonly byte[] DecodedData;
         public readonly byte[] Data; // final decoded
 
+        // An editor-made SCD: the ogg is stored whole and in the clear.
+        internal bool IsPlainOgg => !LegacyImported && EncodeMode == 0 && VorbisHeaderSize == 0;
+
         // https://github.com/CrimsonOrion/CS-FFXIV-Data-Worker/blob/af126fd74139f54722b4dd8feea87c54077caeb7/FFXIV%20Data%20Worker/OggToScd.cs
         // https://github.com/Soreepeong/XivAlexander/blob/0b1077ebbcd2bf13955169fddc2bc38c218d19fe/XivAlexanderCommon/Sqex/Sound/Writer.cpp#L63
         // https://github.com/Leinxad/KHPCSoundTools/blob/ad90c925c7b6b5d20fdabe0e7bc1c80bf106dbbe/SingleEncoder/Program.cs#L218
