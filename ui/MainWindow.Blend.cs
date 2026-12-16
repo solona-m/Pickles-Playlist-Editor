@@ -139,8 +139,8 @@ namespace Pickles_Playlist_Editor
                 string reason = AppStrings.BlendReason(t.Reason, t.Bars, t.BarPhaseUncertain, t.Mode);
                 if (t.DrumSwapBeat != null) reason = AppStrings.BlendDrumsFirst(reason);
                 if (render.StemTransitions.Contains(i++)) reason = AppStrings.BlendAiStems(reason);
-                if (!t.Moves.IsAuto)
-                    reason = render.StemTransitions.Contains(i - 1) ? AppStrings.BlendStemMoves(reason, StemMovesText(t.Moves, t.Bars)) : AppStrings.BlendStemMovesUnused(reason);
+                if (render.StemTransitions.Contains(i - 1)) reason = AppStrings.BlendStemMoves(reason, RenderedMovesText(t.Moves, t.AutoMoves, t.Bars));
+                else if (!t.Moves.IsAuto) reason = AppStrings.BlendStemMovesUnused(reason);
                 sb.AppendLine(AppStrings.BlendTransitionLine(from, to, reason));
             }
             AppendStemsFallback(sb, render);

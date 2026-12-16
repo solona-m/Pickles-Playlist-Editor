@@ -545,7 +545,7 @@ Do you want to proceed?</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Match beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Swap basslines</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums first</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>On beat-matched transitions, the next song's drums come in first under the current song; halfway through, the current song's drums drop out and the rest of the next song comes in.</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>On beat-matched transitions, the next song's drums come in ahead of its vocals, and ahead of its bass when Swap basslines is on.</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, drums first</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>The songs are mixed DJ-style, in this order, into one new song in the Blends playlist. Your original songs aren't changed.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -678,6 +678,7 @@ Do you want to proceed?</value></data>
   <data name="BlendStem_Vocals" xml:space="preserve"><value>Vocals</value></data>
   <data name="BlendStem_Other" xml:space="preserve"><value>Melody</value></data>
   <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>Auto · {0}</value></data>
   <data name="BlendMove_Fade" xml:space="preserve"><value>Fade</value></data>
   <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Cut at the start</value></data>
   <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Cut at the end</value></data>
@@ -689,7 +690,7 @@ Do you want to proceed?</value></data>
   <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem settings not used</value></data>
   <data name="Blend_StemsRowName" xml:space="preserve"><value>Transition from {0} into {1}: {2}</value></data>
   <data name="BlendQueue_Stems" xml:space="preserve"><value>Transition to the next song…</value></data>
-  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Click a pad to cycle Auto, Fade, Cut and Echo; for a cut or an echo, pick its bar. Auto follows Drums first and Swap basslines. Stem choices apply only to beat-matched transitions, and only when Separate stems is on. The length applies with or without stems.</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Click a pad to cycle Auto, Fade, Cut and Echo; for a cut or an echo, pick its bar. Auto picks a move from the two songs' keys and tempos, Drums first and Swap basslines, and shows it. Stem choices apply only to beat-matched transitions, and only when Separate stems is on. The length applies with or without stems.</value></data>
   <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Cut at bar {0}</value></data>
   <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Echo out at the start</value></data>
   <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Echo out at bar {0}</value></data>

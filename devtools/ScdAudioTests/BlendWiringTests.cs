@@ -364,7 +364,7 @@ public class BlendWiringTests
         }
         var en = Resw("en-US");
         Assert.Equal("Drums first", en["BlendDrumsFirstCheckBox.Content"]);
-        Assert.Equal("On beat-matched transitions, the next song's drums come in first under the current song; halfway through, the current song's drums drop out and the rest of the next song comes in.", en["BlendDrumsFirst_Tip"]);
+        Assert.Equal("On beat-matched transitions, the next song's drums come in ahead of its vocals, and ahead of its bass when Swap basslines is on.", en["BlendDrumsFirst_Tip"]);
         Assert.Equal("{0}, drums first", en["Blend_DrumsFirst"]);
         Assert.Contains("public static string BlendDrumsFirst(string reason) => string.Format(_r.GetString(\"Blend_DrumsFirst\"), reason);", Src("ui/AppStrings.cs"));
     }

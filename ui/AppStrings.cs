@@ -167,6 +167,7 @@ namespace Pickles_Playlist_Editor
         public static string BlendAiStems(string reason) => string.Format(_r.GetString("Blend_AiStems"), reason);
         public static string BlendStemName(Pickles_Playlist_Editor.Utils.Blend.Stem s) => _r.GetString(BlendStemsText.StemKey(s));
         public static string BlendMoveName(Pickles_Playlist_Editor.Utils.Blend.StemMove m, int bars) => string.Format(_r.GetString(BlendStemsText.MoveKey(m)), BlendStemsText.BarNumber(m, bars));
+        public static string BlendAutoAs(string move) => string.Format(_r.GetString("BlendMove_AutoAs"), move);
         public static string BlendKindName(Pickles_Playlist_Editor.Utils.Blend.StemMoveKind k) => k switch
         {
             Pickles_Playlist_Editor.Utils.Blend.StemMoveKind.Cut => _r.GetString("BlendKind_Cut"),

@@ -545,7 +545,7 @@ Voulez-vous continuer ?</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Caler les beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Échanger les basses</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Batterie d'abord</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Sur les transitions aux beats calés, la batterie du morceau suivant arrive d'abord sous le morceau en cours ; à mi-parcours, la batterie du morceau en cours s'arrête et le reste du morceau suivant entre.</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Sur les transitions aux beats calés, la batterie du morceau suivant arrive avant sa voix, et avant sa basse si « Échanger les basses » est activé.</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, batterie d'abord</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>Les morceaux sont mixés comme le ferait un DJ, dans cet ordre, en un nouveau morceau de la playlist Blends. Vos morceaux d'origine ne sont pas modifiés.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -678,6 +678,7 @@ Voulez-vous continuer ?</value></data>
   <data name="BlendStem_Vocals" xml:space="preserve"><value>Voix</value></data>
   <data name="BlendStem_Other" xml:space="preserve"><value>Mélodie</value></data>
   <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>Auto · {0}</value></data>
   <data name="BlendMove_Fade" xml:space="preserve"><value>Fondu</value></data>
   <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Coupe au début</value></data>
   <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Coupe à la fin</value></data>
@@ -689,7 +690,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0} ; réglages de stems non utilisés</value></data>
   <data name="Blend_StemsRowName" xml:space="preserve"><value>Transition de {0} vers {1} : {2}</value></data>
   <data name="BlendQueue_Stems" xml:space="preserve"><value>Transition vers le morceau suivant…</value></data>
-  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Cliquez sur un pad pour passer de Auto à Fondu, Coupe et Écho ; pour une coupe ou un écho, choisissez sa mesure. Auto suit « Batterie d'abord » et « Échanger les basses ». Les réglages de stems ne s'appliquent qu'aux transitions calées sur le beat, et seulement si « Séparer les stems » est activé. La durée s'applique avec ou sans stems.</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Cliquez sur un pad pour passer de Auto à Fondu, Coupe et Écho ; pour une coupe ou un écho, choisissez sa mesure. Auto choisit un mouvement selon la tonalité et le tempo des deux morceaux, « Batterie d'abord » et « Échanger les basses », et l'affiche. Les réglages de stems ne s'appliquent qu'aux transitions calées sur le beat, et seulement si « Séparer les stems » est activé. La durée s'applique avec ou sans stems.</value></data>
   <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Coupe à la mesure {0}</value></data>
   <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Sortie en écho au début</value></data>
   <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Sortie en écho à la mesure {0}</value></data>

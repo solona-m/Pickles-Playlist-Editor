@@ -321,4 +321,44 @@ public sealed class BlendStemsJobTests : IDisposable
         using var r = RunH(songs, One(songs[0], songs[1], new Handover(null, fade)), o: new BlendOptions(Bars: 4, DrumsFirst: false, BassSwap: false), sep: sep);
         Assert.Empty(sep.Calls);
     }
+
+    [Fact] // [AC-blend-auto-moves-7] [EDGE-blend-auto-moves-10]
+    public void AutoContexts_PerAnalysedPair()
+    {
+        BlendSource S(string rel) => new(rel, "pl", rel);
+        var (a, b, c) = (S(@"Music\a.scd"), S(@"Music\b.scd"), S(@"Music\c.scd"));
+        var o = new BlendOptions(DrumsFirst: true);
+        Assert.Equal(new[] { StemAuto.For(a, b, (124, "8A"), (135, "3B"), o), StemAuto.For(b, c, (135, "3B"), (null, null), o) },
+            BlendJob.AutoContexts(new (BlendSource, int?, string?)[] { (a, 124, "8A"), (b, 135, "3B"), (c, null, null) }, o));
+        Assert.Equal(new[] { StemAuto.For(a, c, (124, "8A"), (null, null), o) },   // b skipped: a meets c
+            BlendJob.AutoContexts(new (BlendSource, int?, string?)[] { (a, 124, "8A"), (c, null, null) }, o));
+        Assert.Equal(KeyRelation.Clash, BlendJob.AutoContexts(new (BlendSource, int?, string?)[] { (a, 124, "8A"), (b, 135, "3B") }, o)[0].Key);
+    }
+
+    [Fact] // [AC-blend-auto-moves-8] [EDGE-blend-auto-moves-8]
+    public void ApplyAuto_BeatMatchedOnly()
+    {
+        var tracks = new[] { BlendPlannerTests.Track(128, 600), BlendPlannerTests.Track(128, 600), BlendPlannerTests.Track(80, 600) };
+        var plan = BlendJob.ApplyMoves(BlendPlanner.Plan(tracks, new BlendOptions(), 44100), new[] { new Handover(null, Only(Stem.Drums, StemMove.Fade)), default });
+        Assert.Equal(TransitionMode.BeatMatched, plan.Transitions[0].Mode);
+        Assert.NotEqual(TransitionMode.BeatMatched, plan.Transitions[1].Mode);
+        var ctx = new[] { new AutoContext(KeyRelation.Compatible, false, true, true, 1), new AutoContext(KeyRelation.Clash, false, true, true, 0) };
+        var stamped = BlendJob.ApplyAuto(plan, ctx);
+        Assert.Equal(StemAuto.Pick(ctx[0]), stamped.Transitions[0].AutoMoves);
+        Assert.Equal(default, stamped.Transitions[1].AutoMoves);
+        Assert.Equal(plan.Transitions.Select(t => t.Moves), stamped.Transitions.Select(t => t.Moves));
+    }
+
+    [Fact] // [AC-blend-auto-moves-7]
+    public void AllAuto_StampsThePick()
+    {
+        var songs = Two();
+        var o = new BlendOptions(Bars: 4, DrumsFirst: true);
+        var pick = StemAuto.Pick(StemAuto.For(songs[0], songs[1], (null, null), (null, null), o));
+        using var auto = RunH(songs, null, o: o);
+        Assert.Equal(pick, Assert.Single(auto.Plan.Transitions).AutoMoves);
+        // the fake stems are silent, so this proves the Other stem and the plumbing; the stems render test proves the rest
+        using var hand = RunH(songs, One(songs[0], songs[1], new Handover(null, pick)), o: o);
+        Assert.Equal(Hash(auto.Wav), Hash(hand.Wav));
+    }
 }

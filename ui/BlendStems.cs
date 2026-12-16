@@ -68,6 +68,9 @@ namespace Pickles_Playlist_Editor
         /// <summary>The bar strip's five values, e.g. 32 → {0, 8, 16, 24, 32}.</summary>
         public static int[] StripBars(int bars) => Enumerable.Range(0, 5).Select(p => StemWeights.CutBeat(StemMove.CutAtStart + p, bars) / 4).ToArray();
 
+        /// <summary>Bars for Auto pick labels: a known key clash caps the transition, as the planner will.</summary>
+        public static int PanelBars(int effectiveBars, KeyRelation key) => key == KeyRelation.Clash ? Math.Min(effectiveBars, BlendPlanner.CappedBars) : effectiveBars;
+
         /// <summary>The pad's theme background; null keeps the default (Auto).</summary>
         public static string? PadBrushKey(StemMoveKind k) => k switch
         {

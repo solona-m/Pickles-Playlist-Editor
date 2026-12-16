@@ -545,7 +545,7 @@ Vill du fortsätta?</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Matcha beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Byt baslinjer</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Trummor först</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Vid beatmatchade övergångar kommer nästa låts trummor in först under den aktuella låten; halvvägs försvinner den aktuella låtens trummor och resten av nästa låt kommer in.</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Vid beatmatchade övergångar kommer nästa låts trummor in före dess sång, och före dess bas när ”Byt baslinjer” är på.</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, trummor först</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>Låtarna mixas som en dj gör, i den här ordningen, till en ny låt i spellistan Blends. Dina originallåtar ändras inte.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -678,6 +678,7 @@ Vill du fortsätta?</value></data>
   <data name="BlendStem_Vocals" xml:space="preserve"><value>Sång</value></data>
   <data name="BlendStem_Other" xml:space="preserve"><value>Melodi</value></data>
   <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>Auto · {0}</value></data>
   <data name="BlendMove_Fade" xml:space="preserve"><value>Tona över</value></data>
   <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Klipp i början</value></data>
   <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Klipp i slutet</value></data>
@@ -689,7 +690,7 @@ Vill du fortsätta?</value></data>
   <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem-inställningar användes inte</value></data>
   <data name="Blend_StemsRowName" xml:space="preserve"><value>Övergång från {0} till {1}: {2}</value></data>
   <data name="BlendQueue_Stems" xml:space="preserve"><value>Övergång till nästa låt…</value></data>
-  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Klicka på ett pad för att växla mellan Auto, Tona över, Klipp och Eko; välj takt för ett klipp eller eko. Auto följer ”Trummor först” och ”Byt baslinjer”. Stem-valen gäller bara övergångar med matchade beats, och bara när ”Separera stems” är på. Längden gäller med eller utan stems.</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Klicka på ett pad för att växla mellan Auto, Tona över, Klipp och Eko; välj takt för ett klipp eller eko. Auto väljer ett grepp utifrån båda låtarnas tonart och tempo, ”Trummor först” och ”Byt baslinjer”, och visar det. Stem-valen gäller bara övergångar med matchade beats, och bara när ”Separera stems” är på. Längden gäller med eller utan stems.</value></data>
   <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Klipp vid takt {0}</value></data>
   <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Eko ut i början</value></data>
   <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Eko ut vid takt {0}</value></data>
