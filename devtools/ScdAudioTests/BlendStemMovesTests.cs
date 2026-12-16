@@ -42,7 +42,7 @@ public class BlendStemMovesTests
         AssertBitsEqual(x.O, y.O, what + " O");
     }
 
-    [Theory] // [AC-blend-stem-moves-5]
+    [Theory] // [AC-blend-stem-moves-5] [AC-blend-auto-moves-8] [EDGE-blend-auto-moves-16] an unresolved plan
     [MemberData(nameof(Plans))]
     public void StemWeights_AutoMatchesLegacy(int p)
     {

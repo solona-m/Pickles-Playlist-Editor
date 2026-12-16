@@ -347,6 +347,7 @@ public sealed class BlendStemsJobTests : IDisposable
         Assert.Equal(StemAuto.Pick(ctx[0]), stamped.Transitions[0].AutoMoves);
         Assert.Equal(default, stamped.Transitions[1].AutoMoves);
         Assert.Equal(plan.Transitions.Select(t => t.Moves), stamped.Transitions.Select(t => t.Moves));
+        Assert.All(BlendJob.ApplyAuto(plan, Array.Empty<AutoContext>()).Transitions, t => Assert.Equal(default, t.AutoMoves));
     }
 
     [Fact] // [AC-blend-auto-moves-7]

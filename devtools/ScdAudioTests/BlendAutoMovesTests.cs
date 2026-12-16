@@ -160,6 +160,13 @@ public class BlendAutoMovesTests
             default(StemMoves).With(Stem.Vocals, StemMove.Fade).With(Stem.Bass, StemMove.CutAtStart),
         };
         var allExplicit = new StemMoves(StemMove.Fade, StemMove.CutAtQuarter, StemMove.EchoAtHalf, StemMove.CutAtEnd);
+        var q = new StemMoves(StemMove.CutAtQuarter, StemMove.CutAtHalf, StemMove.EchoAtThreeQuarters, StemMove.Fade);
+        Assert.Equal(q, default(StemMoves).Resolve(q));
+        Assert.Equal(allExplicit, allExplicit.Resolve(q));
+        Assert.Equal(new StemMoves(StemMove.EchoAtEnd, q.Bass, q.Vocals, q.Other), default(StemMoves).With(Stem.Drums, StemMove.EchoAtEnd).Resolve(q));
+        Assert.Equal(new StemMoves(q.Drums, StemMove.EchoAtEnd, q.Vocals, q.Other), default(StemMoves).With(Stem.Bass, StemMove.EchoAtEnd).Resolve(q));
+        Assert.Equal(new StemMoves(q.Drums, q.Bass, StemMove.EchoAtEnd, q.Other), default(StemMoves).With(Stem.Vocals, StemMove.EchoAtEnd).Resolve(q));
+        Assert.Equal(new StemMoves(q.Drums, q.Bass, q.Vocals, StemMove.EchoAtEnd), default(StemMoves).With(Stem.Other, StemMove.EchoAtEnd).Resolve(q));
         foreach (var t0 in BlendStemMovesTests.AllPlans())
             foreach (var pick in DistinctPicks())
             {
