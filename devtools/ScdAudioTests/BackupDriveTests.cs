@@ -53,7 +53,9 @@ public class BackupDriveTests
     public void Wiring_RenameFromTags_BacksUpToRoomiestDrive()
     {
         string flow = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "MainWindow.TagRename.cs"));
-        Assert.Contains("Path.Combine(BackupDrive.SongFilesRoot(), PenumbraMeta.SnapshotFolderNameForMod()", flow);
+        Assert.Contains("Path.Combine(await Task.Run(BackupDrive.SongFilesRoot), PenumbraMeta.SnapshotFolderNameForMod()", flow); // drives probed off the UI thread
+        string local = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "BackupDrive.cs"));
+        Assert.True(local.IndexOf("d.DriveType != DriveType.Fixed", StringComparison.Ordinal) < local.IndexOf("d.IsReady", StringComparison.Ordinal));
         Assert.DoesNotContain("Playlist.BackupDir, \"song-files\"", flow);
     }
 }

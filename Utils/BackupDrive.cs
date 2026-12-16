@@ -36,8 +36,9 @@ namespace Pickles_Playlist_Editor.Utils
         {
             foreach (var d in DriveInfo.GetDrives())
             {
+                if (d.DriveType != DriveType.Fixed) continue; // never probe network or removable drives: they can stall
                 Candidate? c = null;
-                try { if (d.IsReady) c = new(d.RootDirectory.FullName, d.DriveType == DriveType.Fixed, d.DriveFormat, d.AvailableFreeSpace); }
+                try { if (d.IsReady) c = new(d.RootDirectory.FullName, true, d.DriveFormat, d.AvailableFreeSpace); }
                 catch (Exception) { } // a drive that vanishes or refuses is simply not a candidate
                 if (c is { } ok) yield return ok;
             }
