@@ -365,7 +365,7 @@ Möchtest du fortfahren?</value></data>
   <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Bild wählen…</value></data>
   <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Original zurücksetzen</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Im Spiel nur sichtbar, solange „{0}“ in Penumbra auf „{1}“ steht. Einschalten ersetzt die animierten Frontbildschirme durch dieses Bild.</value></data>
-  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Der animierte Laptop-Bildschirm an den Street-Sessions-Ständen ist ausgeschaltet, damit dieses Bild zu sehen ist.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Der animierte Bildschirm über dem Laptop ist auf den Bühnen und Ständen mit diesem Laptop ausgeschaltet, damit dieses Bild zu sehen ist.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Der Laptop-Feed in {0} konnte nicht ausgeschaltet werden: {1}</value></data>
   <data name="Textures_AnimStillOnly" xml:space="preserve"><value>Die V6-Bühne zeigt nur Standbilder, darum wird das erste Bild dieser Animation verwendet.</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Schon für die Mod auf 2:1 gestaucht? Wähle Dehnen.</value></data>

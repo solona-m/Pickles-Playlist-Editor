@@ -100,7 +100,7 @@ Click PICTURES to put your own artwork on the DJ table. There are three spots:
 DJ Pickles V6.43 adds a V6 booth (the Venue Setup stages and Street Sessions booths), with two more spots:
 
 * The big screen — the wide screen on the front of the V6 booth. 2048 x 512. It only shows in game while "v6 Custom Screen" is set to On in Penumbra, which replaces the animated front screens with your picture. One picture covers every V6 stage and booth. If your picture is already squashed to 2:1 the way the mod's own instructions say, pick Stretch.
-* The V6 laptop screen — 816 x 460, the same laptop on every Venue Setup stage and 11 of the 15 Street Sessions booths. On Street Sessions booths the mod plays an animated feed over the laptop screen; applying a picture switches it off on the booths that use this laptop, and "Put the original back" turns it back on.
+* The V6 laptop screen — 816 x 460, the same laptop on every Venue Setup stage and 11 of the 15 Street Sessions booths. The mod plays an animated feed over the laptop screen on its Venue Setup stages and Street Sessions booths; applying a picture switches it off wherever this laptop is used, and "Put the original back" turns it back on.
 
 Both V6 spots take still pictures only; an animation dropped on them uses its first frame.
 

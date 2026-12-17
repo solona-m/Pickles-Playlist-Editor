@@ -14,7 +14,7 @@ namespace Pickles_Playlist_Editor.Utils
     internal sealed record FeedResult(int Hidden, int Written, IReadOnlyList<(string File, string Error)> Failures);
 
     /// <summary>
-    /// Switches off the animated desk feed over the V6 laptop screen on the booths that use the
+    /// Switches off the animated feed over the V6 laptop screen on the stages and booths that use the
     /// laptop texture the picture went into, and puts it back.
     ///
     /// Same rules as <see cref="DjTextures"/>: a pristine copy of every effect file outside the mod,
@@ -184,7 +184,7 @@ namespace Pickles_Playlist_Editor.Utils
                 if (laptops.Count == 0) continue;
                 bool mine = laptops.Any(v => DjAnimationScan.SameRelative(v, laptopRelative));
                 bool theirs = laptops.Any(v => !DjAnimationScan.SameRelative(v, laptopRelative));
-                foreach (string game in option.Files.Keys.Where(AvfxLaptopFeed.IsFeedTexture))
+                foreach (string game in option.Files.Keys.Where(k => AvfxLaptopFeed.IsFeedTexture(k) && !laptopPaths.Contains(k)))
                 {
                     if (mine) ours.Add(game);
                     if (theirs) others.Add(game);

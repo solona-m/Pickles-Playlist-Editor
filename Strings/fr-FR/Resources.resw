@@ -365,7 +365,7 @@ Voulez-vous continuer ?</value></data>
   <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Choisir une image…</value></data>
   <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Remettre l’originale</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Visible en jeu seulement si « {0} » est réglé sur « {1} » dans Penumbra. L’activer remplace les écrans avant animés par cette image.</value></data>
-  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>L’écran animé de l’ordinateur portable des stands Street Sessions est désactivé pour que cette image s’affiche.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>L’écran animé affiché sur l’ordinateur portable est désactivé sur les scènes et stands qui utilisent ce portable, pour que cette image s’affiche.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Impossible de désactiver le flux de l’ordinateur portable dans {0} : {1}</value></data>
   <data name="Textures_AnimStillOnly" xml:space="preserve"><value>La cabine V6 n’affiche que des images fixes, la première image de cette animation est donc utilisée.</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Déjà écrasée en 2:1 pour le mod ? Choisissez Étirer.</value></data>
