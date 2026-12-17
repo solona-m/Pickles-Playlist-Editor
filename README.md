@@ -100,9 +100,9 @@ Click PICTURES to put your own artwork on the DJ table. There are three spots:
 DJ Pickles V6.43 adds a V6 booth (the Venue Setup stages and Street Sessions booths), with two more spots:
 
 * The big screen — the wide screen on the front of the V6 booth. 2048 x 512. It only shows in game while "v6 Custom Screen" is set to On in Penumbra, which replaces the animated front screens with your picture. One picture covers every V6 stage and booth. If your picture is already squashed to 2:1 the way the mod's own instructions say, pick Stretch.
-* The V6 laptop screen — 816 x 460, the same laptop on every Venue Setup stage and 11 of the 15 Street Sessions booths. The mod plays an animated feed over the laptop screen on its Venue Setup stages and Street Sessions booths; applying a picture switches it off wherever this laptop is used, and "Put the original back" turns it back on.
+* The V6 laptop screen — 816 x 460, the same laptop on every Venue Setup stage and 11 of the 15 Street Sessions booths. The mod plays an animated feed over the laptop screen on its Venue Setup stages and Street Sessions booths; applying a picture switches the feed off wherever this laptop is used (an animation plays in its place), and "Put the original back" brings it back.
 
-Both V6 spots take still pictures only; an animation dropped on them uses its first frame.
+Both V6 spots also play animations (GIF, animated WebP or PNG, or a short clip): up to 112 frames on the laptop and 64 on the big screen, all packed into one 1024 x 1024 texture, so the more frames an animation has, the smaller each one is drawn. Longer animations are thinned to fit, and still pictures replace the animation.
 
 Drop a picture onto one of the previews, or use the button underneath. The sizes above are what the game actually shows, so a huge photo gets scaled down to fit — a 4000 pixel wide photo will look softer in game than it does on your screen, and there is nothing to be done about that beyond picking a picture that still reads small. Fill crops the picture to fit the shape, Whole shows all of it with black bars, and Stretch squashes it to fit.
 

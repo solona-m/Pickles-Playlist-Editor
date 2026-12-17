@@ -152,4 +152,29 @@ public sealed class PenumbraManifestTests : IDisposable
         Assert.NotEqual(stamp, File.GetLastWriteTimeUtc(Meta));
         Assert.True(apply < oneParse * 10 + 2000, $"ApplyKeyEdits took {apply:0} ms");
     }
+
+    [SkippableFact] // [AC-v6-screen-atlas-7]
+    public void RealV645_ManifestKeys_RoundTrip()
+    {
+        Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
+        File.Copy(Path.Combine(RealV645, "meta.json"), Meta);
+        var original = JObject.Parse(File.ReadAllText(Meta));
+        PenumbraMeta.Mutate(_root, _modName, _ => { });
+        byte[] b0 = File.ReadAllBytes(Meta);
+
+        var edits = original["Groups"]!.OfType<JObject>().SelectMany(g => g["Options"]!.OfType<JObject>()
+            .Where(o => o["Files"]?["vfx/dj_display/black_laptop.atex"] != null || o["Files"]?["vfx/dj_display/custom_screen.atex"] != null)
+            .SelectMany(o => new[]
+            {
+                new KeyEdit(null, (string)g["Name"]!, (string)o["Name"]!, "vfx/ppe_v6_atlas/0badf00d_1_screen.atex", @"ppe-v6-atlas\0badf00d_1_screen.atex", true),
+                new KeyEdit(null, (string)g["Name"]!, (string)o["Name"]!, "vfx/ppe_v6_atlas/0badf00d_1_laptop.atex", @"ppe-v6-atlas\0badf00d_1_laptop.atex", true),
+            })).ToList();
+        Assert.Equal(edits.Count, PenumbraManifest.ApplyKeyEdits(_root, _modName, edits));
+        Assert.NotEqual(b0, File.ReadAllBytes(Meta));
+
+        PenumbraManifest.ApplyKeyEdits(_root, _modName, edits.Select(e => e with { Add = false }).ToList());
+
+        Assert.Equal(b0, File.ReadAllBytes(Meta));
+        Assert.True(JToken.DeepEquals(original, JObject.Parse(File.ReadAllText(Meta))));
+    }
 }

@@ -150,6 +150,40 @@ internal static partial class Program
             var pic = Load(path)!;
             Check(pic.Frames?.Count == 10 && pic.Timeline!.LoopTicks == 300 && pic.Timeline.StartTicks[1] == 30, "10 digits, 1 s each");
         });
+
+        Add("PictureLoader_ForwardSlashPath", "EDGE-v6-screen-atlas-41", () =>
+        {
+            string path = GifPath("slashes.gif");
+            File.WriteAllBytes(path, GifWriter.Calibration());
+            var pic = Load(path.Replace('\\', '/'))!;
+            Check(pic.Frames?.Count == 10, $"forward slashes load ({pic.Frames?.Count} frames)");
+            string cwd = Environment.CurrentDirectory;
+            try
+            {
+                Environment.CurrentDirectory = Path.GetDirectoryName(path)!;
+                Check(Load("slashes.gif")?.Frames?.Count == 10, "a relative path loads");
+            }
+            finally
+            {
+                Environment.CurrentDirectory = cwd;
+            }
+        });
+
+        Add("PictureLoader_FramePixelBudget", "EDGE-v6-screen-atlas-26", () =>
+        {
+            string path = GifPath("budget.gif");
+            var gif = new GifWriter(400, 200, Palette);
+            for (int i = 0; i < 20; i++) gif.Frame(0, 0, 400, 200, (_, _) => (byte)(1 + i % 3), delayCs: 5);
+            gif.Save(path);
+            long budget = 400 * 200 * 5;
+            var pic = PictureLoader.LoadAsync(path, true, 112, null, budget).GetAwaiter().GetResult()!;
+            long total = pic.Frames!.Sum(f => (long)f.Width * f.Height);
+            Check(pic.Frames!.Count == 20, $"every frame kept ({pic.Frames.Count})");
+            Check(total <= budget, $"{total} pixels <= {budget}");
+            Check(pic.Still == pic.Frames[0] && Math.Abs(pic.Frames[0].Width / (double)pic.Frames[0].Height - 2) < 0.05, "shape kept, still is frame 0");
+            var plain = Load(path, max: 112)!;
+            Check(plain.Frames![0].Width == 400, "no budget, no shrink");
+        });
     }
 
     private sealed class SyncProgress(Action<string> report) : IProgress<string>

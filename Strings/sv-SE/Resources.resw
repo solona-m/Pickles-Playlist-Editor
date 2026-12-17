@@ -367,7 +367,10 @@ Vill du fortsätta?</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Syns i spelet bara när ”{0}” är inställd på ”{1}” i Penumbra. Att slå på den ersätter de animerade frontskärmarna med den här bilden.</value></data>
   <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Den animerade skärmen över laptopen är avstängd på scenerna och båsen som använder den här laptopen, så att den här bilden syns.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Kunde inte stänga av laptopflödet i {0}: {1}</value></data>
-  <data name="Textures_AnimStillOnly" xml:space="preserve"><value>V6-båset visar bara stillbilder, så den första bildrutan i den här animationen används.</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>Den här stora skärmen kan inte animeras, så den första bildrutan i den här animationen används.</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} bildrutor, {1:0.0} s</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>Testmodden för V6-atlasen är fortfarande installerad bredvid den här modden; ta bort den, eller stäng av den i Penumbra om den fortfarande är aktiverad, så att den inte täcker animationen.</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>Kunde inte uppdatera animationen i {0}: {1}</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Redan ihoptryckt till 2:1 för moddet? Välj Sträck.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>{0}% av din bild beskärs bort</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>{0}% av ytan lämnas svart</value></data>

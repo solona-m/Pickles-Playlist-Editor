@@ -164,6 +164,26 @@ namespace Pickles_Playlist_Editor.Utils
             }
         }
 
+        /// <summary>Whether the phase-1 probe mod sits in the Penumbra folder, where it would cover the animation. Never throws.</summary>
+        public static bool ProbeInstalledBeside(string? penumbraRoot)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(penumbraRoot) || !Directory.Exists(penumbraRoot)) return false;
+                foreach (string dir in Directory.EnumerateDirectories(penumbraRoot))
+                    if (File.Exists(Path.Combine(dir, "ppe-v6-probe.txt")))
+                    {
+                        Logger.LogInfo("The V6 atlas probe is installed at {Folder}.", dir);
+                        return true;
+                    }
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarn("Looking for the V6 atlas probe failed: {Error}", ex.Message);
+            }
+            return false;
+        }
+
         /// <summary>Whether any booth effect is on record for this mod. Never throws.</summary>
         public static bool HasState(string modName)
         {

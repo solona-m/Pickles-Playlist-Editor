@@ -42,8 +42,40 @@ namespace Pickles_Playlist_Editor.Utils
             "Pictures and clips (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.apng;*.mp4;*.webm)"
             + "|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.apng;*.mp4;*.webm|All files (*.*)|*.*";
 
-        /// <summary>Routes by content, not extension.</summary>
+        /// <summary>
+        /// Routes by content, not extension. Kept frames are shrunk so all of them together stay within
+        /// <paramref name="framePixelBudget"/> pixels.
+        /// </summary>
         public static async Task<LoadedPicture?> LoadAsync(string path, bool allowAnimation, int maxFrames,
+            IProgress<string>? progress, long framePixelBudget = long.MaxValue)
+        {
+            // Windows imaging refuses forward slashes and relative paths.
+            path = Path.GetFullPath(path);
+            var picture = await LoadAnyAsync(path, allowAnimation, maxFrames, progress);
+            return picture == null ? null : WithinBudget(picture, framePixelBudget);
+        }
+
+        private static LoadedPicture WithinBudget(LoadedPicture picture, long budget)
+        {
+            if (picture.Frames is not { Count: > 0 } frames) return picture;
+            long total = frames.Sum(f => (long)f.Width * f.Height);
+            if (total <= budget) return picture;
+            double factor = Math.Sqrt((double)budget / total);
+            var scaled = frames.Select(f => ImageOps.Resize(f,
+                Math.Max(1, (int)(f.Width * factor)), Math.Max(1, (int)(f.Height * factor)))).ToList();
+            return new LoadedPicture
+            {
+                Still = scaled[0],
+                Frames = scaled,
+                Timeline = picture.Timeline,
+                SourceFrameCount = picture.SourceFrameCount,
+                Thinned = picture.Thinned,
+                Note = picture.Note,
+                Trimmed = picture.Trimmed,
+            };
+        }
+
+        private static async Task<LoadedPicture?> LoadAnyAsync(string path, bool allowAnimation, int maxFrames,
             IProgress<string>? progress)
         {
             PictureKind kind;
