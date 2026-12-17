@@ -790,6 +790,7 @@ Möchtest du fortfahren?</value></data>
   <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Nach Mod-Name oder Pfad suchen</value></data>
   <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Keine passenden Mods.</value></data>
   <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Die Effekte dieser Mods fordern einen anderen Pfad als {0} an. Kreuze die an, die dir gehören:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Effekt-Mods werden gesucht…</value></data>
   <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Die Effekte keines anderen Mods fordern einen Standard-DJ-Pfad an.</value></data>
   <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — fordert {1} an — {2} Effektdatei(en)</value></data>
   <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — fordert {1} an — {2} Effektdatei(en) — leitet eigene Sounddateien um und bleibt daher unverändert</value></data>

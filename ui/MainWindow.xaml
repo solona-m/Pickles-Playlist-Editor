@@ -21,7 +21,8 @@
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
-        <CommandBar x:Name="MainCommandBar" Grid.Row="0" DefaultLabelPosition="Right" HorizontalAlignment="Left">
+        <CommandBar x:Name="MainCommandBar" Grid.Row="0" DefaultLabelPosition="Right" HorizontalAlignment="Left"
+                    IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed">
             <AppBarButton x:Name="AddSongsButton" x:Uid="AddSongsButton" Label="Add Songs" Icon="Add" Click="AddSongsButton_Click">
                 <AppBarButton.Flyout>
                     <MenuFlyout x:Name="AddSongsFlyout">
@@ -42,12 +43,6 @@
             <AppBarButton x:Name="ShuffleButton" x:Uid="ShuffleButton" Label="Shuffle" IsEnabled="False" Click="ShuffleButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8B1;"/></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="MergeButton" x:Uid="MergeButton" Label="Merge" IsEnabled="False" Click="MergeButton_Click">
-                <AppBarButton.Icon><FontIcon Glyph="&#xE8C4;"/></AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarToggleButton x:Name="BlendButton" x:Uid="BlendButton" Label="Blend" Checked="BlendButton_Checked" Unchecked="BlendButton_Unchecked">
-                <AppBarToggleButton.Icon><FontIcon Glyph="&#xE8D6;"/></AppBarToggleButton.Icon>
-            </AppBarToggleButton>
             <AppBarButton x:Name="SortByBPMButton" x:Uid="SortByBPMButton" Label="Sort" IsEnabled="False">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8CB;"/></AppBarButton.Icon>
                 <AppBarButton.Flyout>
@@ -60,20 +55,24 @@
                     </MenuFlyout>
                 </AppBarButton.Flyout>
             </AppBarButton>
+            <AppBarButton x:Name="MergeButton" x:Uid="MergeButton" Label="Merge" IsEnabled="False" Click="MergeButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8C4;"/></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarToggleButton x:Name="BlendButton" x:Uid="BlendButton" Label="Blend" Checked="BlendButton_Checked" Unchecked="BlendButton_Unchecked">
+                <AppBarToggleButton.Icon><FontIcon Glyph="&#xE8D6;"/></AppBarToggleButton.Icon>
+            </AppBarToggleButton>
             <AppBarButton x:Name="DancesButton" x:Uid="DancesButton" Label="Dances" Click="DancesButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8EF;"/></AppBarButton.Icon>
             </AppBarButton>
             <AppBarButton x:Name="TexturesButton" x:Uid="TexturesButton" Label="Pictures" Click="TexturesButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xEB9F;"/></AppBarButton.Icon>
             </AppBarButton>
-            <CommandBar.SecondaryCommands>
-                <AppBarButton x:Name="SettingsButton" x:Uid="SettingsButton" Label="Settings" Click="SettingsButton_Click">
-                    <AppBarButton.Icon><FontIcon Glyph="&#xE713;"/></AppBarButton.Icon>
-                </AppBarButton>
-                <AppBarButton x:Name="HelpButton" x:Uid="HelpButton" Label="Help" Click="HelpButton_Click">
-                    <AppBarButton.Icon><FontIcon Glyph="&#xE897;"/></AppBarButton.Icon>
-                </AppBarButton>
-            </CommandBar.SecondaryCommands>
+            <AppBarButton x:Name="SettingsButton" x:Uid="SettingsButton" Label="Settings" Click="SettingsButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE713;"/></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarButton x:Name="HelpButton" x:Uid="HelpButton" Label="Help" Click="HelpButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE897;"/></AppBarButton.Icon>
+            </AppBarButton>
         </CommandBar>
 
         <!-- Clicking in the search box opens the BPM/energy/key filter panel; it closes when focus leaves this area or on Esc. -->

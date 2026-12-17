@@ -322,6 +322,7 @@ namespace Pickles_Playlist_Editor
             string.Format(_r.GetString("SoundPath_KeyOnlyWarning"), count, oldPath, newPath);
         public static string Prog_RepointingSoundPath => _r.GetString("Prog_RepointingSoundPath");
         public static string SoundPathRepointEmpty => _r.GetString("SoundPath_RepointEmpty");
+        public static string SoundPathRepointScanning => _r.GetString("SoundPath_RepointScanning");
         public static string SoundPathRepointHeader(string saved) =>
             string.Format(_r.GetString("SoundPath_RepointHeader"), saved);
         public static string SoundPathRepointRow(string name, string paths, int count) =>

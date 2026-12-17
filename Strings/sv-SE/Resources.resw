@@ -790,6 +790,7 @@ Vill du fortsätta?</value></data>
   <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Sök på moddnamn eller sökväg</value></data>
   <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Inga moddar matchar.</value></data>
   <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Effekterna i de här moddarna begär en annan sökväg än {0}. Kryssa i de som är dina:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Letar efter effektmoddar…</value></data>
   <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Inga andra moddars effekter begär en standard-DJ-sökväg.</value></data>
   <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er)</value></data>
   <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — omdirigerar egna ljudfiler, så den lämnas orörd</value></data>

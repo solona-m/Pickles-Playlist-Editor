@@ -790,6 +790,7 @@
   <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>按模组名称或路径搜索</value></data>
   <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>没有匹配的模组。</value></data>
   <data name="SoundPath_RepointHeader" xml:space="preserve"><value>这些模组的特效请求的路径不是 {0}。勾选属于你的模组：</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>正在查找特效模组…</value></data>
   <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>没有其他模组的特效请求默认 DJ 路径。</value></data>
   <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — 请求 {1} — {2} 个特效文件</value></data>
   <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — 请求 {1} — {2} 个特效文件 — 它重定向了自己的音频文件，因此保持不变</value></data>

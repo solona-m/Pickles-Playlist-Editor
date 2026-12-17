@@ -153,6 +153,9 @@ namespace Pickles_Playlist_Editor
         // Set while a rename or a repoint runs, so neither can start under the other.
         private bool _soundPathBusy;
 
+        // A valid DJ name is typed, so the button also renames.
+        private bool _renameReady;
+
         /// <summary>
         /// The path the rename moves AWAY from: the SAVED key, never the text box above.
         ///
@@ -176,7 +179,8 @@ namespace Pickles_Playlist_Editor
             if (!Directory.Exists(_modRoot) || string.IsNullOrWhiteSpace(current))
             {
                 SoundPathPreviewText.Text = AppStrings.SoundPathNoMod;
-                ChangeSoundPathButton.IsEnabled = false;
+                _renameReady = false;
+                UpdateChangeButton();
                 return;
             }
 
@@ -205,7 +209,8 @@ namespace Pickles_Playlist_Editor
                         : AppStrings.SoundPathPreview(candidate);
             }
 
-            ChangeSoundPathButton.IsEnabled = valid && !_soundPathBusy;
+            _renameReady = valid;
+            UpdateChangeButton();
         }
 
         private void QueueCompanionScan()
@@ -281,74 +286,27 @@ namespace Pickles_Playlist_Editor
             return CompanionModsPicker.TickedNames.ToList();
         }
 
+        // One button: renames when a DJ name is typed, and repoints the ticked other effect mods.
         private async void ChangeSoundPathButton_Click(object sender, RoutedEventArgs e)
         {
-            string oldPath = SavedBaselinePath;
-            string newPath = CandidateSoundPath;
-            var selected = SelectedCompanionNames();
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+            bool rename = _renameReady;
+            bool repoint = RepointModsPicker.TickedNames.Count > 0;
             bool attempted = false;
             _soundPathBusy = true;
-            UpdateRepointButton();
+            UpdateChangeButton();
             RefreshSoundPathPreview();
 
             try
             {
-                Utils.SoundPathRenamePlan plan;
-                try
+                if (rename)
                 {
-                    // Planning reads the whole mod folder, so it does not belong on the UI thread.
-                    plan = await Task.Run(() => Utils.SoundPathRename.BuildPlan(oldPath, newPath));
+                    var (ok, tried) = await RenameAsync(hwnd);
+                    attempted |= tried;
+                    if (!ok) return;
                 }
-                catch (Exception ex)
-                {
-                    Utils.Logger.LogError("Sound path rename: planning failed: {Error}", ex);
-                    MessageBox(hwnd, ex.Message, AppStrings.Dlg_SoundPath_Title, 0x00000010); // MB_ICONERROR
-                    return;
-                }
-
-                if (!plan.CanApply)
-                {
-                    MessageBox(hwnd, string.Join("\n\n", plan.Errors), AppStrings.Dlg_SoundPath_Title,
-                        0x00000030); // MB_ICONWARNING
-                    return;
-                }
-
-                if (MessageBox(hwnd, BuildConfirmText(plan, selected), AppStrings.Dlg_SoundPath_Title,
-                        0x00000001 | 0x00000030) != 1) // MB_OKCANCEL | MB_ICONWARNING, IDOK
-                    return;
-
-                Utils.SoundPathRenameResult result;
-                App.MainWindow.SetProgressBarText(AppStrings.Prog_RenamingSoundPath);
-                try
-                {
-                    attempted = true;
-                    result = await Task.Run(() => Utils.SoundPathRename.Apply(plan, selected));
-                }
-                catch (Exception ex)
-                {
-                    Utils.Logger.LogError("Sound path rename failed: {Error}", ex);
-                    result = new Utils.SoundPathRenameResult { Error = ex.Message };
-                }
-                finally
-                {
-                    App.MainWindow.ClearProgressDisplay();
-                }
-
-                if (!result.Succeeded)
-                {
-                    MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
-                        0x00000010); // MB_ICONERROR
-                    return;
-                }
-
-                // Apply has already persisted the key; keep the box in step so OK writes the same value.
-                BaselineScdTextBox.Text = plan.NewPath;
-                DjNameTextBox.Text = string.Empty;
-                QueueBaselineScdOptions();
-
-                MessageBox(hwnd, BuildResultText(plan, result), AppStrings.Dlg_SoundPath_Title,
-                    0x00000040); // MB_ICONINFORMATION
+                if (repoint)
+                    attempted |= await RepointTickedAsync(hwnd);
             }
             finally
             {
@@ -361,9 +319,74 @@ namespace Pickles_Playlist_Editor
                     QueueCompanionScan();
                 }
                 _soundPathBusy = false;
-                UpdateRepointButton();
+                UpdateChangeButton();
                 RefreshSoundPathPreview();
             }
+        }
+
+        // The rename half: returns whether to carry on, and whether anything was written.
+        private async Task<(bool Ok, bool Attempted)> RenameAsync(IntPtr hwnd)
+        {
+            string oldPath = SavedBaselinePath;
+            string newPath = CandidateSoundPath;
+            var selected = SelectedCompanionNames();
+            bool attempted = false;
+            Utils.SoundPathRenamePlan plan;
+            try
+            {
+                // Planning reads the whole mod folder, so it does not belong on the UI thread.
+                plan = await Task.Run(() => Utils.SoundPathRename.BuildPlan(oldPath, newPath));
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogError("Sound path rename: planning failed: {Error}", ex);
+                MessageBox(hwnd, ex.Message, AppStrings.Dlg_SoundPath_Title, 0x00000010); // MB_ICONERROR
+                return (false, attempted);
+            }
+
+            if (!plan.CanApply)
+            {
+                MessageBox(hwnd, string.Join("\n\n", plan.Errors), AppStrings.Dlg_SoundPath_Title,
+                    0x00000030); // MB_ICONWARNING
+                return (false, attempted);
+            }
+
+            if (MessageBox(hwnd, BuildConfirmText(plan, selected), AppStrings.Dlg_SoundPath_Title,
+                    0x00000001 | 0x00000030) != 1) // MB_OKCANCEL | MB_ICONWARNING, IDOK
+                return (false, attempted);
+
+            Utils.SoundPathRenameResult result;
+            App.MainWindow.SetProgressBarText(AppStrings.Prog_RenamingSoundPath);
+            try
+            {
+                attempted = true;
+                result = await Task.Run(() => Utils.SoundPathRename.Apply(plan, selected));
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogError("Sound path rename failed: {Error}", ex);
+                result = new Utils.SoundPathRenameResult { Error = ex.Message };
+            }
+            finally
+            {
+                App.MainWindow.ClearProgressDisplay();
+            }
+
+            if (!result.Succeeded)
+            {
+                MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
+                    0x00000010); // MB_ICONERROR
+                return (false, attempted);
+            }
+
+            // Apply has already persisted the key; keep the box in step so OK writes the same value.
+            BaselineScdTextBox.Text = plan.NewPath;
+            DjNameTextBox.Text = string.Empty;
+            QueueBaselineScdOptions();
+
+            MessageBox(hwnd, BuildResultText(plan, result), AppStrings.Dlg_SoundPath_Title,
+                0x00000040); // MB_ICONINFORMATION
+            return (true, attempted);
         }
 
         private static string BuildConfirmText(Utils.SoundPathRenamePlan plan, List<string> selected)
@@ -441,6 +464,12 @@ namespace Pickles_Playlist_Editor
             string key = root + "|" + saved;
             if (!_repointGate.TryStart(key, out int generation)) return;
 
+            // Always shown: say it's looking rather than hide the list until the scan lands.
+            RepointSection.Visibility = Visibility.Visible;
+            RepointHeader.Text = AppStrings.SoundPathRepointHeader(saved);
+            RepointEmptyText.Text = AppStrings.SoundPathRepointScanning;
+            RepointEmptyText.Visibility = Visibility.Visible;
+
             string penumbraRoot = Path.GetDirectoryName(root.TrimEnd('\\', '/')) ?? string.Empty;
             string modName = Path.GetFileName(root.TrimEnd('\\', '/'));
             var candidates = Utils.SoundPathRepoint.CandidatePaths(Settings.StockBaselineScdKeys, saved);
@@ -473,10 +502,8 @@ namespace Pickles_Playlist_Editor
 
         private void ShowRepointMods(List<Utils.RepointMod> mods, string saved)
         {
-            // Shown only once there is a result, so a slow first scan doesn't read as "none found".
             RepointSection.Visibility = Visibility.Visible;
             RepointHeader.Text = AppStrings.SoundPathRepointHeader(saved);
-            RepointButton.Content = AppStrings.SoundPathRepointButton(saved);
             RepointEmptyText.Text = AppStrings.SoundPathRepointEmpty;
             RepointEmptyText.Visibility = mods.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -498,99 +525,80 @@ namespace Pickles_Playlist_Editor
                     Count = mod.RefCount,
                 };
             }).ToList());
-            UpdateRepointButton();
+            UpdateChangeButton();
         }
 
-        private void RepointModsPicker_TickedChanged(object? sender, EventArgs e) => UpdateRepointButton();
+        private void RepointModsPicker_TickedChanged(object? sender, EventArgs e) => UpdateChangeButton();
 
-        private void UpdateRepointButton()
+        private void UpdateChangeButton()
         {
-            RepointButton.IsEnabled = RepointModsPicker.TickedNames.Count > 0
-                && !_soundPathBusy
+            // A DJ name isn't needed just to repoint ticked mods.
+            ChangeSoundPathButton.IsEnabled = !_soundPathBusy
+                && (_renameReady || RepointModsPicker.TickedNames.Count > 0)
                 && !string.IsNullOrWhiteSpace(SavedBaselinePath);
         }
 
-        private async void RepointButton_Click(object sender, RoutedEventArgs e)
+        // Points the ticked other effect mods at the saved path (the new one, right after a rename).
+        private async Task<bool> RepointTickedAsync(IntPtr hwnd)
         {
             string saved = SavedBaselinePath;
             var names = RepointModsPicker.TickedNames.ToList();
             string root = _modRoot;
             string penumbraRoot = Path.GetDirectoryName(root.TrimEnd('\\', '/')) ?? string.Empty;
             string modName = Path.GetFileName(root.TrimEnd('\\', '/'));
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
             bool attempted = false;
-            _soundPathBusy = true;
-            UpdateRepointButton();
-            RefreshSoundPathPreview();
-
+            var candidates = Utils.SoundPathRepoint.CandidatePaths(Settings.StockBaselineScdKeys, saved);
+            Utils.RepointPlan plan;
             try
             {
-                var candidates = Utils.SoundPathRepoint.CandidatePaths(Settings.StockBaselineScdKeys, saved);
-                Utils.RepointPlan plan;
-                try
-                {
-                    plan = await Task.Run(() =>
-                        Utils.SoundPathRepoint.BuildRepointPlan(penumbraRoot, modName, saved, candidates, names));
-                }
-                catch (Exception ex)
-                {
-                    Utils.Logger.LogError("Repoint: planning failed: {Error}", ex);
-                    MessageBox(hwnd, ex.Message, AppStrings.Dlg_SoundPath_Title, 0x00000010); // MB_ICONERROR
-                    return;
-                }
+                plan = await Task.Run(() =>
+                    Utils.SoundPathRepoint.BuildRepointPlan(penumbraRoot, modName, saved, candidates, names));
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogError("Repoint: planning failed: {Error}", ex);
+                MessageBox(hwnd, ex.Message, AppStrings.Dlg_SoundPath_Title, 0x00000010); // MB_ICONERROR
+                return attempted;
+            }
 
-                if (!plan.CanApply)
-                {
-                    MessageBox(hwnd, string.Join("\n\n", plan.Errors), AppStrings.Dlg_SoundPath_Title,
-                        0x00000030); // MB_ICONWARNING
-                    return;
-                }
+            if (!plan.CanApply)
+            {
+                MessageBox(hwnd, string.Join("\n\n", plan.Errors), AppStrings.Dlg_SoundPath_Title,
+                    0x00000030); // MB_ICONWARNING
+                return attempted;
+            }
 
-                if (MessageBox(hwnd, BuildRepointConfirmText(plan), AppStrings.Dlg_SoundPath_Title,
-                        0x00000001 | 0x00000030) != 1) // MB_OKCANCEL | MB_ICONWARNING, IDOK
-                    return;
+            if (MessageBox(hwnd, BuildRepointConfirmText(plan), AppStrings.Dlg_SoundPath_Title,
+                    0x00000001 | 0x00000030) != 1) // MB_OKCANCEL | MB_ICONWARNING, IDOK
+                return attempted;
 
-                Utils.SoundPathRenameResult result;
-                App.MainWindow.SetProgressBarText(AppStrings.Prog_RepointingSoundPath);
-                try
-                {
-                    attempted = true;
-                    result = await Task.Run(() => Utils.SoundPathRepoint.ApplyRepoint(plan));
-                }
-                catch (Exception ex)
-                {
-                    Utils.Logger.LogError("Repoint failed: {Error}", ex);
-                    result = new Utils.SoundPathRenameResult { Error = ex.Message };
-                }
-                finally
-                {
-                    App.MainWindow.ClearProgressDisplay();
-                }
-
-                if (!result.Succeeded)
-                {
-                    MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
-                        0x00000010); // MB_ICONERROR
-                    return;
-                }
-
-                MessageBox(hwnd, BuildRepointResultText(plan, result), AppStrings.Dlg_SoundPath_Title,
-                    0x00000040); // MB_ICONINFORMATION
+            Utils.SoundPathRenameResult result;
+            App.MainWindow.SetProgressBarText(AppStrings.Prog_RepointingSoundPath);
+            try
+            {
+                attempted = true;
+                result = await Task.Run(() => Utils.SoundPathRepoint.ApplyRepoint(plan));
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogError("Repoint failed: {Error}", ex);
+                result = new Utils.SoundPathRenameResult { Error = ex.Message };
             }
             finally
             {
-                // Any write attempt, even one rolled back, can leave both cached lists stale.
-                if (attempted)
-                {
-                    _repointGate.Invalidate();
-                    _companionGate.Invalidate();
-                    QueueRepointScan();
-                    QueueCompanionScan();
-                }
-                _soundPathBusy = false;
-                UpdateRepointButton();
-                RefreshSoundPathPreview();
+                App.MainWindow.ClearProgressDisplay();
             }
+
+            if (!result.Succeeded)
+            {
+                MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
+                    0x00000010); // MB_ICONERROR
+                return attempted;
+            }
+
+            MessageBox(hwnd, BuildRepointResultText(plan, result), AppStrings.Dlg_SoundPath_Title,
+                0x00000040); // MB_ICONINFORMATION
+            return attempted;
         }
 
         // A failed restore leaves a file changed, so its warning and the backup folder go with the error.

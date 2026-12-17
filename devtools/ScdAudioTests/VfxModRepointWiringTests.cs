@@ -120,14 +120,16 @@ public class VfxModRepointWiringTests
     [Fact]
     public void RepointButton_NoDjName()
     {
-        string update = Method(Dialog(), "private void UpdateRepointButton(");
-        string click = Method(Dialog(), "private async void RepointButton_Click(");
+        string update = Method(Dialog(), "private void UpdateChangeButton(");
+        string click = Method(Dialog(), "private async Task<bool> RepointTickedAsync(");
         foreach (string body in new[] { update, click })
         {
             Assert.DoesNotContain("DjNameTextBox", body);
             Assert.DoesNotContain("CandidateSoundPath", body);
         }
         Assert.Contains("SavedBaselinePath", click);
+        // Ticked mods alone enable Change sound path; a DJ name is only needed to rename.
+        Assert.Contains("(_renameReady || RepointModsPicker.TickedNames.Count > 0)", update);
     }
 
     // [EDGE-vfx-mod-repoint-23]
@@ -135,7 +137,7 @@ public class VfxModRepointWiringTests
     public void Repoint_UsesSavedKeyNotTextBox()
     {
         foreach (string sig in new[] { "private void QueueRepointScan(", "private void ShowRepointMods(",
-                     "private async void RepointButton_Click(" })
+                     "private async Task<bool> RepointTickedAsync(" })
             Assert.DoesNotContain("BaselineScdTextBox.Text", Method(Dialog(), sig));
     }
 
@@ -172,12 +174,10 @@ public class VfxModRepointWiringTests
     [Fact]
     public void AfterRepointOrRename_BothScansRequeued()
     {
-        foreach (string sig in new[] { "private async void ChangeSoundPathButton_Click(", "private async void RepointButton_Click(" })
+        foreach (string sig in new[] { "private async Task<(bool Ok, bool Attempted)> RenameAsync(", "private async Task<bool> RepointTickedAsync(" })
+            At(Method(Dialog(), sig), "Task.Run(", At(Method(Dialog(), sig), "attempted = true"));
         {
-            string m = Method(Dialog(), sig);
-            int attempted = At(m, "attempted = true");
-            At(m, "Task.Run(", attempted);
-            string fin = FinallyOf(m);
+            string fin = FinallyOf(Method(Dialog(), "private async void ChangeSoundPathButton_Click("));
             int guard = At(fin, "if (attempted)");
             int a = At(fin, "_repointGate.Invalidate()", guard);
             At(fin, "_companionGate.Invalidate()", guard);
@@ -200,7 +200,7 @@ public class VfxModRepointWiringTests
     [Fact]
     public void FailureMessage_CarriesWarningsAndBackup()
     {
-        foreach (string sig in new[] { "private async void ChangeSoundPathButton_Click(", "private async void RepointButton_Click(" })
+        foreach (string sig in new[] { "private async Task<(bool Ok, bool Attempted)> RenameAsync(", "private async Task<bool> RepointTickedAsync(" })
             Assert.Contains("BuildFailureText(result)", Method(Dialog(), sig));
         string text = Method(Dialog(), "private static string BuildFailureText(");
         Assert.Contains("result.Warnings", text);
@@ -211,17 +211,17 @@ public class VfxModRepointWiringTests
     [Fact]
     public void SharedBusyFlag_DisablesBothButtons()
     {
-        foreach (string sig in new[] { "private async void ChangeSoundPathButton_Click(", "private async void RepointButton_Click(" })
+        foreach (string sig in new[] { "private async void ChangeSoundPathButton_Click(" })
         {
             string m = Method(Dialog(), sig);
             Assert.True(At(m, "_soundPathBusy = true") < At(m, "await "));
             string fin = FinallyOf(m);
             Assert.Contains("_soundPathBusy = false", fin);
-            Assert.Contains("UpdateRepointButton()", fin);
+            Assert.Contains("UpdateChangeButton()", fin);
             Assert.Contains("RefreshSoundPathPreview()", fin);
         }
-        Assert.Contains("!_soundPathBusy", Method(Dialog(), "private void UpdateRepointButton("));
-        Assert.Contains("!_soundPathBusy", Method(Dialog(), "private void RefreshSoundPathPreview("));
+        Assert.Contains("!_soundPathBusy", Method(Dialog(), "private void UpdateChangeButton("));
+        Assert.Contains("UpdateChangeButton()", Method(Dialog(), "private void RefreshSoundPathPreview("));
     }
 
     // [EDGE-vfx-mod-repoint-10]

@@ -790,6 +790,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Buscar por nombre de mod o ruta</value></data>
   <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Ningún mod coincide.</value></data>
   <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Los efectos de estos mods piden una ruta distinta de {0}. Marca los que sean tuyos:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Buscando mods de efectos…</value></data>
   <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Los efectos de ningún otro mod piden una ruta de DJ de serie.</value></data>
   <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — pide {1} — {2} archivo(s) de efectos</value></data>
   <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — pide {1} — {2} archivo(s) de efectos — redirige archivos de sonido propios, así que se deja como está</value></data>

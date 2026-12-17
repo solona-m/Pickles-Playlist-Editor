@@ -790,6 +790,7 @@ Wil je doorgaan?</value></data>
   <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Zoeken op modnaam of pad</value></data>
   <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Geen mods gevonden.</value></data>
   <data name="SoundPath_RepointHeader" xml:space="preserve"><value>De effecten van deze mods vragen om een ander pad dan {0}. Vink de mods aan die van jou zijn:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Effectmods zoeken…</value></data>
   <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>De effecten van geen enkele andere mod vragen om een standaard-DJ-pad.</value></data>
   <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en)</value></data>
   <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — leidt eigen geluidsbestanden om, dus blijft ongewijzigd</value></data>
