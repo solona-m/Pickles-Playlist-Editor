@@ -1120,11 +1120,10 @@ public sealed class NameFromTagsWiringTests
         Assert.Equal(1, Count(resolve, "Flush()"));
         Assert.DoesNotContain("SongTagCache.Default.Store(", Flow);
         InOrder(Flow, "RenameFromTags_NothingToRename", "TagRenameText.Confirm(", "choice == ContentDialogResult.Secondary");
-        foreach (var builder in new[] { "private MenuFlyout BuildContextMenu(", "private MenuFlyout BuildRootContextMenu(" })
-        {
-            string m = Method(Src("ui/MainWindow.ContextMenu.cs"), builder);
-            InOrder(m, "BackfillTagsMenuItem_Click", "RenameFromTagsMenuItem_Click");
-        }
+        // Update Metadata: backfill, then rename from tags, then the lookup, then stats and re-rank.
+        InOrder(Method(Src("ui/MainWindow.UpdateMetadata.cs"), "private async void UpdateMetadataMenuItem_Click("),
+            "BackfillTagsAsync(targets, quiet: true)", "RenameFromTagsAsync(targets, quiet: true)",
+            "LookUpArtistsAsync(targets, quiet: true)", "RunStatsPassAsync(stats, targets)", "rerankEnergy: true");
     }
 
     [Fact] // [AC-name-from-tags-12] [EDGE-name-from-tags-48] [EDGE-name-from-tags-26]

@@ -172,6 +172,9 @@ Rien n'a été modifié sur le disque.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>Le changement de langue prendra pleinement effet après le redémarrage. Redémarrer maintenant ?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Listes de lecture</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Cette vidéo nécessite une connexion YouTube. Pour télécharger des vidéos avec restriction d'âge, installez l'extension VRCVideoCacher Cookies Exporter pour Chrome : https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Mettre à jour les métadonnées</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Mettre à jour les métadonnées</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>La mise à jour des métadonnées, ou l'une de ses étapes, est déjà en cours. Réessaie quand elle sera terminée.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Calculer les statistiques</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>Calcul du BPM, de la tonalité et de l'énergie...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Calcul des statistiques terminé</value></data>

@@ -172,6 +172,9 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>Språkändringen träder i kraft fullt ut efter omstart. Starta om nu?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Spellistor</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Den här videon kräver YouTube-inloggning. För att ladda ner åldersbegränsade videor, installera tillägget VRCVideoCacher Cookies Exporter för Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Uppdatera metadata</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Uppdatera metadata</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Uppdatera metadata, eller ett av dess steg, körs redan. Försök igen när det är klart.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Beräkna statistik</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>Beräknar BPM, tonart och energi...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Beräkning av statistik klar</value></data>

@@ -172,6 +172,9 @@ Nothing has been changed on disk.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>The language change will take full effect after restarting. Restart now?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Playlists</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>This video requires YouTube sign-in. To download age-restricted videos, install the VRCVideoCacher Cookies Exporter extension for Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Update Metadata</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Update Metadata</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Update Metadata, or one of its steps, is already running. Try again when it has finished.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Compute Stats</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>Computing BPM, key and energy...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Stats computation finished</value></data>

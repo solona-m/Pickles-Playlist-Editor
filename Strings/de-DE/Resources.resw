@@ -172,6 +172,9 @@ Auf der Festplatte wurde nichts geändert.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>Die Sprachänderung wird nach einem Neustart vollständig wirksam. Jetzt neu starten?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Playlists</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Dieses Video erfordert eine YouTube-Anmeldung. Um altersbeschränkte Videos herunterzuladen, installiere die VRCVideoCacher Cookies Exporter-Erweiterung für Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Metadaten aktualisieren</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Metadaten aktualisieren</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Metadaten aktualisieren oder einer seiner Schritte läuft bereits. Versuche es erneut, wenn er fertig ist.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Statistiken berechnen</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM, Tonart und Energie werden berechnet...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Berechnung der Statistiken abgeschlossen</value></data>

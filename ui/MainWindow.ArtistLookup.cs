@@ -21,14 +21,20 @@ namespace Pickles_Playlist_Editor
             string title = AppStrings.Summary_LookUpArtists;
             if (_closingCts.IsCancellationRequested) return;
             if (_tagRenameRunning || _backfillRunning || _artistLookupRunning) { await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_AlreadyRunning")); return; }
-            if (AcoustIdKey.Value is not { } key) { await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_NoKey")); return; }
-            if (!Fpcalc.Available) { await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_NoFpcalc")); return; }
-            var targets = GetSongTargets().Where(t => !t.playlist.IsVFXGroup()).ToList();
+            await LookUpArtistsAsync(GetSongTargets(), quiet: false);
+        }
+
+        private async Task LookUpArtistsAsync(List<(Playlist playlist, Option option)> songs, bool quiet)
+        {
+            string title = AppStrings.Summary_LookUpArtists;
+            if (AcoustIdKey.Value is not { } key) { if (!quiet) await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_NoKey")); return; }
+            if (!Fpcalc.Available) { if (!quiet) await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_NoFpcalc")); return; }
+            var targets = songs.Where(t => !t.playlist.IsVFXGroup()).ToList();
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
-            if (targets.Count == 0 || modRoot == null) { await ShowDialogAsync(title, AppStrings.Dlg_NoSongs); return; }
+            if (targets.Count == 0 || modRoot == null) { if (!quiet) await ShowDialogAsync(title, AppStrings.Dlg_NoSongs); return; }
 
             _artistLookupRunning = true;
-            try { await RunArtistLookupAsync(title, targets, modRoot, key); }
+            try { await RunArtistLookupAsync(title, targets, modRoot, key, quiet); }
             catch (OperationCanceledException) when (_closingCts.IsCancellationRequested) { }
             catch (Exception ex) { Logger.LogError("Look up artists failed: {Error}", ex); }
             finally
@@ -39,7 +45,7 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        private async Task RunArtistLookupAsync(string title, List<(Playlist playlist, Option option)> targets, string modRoot, string key)
+        private async Task RunArtistLookupAsync(string title, List<(Playlist playlist, Option option)> targets, string modRoot, string key, bool quiet = false)
         {
             string modKey = ModKey();
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(_closingCts.Token);
@@ -57,7 +63,7 @@ namespace Pickles_Playlist_Editor
             if (selection.Candidates.Count == 0)
             {
                 var notLookedUp = new Dictionary<ArtistSkip, int> { [ArtistSkip.Mashup] = selection.Mashup, [ArtistSkip.NoUsableTitle] = selection.NoUsableTitle };
-                await ShowDialogAsync(title, ArtistLookupText.NothingToLookUp(notLookedUp, AppStrings.Get));
+                if (!quiet) await ShowDialogAsync(title, ArtistLookupText.NothingToLookUp(notLookedUp, AppStrings.Get));
                 return;
             }
 

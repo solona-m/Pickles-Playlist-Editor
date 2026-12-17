@@ -644,8 +644,8 @@ public sealed class SourceTagBackfillWiringTests
         {
             int at = menu.IndexOf(build);
             string body = menu[at..menu.IndexOf("return flyout;", at)];
-            Assert.True(body.IndexOf("Menu_BackfillTags") > body.IndexOf("Menu_ComputeStats"), build);
-            Assert.Contains("BackfillTagsMenuItem_Click", body);
+            Assert.Contains("UpdateMetadataMenuItem_Click", body);
+            Assert.DoesNotContain("Menu_BackfillTags", body);
         }
         string ui = Src("ui", "MainWindow.Backfill.cs");
         int[] order =

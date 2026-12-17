@@ -117,7 +117,7 @@ public class BlendQueueWiringTests
     {
         string menu = Src("ui/MainWindow.ContextMenu.cs");
         string build = Method(menu, "private MenuFlyout BuildContextMenu()");
-        int backfill = At(build, "flyout.Items.Add(backfill);");
+        int backfill = At(build, "flyout.Items.Add(updateMetadata);");
         int sep = At(build, "flyout.Items.Add(new MenuFlyoutSeparator());", backfill);
         int item = At(build, "flyout.Items.Add(_addToBlendMenuItem);", sep);
         Assert.True(item < At(build, "return flyout;"));

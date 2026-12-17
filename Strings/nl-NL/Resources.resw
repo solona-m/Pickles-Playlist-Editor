@@ -172,6 +172,9 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>De taalwijziging wordt volledig toegepast na het opnieuw opstarten. Nu opnieuw opstarten?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Afspeellijsten</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Deze video vereist YouTube-aanmelding. Om leeftijdsbeperkte video's te downloaden, installeer de VRCVideoCacher Cookies Exporter-extensie voor Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Metadata bijwerken</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Metadata bijwerken</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Metadata bijwerken, of een van de stappen ervan, loopt al. Probeer het opnieuw als het klaar is.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Statistieken berekenen</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM, toonsoort en energie berekenen...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Berekening van statistieken voltooid</value></data>

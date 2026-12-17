@@ -42,7 +42,7 @@ public sealed class ArtistLookupWiringTests
     }
 
     private static string Lookup => Src("ui/MainWindow.ArtistLookup.cs");
-    private static string Click => Method(Lookup, "private async void LookUpArtistsMenuItem_Click(");
+    private static string Click => Method(Lookup, "private async void LookUpArtistsMenuItem_Click(") + Method(Lookup, "private async Task LookUpArtistsAsync(");
     private static string Flow => Method(Lookup, "private async Task RunArtistLookupAsync(");
 
     [Fact] // [AC-artist-lookup-1] [EDGE-artist-lookup-3] [EDGE-artist-lookup-32]
@@ -50,7 +50,10 @@ public sealed class ArtistLookupWiringTests
     {
         string menu = Src("ui/MainWindow.ContextMenu.cs");
         foreach (var builder in new[] { "BuildContextMenu(", "BuildRootContextMenu(" })
-            InOrder(Method(menu, builder), "RenameFromTagsMenuItem_Click", "AppStrings.Menu_LookUpArtists", "LookUpArtistsMenuItem_Click");
+            Assert.Contains("UpdateMetadataMenuItem_Click", Method(menu, builder));
+        // Update Metadata runs the lookup after the tag renames.
+        InOrder(Method(Src("ui/MainWindow.UpdateMetadata.cs"), "private async void UpdateMetadataMenuItem_Click("),
+            "RenameFromTagsAsync(targets, quiet: true)", "LookUpArtistsAsync(targets, quiet: true)");
 
         Assert.Contains("!t.playlist.IsVFXGroup()", Click);
         Assert.Contains("if (_tagRenameRunning || _backfillRunning || _artistLookupRunning)", Click);

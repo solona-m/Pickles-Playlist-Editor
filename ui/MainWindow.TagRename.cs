@@ -24,12 +24,18 @@ namespace Pickles_Playlist_Editor
             if (_closingCts.IsCancellationRequested) return;
             if (_tagRenameRunning || _backfillRunning) { await ShowDialogAsync(title, AppStrings.Get("RenameFromTags_AlreadyRunning")); return; }
             if (_artistLookupRunning) { await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_AlreadyRunning")); return; }
-            var targets = GetSongTargets().Where(t => !t.playlist.IsVFXGroup()).ToList();
+            await RenameFromTagsAsync(GetSongTargets(), quiet: false);
+        }
+
+        private async Task RenameFromTagsAsync(List<(Playlist playlist, Option option)> songs, bool quiet)
+        {
+            string title = AppStrings.Get("Summary_RenameFromTags");
+            var targets = songs.Where(t => !t.playlist.IsVFXGroup()).ToList();
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
-            if (targets.Count == 0 || modRoot == null) { await ShowDialogAsync(title, AppStrings.Dlg_NoSongs); return; }
+            if (targets.Count == 0 || modRoot == null) { if (!quiet) await ShowDialogAsync(title, AppStrings.Dlg_NoSongs); return; }
 
             _tagRenameRunning = true;
-            try { await RunRenameFromTagsAsync(title, targets, modRoot); }
+            try { await RunRenameFromTagsAsync(title, targets, modRoot, quiet); }
             catch (Exception ex) { Logger.LogError("Rename from tags failed: {Error}", ex); }
             finally
             {
@@ -38,7 +44,7 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        private async Task RunRenameFromTagsAsync(string title, List<(Playlist playlist, Option option)> targets, string modRoot)
+        private async Task RunRenameFromTagsAsync(string title, List<(Playlist playlist, Option option)> targets, string modRoot, bool quiet = false)
         {
             string modKey = ModKey();
             var ct = _closingCts.Token;
@@ -54,7 +60,7 @@ namespace Pickles_Playlist_Editor
             ClearProgressDisplay();
             if (plan.Order.Count == 0 && plan.ToWrite.Count == 0)
             {
-                await ShowDialogAsync(title, AppStrings.Get("RenameFromTags_NothingToRename"));
+                if (!quiet) await ShowDialogAsync(title, AppStrings.Get("RenameFromTags_NothingToRename"));
                 return;
             }
 
