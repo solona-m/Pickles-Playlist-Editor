@@ -41,6 +41,14 @@ public sealed class StemsResolverTests
             return true;
         }
 
+        // Resolve returns once the result is set; the overlay is restored after, in the queued work's finally.
+        public void Drain()
+        {
+            using var done = new ManualResetEventSlim();
+            _q.Add(() => { done.Set(); return Task.CompletedTask; });
+            Assert.True(done.Wait(5000));
+        }
+
         public void Dispose() => _q.CompleteAdding();
     }
 
@@ -83,6 +91,7 @@ public sealed class StemsResolverTests
         var r = h.Resolver().Resolve(CancellationToken.None);
         Assert.Equal(new StemsRequest("C:/m/htdemucs.onnx", StemsFallback.None), r);
         Assert.Equal(1, h.Ui.Posted);
+        h.Ui.Drain();
         Assert.Equal(new[] { false, true }, h.Overlay);
     }
 
@@ -191,6 +200,7 @@ public sealed class StemsResolverTests
         h.OptIn = () => { lock (h.Overlay) hiddenDuring = h.Overlay.SequenceEqual(new[] { false }); return Task.FromResult(AiOptInOutcome.Enabled); };
         h.Resolver().Resolve(default);
         Assert.True(hiddenDuring);
+        h.Ui.Drain();
         Assert.Equal(new[] { false, true }, h.Overlay);
     }
 
@@ -199,6 +209,7 @@ public sealed class StemsResolverTests
     {
         var h = new Host { OptIn = () => throw new InvalidOperationException("xaml root gone") };
         Assert.Equal(StemsFallback.DownloadFailed, h.Resolver().Resolve(default).Fallback);
+        h.Ui.Drain();
         Assert.Equal(new[] { false, true }, h.Overlay);
         var t = new Host { ReadyThrows = true };
         Assert.Equal(StemsFallback.DownloadFailed, t.Resolver().Resolve(default).Fallback);
