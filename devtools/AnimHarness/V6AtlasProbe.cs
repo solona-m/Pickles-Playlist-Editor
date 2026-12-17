@@ -274,19 +274,20 @@ internal static class V6AtlasProbe
         string full = Path.Combine(o.V6, relative);
         if (!File.Exists(full)) throw new ProbeRefused($"{relative} is missing from the V6 mod.");
         byte[] current = File.ReadAllBytes(full);
-        if (AvfxLaptopFeed.ContainsLower(current, "ppe_v6_atlas/"u8.ToArray()))
-            throw new ProbeRefused($"{relative} already carries an app atlas; restore it first.");
+        // An app atlas with no backup record cannot be undone here.
+        byte[] Unrecorded() => AvfxLaptopFeed.ContainsLower(current, "ppe_v6_atlas/"u8.ToArray())
+            ? throw new ProbeRefused($"{relative} already carries an app atlas; restore it first.") : current;
 
         string state = Path.Combine(o.Backup, "state.json");
-        if (!File.Exists(state)) return current;
+        if (!File.Exists(state)) return Unrecorded();
         var entry = (JObject.Parse(File.ReadAllText(state))["Files"] as JArray)?.OfType<JObject>()
             .FirstOrDefault(e => string.Equals((string?)e["Relative"], relative, StringComparison.OrdinalIgnoreCase));
-        if (entry == null) return current;
+        if (entry == null) return Unrecorded();
 
         string original = (string?)entry["OriginalSha"] ?? "", applied = (string?)entry["AppliedSha"] ?? "";
         if (!Hex64.IsMatch(original) || !Hex64.IsMatch(applied)) throw new ProbeRefused($"the backup record for {relative} is damaged.");
         string sha = Convert.ToHexString(SHA256.HashData(current));
-        if (sha.Equals(original, StringComparison.OrdinalIgnoreCase)) return current;
+        if (sha.Equals(original, StringComparison.OrdinalIgnoreCase)) return Unrecorded();
         if (!sha.Equals(applied, StringComparison.OrdinalIgnoreCase))
             throw new ProbeRefused($"{relative} matches neither its shipped nor its app-edited hash.");
         byte[] pristine = File.ReadAllBytes(Path.Combine(o.Backup, "pristine", original.ToUpperInvariant() + ".avfx"));

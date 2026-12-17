@@ -145,9 +145,15 @@ namespace Pickles_Playlist_Editor.Utils
         public static string PristinePath(string stateFolder, string sha) =>
             Path.Combine(stateFolder, "pristine", sha + ".avfx");
 
+        // Files that named none of the markers, by path: skipped while their size and time hold.
+        private sealed record Unmarked(long Length, DateTime Written, string Markers, string Sha);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Unmarked> UnmarkedFiles =
+            new(StringComparer.OrdinalIgnoreCase);
+
         public static DjTableAnimationSite Inspect(string modRoot, DjTextureTarget table, string stateFolder,
             Func<string, byte[]>? read = null, DjTextureTarget? laptop = null)
         {
+            bool fromDisk = read == null;
             read ??= File.ReadAllBytes;
             var options = PenumbraOptions.Read(modRoot);
             if (options.Count == 0) throw new InvalidDataException("The mod's option list could not be read.");
@@ -201,6 +207,7 @@ namespace Pickles_Playlist_Editor.Utils
                 if (!candidates.Any(c => SameRelative(c, listed.Relative))) candidates.Add(Normalise(listed.Relative));
 
             var markers = gamePaths.Select(p => Encoding.ASCII.GetBytes(p.ToLowerInvariant())).Append(FrameMarker).ToList();
+            string markersKey = string.Join("|", markers.Select(Encoding.ASCII.GetString));
             var headerCache = new Dictionary<string, TexHeader?>(StringComparer.OrdinalIgnoreCase);
             var tableHeader = Header(modRoot, tableRelative, headerCache);
 
@@ -211,6 +218,19 @@ namespace Pickles_Playlist_Editor.Utils
                 bool listed = state?.Find(relative) != null;
                 if (!full.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
                     continue;   // a manifest path outside the mod is never read or written
+
+                FileInfo? info = null;
+                if (fromDisk && !listed)
+                {
+                    try { info = new FileInfo(full); info.Refresh(); if (!info.Exists) info = null; }
+                    catch { info = null; }
+                    if (info != null && UnmarkedFiles.TryGetValue(full, out var known) && known.Length == info.Length
+                        && known.Written == info.LastWriteTimeUtc && known.Markers == markersKey)
+                    {
+                        site.Avfx.Add(new SiteAvfx(relative, full, known.Sha, false, null, false, null));
+                        continue;
+                    }
+                }
 
                 byte[] bytes;
                 try { bytes = read(full); }
@@ -229,6 +249,13 @@ namespace Pickles_Playlist_Editor.Utils
                 string sha = AvfxTableAnimation.Sha(bytes);
                 if (!listed && !ContainsAny(bytes, markers))
                 {
+                    // Only when the size and time did not move while it was read.
+                    if (info != null)
+                    {
+                        var after = new FileInfo(full);
+                        if (after.Exists && after.Length == bytes.Length && after.Length == info.Length && after.LastWriteTimeUtc == info.LastWriteTimeUtc)
+                            UnmarkedFiles[full] = new Unmarked(info.Length, info.LastWriteTimeUtc, markersKey, sha);
+                    }
                     site.Avfx.Add(new SiteAvfx(relative, full, sha, false, null, false, null));
                     continue;
                 }
@@ -481,8 +508,14 @@ namespace Pickles_Playlist_Editor.Utils
         private static int IndexOfIgnoreCase(byte[] haystack, byte[] needle)
         {
             byte first = needle[0];
+            byte upper = first is >= (byte)'a' and <= (byte)'z' ? (byte)(first - 32) : first;
+            var span = haystack.AsSpan();
             for (int i = 0; i <= haystack.Length - needle.Length; i++)
             {
+                // Vectorised jump to the next possible first byte: the scan reads every effect in the mod.
+                int next = span[i..(haystack.Length - needle.Length + 1)].IndexOfAny(first, upper);
+                if (next < 0) return -1;
+                i += next;
                 if (Lower(haystack[i]) != first) continue;
                 int j = 1;
                 while (j < needle.Length && Lower(haystack[i + j]) == needle[j]) j++;

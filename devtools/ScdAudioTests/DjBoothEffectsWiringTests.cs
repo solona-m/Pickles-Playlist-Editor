@@ -101,6 +101,17 @@ public class DjBoothEffectsWiringTests
         });
     }
 
+    [Fact] // [AC-v6-screen-atlas-4]
+    public void Wiring_OtherCardsLoadBeforeTheTableScan()
+    {
+        string dialog = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "TexturesDialog.xaml.cs"));
+        int open = dialog.IndexOf("private async Task UseModAsync", StringComparison.Ordinal);
+        string use = dialog[open..dialog.IndexOf("private void ShowPicker", open, StringComparison.Ordinal)];
+        int others = use.IndexOf("c.Key is not (\"table\" or \"laptop\"))) await RefreshCardAsync(card)", StringComparison.Ordinal);
+        int scan = use.IndexOf("await RescanTableAsync(_cards[\"table\"])", StringComparison.Ordinal);
+        Assert.True(others >= 0 && scan > others, "the V6 and still cards load before the table scan");
+    }
+
     [Theory] // [AC-v6-screen-atlas-5]
     [InlineData(400, 100)]
     [InlineData(100, 400)]

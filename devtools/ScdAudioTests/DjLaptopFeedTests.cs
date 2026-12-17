@@ -383,6 +383,40 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.True(DjTableAnimationCore.CheckSite(host, fresh, refuseProblem: false, out error), error);
     }
 
+    [Fact] // [AC-v6-screen-atlas-4]
+    public void TableScan_RemembersUnmarkedFilesUntilTheyChange()
+    {
+        StreetMod(("V5 DJ Table", "Default", new[] { ("vfx/atex/eq55.atex", @"common\4\eq55.atex") }));
+        Put(@"common\4\eq55.atex", DjTextureV6Tests.Atex(1024, 1024, TexFormat.Bc7, 1, 2, 3, 255, 1));
+        var table = new DjTextureTarget
+        {
+            Surface = DjTextureScan.Surfaces.Single(s => s.Key == "table"),
+            ModName = _modName,
+            FullPath = Path.Combine(_mod, @"common\4\eq55.atex"),
+            Relative = @"common\4\eq55.atex",
+        };
+        string stateFolder = Path.Combine(_root, "table-state");
+        string busker = Path.Combine(_mod, @"street\busker.avfx");
+        SiteAvfx Busker(DjTableAnimationSite site) => site.Avfx.Single(a => a.Relative == @"street\busker.avfx");
+
+        var first = DjAnimationScan.Inspect(_mod, table, stateFolder);
+        Assert.False(Busker(first).Unreadable);
+
+        // Unchanged: remembered, so a file nobody can open still reads as before.
+        using (new FileStream(busker, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var again = DjAnimationScan.Inspect(_mod, table, stateFolder);
+            Assert.False(Busker(again).Unreadable);
+            Assert.Equal(Busker(first).CurrentSha, Busker(again).CurrentSha);
+        }
+
+        // Changed: read again, and now it names the table.
+        File.WriteAllBytes(busker, File.ReadAllBytes(busker).Concat(System.Text.Encoding.ASCII.GetBytes("vfx/atex/eq55.atex")).ToArray());
+        var changed = DjAnimationScan.Inspect(_mod, table, stateFolder);
+        Assert.Equal(first.ParsedCount + 1, changed.ParsedCount);
+        Assert.NotEqual(Busker(first).CurrentSha, Busker(changed).CurrentSha);
+    }
+
     [Fact] // [EDGE-v6-laptop-feed-19]
     public void Hide_NothingToDo_WrittenZero()
     {

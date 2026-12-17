@@ -275,9 +275,11 @@ namespace Pickles_Playlist_Editor
                     ScreenOptionNote.Text = AppStrings.TexturesOptionNeeded(required.Group, required.Option);
                     ScreenOptionNote.Visibility = Visibility.Visible;
                 }
+                // The other cards first: the table and laptop wait on a scan of every effect file.
+                foreach (var card in _cards.Values.Where(c => c.Key is not ("table" or "laptop"))) await RefreshCardAsync(card);
                 // The laptop is animated through the table's effect files, so both scan together.
                 await RescanTableAsync(_cards["table"]);
-                foreach (var card in _cards.Values) await RefreshCardAsync(card);
+                foreach (var card in _cards.Values.Where(c => c.Key is "table" or "laptop")) await RefreshCardAsync(card);
             }
             finally
             {
