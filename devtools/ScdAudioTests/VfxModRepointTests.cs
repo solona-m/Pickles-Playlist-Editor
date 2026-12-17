@@ -124,7 +124,7 @@ public sealed class VfxModRepointTests : IDisposable
         SoundsMod("music", Loop, ("vfx/a.avfx", Fx(Loop)));
         var plan = Plan("music");
         Assert.False(plan.CanApply);
-        Assert.Contains(plan.Errors, e => e.Contains("sound files of their own"));
+        Assert.Contains(plan.Errors, e => e.Contains("sound files of its own"));
     }
 
     private void TmbBlocked(string name)
@@ -354,6 +354,16 @@ public sealed class VfxModRepointTests : IDisposable
         Assert.Contains(Plan("moved").Errors, e => e.Contains("no longer"));
     }
 
+    // [AC-vfx-mod-repoint-3]
+    [Fact]
+    public void Find_FolderWithoutMeta_NotListed()
+    {
+        // A loose folder holding a whole pack (with songs of its own) is not a mod.
+        SoundsMod(Path.Combine("Old Packs", "Other DJ Pack"), Loop, ("vfx/a.avfx", Fx(Loop)));
+        Assert.True(Directory.Exists(Path.Combine(_root, "Old Packs")));
+        Assert.DoesNotContain(Find(), m => m.Name == "Old Packs");
+    }
+
     // [EDGE-vfx-mod-repoint-12]
     [Fact]
     public void Plan_UnsafeName_Error()
@@ -417,7 +427,7 @@ public sealed class VfxModRepointTests : IDisposable
         var result = Apply(plan);
 
         Assert.False(result.Succeeded);
-        Assert.Contains("sound files of their own", result.Error);
+        Assert.Contains("sound files of its own", result.Error);
         Assert.Equal(before, File.ReadAllBytes(P("music", "vfx/a.avfx")));
         Assert.False(Directory.Exists(_backup));
     }

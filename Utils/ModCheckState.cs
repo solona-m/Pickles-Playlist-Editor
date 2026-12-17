@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 
 namespace Pickles_Playlist_Editor.Utils
@@ -75,12 +76,16 @@ namespace Pickles_Playlist_Editor.Utils
         {
             foreach (string token in (query ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
             {
-                bool hit = row.Name.Contains(token, StringComparison.OrdinalIgnoreCase)
-                    || row.Paths.Any(p => p.Contains(token, StringComparison.OrdinalIgnoreCase));
+                bool hit = Has(row.Name, token) || row.Paths.Any(p => Has(p, token));
                 if (!hit) return false;
             }
             return true;
         }
+
+        // Ignores case and accents, so "cafe" finds "Café".
+        private static bool Has(string text, string token) =>
+            CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, token,
+                CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
         /// <summary>Ticked rows across all rows, filtered out or not.</summary>
         public IReadOnlyList<string> TickedNames => _rows.Where(r => r.IsChecked).Select(r => r.Name).ToList();

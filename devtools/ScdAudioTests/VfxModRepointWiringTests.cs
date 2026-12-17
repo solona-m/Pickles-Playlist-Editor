@@ -196,6 +196,17 @@ public class VfxModRepointWiringTests
         Assert.Contains("UI-thread only", lines[cls - 1]);
     }
 
+    // [AC-vfx-mod-repoint-6]
+    [Fact]
+    public void FailureMessage_CarriesWarningsAndBackup()
+    {
+        foreach (string sig in new[] { "private async void ChangeSoundPathButton_Click(", "private async void RepointButton_Click(" })
+            Assert.Contains("BuildFailureText(result)", Method(Dialog(), sig));
+        string text = Method(Dialog(), "private static string BuildFailureText(");
+        Assert.Contains("result.Warnings", text);
+        Assert.Contains("SoundPathBackup(result.BackupFolder)", text);
+    }
+
     // [AC-vfx-mod-repoint-9] [EDGE-vfx-mod-repoint-30]
     [Fact]
     public void SharedBusyFlag_DisablesBothButtons()

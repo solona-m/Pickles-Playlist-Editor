@@ -93,6 +93,10 @@ namespace Pickles_Playlist_Editor.Utils
 
         private static RepointMod? ScanMod(string directory, string targetPath, IReadOnlyCollection<string> candidates)
         {
+            // Only a Penumbra mod has meta.json; a loose folder of packs would hide their own songs.
+            if (!File.Exists(Path.Combine(directory, PenumbraMeta.MetaFile)))
+                return null;
+
             var suspects = new List<string>();
             var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var avfx = SoundPathRename.ScanForAvfx(directory, candidates, suspects, found);
@@ -162,7 +166,7 @@ namespace Pickles_Playlist_Editor.Utils
                     switch (mod.Block)
                     {
                         case RepointBlock.OwnsSounds:
-                            errors.Add($"'{name}' redirects sound files of their own, so it is left alone.");
+                            errors.Add($"'{name}' redirects sound files of its own, so it is left alone.");
                             break;
                         case RepointBlock.AnimationFiles:
                             errors.Add($"'{name}' has animation files that name the path, so it cannot be " +

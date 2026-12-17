@@ -31,6 +31,15 @@ public class ModCheckStateTests
         Assert.False(ModCheckState.Matches(row, "dam.scd"));
     }
 
+    // [AC-vfx-mod-repoint-7]
+    [Fact]
+    public void Matches_IgnoresAccents()
+    {
+        Assert.True(ModCheckState.Matches(Row("Café Beats"), "cafe"));
+        Assert.True(ModCheckState.Matches(Row("Ärger FX"), "arger"));
+        Assert.False(ModCheckState.Matches(Row("Café Beats"), "cafes"));
+    }
+
     // [EDGE-vfx-mod-repoint-18]
     [Fact]
     public void Visible_EmptyOrWhitespace_AllRows()

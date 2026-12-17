@@ -337,7 +337,7 @@ namespace Pickles_Playlist_Editor
 
                 if (!result.Succeeded)
                 {
-                    MessageBox(hwnd, result.Error ?? string.Empty, AppStrings.Dlg_SoundPath_Title,
+                    MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
                         0x00000010); // MB_ICONERROR
                     return;
                 }
@@ -569,7 +569,7 @@ namespace Pickles_Playlist_Editor
 
                 if (!result.Succeeded)
                 {
-                    MessageBox(hwnd, result.Error ?? string.Empty, AppStrings.Dlg_SoundPath_Title,
+                    MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
                         0x00000010); // MB_ICONERROR
                     return;
                 }
@@ -591,6 +591,24 @@ namespace Pickles_Playlist_Editor
                 UpdateRepointButton();
                 RefreshSoundPathPreview();
             }
+        }
+
+        // A failed restore leaves a file changed, so its warning and the backup folder go with the error.
+        private static string BuildFailureText(Utils.SoundPathRenameResult result)
+        {
+            var sb = new System.Text.StringBuilder(result.Error ?? string.Empty);
+            if (result.Warnings.Count > 0)
+            {
+                sb.AppendLine().AppendLine();
+                foreach (string warning in result.Warnings)
+                    sb.AppendLine(warning);
+            }
+            if (!string.IsNullOrEmpty(result.BackupFolder))
+            {
+                sb.AppendLine().AppendLine();
+                sb.Append(AppStrings.SoundPathBackup(result.BackupFolder));
+            }
+            return sb.ToString();
         }
 
         private static string BuildRepointConfirmText(Utils.RepointPlan plan)
