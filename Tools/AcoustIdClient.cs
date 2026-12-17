@@ -176,14 +176,15 @@ namespace Pickles_Playlist_Editor.Tools
             string title = rec.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "" : "";
             if (title.Length == 0 || !rec.TryGetProperty("artists", out var artists) || artists.ValueKind != JsonValueKind.Array) return null;
             var credit = new StringBuilder();
+            string pendingJoin = "";
             int count = 0;
             foreach (var a in artists.EnumerateArray())
             {
                 if (a.ValueKind != JsonValueKind.Object || !a.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String
-                    || string.IsNullOrWhiteSpace(name.GetString())) continue; // a join phrase only follows a name
-                count++;
+                    || string.IsNullOrWhiteSpace(name.GetString())) continue; // a join phrase only sits between two names
+                if (count++ > 0) credit.Append(pendingJoin);
                 credit.Append(name.GetString());
-                if (a.TryGetProperty("joinphrase", out var join) && join.ValueKind == JsonValueKind.String) credit.Append(join.GetString());
+                pendingJoin = a.TryGetProperty("joinphrase", out var join) && join.ValueKind == JsonValueKind.String ? join.GetString() ?? "" : "";
             }
             return count == 0 ? null : new AcoustIdRecording(score, title, credit.ToString().Trim());
         }

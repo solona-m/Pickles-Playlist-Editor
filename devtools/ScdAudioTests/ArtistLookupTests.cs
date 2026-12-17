@@ -526,8 +526,9 @@ public sealed class ArtistLookupTests : IDisposable
     {
         string artists = "[{\"joinphrase\":\" feat. \"},{\"name\":\"A\",\"joinphrase\":\" & \"},{\"name\":\"  \",\"joinphrase\":\" x \"},{\"name\":\"B\"}]";
         string onlyJoins = "[{\"joinphrase\":\" & \"},{\"name\":\"\",\"joinphrase\":\" feat. \"}]";
-        var p = AcoustIdClient.Parse(Body($"{{\"score\":0.9,\"recordings\":[{{\"title\":\"T\",\"artists\":{artists}}},{{\"title\":\"U\",\"artists\":{onlyJoins}}}]}}"))!;
-        Assert.Equal(new[] { R(0.9, "T", "A & B") }, p.Recordings);
+        string trailing = "[{\"name\":\"A\",\"joinphrase\":\" & \"},{\"name\":\" \"}]";
+        var p = AcoustIdClient.Parse(Body($"{{\"score\":0.9,\"recordings\":[{{\"title\":\"T\",\"artists\":{artists}}},{{\"title\":\"U\",\"artists\":{onlyJoins}}},{{\"title\":\"V\",\"artists\":{trailing}}}]}}"))!;
+        Assert.Equal(new[] { R(0.9, "T", "A & B"), R(0.9, "V", "A") }, p.Recordings);
     }
 
     [Fact] // [EDGE-artist-lookup-35] [EDGE-artist-lookup-36]
@@ -778,6 +779,17 @@ public sealed class ArtistLookupTests : IDisposable
         var same = NewCache(() => day, "same.json");
         same.Set("empty", []);
         Assert.Empty(same.TryGet("empty")!);
+    }
+
+    [Fact] // [EDGE-artist-lookup-50] a non-finite score in the file drops that entry only
+    public void Cache_NonFiniteScoreInFileDropped()
+    {
+        string path = Path.Combine(_dir, "cache.json");
+        File.WriteAllText(path, "{\"version\":1,\"songs\":{\"bad\":{\"at\":\"2026-12-16\",\"recs\":[{\"s\":1e400,\"t\":\"T\",\"a\":\"A\"}]},"
+            + "\"good\":{\"at\":\"2026-12-16\",\"recs\":[{\"s\":0.9,\"t\":\"U\",\"a\":\"B\"}]}}}");
+        var cache = NewCache();
+        Assert.Null(cache.TryGet("bad"));
+        Assert.Equal(R(0.9, "U", "B"), cache.TryGet("good")!.Single());
     }
 
     [Fact] // [EDGE-artist-lookup-50]
