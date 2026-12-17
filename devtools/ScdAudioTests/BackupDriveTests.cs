@@ -55,7 +55,8 @@ public class BackupDriveTests
         string flow = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "MainWindow.TagRename.cs"));
         Assert.Contains("Path.Combine(await Task.Run(BackupDrive.SongFilesRoot), PenumbraMeta.SnapshotFolderNameForMod()", flow); // drives probed off the UI thread
         string local = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "BackupDrive.cs"));
-        Assert.True(local.IndexOf("d.DriveType != DriveType.Fixed", StringComparison.Ordinal) < local.IndexOf("d.IsReady", StringComparison.Ordinal));
+        int guard = local.IndexOf("d.DriveType != DriveType.Fixed", StringComparison.Ordinal), probe = local.IndexOf("d.IsReady", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && probe > guard, "non-fixed drives must be skipped before any volume query");
         Assert.DoesNotContain("Playlist.BackupDir, \"song-files\"", flow);
     }
 }
