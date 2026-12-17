@@ -83,7 +83,9 @@ namespace Pickles_Playlist_Editor.Utils
             var option = (group?["Options"] as JArray)?.OfType<JObject>()
                 .FirstOrDefault(o => string.Equals((string?)o["Name"], edit.Option, StringComparison.Ordinal));
             if (option == null) return null;
-            if (option["Files"] is not JObject files) option["Files"] = files = new JObject();
+            if (option["Files"] is JObject files) return files;
+            if (!edit.Add) return null;
+            option["Files"] = files = new JObject();
             return files;
         }
     }

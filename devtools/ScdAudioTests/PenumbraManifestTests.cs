@@ -86,6 +86,24 @@ public sealed class PenumbraManifestTests : IDisposable
             new[] { new KeyEdit(null, "Gone group", "On", Key, "x", true) }));
     }
 
+    [Fact] // [EDGE-v6-screen-atlas-15]
+    public void AtlasGenerations_AnyTokenAndOptionsWithoutFiles()
+    {
+        WriteMod();
+        var json = JObject.Parse(File.ReadAllText(Meta));
+        var options = (JArray)json["Groups"]![0]!["Options"]!;
+        options[0]!["Files"]!["vfx/ppe_v6_atlas/0badf00d_7_laptop.atex"] = "a";
+        options[1]!["Files"]!["vfx/ppe_v6_atlas/1234abcd_12_screen.atex"] = "b";
+        options[1]!["Files"]!["vfx/ppe_v6_atlas/1234abcd_x_screen.atex"] = "not a generation";
+        options.Add(new JObject { ["Name"] = "Bare" });
+        File.WriteAllText(Meta, json.ToString());
+        Assert.Equal(new[] { 7, 12 }, PenumbraManifest.AtlasGenerationsInManifest(_root));
+
+        // A removal from an option with no Files leaves the option alone.
+        PenumbraManifest.ApplyKeyEdits(_root, _modName, new[] { new KeyEdit(ScreenGroup, "v6 Custom Screen", "Bare", Key, "x", false) });
+        Assert.Null(JObject.Parse(File.ReadAllText(Meta))["Groups"]![0]!["Options"]![2]!["Files"]);
+    }
+
     [Fact] // [EDGE-v6-screen-atlas-31]
     public void ApplyKeyEdits_V3Refuses()
     {

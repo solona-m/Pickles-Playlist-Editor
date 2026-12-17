@@ -186,7 +186,9 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
             var model = ModelOf(root, particle);
             if (model == null || model.Vertices.Count == 0 || pair > 3) return null;
             var uvs = model.Vertices.Select(v => AvfxModel.Uv(v, pair)).ToList();
-            return (uvs.Min(p => p.U), uvs.Max(p => p.U), uvs.Min(p => p.V), uvs.Max(p => p.V));
+            double u0 = uvs.Min(p => p.U), u1 = uvs.Max(p => p.U), v0 = uvs.Min(p => p.V), v1 = uvs.Max(p => p.V);
+            // A zero span would divide by zero in Steps.
+            return u1 - u0 < 1e-6 || v1 - v0 < 1e-6 ? null : (u0, u1, v0, v1);
         }
 
         internal static AvfxModel? ModelOf(AvfxChunk root, AvfxChunk particle)

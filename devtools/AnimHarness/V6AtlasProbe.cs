@@ -27,7 +27,9 @@ internal static class V6AtlasProbe
     private static readonly Regex Hex64 = new(@"\A[0-9A-Fa-f]{64}\z");
 
     internal sealed record Options(string Out, string V6, string? Gif, string Backup, string? Collection,
-        string? DeskRel, string? DisplayRel, string? StreetRel);
+        string? DeskRel, string? DisplayRel, string? StreetRel, string? Penumbra = null);
+
+    private const string FlagHint = " Pass --collection <collection .json>, or --desk/--display/--street with the effects' relative paths.";
 
     internal sealed record Variant(string Name, string Description);
 
@@ -65,6 +67,11 @@ internal static class V6AtlasProbe
             Value("--collection"), Value("--desk"), Value("--display"), Value("--street"));
         try { return Write(o, Console.Out); }
         catch (ProbeRefused ex) { Console.WriteLine("Refusing: " + ex.Message); return 1; }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or Newtonsoft.Json.JsonException)
+        {
+            Console.WriteLine("Refusing: " + ex.Message);
+            return 1;
+        }
     }
 
     internal sealed class ProbeRefused(string message) : Exception(message);
@@ -80,11 +87,16 @@ internal static class V6AtlasProbe
 
         var meta = JObject.Parse(File.ReadAllText(Path.Combine(o.V6, "meta.json")));
         var active = Resolve(o, meta, log);
+        var read = new List<string> { "meta.json", MappedTexture(meta, LaptopPath), MappedTexture(meta, ScreenPath) };
+        read.AddRange(active.Values);
+        var hashes = read.Distinct(StringComparer.OrdinalIgnoreCase).ToDictionary(r => r, r => Hash(Path.Combine(o.V6, r)));
+        foreach (var (rel, hash) in hashes) log.WriteLine($"  {hash[..16]} {rel}");
+
         var shipped = new Dictionary<string, byte[]>();
         foreach (var (slot, rel) in active) shipped[slot] = ShippedBytes(o, rel);
 
-        byte[] laptopDonor = File.ReadAllBytes(Path.Combine(o.V6, MappedTexture(meta, LaptopPath)));
-        byte[] screenDonor = File.ReadAllBytes(Path.Combine(o.V6, MappedTexture(meta, ScreenPath)));
+        byte[] laptopDonor = File.ReadAllBytes(Path.Combine(o.V6, read[1]));
+        byte[] screenDonor = File.ReadAllBytes(Path.Combine(o.V6, read[2]));
 
         var built = BuildAll(o, active, shipped, laptopDonor, screenDonor, meta, log);
 
@@ -93,6 +105,14 @@ internal static class V6AtlasProbe
         try
         {
             WriteMod(staging, built);
+            foreach (var tex in Directory.EnumerateFiles(staging, "*.atex", SearchOption.AllDirectories))
+            {
+                var h = TexHeader.TryRead(File.ReadAllBytes(tex), out _);
+                if (h == null || h.Format != TexFormat.Bc7 || h.Width > 1024 || h.Height > 1024)
+                    throw new InvalidDataException($"{Path.GetFileName(tex)} is not a BC7 texture of at most 1024.");
+            }
+            foreach (var (rel, hash) in hashes)
+                if (Hash(Path.Combine(o.V6, rel)) != hash) throw new InvalidDataException($"{rel} changed in the V6 mod while the probe ran.");
             if (Directory.Exists(o.Out)) Directory.Delete(o.Out, true);
             string? parent = Path.GetDirectoryName(Path.GetFullPath(o.Out));
             if (parent != null) Directory.CreateDirectory(parent);
@@ -104,18 +124,14 @@ internal static class V6AtlasProbe
             throw;
         }
 
-        foreach (var tex in Directory.EnumerateFiles(o.Out, "*.atex", SearchOption.AllDirectories))
-        {
-            var h = TexHeader.TryRead(File.ReadAllBytes(tex), out _);
-            if (h == null || h.Format != TexFormat.Bc7 || h.Width > 1024 || h.Height > 1024)
-                throw new InvalidDataException($"{tex} is not a BC7 texture of at most 1024.");
-        }
         log.WriteLine($"Wrote {o.Out}");
         log.WriteLine("In Penumbra: enable \"PPE V6 atlas probe\" with priority above 999, set \"v6 Custom Screen\" On,");
         log.WriteLine("pick an option, then leave and re-enter the stage (or re-select the booth) so the effect reloads.");
         log.WriteLine(DeleteReminder);
         return 0;
     }
+
+    private static string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
 
     // ---- which effects are live -------------------------------------------------------------------
 
@@ -134,7 +150,7 @@ internal static class V6AtlasProbe
             if (best != null) { result[slot] = best.Value.Relative; log.WriteLine($"{slot}: {best.Value.Group} -> {best.Value.Relative}"); }
             else log.WriteLine($"{slot}: not active");
         }
-        if (result.Count == 0) throw new ProbeRefused("no V6 desk, display or street effect is active.");
+        if (result.Count == 0) throw new ProbeRefused("no V6 desk, display or street effect is active." + FlagHint);
         return result;
     }
 
@@ -142,15 +158,19 @@ internal static class V6AtlasProbe
     private static JObject? ReadSettings(Options o, string modName, TextWriter log)
     {
         string? path = o.Collection;
-        string penumbra = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs", "Penumbra");
+        string penumbra = o.Penumbra ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs", "Penumbra");
+        if (path != null && !File.Exists(path)) throw new ProbeRefused($"the collection file {path} does not exist." + FlagHint);
         if (path == null)
         {
             string activeFile = Path.Combine(penumbra, "active_collections.json");
             if (!File.Exists(activeFile)) { log.WriteLine("No Penumbra config; using every group's default."); return null; }
             var active = JObject.Parse(File.ReadAllText(activeFile));
-            string role = active["Yourself"]?.Type == JTokenType.String ? "Yourself" : "Default";
-            string id = (string?)active[role] ?? "";
-            if (!Guid.TryParse(id, out _)) throw new ProbeRefused("active_collections.json names no collection.");
+            string role = "Default", id;
+            var individuals = (active["Individuals"] as JArray)?.OfType<JObject>().ToList() ?? new();
+            if (individuals.Count == 1 && (string?)individuals[0]["Collection"] is { } own) { role = "individual"; id = own; }
+            else if (active["Yourself"]?.Type == JTokenType.String) { role = "Yourself"; id = (string)active["Yourself"]!; }
+            else id = (string?)active["Default"] ?? "";
+            if (!Guid.TryParse(id, out _)) throw new ProbeRefused("active_collections.json names no collection." + FlagHint);
             path = Path.Combine(penumbra, "collections", id + ".json");
             log.WriteLine($"Collection: the {role} assignment.");
         }
@@ -209,7 +229,7 @@ internal static class V6AtlasProbe
                 "Or" => parts.Any(p => p),
                 "Not" => !(c["Condition"] != null ? Holds(c["Condition"]) : parts.Any(p => p)),
                 "Setting" => _options.TryGetValue((string?)c["Setting"] ?? "", out var at) && Holds(at.Group["Condition"]) && Selected(at.Group, at.Index),
-                var other => throw new ProbeRefused($"a condition of type {other} cannot be evaluated."),
+                var other => throw new ProbeRefused($"a condition of type {other} cannot be evaluated." + FlagHint),
             };
         }
 
@@ -289,6 +309,7 @@ internal static class V6AtlasProbe
         var result = new List<BuiltOption> { new(Variants[0], new(), new()) };
         var laptopTier = AtlasGrids.For(AtlasGrids.Laptop, 28)!;
         var screenTier = AtlasGrids.For(AtlasGrids.Screen, 16)!;
+        log.WriteLine($"Grids for 2-3: laptop {Describe(laptopTier)}, screen {Describe(screenTier)}.");
 
         // 1 / 1p: the whole canvas as a labelled grid, fixed UVs.
         byte[] laptopGrid = Atlas(laptopDonor, new AtlasGrid(8, 8, 128, 128), GridCells(), log);
@@ -320,6 +341,7 @@ internal static class V6AtlasProbe
         // 4: the caps.
         var laptopMax = AtlasGrids.For(AtlasGrids.Laptop, AtlasGrids.Laptop.MaxFrames)!;
         var screenMax = AtlasGrids.For(AtlasGrids.Screen, AtlasGrids.Screen.MaxFrames)!;
+        log.WriteLine($"Grids for 4: laptop {Describe(laptopMax)}, screen {Describe(screenMax)}.");
         result.Add(Stepped(Variants[9], shipped,
             (laptopMax, Fixtures.Timeline(laptopMax.Capacity, 10, AtlasGrids.Laptop.MaxFrames), Atlas(laptopDonor, laptopMax, Numbered(laptopMax, laptopMax.Capacity), log)),
             (screenMax, Fixtures.Timeline(screenMax.Capacity, 10, AtlasGrids.Screen.MaxFrames), Atlas(screenDonor, screenMax, Numbered(screenMax, screenMax.Capacity), log)),
@@ -346,6 +368,9 @@ internal static class V6AtlasProbe
             log.WriteLine($"{option.Variant.Name}: {string.Join(", ", option.Effects.Keys)}");
         return result;
     }
+
+    private static string Describe(AtlasGrid g) =>
+        $"{g.Columns}x{g.Rows} cells of {g.CellWidth}x{g.CellHeight}, {AtlasGrids.MipLevels(g)} mips";
 
     private static (AtlasGrid, FrameTimeline, byte[])? GifLayer(string gif, AtlasShape shape, byte[] donor, TextWriter log)
     {

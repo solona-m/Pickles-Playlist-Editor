@@ -16,6 +16,9 @@ internal static partial class Program
         Add("V6Probe_UsesPristineForHiddenFeed", "v6probe AC-v6-screen-atlas-2 EDGE-v6-screen-atlas-18", V6ProbeUsesPristine);
         Add("V6Probe_ResolvesActiveEffects", "v6probe AC-v6-screen-atlas-1", V6ProbeResolves);
         Add("V6Probe_Option7Refusals", "v6probe EDGE-v6-screen-atlas-25", V6ProbeOption7Refusals);
+        Add("V6Probe_RefusesForeignFolder", "v6probe EDGE-v6-screen-atlas-17", V6ProbeRefusesForeignFolder);
+        Add("V6Probe_UnresolvableCollection", "v6probe EDGE-v6-screen-atlas-19", V6ProbeUnresolvableCollection);
+        Add("V6Probe_UnknownCondition", "v6probe EDGE-v6-screen-atlas-19", V6ProbeUnknownCondition);
     }
 
     private static string V6Root => V6AtlasProbe.DefaultV6;
@@ -35,10 +38,10 @@ internal static partial class Program
         return (Find(V6AtlasProbe.Desk), Find(V6AtlasProbe.Display));
     }
 
-    private static V6AtlasProbe.Options V6Options(string output, string? backup = null)
+    private static V6AtlasProbe.Options V6Options(string output, string? backup = null, string? gif = null)
     {
         var (desk, display) = V6Relatives();
-        return new V6AtlasProbe.Options(output, V6Root, null,
+        return new V6AtlasProbe.Options(output, V6Root, gif,
             backup ?? Path.Combine(Fixtures.AppBackups, "textures", Path.GetFileName(V6Root), "laptop-feed"), null, desk, display, V6Street);
     }
 
@@ -46,15 +49,17 @@ internal static partial class Program
     {
         RequireV6();
         string output = V6Temp();
+        string gif = output + ".gif";
         try
         {
-            var o = V6Options(output);
+            File.WriteAllBytes(gif, GifWriter.Calibration());
+            var o = V6Options(output, gif: gif);
             Check(V6AtlasProbe.Write(o, TextWriter.Null) == 0, "the probe writes");
             var group = JObject.Parse(File.ReadAllText(Path.Combine(output, "group_001_probe.json")));
             var options = group["Options"]!.OfType<JObject>().ToList();
             var names = options.Select(x => ((string)x["Name"]!).Split(' ')[0]).ToList();
-            Check(names.SequenceEqual(new[] { "0", "1", "1p", "2a", "2b", "2c", "2d", "3", "3b", "4", "6", "7" }),
-                "options 0-7 without 5: " + string.Join(",", names));
+            Check(names.SequenceEqual(new[] { "0", "1", "1p", "2a", "2b", "2c", "2d", "3", "3b", "4", "5", "6", "7" }),
+                "options 0-7: " + string.Join(",", names));
             Check(File.Exists(Path.Combine(output, V6AtlasProbe.Marker)), "the marker is written");
 
             foreach (var option in options.Skip(1))
@@ -68,6 +73,7 @@ internal static partial class Program
 
             // Option 3: same particles, one more texture per animated surface.
             var three = (JObject)options[7]["Files"]!;
+            Check(three.Properties().Count(p => p.Name.StartsWith(V6AtlasProbe.Prefix)) == 2, "option 3 maps a laptop and a screen atlas");
             foreach (var (slot, rel, added) in new[] { (V6AtlasProbe.Desk, o.DeskRel!, 1), (V6AtlasProbe.Display, o.DisplayRel!, 1), (V6AtlasProbe.Street, o.StreetRel!, 2) })
             {
                 var shipped = AvfxChunk.Parse(V6AtlasProbe.ShippedBytes(o, rel));
@@ -96,8 +102,31 @@ internal static partial class Program
             var paired = ScrX(FeedParticle(output, options[8], o));
             Check(stepped.Take(stepped.Count - 1).All(k => k.Type == 2), "option 3 uses step keys");
             Check(paired.All(k => k.Type == 1) && paired.Count > stepped.Count, "option 3b uses paired keys");
+
+            // 1 / 1p: Scl 1 and 0.5, Scr 0.
+            foreach (var (index, scale) in new[] { (1, 1f), (2, 0.5f) })
+            {
+                var feed = FeedParticle(output, options[index], o);
+                var set = AvfxUvSteps.ReadUvSt(feed.Child("UvSt")!.Data!);
+                float Value(string group, string axis) => BitConverter.ToSingle(set.Single(c => c.Name == group).Child(axis)!.Child("Keys")!.Data!, 12);
+                Check(Value("Scl", "X") == scale && Value("Scl", "Y") == scale, $"option {names[index]} Scl {scale}");
+                Check(Value("Scr", "X") == 0 && Value("Scr", "Y") == 0, $"option {names[index]} Scr 0");
+            }
+
+            // 5: the GIF's 10 frames; 6: the feed drawn with RMT 4.
+            var five = (JObject)options[10]["Files"]!;
+            var laptopAtlas = five.Properties().Single(p => p.Name.EndsWith("_laptop.atex"));
+            var header = TexHeader.TryRead(File.ReadAllBytes(Path.Combine(output, (string)laptopAtlas.Value!)), out _);
+            Check(header is { Format: TexFormat.Bc7, Width: 1024, Height: 1024 }, "option 5 writes a BC7 1024 laptop atlas");
+            Check(ScrX(FeedParticle(output, options[10], o)).Count == 11, "option 5 steps through the GIF's 10 frames");
+            Check(FeedParticle(output, options[11], o).ReadInt("RMT") == 4, "option 6 draws the feed with RMT 4");
+            Check(FeedParticle(output, options[7], o).ReadInt("RMT") == 8, "option 3 keeps RMT 8");
         }
-        finally { try { Directory.Delete(output, true); } catch { } }
+        finally
+        {
+            try { Directory.Delete(output, true); } catch { }
+            try { File.Delete(gif); } catch { }
+        }
     }
 
     private static AvfxChunk FeedParticle(string output, JObject option, V6AtlasProbe.Options o)
@@ -136,11 +165,74 @@ internal static partial class Program
                 Check(h is { Format: TexFormat.Bc7, Width: 1024, Height: 1024 }, $"{Path.GetFileName(tex)} is BC7 1024x1024");
             }
 
-            string inside = Path.Combine(V6Root, "probe-out-test");
-            Check(Refused(() => V6AtlasProbe.Write(V6Options(inside), TextWriter.Null)) && !Directory.Exists(inside),
-                "an output folder inside the V6 mod is refused");
         }
         finally { try { Directory.Delete(output, true); } catch { } }
+    }
+
+    private static void V6ProbeRefusesForeignFolder()
+    {
+        // A stand-in V6 root: both refusals happen before anything is read from it.
+        string root = V6Temp(), fakeV6 = Path.Combine(root, "v6"), foreign = Path.Combine(root, "foreign");
+        try
+        {
+            Directory.CreateDirectory(fakeV6);
+            Directory.CreateDirectory(foreign);
+            File.WriteAllText(Path.Combine(foreign, "keep.txt"), "mine");
+            V6AtlasProbe.Options At(string output) => new(output, fakeV6, null, root, null, "a.avfx", "b.avfx", "c.avfx");
+
+            Check(Refused(() => V6AtlasProbe.Write(At(foreign), TextWriter.Null)), "a non-empty folder without the marker is refused");
+            Check(Directory.EnumerateFileSystemEntries(foreign).Single().EndsWith("keep.txt")
+                && File.ReadAllText(Path.Combine(foreign, "keep.txt")) == "mine", "the foreign folder is untouched");
+            Check(Directory.GetDirectories(root).Length == 2, "no staging folder is left behind");
+
+            string inside = Path.Combine(fakeV6, "probe-out");
+            Check(Refused(() => V6AtlasProbe.Write(At(inside), TextWriter.Null)) && !Directory.Exists(inside),
+                "an output folder inside the V6 mod is refused");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    private static void V6ProbeUnresolvableCollection()
+    {
+        string root = V6Temp(), fakeV6 = Path.Combine(root, "v6");
+        try
+        {
+            Directory.CreateDirectory(fakeV6);
+            File.WriteAllText(Path.Combine(fakeV6, "meta.json"), new JObject { ["FileVersion"] = 3, ["Groups"] = new JArray() }.ToString());
+            var o = new V6AtlasProbe.Options(Path.Combine(root, "out"), fakeV6, null, root, Path.Combine(root, "missing.json"), null, null, null);
+            string message = "";
+            try { V6AtlasProbe.Write(o, TextWriter.Null); }
+            catch (V6AtlasProbe.ProbeRefused ex) { message = ex.Message; }
+            Check(message.Contains("--collection") && message.Contains("--desk"), $"a missing collection is refused with the flags ({message})");
+            Check(!Directory.Exists(Path.Combine(root, "out")), "nothing is written");
+
+            Directory.CreateDirectory(Path.Combine(root, "penumbra"));
+            File.WriteAllText(Path.Combine(root, "penumbra", "active_collections.json"), new JObject { ["Default"] = "not-a-guid" }.ToString());
+            message = "";
+            try { V6AtlasProbe.Write(o with { Collection = null, Penumbra = Path.Combine(root, "penumbra") }, TextWriter.Null); }
+            catch (V6AtlasProbe.ProbeRefused ex) { message = ex.Message; }
+            Check(message.Contains("--collection"), $"an unnamed collection is refused with the flags ({message})");
+        }
+        finally { try { Directory.Delete(root, true); } catch { } }
+    }
+
+    private static void V6ProbeUnknownCondition()
+    {
+        var meta = new JObject
+        {
+            ["Groups"] = new JArray
+            {
+                new JObject
+                {
+                    ["Name"] = "Desk", ["Type"] = "Single", ["Condition"] = new JObject { ["Type"] = "Xor", ["Conditions"] = new JArray() },
+                    ["Options"] = new JArray { new JObject { ["Name"] = "Apply", ["Files"] = new JObject { [V6AtlasProbe.Desk] = "d.avfx" } } },
+                },
+            },
+        };
+        string message = "";
+        try { new V6AtlasProbe.ConditionEvaluator(meta, null).Winner(V6AtlasProbe.Desk); }
+        catch (V6AtlasProbe.ProbeRefused ex) { message = ex.Message; }
+        Check(message.Contains("Xor") && message.Contains("--desk"), $"an unknown condition is refused with the flags ({message})");
     }
 
     private static bool Refused(Func<int> run)
@@ -237,6 +329,26 @@ internal static partial class Program
             var active = V6AtlasProbe.Resolve(o, meta, TextWriter.Null);
             Check(active.GetValueOrDefault(V6AtlasProbe.Desk) == "override.avfx", "--desk overrides the desk");
             Check(active.GetValueOrDefault(V6AtlasProbe.Display) == "display_not_a.avfx", "the collection file picks the display");
+
+            // active_collections.json: one individual assignment wins; otherwise Default.
+            string penumbra = Path.Combine(dir, "penumbra"), own = Guid.NewGuid().ToString(), fallback = Guid.NewGuid().ToString();
+            Directory.CreateDirectory(Path.Combine(penumbra, "collections"));
+            void Collection(string id, JObject settings) => File.WriteAllText(Path.Combine(penumbra, "collections", id + ".json"),
+                new JObject { ["Name"] = "C", ["Id"] = id, ["Settings"] = new JObject { ["v6"] = new JObject { ["Settings"] = settings } } }.ToString());
+            Collection(own, new JObject { ["Stage"] = 1, ["Lights"] = 2 });
+            Collection(fallback, new JObject { ["Stage"] = 0 });
+            void Active(params string[] individuals) => File.WriteAllText(Path.Combine(penumbra, "active_collections.json"), new JObject
+            {
+                ["Default"] = fallback,
+                ["Individuals"] = new JArray(individuals.Select(id => new JObject { ["Collection"] = id })),
+            }.ToString());
+            var fromConfig = o with { Collection = null, DeskRel = null, Penumbra = penumbra };
+            Active(own);
+            Check(V6AtlasProbe.Resolve(fromConfig, meta, TextWriter.Null).GetValueOrDefault(V6AtlasProbe.Desk) == "desk_b.avfx",
+                "a single individual assignment is used");
+            Active(own, Guid.NewGuid().ToString());
+            Check(V6AtlasProbe.Resolve(fromConfig, meta, TextWriter.Null).GetValueOrDefault(V6AtlasProbe.Desk) == "desk_a.avfx",
+                "two individual assignments fall back to Default");
         }
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
