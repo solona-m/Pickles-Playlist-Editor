@@ -101,6 +101,31 @@ public class DjBoothEffectsWiringTests
         });
     }
 
+    [Theory] // [AC-v6-screen-atlas-5]
+    [InlineData(400, 100)]
+    [InlineData(100, 400)]
+    public void TexAtlas_FitCells_FillKeepsTheCentre(int width, int height)
+    {
+        // Red centre band along the long side's middle, blue ends outside the covered window.
+        var grid = AtlasGrids.For(AtlasGrids.Laptop, 2)!;
+        var frame = new BgraImage(width, height);
+        bool wide = width > height;
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                int along = wide ? x : y, length = wide ? width : height;
+                bool centre = Math.Abs(along - length / 2) < length / 20;
+                bool end = along < length / 10 || along >= length - length / 10;
+                int i = (y * width + x) * 4;
+                frame.Pixels[i] = (byte)(end ? 255 : 0); frame.Pixels[i + 2] = (byte)(centre ? 255 : 0); frame.Pixels[i + 3] = 255;
+            }
+        var cell = TexAtlas.FitCells(new[] { frame }, grid, FitMode.Fill).Single();
+        int Px(int x, int y, int c) => cell.Pixels[(y * cell.Width + x) * 4 + c];
+        Assert.True(Px(cell.Width / 2, cell.Height / 2, 2) > 200, "centre is red");
+        foreach (var (x, y) in new[] { (0, 0), (cell.Width - 1, 0), (0, cell.Height - 1), (cell.Width - 1, cell.Height - 1) })
+            Assert.True(Px(x, y, 0) < 40, $"no blue end at {x},{y}");
+    }
+
     [Fact] // [AC-v6-screen-atlas-5]
     public void TexAtlas_FitCells_NarrowFrameCropsFirst()
     {

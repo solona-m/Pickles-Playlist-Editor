@@ -205,7 +205,8 @@ namespace Pickles_Playlist_Editor.Utils
             private List<byte[]> _keepOut = new();
             private readonly List<byte[]> _stuck = new();
             private readonly HashSet<string> _unread = new(StringComparer.OrdinalIgnoreCase);
-            private HashSet<string> _startCopies = new(StringComparer.OrdinalIgnoreCase);
+            // Copies this run may drop: its starting records' and the ones it wrote. Null keeps every copy.
+            private HashSet<string>? _droppable;
             private int _written;
 
             public Layers Layers { get; private set; } = new();
@@ -234,8 +235,8 @@ namespace Pickles_Playlist_Editor.Utils
             /// <summary>Reads the state and the mod; the reason nothing can be changed, when a layer's picture is missing.</summary>
             public string? Open()
             {
-                _state = ReadForWrite(_folder);
-                _startCopies = new HashSet<string>(_state.Select(e => e.OriginalSha), StringComparer.OrdinalIgnoreCase);
+                _state = ReadForWrite(_folder, out bool dropped);
+                _droppable = dropped ? null : new HashSet<string>(_state.Select(e => e.OriginalSha), StringComparer.OrdinalIgnoreCase);
                 var read = ReadLayers(_folder, _root, out var layersRead);
                 if (layersRead == StateRead.Locked) throw new IOException("The V6 booth layer record could not be read.");
                 if (layersRead == StateRead.Garbled)
@@ -492,7 +493,7 @@ namespace Pickles_Playlist_Editor.Utils
                     return;
                 }
 
-                if (!start.Ours) KeepPristine(_folder, start.Bytes, start.Sha);
+                if (!start.Ours && KeepPristine(_folder, start.Bytes, start.Sha)) _droppable?.Add(start.Sha);
                 var old = start.Ours ? start.Entry : null;
                 var next = new Entry
                 {
@@ -644,7 +645,7 @@ namespace Pickles_Playlist_Editor.Utils
                 for (int i = 0; i < _state.Count; i++)
                     // An unread file may still hold the prior bytes of a write that never finished.
                     if (_state[i].PriorSha != null && !_unread.Contains(ModPath.Key(_state[i].Relative))) _state[i] = With(_state[i], _state[i].AppliedSha, null, _state[i].Laptop, _state[i].LaptopGen, _state[i].ScreenGen);
-                FinishState(_folder, _state, _startCopies);
+                FinishState(_folder, _state, _droppable);
                 try
                 {
                     if (Directory.Exists(_folder)) WriteLayers(_folder, Layers);
@@ -702,13 +703,15 @@ namespace Pickles_Playlist_Editor.Utils
         private static Entry? Find(List<Entry> state, string relative) =>
             state.FirstOrDefault(e => string.Equals(ModPath.Key(e.Relative), ModPath.Key(relative), StringComparison.OrdinalIgnoreCase));
 
-        private static void KeepPristine(string folder, byte[] bytes, string sha)
+        /// <summary>True when this call wrote the copy.</summary>
+        private static bool KeepPristine(string folder, byte[] bytes, string sha)
         {
             string path = PristinePath(folder, sha);
-            if (File.Exists(path) && Same(Sha(File.ReadAllBytes(path)), sha)) return;
+            if (File.Exists(path) && Same(Sha(File.ReadAllBytes(path)), sha)) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             PenumbraMeta.AtomicWrite(path, bytes);
             if (!Same(Sha(File.ReadAllBytes(path)), sha)) throw new IOException("The backup of this effect did not read back.");
+            return true;
         }
 
         // Only ever called with a hash that passed the 64-hex check.
@@ -721,10 +724,10 @@ namespace Pickles_Playlist_Editor.Utils
         private enum StateRead { Ok, Dirty, Garbled, Locked }
 
         /// <summary>
-        /// Writes the state and drops the pristine copies of records this run started with and no
-        /// longer needs. A copy no record names may be the only shipped copy of a file: it stays.
+        /// Writes the state and drops the droppable copies no record needs any more. A copy no record
+        /// names may be the only shipped copy of a file: it stays.
         /// </summary>
-        private static void FinishState(string folder, List<Entry> state, HashSet<string> started)
+        private static void FinishState(string folder, List<Entry> state, HashSet<string>? droppable)
         {
             try
             {
@@ -732,13 +735,13 @@ namespace Pickles_Playlist_Editor.Utils
                 WriteState(folder, state);
                 // A state we could not read may still name these copies: keep every one of them.
                 string pristine = Path.Combine(folder, "pristine");
-                if (!Directory.Exists(pristine) || Directory.GetFiles(folder, BadState + "*").Length > 0) return;
+                if (droppable == null || !Directory.Exists(pristine) || Directory.GetFiles(folder, BadState + "*").Length > 0) return;
                 var keep = new HashSet<string>(state.Select(e => e.OriginalSha.ToUpperInvariant() + ".avfx"), StringComparer.OrdinalIgnoreCase);
                 foreach (string file in Directory.GetFiles(pristine, "*.avfx"))
                 {
                     string name = Path.GetFileName(file);
                     string sha = Path.GetFileNameWithoutExtension(name);
-                    if (Hash.IsMatch(sha) && started.Contains(sha) && !keep.Contains(name)) File.Delete(file);
+                    if (Hash.IsMatch(sha) && droppable.Contains(sha) && !keep.Contains(name)) File.Delete(file);
                 }
             }
             catch (Exception ex)
@@ -751,9 +754,10 @@ namespace Pickles_Playlist_Editor.Utils
         /// The state for a run that writes. A locked file stops the run untouched; a garbled one is
         /// moved aside under its own name first, so nothing ever writes over it.
         /// </summary>
-        private static List<Entry> ReadForWrite(string folder)
+        private static List<Entry> ReadForWrite(string folder, out bool dropped)
         {
             var state = ReadState(folder, out var read);
+            dropped = read == StateRead.Dirty;
             if (read == StateRead.Locked) throw new IOException("The laptop feed state could not be read.");
             if (read == StateRead.Garbled)
                 File.Move(Path.Combine(folder, "state.json"),

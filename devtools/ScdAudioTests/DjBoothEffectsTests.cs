@@ -492,7 +492,24 @@ public sealed class DjBoothEffectsTests : IDisposable
         Assert.Empty(Entries);
     }
 
-    [SkippableFact] // [EDGE-v6-screen-atlas-29]
+    [SkippableFact] // [EDGE-v6-screen-atlas-14]
+    public void DroppedRecord_KeepsEveryBackup()
+    {
+        Mini();
+        AnimateScreen();
+        string pristine = Path.Combine(Folder, "pristine");
+        var copies = Directory.GetFiles(pristine).Select(Path.GetFileName).OrderBy(n => n).ToList();
+        var state = JObject.Parse(File.ReadAllText(Path.Combine(Folder, "state.json")));
+        var desk = ((JArray)state["Files"]!).OfType<JObject>().First(e => (string?)e["Relative"] == Desk);
+        desk["AppliedSha"] = "not-a-hash";
+        File.WriteAllText(Path.Combine(Folder, "state.json"), state.ToString());
+
+        DjBoothEffects.SetScreen(Screen, null, null);
+
+        Assert.Equal(copies, Directory.GetFiles(pristine).Select(Path.GetFileName).OrderBy(n => n).ToList());
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-14]
     public void StateLost_KeepsEveryBackup()
     {
         Mini();
