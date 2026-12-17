@@ -58,6 +58,9 @@ namespace Pickles_Playlist_Editor
 
             public bool HasPending => Picked != null;
 
+            /// <summary>V6 laptop only: this app has the Street Sessions laptop feed switched off.</summary>
+            public bool FeedOff { get; set; }
+
             // Table and laptop cards, set only by RescanTableAsync: the last scan of the effect they share.
             public DjTableAnimationSite? Site { get; set; }
             public AnimationStatus? Animation { get; set; }
@@ -195,14 +198,19 @@ namespace Pickles_Playlist_Editor
                 List<DjTextureTarget> targets;
                 List<DjTextureProblem> problems;
                 string displayName;
+                bool feedOff;
                 try
                 {
-                    (targets, problems, displayName) = await Task.Run(() =>
+                    (targets, problems, displayName, feedOff) = await Task.Run(() =>
                     {
                         // Pointing somewhere new: any cached baseline belongs to the old mod.
                         DjTextures.Forget();
                         var found = DjTextures.Locate(root, folder, out var reasons);
-                        return (found, reasons, PenumbraOptions.DisplayName(root));
+                        var v6Laptop = found.FirstOrDefault(t => t.Surface.Key == "v6laptop");
+                        bool off = v6Laptop != null && DjLaptopFeed.HiddenCount(v6Laptop) > 0;
+                        if (v6Laptop == null && DjLaptopFeed.HasState(folder))
+                            Logger.LogWarn("{Mod} has the laptop feed switched off but no V6 laptop to restore it from.", folder);
+                        return (found, reasons, PenumbraOptions.DisplayName(root), off);
                     });
                 }
                 catch (Exception ex)
@@ -247,7 +255,9 @@ namespace Pickles_Playlist_Editor
                     card.Picked = null;
                     card.PickedName = string.Empty;
                     card.PickedAnimation = null;
+                    card.FeedOff = false;
                 }
+                _cards["v6laptop"].FeedOff = feedOff;
                 V6Section.Visibility = DjTextureScan.ShowsV6Booth(targets, problems) ? Visibility.Visible : Visibility.Collapsed;
                 // The big screen only shows while the option that maps it is on, and the app cannot switch it.
                 if (_cards["screen"].Target?.RequiredOption is { } required)
@@ -281,6 +291,7 @@ namespace Pickles_Playlist_Editor
                 card.Picked = null;
                 card.PickedName = string.Empty;
                 card.PickedAnimation = null;
+                card.FeedOff = false;
                 card.Player?.Stop();
             }
             UpdateApplyButton();
@@ -650,6 +661,26 @@ namespace Pickles_Playlist_Editor
                 results[card] = image;
                 card.Picked = null;
                 card.PickedName = string.Empty;
+
+                // The Street Sessions booths draw an animated feed over this laptop screen.
+                if (card.Key == "v6laptop")
+                {
+                    // The picture is already written: a feed problem is a note, not a failed apply.
+                    try
+                    {
+                        var feed = await Task.Run(() => DjLaptopFeed.Hide(target));
+                        notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
+                        if (feed.Hidden > 0) notes.Add(AppStrings.TexturesLaptopFeedOff);
+                        // The table's effect files were just hashed by its scan; read them again.
+                        if (feed.Written > 0) await RescanTableAsync(_cards["table"]);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarn("Switching off the laptop feed failed: {Error}", ex.Message);
+                        notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));
+                    }
+                    card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;
+                }
             }
 
             if (written > 0) await Task.Run(() => DjTextures.Reload(_modFolder));
@@ -676,6 +707,9 @@ namespace Pickles_Playlist_Editor
             }
             finally
             {
+                // Backstop for a throw partway: the card's Restore follows what is on disk.
+                if (pending.Any(c => c.Key == "v6laptop") && _cards["v6laptop"].Target is { } v6Laptop)
+                    _cards["v6laptop"].FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(v6Laptop)) > 0;
                 SetBusy(false);
             }
         }
@@ -791,11 +825,12 @@ namespace Pickles_Playlist_Editor
                 }
 
                 var site = card.Key is "table" or "laptop" ? card.Site : null;
-                var (ok, error, warnings) = await Task.Run(() =>
+                var (ok, error, warnings, feedWritten) = await Task.Run(() =>
                 {
                     var notes = new List<string>();
                     string message = string.Empty;
                     bool restored = true;
+                    int feedFiles = 0;
                     if (site != null && DjTableAnimationCore.HasLayer(site, surface))
                     {
                         restored = DjTableAnimation.Restore(site, surface, out var w, out message);
@@ -806,8 +841,25 @@ namespace Pickles_Playlist_Editor
                         restored = DjTextures.Restore(target, out message);
                         if (restored) DjTextures.Reload(_modFolder);
                     }
-                    return (restored, message, notes);
+                    // The feed comes back even when the picture is no longer ours.
+                    if (restored && card.Key == "v6laptop")
+                    {
+                        try
+                        {
+                            var feed = DjLaptopFeed.Restore(target);
+                            notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
+                            feedFiles = feed.Written;
+                            if (feedFiles > 0) DjTextures.Reload(_modFolder);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.LogWarn("Putting the laptop feed back failed: {Error}", ex.Message);
+                            notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));
+                        }
+                    }
+                    return (restored, message, notes, feedFiles);
                 });
+                if (feedWritten > 0) await RescanTableAsync(_cards["table"]);
 
                 if (ok) StatusText.Text = string.Join("\n", warnings.Prepend(AppStrings.Textures_Restored));
                 else if (site != null && AppStrings.IsLayerNotKept(error)) await OfferRestoreAllAsync(card, error, target);
@@ -816,6 +868,7 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 await RescanTableAsync(card);
+                if (card.Key == "v6laptop") card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;
                 foreach (var c in _cards.Values.Where(c => c == card || c.Key is "table" or "laptop")) await RefreshCardAsync(c);
                 SetBusy(false);
             }
@@ -956,6 +1009,7 @@ namespace Pickles_Playlist_Editor
                 TableText.ScanFailed => AppStrings.TexturesAnimationScanFailed(card.ScanError ?? string.Empty),
                 _ => plain,
             };
+            if (card.Key == "v6laptop" && card.FeedOff) text += "\n" + AppStrings.TexturesLaptopFeedOff;
             return text + WarningsLine(card);
         }
 
@@ -967,7 +1021,8 @@ namespace Pickles_Playlist_Editor
         // The laptop still is also read live, beside the rescan after a laptop write.
         private static bool CanRestore(Card card) =>
             card.HasPending || (card.View?.RestoreEnabled ?? card.Target?.IsCustomised ?? false)
-            || card.Key == "laptop" && card.Target?.IsCustomised == true;
+            || card.Key == "laptop" && card.Target?.IsCustomised == true
+            || card.Key == "v6laptop" && card.FeedOff;
 
         /// <summary>
         /// Reads the table effect again. The only place Site, Animation and View are set, so the

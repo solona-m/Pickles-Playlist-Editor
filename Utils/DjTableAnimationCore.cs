@@ -1011,7 +1011,7 @@ namespace Pickles_Playlist_Editor.Utils
         }
 
         /// <summary>Refusals shared by Apply and Restore: nothing is written when any of these hit.</summary>
-        private static bool CheckSite(IAnimationHost host, DjTableAnimationSite site, bool refuseProblem, out string error)
+        internal static bool CheckSite(IAnimationHost host, DjTableAnimationSite site, bool refuseProblem, out string error)
         {
             error = string.Empty;
             if (site.Orphaned)
