@@ -474,6 +474,37 @@ public sealed class DjLaptopFeedTests : IDisposable
     }
 
     [Fact]
+    public void TableScan_InvisibleChange_CheckSiteForgetsIt()
+    {
+        var table = TableMod();
+        var host = new ReadOnlyHost(TableState);
+        var stale = DjAnimationScan.Inspect(_mod, table, TableState);
+        var written = File.GetLastWriteTimeUtc(BuskerPath);
+        var created = File.GetCreationTimeUtc(BuskerPath);
+        byte[] bytes = File.ReadAllBytes(BuskerPath);
+        bytes[^1] ^= 0x5A;   // same length, no marker
+        File.WriteAllBytes(BuskerPath, bytes);
+        File.SetLastWriteTimeUtc(BuskerPath, written);
+        File.SetCreationTimeUtc(BuskerPath, created);
+
+        Assert.False(DjTableAnimationCore.CheckSite(host, stale, refuseProblem: false, out _));
+        var fresh = DjAnimationScan.Inspect(_mod, table, TableState);
+        Assert.Equal(Sha(bytes), Busker(fresh).CurrentSha, StringComparer.OrdinalIgnoreCase);
+        Assert.True(DjTableAnimationCore.CheckSite(host, fresh, refuseProblem: false, out string error), error);
+    }
+
+    [Fact]
+    public void UnmarkedMemo_FileMovedDuringRead_NotKept()
+    {
+        string file = Path.Combine(_root, "moved.avfx");
+        File.WriteAllBytes(file, new byte[] { 1, 2, 3 });
+        var before = UnmarkedMemo.StampOf(file)!;
+        File.WriteAllBytes(file, new byte[] { 1, 2, 3, 4 });
+        UnmarkedMemo.Remember(file, before, 3, "m", "S");
+        Assert.False(UnmarkedMemo.TryGet(file, before, "m", out _));
+    }
+
+    [Fact]
     public void UnmarkedMemo_KeyedOnStampAndMarkers_ForgetEvicts()
     {
         string file = Path.Combine(_root, "memo.avfx");
