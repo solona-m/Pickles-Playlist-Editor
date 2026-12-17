@@ -89,7 +89,7 @@ namespace Pickles_Playlist_Editor.Utils
         {
             var run = new Run(v6Laptop);
             if (mode == LaptopLayerMode.None && run.NothingToRemove(Laptop)) return new BoothResult(0, Array.Empty<(string, string)>(), null);
-            if (run.Open() is { } missing) return new BoothResult(0, Array.Empty<(string, string)>(), missing);
+            if (run.Open() is { } missing) return new BoothResult(0, new[] { (v6Laptop.Relative, missing) }, missing);
 
             if (mode == LaptopLayerMode.Animated)
             {
@@ -119,7 +119,7 @@ namespace Pickles_Playlist_Editor.Utils
         {
             var run = new Run(screen);
             if (cells == null && run.NothingToRemove(Screen)) return new BoothResult(0, Array.Empty<(string, string)>(), null);
-            if (run.Open() is { } missing) return new BoothResult(0, Array.Empty<(string, string)>(), missing);
+            if (run.Open() is { } missing) return new BoothResult(0, new[] { (screen.Relative, missing) }, missing);
 
             if (cells != null)
             {
@@ -258,9 +258,9 @@ namespace Pickles_Playlist_Editor.Utils
 
                 // Rebuilding without a layer's picture would silently drop that layer from every file.
                 if (screenRelative == null && Layers.All().Any(a => a.Kind == Screen))
-                    return "The big screen picture is missing from this mod; nothing was changed.";
+                    return "The big screen picture is missing from this mod; no effect was changed.";
                 if (laptopRelative == null && (Layers.LaptopMode != LaptopLayerMode.None || Layers.All().Any(a => a.Kind == Laptop)))
-                    return "The V6 laptop picture is missing from this mod; nothing was changed.";
+                    return "The V6 laptop picture is missing from this mod; no effect was changed.";
                 return null;
             }
 
@@ -399,7 +399,9 @@ namespace Pickles_Playlist_Editor.Utils
             {
                 ours = false;
                 if (full == null || !File.Exists(full)) return null;
-                byte[] current = File.ReadAllBytes(full);
+                byte[] current;
+                try { current = File.ReadAllBytes(full); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new UnreadableException(ex.Message); }
                 string sha = Sha(current);
                 var entry = Find(_state, relative);
                 ours = entry != null && (Same(sha, entry.AppliedSha) || entry.PriorSha != null && Same(sha, entry.PriorSha));
@@ -440,7 +442,8 @@ namespace Pickles_Playlist_Editor.Utils
                         bool ours = false;
                         Start? start;
                         try { start = StartOf(relative, full, quiet: false, out ours); }
-                        catch when (!ours && entry != null)
+                        // An unreadable file may still be ours: its record, and the atlas it names, stay.
+                        catch (Exception ex) when (ex is not UnreadableException && !ours && entry != null)
                         {
                             _state.Remove(entry);
                             throw;
@@ -567,8 +570,13 @@ namespace Pickles_Playlist_Editor.Utils
                     byte[] bytes = File.ReadAllBytes(full);
                     if (AvfxLaptopFeed.ContainsLower(bytes, OurPrefix)) _stuck.Add(bytes);
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    Logger.LogWarn("Could not read {File} to see which atlas it names: {Error}", relative, ex.Message);
+                }
             }
+
+            private sealed class UnreadableException(string message) : IOException(message);
 
             /// <summary>Retired and stale generations no file uses any more: keys, then the file, then the record.</summary>
             public void Cleanup()

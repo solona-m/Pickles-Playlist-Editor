@@ -282,7 +282,7 @@ public class DjBoothEffectsWiringTests
         string root = RuntimeTargetTests.RepoRoot();
         foreach (string dir in new[] { "ui", "Utils" })
             foreach (string file in Directory.GetFiles(Path.Combine(root, dir), "*.cs", SearchOption.AllDirectories))
-                Assert.DoesNotMatch(@"BeforeCollisionCheck\s*=[^=]", File.ReadAllText(file));
+                Assert.DoesNotMatch(@"BeforeCollisionCheck\s*[+\-]?=[^=]", File.ReadAllText(file));
     }
 
     [Fact] // [AC-v6-screen-atlas-4] [AC-v6-screen-atlas-7]
@@ -299,7 +299,9 @@ public class DjBoothEffectsWiringTests
         string apply = Apply;
         int screen = At(apply, "if (card.Key == \"screen\")");
         int caught = At(apply, "Logger.LogWarn(\"Updating the V6 screen animation failed", screen);
-        Assert.True(caught < At(apply, "DjBoothEffects.SetScreen(target, null, null)); }", caught));
+        int removed = At(apply, "var removed = await Task.Run(() => DjBoothEffects.SetScreen(target, null, null));", caught);
+        Assert.True(removed < At(apply, "notes.AddRange(removed.Failures.Select(f => AppStrings.TexturesV6EffectFailed(f.File, f.Error)));", removed));
+        Assert.True(removed < At(apply, "if (removed.Written > 0) await RescanTableAsync(_cards[\"table\"]);", removed));
     }
 
     [Fact] // [EDGE-v6-screen-atlas-43]

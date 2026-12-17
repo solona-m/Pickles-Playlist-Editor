@@ -1068,11 +1068,18 @@ public sealed class DjBoothEffectsTests : IDisposable
     {
         Mini();
         var still = Frames(1)[0];
-        Assert.True(DjTextures.Apply(Screen, still, FitMode.Fill, out _, out string error), error);
-        var result = AnimateScreen(5);
-        Assert.Null(result.Refusal);
-        Assert.Equal(5, DjBoothEffects.Status(Screen).ScreenAnimation!.Value.Frames);
-        DjTextures.Restore(Screen, out _);
+        var screen = Screen;
+        try
+        {
+            Assert.True(DjTextures.Apply(screen, still, FitMode.Fill, out _, out string error), error);
+            var result = AnimateScreen(5);
+            Assert.Null(result.Refusal);
+            Assert.Equal(5, DjBoothEffects.Status(screen).ScreenAnimation!.Value.Frames);
+        }
+        finally
+        {
+            DjTextures.Restore(screen, out _);
+        }
     }
 
     [SkippableFact] // [EDGE-v6-screen-atlas-28] [EDGE-v6-screen-atlas-40]
@@ -1120,5 +1127,60 @@ public sealed class DjBoothEffectsTests : IDisposable
         DjBoothEffects.SetLaptop(Laptop, LaptopLayerMode.None);
 
         Assert.Equal("None", (string)Layers["Laptop"]!["Mode"]!);
+    }
+
+    private void Unmap(string gamePath)
+    {
+        var meta = JObject.Parse(File.ReadAllText(MetaPath));
+        foreach (var files in meta.Descendants().OfType<JProperty>().Where(p => p.Name == "Files").Select(p => p.Value).OfType<JObject>())
+            files.Remove(gamePath);
+        File.WriteAllText(MetaPath, meta.ToString());
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-15]
+    public void PictureMissing_RemovalsReportIt()
+    {
+        Mini();
+        var laptop = Laptop;
+        var screen = Screen;
+        AnimateScreen();
+        DjLaptopFeed.Hide(laptop);
+        string meta = File.ReadAllText(MetaPath);
+
+        // The laptop picture gone: removing the screen would drop the laptop layer, so it is refused and said.
+        Unmap("vfx/dj_display/black_laptop.atex");
+        var before = Snapshot();
+        var removed = DjBoothEffects.SetScreen(screen, null, null);
+        Assert.Contains("laptop picture is missing", removed.Refusal);
+        Assert.Contains(removed.Failures, f => f.Error.Contains("laptop picture is missing"));
+        Assert.Equal(before, Snapshot());
+
+        // The screen picture gone: the facade's restore reports the refusal as a failure.
+        File.WriteAllText(MetaPath, meta);
+        Unmap("vfx/dj_display/custom_screen.atex");
+        before = Snapshot();
+        var feed = DjLaptopFeed.Restore(laptop);
+        Assert.Contains(feed.Failures, f => f.Error.Contains("big screen picture is missing"));
+        Assert.Equal(before, Snapshot());
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-24]
+    public void Reapply_ReadLockedFile_KeepsOldGeneration()
+    {
+        Mini();
+        AnimateScreen(4);
+        string first = (string)Layers["Screen"]!["Live"]!["Relative"]!;
+        using (new FileStream(Path.Combine(_mod, Palma), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var result = AnimateScreen(6);
+            Assert.Contains(result.Failures, f => f.File == Palma);
+        }
+        Assert.True(File.Exists(Path.Combine(_mod, first)));
+        Assert.Contains(Entries.OfType<JObject>(), e => (string)e["Relative"]! == Palma);
+        Assert.Contains(AtlasKeys(), k => k.Value == first);
+
+        AnimateScreen(6);
+        Assert.False(File.Exists(Path.Combine(_mod, first)));
+        Assert.True(Names(Read(Palma), LiveGamePath("screen")!));
     }
 }
