@@ -127,7 +127,7 @@ public sealed class AvfxV6EdgeTests
             new FrameTimeline(new[] { 0, 3 }, 6));
         Assert.Single(AvfxScreenAtlas.ScreenParticles(bytes, screen));
         Assert.Null(AvfxScreenAtlas.Animate(bytes, screen, layer, V6UvMap.ProbeDefault, out string problem));
-        Assert.False(string.IsNullOrEmpty(problem));
+        Assert.Contains("no UV set", problem);
     }
 
     [Fact] // [AC-v6-screen-atlas-9]
