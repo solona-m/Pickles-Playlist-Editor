@@ -236,12 +236,19 @@ public sealed class DjLaptopFeedTests : IDisposable
     [Fact] // [EDGE-v6-laptop-feed-27]
     public void Hide_NeverHidesTheLaptopItself()
     {
-        StreetMod(("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\flat.avfx") }));
+        // No second laptop file anywhere, so only the laptop exclusion keeps its own texture out.
+        Put(VenueLaptop, DjTextureV6Tests.Atex(2048, 2048, TexFormat.Bc7, 20, 30, 40, 255, 9));
+        Put(@"street\busker.avfx", Booth(Desk(33)));
         byte[] flat = Effect(new[] { LaptopGame }, new[] { Model(LaptopQuad) }, (0, 0, "keys"));
         Put(@"street\flat.avfx", flat);
+        Meta(("v6 Street Sessions", "The Busker", new[] { (Desk(33), @"dj displays\desk_33.atex"), (LaptopGame, VenueLaptop) }),
+             ("v6 Street 0001", "Apply", new[] { ("vfx/pickles23.avfx", @"street\busker.avfx") }),
+             ("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\flat.avfx") }));
 
-        DjLaptopFeed.Hide(V6Laptop());
+        var result = DjLaptopFeed.Hide(V6Laptop());
 
+        Assert.Equal(1, result.Written);
+        Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(Read(@"street\busker.avfx"), BoothQuad));
         Assert.Equal(flat, Read(@"street\flat.avfx"));
     }
 
@@ -365,14 +372,19 @@ public sealed class DjLaptopFeedTests : IDisposable
 
     // ---- the real mod ----------------------------------------------------------------------------
 
+    private const int MarkerFiles = 587;
+
     private List<string> CopyStreet()
     {
         var meta = JObject.Parse(File.ReadAllText(Path.Combine(RealV645, "meta.json")));
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { VenueLaptop, WhiteLaptop };
-        foreach (var group in meta["Groups"]!.OfType<JObject>().Where(g => (g["Name"]!.ToString().StartsWith("v6 Street", StringComparison.Ordinal) || g["Name"]!.ToString().StartsWith("v6 Display", StringComparison.Ordinal))))
+        // Every mapped effect the app would parse: the ones naming any dj_display texture.
+        foreach (var group in meta["Groups"]!.OfType<JObject>())
             foreach (var option in group["Options"]!.OfType<JObject>())
                 foreach (var file in (option["Files"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
-                    if (file.Name.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)) files.Add(file.Value.ToString());
+                    if (file.Name.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)
+                        && AvfxLaptopFeed.MayHold(File.ReadAllBytes(Path.Combine(RealV645, file.Value.ToString()))))
+                        files.Add(file.Value.ToString());
         foreach (string rel in files) Put(rel, File.ReadAllBytes(Path.Combine(RealV645, rel)));
         File.Copy(Path.Combine(RealV645, "meta.json"), Path.Combine(_mod, "meta.json"));
         return files.Where(f => f.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)).ToList();
@@ -383,6 +395,7 @@ public sealed class DjLaptopFeedTests : IDisposable
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
         var effects = CopyStreet().Where(f => AvfxLaptopFeed.MayHold(Read(f))).ToList();
+        Assert.Equal(MarkerFiles, effects.Count);
         var before = effects.ToDictionary(f => f, Read);
 
         // The installed mod may already have some feeds off (a picture applied in the app): those are left alone.
@@ -419,7 +432,7 @@ public sealed class DjLaptopFeedTests : IDisposable
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
         var effects = CopyStreet().Select(Read).Where(AvfxLaptopFeed.MayHold).ToList();
-        Assert.True(effects.Count >= 257);
+        Assert.Equal(MarkerFiles, effects.Count);
         Assert.All(effects, b => Assert.Equal(b, AvfxChunk.Parse(b).ToBytes()));
     }
 

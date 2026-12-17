@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace Pickles_Playlist_Editor.Utils.Avfx
 {
     /// <summary>
-    /// The animated desk feed DJ Pickles V6 draws over the laptop screen on Street Sessions booths:
+    /// The animated feed DJ Pickles V6 draws over the laptop screen on its stages and booths:
     /// finding that one quad and hiding it with the alpha curve the table panel already uses in game.
     /// </summary>
     internal static class AvfxLaptopFeed
@@ -19,12 +19,12 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
 
         private static readonly byte[] Marker = "dj_display/"u8.ToArray();
 
-        /// <summary>Cheap pre-check before a parse: does the file name a desk feed texture at all.</summary>
+        /// <summary>Cheap pre-check before a parse: does the file name a dj_display texture at all.</summary>
         public static bool MayHold(byte[] avfx) => ContainsLower(avfx, Marker);
 
         public static bool IsFeedTexture(string gamePath) => FeedTexture.IsMatch(gamePath);
 
-        /// <summary>Particles drawing a covered desk feed texture on the laptop-screen quad.</summary>
+        /// <summary>Particles drawing a covered dj_display texture on the laptop-screen quad.</summary>
         public static IReadOnlyList<int> FeedQuads(byte[] avfx, Func<string, bool> covered)
         {
             try { return FeedQuads(AvfxChunk.Parse(avfx), covered); }
