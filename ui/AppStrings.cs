@@ -320,6 +320,30 @@ namespace Pickles_Playlist_Editor
             string.Format(_r.GetString("SoundPath_Backup"), folder);
         public static string SoundPathKeyOnlyWarning(int count, string oldPath, string newPath) =>
             string.Format(_r.GetString("SoundPath_KeyOnlyWarning"), count, oldPath, newPath);
+        public static string Prog_RepointingSoundPath => _r.GetString("Prog_RepointingSoundPath");
+        public static string SoundPathRepointEmpty => _r.GetString("SoundPath_RepointEmpty");
+        public static string SoundPathRepointHeader(string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointHeader"), saved);
+        public static string SoundPathRepointRow(string name, string paths, int count) =>
+            string.Format(_r.GetString("SoundPath_RepointRow"), name, paths, count);
+        public static string SoundPathRepointOwnsSounds(string name, string paths, int count) =>
+            string.Format(_r.GetString("SoundPath_RepointOwnsSounds"), name, paths, count);
+        public static string SoundPathRepointAnimation(string name, string paths, int count) =>
+            string.Format(_r.GetString("SoundPath_RepointAnimation"), name, paths, count);
+        public static string SoundPathRepointLength(string name, string paths, int count, string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointLength"), name, paths, count, saved);
+        public static string SoundPathRepointButton(string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointButton"), saved);
+        public static string SoundPathRepointConfirmHeader(string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointConfirmHeader"), saved);
+        public static string SoundPathRepointNotSupplied(string mod, string path) =>
+            string.Format(_r.GetString("SoundPath_RepointNotSupplied"), mod, path);
+        public static string SoundPathRepointDone(int effects, string path, string names) =>
+            string.Format(_r.GetString("SoundPath_RepointDone"), effects, path, names);
+        public static string ModCheckListSummaryNone(int found) =>
+            string.Format(_r.GetString("ModCheckList_SummaryNone"), found);
+        public static string ModCheckListSummary(int ticked, int found) =>
+            string.Format(_r.GetString("ModCheckList_Summary"), ticked, found);
 
         public static string ErrorAddingSongs(string msg) => string.Format(_r.GetString("Dlg_ErrorAddingSongs"), msg);
         public static string ErrorDeletion(string msg) => string.Format(_r.GetString("Dlg_ErrorDeletion"), msg);

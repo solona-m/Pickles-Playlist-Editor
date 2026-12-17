@@ -785,4 +785,21 @@ Do you want to proceed?</value></data>
   <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID no longer accepts this version of the app. Update the app to look up artists.</value></data>
   <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID refused the lookup (error {0}). Update the app to look up artists.</value></data>
   <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID can't be reached, so nothing was renamed. Check the connection and try again later; the songs looked up so far are remembered.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Other effect mods</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effect packs are often a separate mod from the songs, and a newly installed one may still ask for a stock path. Search for your effects pack's name, tick it, and point it at this mod's path.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Search by mod name or path</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>No mods match.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>These mods' effects ask for a different path than {0}. Tick the ones that are yours:</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>No other mod's effects ask for a stock DJ path.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s) — redirects sound files of its own, so it is left alone</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s) — its animation files name that path, so it cannot be changed safely</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s) — too different in length from {3} to patch safely</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Point ticked mods at {0}</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>Point the effects in these mods at {0}?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Warning: {0} has no songs on {1}, so these effects will play nothing until it does.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} effect file(s) now ask for {1}: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Updating effect mods...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Choose mods ({0} found)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} of {1} ticked</value></data>
 </root>

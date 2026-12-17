@@ -785,4 +785,21 @@ Voulez-vous continuer ?</value></data>
   <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID n'accepte plus cette version de l'application. Mettez l'application à jour pour rechercher les artistes.</value></data>
   <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID a refusé la recherche (erreur {0}). Mettez l'application à jour pour rechercher les artistes.</value></data>
   <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID est injoignable, rien n'a donc été renommé. Vérifiez la connexion et réessayez plus tard ; les morceaux déjà recherchés sont mémorisés.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Autres mods d'effets</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Les packs d'effets sont souvent un mod séparé des chansons, et un pack fraîchement installé peut encore demander un chemin d'origine. Cherche le nom de ton pack d'effets, coche-le et redirige-le vers le chemin de ce mod.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Rechercher par nom de mod ou chemin</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Aucun mod ne correspond.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Les effets de ces mods demandent un autre chemin que {0}. Coche ceux qui sont à toi :</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Les effets d'aucun autre mod ne demandent un chemin DJ d'origine.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — demande {1} — {2} fichier(s) d'effets</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — demande {1} — {2} fichier(s) d'effets — redirige ses propres fichiers son, il est donc laissé tel quel</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — demande {1} — {2} fichier(s) d'effets — ses fichiers d'animation nomment ce chemin, il ne peut donc pas être modifié sans risque</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — demande {1} — {2} fichier(s) d'effets — longueur trop différente de {3} pour être modifié sans risque</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Rediriger les mods cochés vers {0}</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>Rediriger les effets de ces mods vers {0} ?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Attention : {0} n'a aucune chanson sur {1}, ces effets ne joueront donc rien tant qu'il n'en aura pas.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} fichier(s) d'effets demandent maintenant {1} : {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Mise à jour des mods d'effets...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Choisir des mods ({0} trouvés)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} sur {1} cochés</value></data>
 </root>

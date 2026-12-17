@@ -100,9 +100,15 @@ namespace Pickles_Playlist_Editor.Utils
 
         /// <summary>Every Sound field in <paramref name="bytes"/>, whatever it names. Never throws.</summary>
         public static List<string> RequestedSounds(byte[] bytes) =>
-            Scan(bytes, null)
-                .Select(r => Normalize(Encoding.ASCII.GetString(bytes, r.PathOffset, r.PathLength)))
+            RequestedSoundRefs(bytes)
+                .Select(r => r.Path)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+        /// <summary>Every Sound field with the path it names, in one pass. Never throws.</summary>
+        public static List<(SoundRef Ref, string Path)> RequestedSoundRefs(byte[] bytes) =>
+            Scan(bytes, null)
+                .Select(r => (r, Normalize(Encoding.ASCII.GetString(bytes, r.PathOffset, r.PathLength))))
                 .ToList();
 
         private static List<SoundRef> Scan(byte[] bytes, string? wanted)
@@ -165,11 +171,13 @@ namespace Pickles_Playlist_Editor.Utils
             if (bytes == null || literal.Length == 0)
                 return offsets;
 
-            for (int i = 0; i + literal.Length <= bytes.Length; i++)
+            // Steps one byte past each hit, so overlapping matches are still found.
+            for (int i = 0; i + literal.Length <= bytes.Length;)
             {
-                int j = 0;
-                while (j < literal.Length && bytes[i + j] == literal[j]) j++;
-                if (j == literal.Length) offsets.Add(i);
+                int hit = bytes.AsSpan(i).IndexOf(literal);
+                if (hit < 0) break;
+                offsets.Add(i + hit);
+                i += hit + 1;
             }
             return offsets;
         }

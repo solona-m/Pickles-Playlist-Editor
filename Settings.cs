@@ -165,6 +165,12 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        /// <summary>The DJ music paths the known base mods ship with, in first-seen order.</summary>
+        internal static IReadOnlyList<string> StockBaselineScdKeys { get; } = s_defaultBaselineScdKey.Values
+            .Select(PenumbraMeta.NormalizeScdKey)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         public static string BaselineScdKey
         {
             get
