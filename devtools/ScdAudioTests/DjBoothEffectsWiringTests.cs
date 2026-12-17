@@ -101,6 +101,17 @@ public class DjBoothEffectsWiringTests
         });
     }
 
+    [Fact] // [AC-v6-screen-atlas-5]
+    public void TexAtlas_FitCells_NarrowFrameCropsFirst()
+    {
+        var grid = AtlasGrids.For(AtlasGrids.Screen, 2)!;
+        var frame = new BgraImage(1, 2048);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var cell = TexAtlas.FitCells(new[] { frame }, grid, FitMode.Fill).Single();
+        Assert.Equal((grid.CellWidth, grid.CellHeight), (cell.Width, cell.Height));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"{watch.Elapsed}");
+    }
+
     [Fact] // [AC-v6-screen-atlas-6] [EDGE-v6-screen-atlas-21]
     public void Wiring_StillReplacesAnimation()
     {

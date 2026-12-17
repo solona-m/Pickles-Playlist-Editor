@@ -205,6 +205,7 @@ namespace Pickles_Playlist_Editor.Utils
             private List<byte[]> _keepOut = new();
             private readonly List<byte[]> _stuck = new();
             private readonly HashSet<string> _unread = new(StringComparer.OrdinalIgnoreCase);
+            private HashSet<string> _startCopies = new(StringComparer.OrdinalIgnoreCase);
             private int _written;
 
             public Layers Layers { get; private set; } = new();
@@ -234,6 +235,7 @@ namespace Pickles_Playlist_Editor.Utils
             public string? Open()
             {
                 _state = ReadForWrite(_folder);
+                _startCopies = new HashSet<string>(_state.Select(e => e.OriginalSha), StringComparer.OrdinalIgnoreCase);
                 var read = ReadLayers(_folder, _root, out var layersRead);
                 if (layersRead == StateRead.Locked) throw new IOException("The V6 booth layer record could not be read.");
                 if (layersRead == StateRead.Garbled)
@@ -642,7 +644,7 @@ namespace Pickles_Playlist_Editor.Utils
                 for (int i = 0; i < _state.Count; i++)
                     // An unread file may still hold the prior bytes of a write that never finished.
                     if (_state[i].PriorSha != null && !_unread.Contains(ModPath.Key(_state[i].Relative))) _state[i] = With(_state[i], _state[i].AppliedSha, null, _state[i].Laptop, _state[i].LaptopGen, _state[i].ScreenGen);
-                FinishState(_folder, _state);
+                FinishState(_folder, _state, _startCopies);
                 try
                 {
                     if (Directory.Exists(_folder)) WriteLayers(_folder, Layers);
@@ -718,8 +720,11 @@ namespace Pickles_Playlist_Editor.Utils
         // Dirty: read, but a record that does not look like ours was dropped.
         private enum StateRead { Ok, Dirty, Garbled, Locked }
 
-        /// <summary>Writes the state and drops pristine copies no entry needs any more.</summary>
-        private static void FinishState(string folder, List<Entry> state)
+        /// <summary>
+        /// Writes the state and drops the pristine copies of records this run started with and no
+        /// longer needs. A copy no record names may be the only shipped copy of a file: it stays.
+        /// </summary>
+        private static void FinishState(string folder, List<Entry> state, HashSet<string> started)
         {
             try
             {
@@ -732,7 +737,8 @@ namespace Pickles_Playlist_Editor.Utils
                 foreach (string file in Directory.GetFiles(pristine, "*.avfx"))
                 {
                     string name = Path.GetFileName(file);
-                    if (Hash.IsMatch(Path.GetFileNameWithoutExtension(name)) && !keep.Contains(name)) File.Delete(file);
+                    string sha = Path.GetFileNameWithoutExtension(name);
+                    if (Hash.IsMatch(sha) && started.Contains(sha) && !keep.Contains(name)) File.Delete(file);
                 }
             }
             catch (Exception ex)

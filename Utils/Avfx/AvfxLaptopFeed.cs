@@ -20,6 +20,8 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
         public const string NoLaptopParticle = "No particle draws the laptop.";
 
         private const double HalfWidth = 0.153, Bottom = 0.05, Top = 0.122, Depth = -0.108, Tolerance = 0.003;
+        // Toward the keyboard side, so the quad never shares the lid face's depth (they flicker).
+        internal const double Lift = 0.002;
 
         /// <summary>The shipped feed quad.</summary>
         public static readonly LaptopQuadShape FeedQuad = new(-HalfWidth, HalfWidth, Bottom, Top, Depth);
@@ -198,7 +200,7 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
                 double x = (double)BitConverter.ToHalf(v, 0), y = (double)BitConverter.ToHalf(v, 2);
                 BitConverter.GetBytes((Half)(x < midX ? shape.Left : shape.Right)).CopyTo(v, 0);
                 BitConverter.GetBytes((Half)(y < midY ? shape.Bottom : shape.Top)).CopyTo(v, 2);
-                BitConverter.GetBytes((Half)shape.Depth).CopyTo(v, 4);
+                BitConverter.GetBytes((Half)(shape.Depth + Lift)).CopyTo(v, 4);
             }
         }
 

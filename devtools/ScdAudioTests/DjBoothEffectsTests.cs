@@ -76,7 +76,7 @@ public sealed class DjBoothEffectsTests : IDisposable
     }
 
     /// <summary>The shipped bytes: the installed mod may already carry this app's edits, so those come from its backup.</summary>
-    private static byte[] Shipped(string rel)
+    internal static byte[] Shipped(string rel)
     {
         byte[] bytes = File.ReadAllBytes(Path.Combine(RealV645, rel));
         string folder = DjBoothEffects.StateFolderFor(Path.GetFileName(RealV645));
@@ -394,7 +394,10 @@ public sealed class DjBoothEffectsTests : IDisposable
                 var ys = model.Vertices.Select(v => BitConverter.ToHalf(v, 2)).Distinct().OrderBy(y => y).ToList();
                 Assert.Equal(new[] { (Half)(double)reshape["Left"]!, (Half)(double)reshape["Right"]! }, xs);
                 Assert.Equal(new[] { (Half)(double)reshape["Bottom"]!, (Half)(double)reshape["Top"]! }, ys);
-                Assert.All(model.Vertices, v => Assert.Equal((Half)(double)reshape["Depth"]!, BitConverter.ToHalf(v, 4)));
+                // Drawn just in front of the lid face, never on it (the two would fight for depth).
+                var lifted = (Half)((double)reshape["Depth"]! + AvfxLaptopFeed.Lift);
+                Assert.All(model.Vertices, v => Assert.Equal(lifted, BitConverter.ToHalf(v, 4)));
+                Assert.True((double)lifted > (double)reshape["Depth"]! + 0.001);
             }
         }
         var expected = AvfxLaptopFeed.ReshapeFor(Effects.Select(r => (r, Shipped(r))), new[] { "vfx/dj_display/black_laptop.atex" },
@@ -487,6 +490,24 @@ public sealed class DjBoothEffectsTests : IDisposable
         Assert.Empty(AtlasKeys());
         Assert.True(JToken.DeepEquals(JObject.Parse(Encoding(meta)), JObject.Parse(Encoding(File.ReadAllBytes(MetaPath)))));
         Assert.Empty(Entries);
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-29]
+    public void StateLost_KeepsEveryBackup()
+    {
+        Mini();
+        AnimateScreen();
+        AnimateLaptop();
+        string pristine = Path.Combine(Folder, "pristine");
+        var copies = Directory.GetFiles(pristine).Select(Path.GetFileName).OrderBy(n => n).ToList();
+        Assert.NotEmpty(copies);
+
+        File.Delete(Path.Combine(Folder, "state.json"));
+        DjLaptopFeed.Restore(Laptop);
+        DjBoothEffects.SetScreen(Screen, null, null);
+
+        // The files can no longer be proven ours; their only shipped copies must survive.
+        Assert.Equal(copies, Directory.GetFiles(pristine).Select(Path.GetFileName).OrderBy(n => n).ToList());
     }
 
     private static string Encoding(byte[] b) => System.Text.Encoding.UTF8.GetString(b).TrimStart('\uFEFF');

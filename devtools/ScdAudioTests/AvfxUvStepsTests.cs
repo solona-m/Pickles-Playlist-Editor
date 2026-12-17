@@ -74,7 +74,7 @@ public sealed class AvfxUvStepsTests
         int particles = 0;
         foreach (string rel in MappedEffects())
         {
-            byte[] bytes = File.ReadAllBytes(Path.Combine(RealV645, rel));
+            byte[] bytes = DjBoothEffectsTests.Shipped(rel);
             var root = AvfxChunk.Parse(bytes);
             Assert.True(root.ToBytes().AsSpan().SequenceEqual(bytes), rel);
             foreach (var p in root.All("Ptcl"))
@@ -104,7 +104,7 @@ public sealed class AvfxUvStepsTests
     public void Laptop_ScreenRect_V645()
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
-        var shape = AvfxLaptopFeed.ScreenRect(File.ReadAllBytes(Path.Combine(RealV645, Street01)), LaptopPath,
+        var shape = AvfxLaptopFeed.ScreenRect(DjBoothEffectsTests.Shipped(Street01), LaptopPath,
             new TexRect(1108, 840, 816, 460), 2048, out string why);
         Assert.True(shape != null, why);
         Assert.Equal("H+0.5", why);
@@ -119,7 +119,7 @@ public sealed class AvfxUvStepsTests
     public void Laptop_Animate_RetargetsFeedQuad()
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
-        byte[] before = File.ReadAllBytes(Path.Combine(RealV645, Street01));
+        byte[] before = DjBoothEffectsTests.Shipped(Street01);
         var layer = new AtlasLayer("vfx/ppe_v6_atlas/0badf00d_1_laptop.atex", AtlasGrids.For(AtlasGrids.Laptop, 9)!, Timeline(9));
         byte[] after = AvfxLaptopFeed.Animate(before, Covered, layer, V6UvMap.Pinned, null, out string problem)!;
         Assert.True(after != null, problem);
@@ -164,7 +164,7 @@ public sealed class AvfxUvStepsTests
     public void Laptop_Animate_Reshape()
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
-        byte[] before = File.ReadAllBytes(Path.Combine(RealV645, Street01));
+        byte[] before = DjBoothEffectsTests.Shipped(Street01);
         var shape = new LaptopQuadShape(-0.15, 0.15, 0.03, 0.2, -0.108);
         var layer = new AtlasLayer("vfx/ppe_v6_atlas/0badf00d_1_laptop.atex", AtlasGrids.For(AtlasGrids.Laptop, 9)!, Timeline(9));
         byte[] after = AvfxLaptopFeed.Animate(before, Covered, layer, V6UvMap.Pinned, shape, out string problem)!;
@@ -204,7 +204,7 @@ public sealed class AvfxUvStepsTests
         foreach (string rel in MappedEffects().Where(r => r.StartsWith(@"sizing\desk", StringComparison.OrdinalIgnoreCase)))
         {
             if (flat > 0 && curved > 0) break;
-            byte[] before = File.ReadAllBytes(Path.Combine(RealV645, rel));
+            byte[] before = DjBoothEffectsTests.Shipped(rel);
             var screens = AvfxScreenAtlas.ScreenParticles(before, Screen);
             if (screens.Count == 0) continue;
             byte[] after = AvfxScreenAtlas.Animate(before, Screen, layer, V6UvMap.Pinned, out string problem)!;
@@ -233,8 +233,8 @@ public sealed class AvfxUvStepsTests
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
         string rel = MappedEffects().First(r => r.StartsWith(@"sizing\desk", StringComparison.OrdinalIgnoreCase)
-            && AvfxScreenAtlas.ScreenParticles(File.ReadAllBytes(Path.Combine(RealV645, r)), Screen).Count > 0);
-        byte[] bytes = File.ReadAllBytes(Path.Combine(RealV645, rel));
+            && AvfxScreenAtlas.ScreenParticles(DjBoothEffectsTests.Shipped(r), Screen).Count > 0);
+        byte[] bytes = DjBoothEffectsTests.Shipped(rel);
         var layer = new AtlasLayer("vfx/ppe_v6_atlas/0badf00d_1_screen.atex", AtlasGrids.For(AtlasGrids.Screen, 2)!, Timeline(2));
         int screen = AvfxScreenAtlas.ScreenParticles(bytes, Screen)[0];
 
