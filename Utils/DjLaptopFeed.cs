@@ -68,7 +68,7 @@ namespace Pickles_Playlist_Editor.Utils
                     string sha = Sha(bytes);
                     if (entry != null && Same(sha, entry.AppliedSha))
                     {
-                        if (Rehide(folder, full, entry, state, covered)) written++;
+                        if (candidate && Rehide(folder, full, relative, entry, state, covered, failures)) written++;
                         continue;
                     }
                     if (!candidate) continue;
@@ -230,21 +230,41 @@ namespace Pickles_Playlist_Editor.Utils
         /// A file this app hid with an older recipe is hidden again from its pristine copy, so a
         /// better hide reaches files applied before it.
         /// </summary>
-        private static bool Rehide(string folder, string full, Entry entry, List<Entry> state, Func<string, bool> covered)
+        private static bool Rehide(string folder, string full, string relative, Entry entry, List<Entry> state,
+            Func<string, bool> covered, List<(string, string)> failures)
         {
             string path = PristinePath(folder, entry.OriginalSha);
-            if (!File.Exists(path)) return false;
-            byte[] pristine = File.ReadAllBytes(path);
-            if (!Same(Sha(pristine), entry.OriginalSha)) return false;
-            byte[]? hidden = AvfxLaptopFeed.Hide(pristine, covered, out _);
-            if (hidden == null) return false;
+            byte[]? pristine = File.Exists(path) ? File.ReadAllBytes(path) : null;
+            if (pristine == null || !Same(Sha(pristine), entry.OriginalSha))
+            {
+                Logger.LogWarn("Could not update the laptop feed in {File}: its backup is missing or damaged.", relative);
+                failures.Add((relative, "The backup of this effect is missing or damaged."));
+                return false;
+            }
+            byte[]? hidden = AvfxLaptopFeed.Hide(pristine, covered, out string problem);
+            if (hidden == null)
+            {
+                Logger.LogInfo("Left {File} as it is: {Problem}", relative, problem);
+                return false;
+            }
             string applied = Sha(hidden);
             if (Same(applied, entry.AppliedSha)) return false;
 
-            // Record the new result before writing, as a first hide does.
-            state[state.IndexOf(entry)] = new Entry { Relative = entry.Relative, OriginalSha = entry.OriginalSha, AppliedSha = applied };
+            // Record the new result before writing, as a first hide does; a failed write puts the old record back.
+            int at = state.IndexOf(entry);
+            state[at] = new Entry { Relative = entry.Relative, OriginalSha = entry.OriginalSha, AppliedSha = applied };
             WriteState(folder, state);
-            PenumbraMeta.AtomicWrite(full, hidden);
+            try
+            {
+                PenumbraMeta.AtomicWrite(full, hidden);
+            }
+            catch
+            {
+                state[at] = entry;
+                WriteState(folder, state);
+                throw;
+            }
+            Logger.LogInfo("Updated the laptop feed switch-off in {File}.", relative);
             return true;
         }
 

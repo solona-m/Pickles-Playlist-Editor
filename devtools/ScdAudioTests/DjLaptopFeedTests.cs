@@ -397,6 +397,26 @@ public sealed class DjLaptopFeedTests : IDisposable
 
     private const int MarkerFiles = 587;
 
+    /// <summary>
+    /// The installed mod may have feeds this app already switched off: read-only, its own backups give
+    /// back the shipped bytes, so the real tests always start from Pickles' files.
+    /// </summary>
+    private void PutShippedBytes()
+    {
+        string folder = Path.Combine(Playlist.BackupDir, "textures",
+            PenumbraMeta.SnapshotFolderNameForMod(Path.GetFileName(RealV645)), "laptop-feed");
+        string state = Path.Combine(folder, "state.json");
+        if (!File.Exists(state)) return;
+        foreach (var entry in ((JArray)JObject.Parse(File.ReadAllText(state))["Files"]!).OfType<JObject>())
+        {
+            string rel = entry["Relative"]!.ToString(), copy = Path.Combine(_mod, rel);
+            string pristine = Path.Combine(folder, "pristine", entry["OriginalSha"]!.ToString().ToUpperInvariant() + ".avfx");
+            if (!File.Exists(copy) || !File.Exists(pristine)) continue;
+            byte[] shipped = File.ReadAllBytes(pristine);
+            if (Sha(shipped).Equals(entry["OriginalSha"]!.ToString(), StringComparison.OrdinalIgnoreCase)) File.WriteAllBytes(copy, shipped);
+        }
+    }
+
     private List<string> CopyStreet()
     {
         var meta = JObject.Parse(File.ReadAllText(Path.Combine(RealV645, "meta.json")));
@@ -410,6 +430,7 @@ public sealed class DjLaptopFeedTests : IDisposable
                         files.Add(file.Value.ToString());
         foreach (string rel in files) Put(rel, File.ReadAllBytes(Path.Combine(RealV645, rel)));
         File.Copy(Path.Combine(RealV645, "meta.json"), Path.Combine(_mod, "meta.json"));
+        PutShippedBytes();
         return files.Where(f => f.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
@@ -423,6 +444,9 @@ public sealed class DjLaptopFeedTests : IDisposable
 
         // The installed mod may already have some feeds off (a picture applied in the app): those are left alone.
         int already = effects.Count(f => AvfxLaptopFeed.IsHidden(before[f], _ => true));
+        // With this app's backups on the machine, the copy is Pickles' shipped files again.
+        if (File.Exists(Path.Combine(Playlist.BackupDir, "textures", PenumbraMeta.SnapshotFolderNameForMod(Path.GetFileName(RealV645)), "laptop-feed", "state.json")))
+            Assert.Equal(0, already);
         var target = V6Laptop();
         var result = DjLaptopFeed.Hide(target);
         Assert.Empty(result.Failures);
@@ -617,13 +641,7 @@ public sealed class DjLaptopFeedTests : IDisposable
         byte[] current = Read(@"street\busker.avfx");
 
         // What an earlier build wrote: zero alpha only, the item still on.
-        var old = AvfxChunk.Parse(pristine);
-        AvfxTableAnimation.SetAlpha(old.All("Ptcl").ElementAt(BoothQuad), AvfxTableAnimation.HiddenKeys(), false);
-        byte[] alphaOnly = old.ToBytes();
-        Put(@"street\busker.avfx", alphaOnly);
-        var state = JObject.Parse(File.ReadAllText(State));
-        state["Files"]![0]!["AppliedSha"] = Sha(alphaOnly);
-        File.WriteAllText(State, state.ToString());
+        AlphaOnlyHide(pristine);
         Assert.Equal(1, DjLaptopFeed.HiddenCount(target));
 
         var again = DjLaptopFeed.Hide(target);
@@ -635,6 +653,59 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.Equal(1, DjLaptopFeed.Restore(target).Written);
         Assert.Equal(pristine, Read(@"street\busker.avfx"));
     }
+
+    private void AlphaOnlyHide(byte[] pristine)
+    {
+        var old = AvfxChunk.Parse(pristine);
+        AvfxTableAnimation.SetAlpha(old.All("Ptcl").ElementAt(BoothQuad), AvfxTableAnimation.HiddenKeys(), false);
+        byte[] alphaOnly = old.ToBytes();
+        Put(@"street\busker.avfx", alphaOnly);
+        var state = JObject.Parse(File.ReadAllText(State));
+        state["Files"]![0]!["AppliedSha"] = Sha(alphaOnly);
+        File.WriteAllText(State, state.ToString());
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-30]
+    public void Rehide_FailedWriteKeepsTheOldRecord()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        byte[] pristine = Read(@"street\busker.avfx");
+        DjLaptopFeed.Hide(target);
+        AlphaOnlyHide(pristine);
+        string before = File.ReadAllText(State);
+
+        string path = Path.Combine(_mod, @"street\busker.avfx");
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var result = DjLaptopFeed.Hide(target);
+            Assert.Single(result.Failures);
+        }
+
+        Assert.Equal(JObject.Parse(before).ToString(), JObject.Parse(File.ReadAllText(State)).ToString());
+        Assert.Equal(1, DjLaptopFeed.HiddenCount(target));
+        Assert.Equal(1, DjLaptopFeed.Restore(target).Written);
+        Assert.Equal(pristine, Read(@"street\busker.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-31]
+    public void Rehide_MissingBackupIsAFailure()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        AlphaOnlyHide(PristineOf());
+        byte[] alphaOnly = Read(@"street\busker.avfx");
+        foreach (string f in Directory.GetFiles(Pristine)) File.Delete(f);
+
+        var result = DjLaptopFeed.Hide(target);
+
+        var failure = Assert.Single(result.Failures);
+        Assert.Contains("busker", failure.File, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(alphaOnly, Read(@"street\busker.avfx"));
+    }
+
+    private byte[] PristineOf() => File.ReadAllBytes(Assert.Single(Directory.GetFiles(Pristine)));
 
     [Fact] // [EDGE-v6-laptop-feed-7]
     public void Hide_RefusesNonRoundTrip()
