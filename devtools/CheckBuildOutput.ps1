@@ -95,6 +95,13 @@ Check 'ffmpeg.exe' (Test-Path $ff)
 Check 'ffmpeg.exe x64' ((Test-Path $ff) -and (Get-PeKind $ff) -eq 'x64')
 Check 'ffmpeg.exe matches tracked essentials' ((Test-Path $ff) -and (Get-FileHash $ff).Hash -eq (Get-FileHash (Join-Path $repo 'ffmpeg.exe')).Hash)
 Check 'licenses\FFmpeg-GPL-3.0.txt' (Test-Path (Join-Path $Dir 'licenses\FFmpeg-GPL-3.0.txt'))
+
+# Look up artists fingerprints with the tracked Chromaprint fpcalc 1.6.2, unmodified.
+$fp = Join-Path $Dir 'fpcalc.exe'
+Check 'fpcalc.exe' (Test-Path $fp)
+Check 'fpcalc.exe x64' ((Test-Path $fp) -and (Get-PeKind $fp) -eq 'x64')
+Check 'fpcalc.exe is the pinned 1.6.2 build' ((Test-Path $fp) -and (Get-FileHash $fp).Hash -eq '1FFF0E00387AE96EB461F9913511E3ADFD4F634CF80C67C761FC88F69027251E')
+Check 'licenses\Chromaprint-LICENSE.txt' (Test-Path (Join-Path $Dir 'licenses\Chromaprint-LICENSE.txt'))
 Check 'no model files in payload' (@(Get-ChildItem $Dir -Recurse -File -Include *.onnx, *.onnx.data).Count -eq 0)
 
 # ONNX Runtime comes with the Windows App SDK (Windows ML): exactly one copy, x64, with its licence terms.

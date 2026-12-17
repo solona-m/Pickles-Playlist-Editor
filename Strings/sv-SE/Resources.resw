@@ -753,4 +753,34 @@ Vill du fortsätta?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>De ursprungliga låtfilerna är säkerhetskopierade i {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>För att ångra: kopiera innehållet i den daterade mappen tillbaka över modmappen innan du flyttar eller byter namn på spellistor.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Stoppades i förtid: modmappen ändrades eller appen stängs.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Slå upp artister…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Slå upp artister</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Slå upp artister, Byt namn från taggar eller Fyll i taggar från mapp körs redan. Försök igen när det är klart.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>Den här kopian av appen byggdes utan AcoustID-nyckel och kan därför inte slå upp artister. Installera en släppt version för att använda det.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, som skapar ljudfingeravtrycken, saknas i appens mapp. Installera om appen för att slå upp artister.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>Ingen av de här låtarna behöver en artist: deras namn slutar redan på " - Artist", deras filer har redan en artisttagg, eller så saknar de en användbar titel.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Slå upp artister online?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>För att hitta artister gör appen ett ljudfingeravtryck av varje låt som bara har en titel och skickar det, med låtens längd, till AcoustID (acoustid.org). Själva ljudet, låtnamn och filer skickas inte. En låt får bara en artist när både fingeravtrycket och titeln stämmer med en inspelning. När du fortsätter frågas det inte igen.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Fortsätt</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Slår upp låt {0} av {1}…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} av {1} låtar får namnet "Titel - Artist", hittade via ljudfingeravtryck. Titlar, BPM, tonart, energi och längd finns kvar i namnen.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Byt namn och spara artisten i låtarna" skriver också artisten i låtfilerna, utan omkodning. Filerna ändras, så synkverktyg laddar upp dem igen. Originalen säkerhetskopieras först till {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Byt namn och spara artisten i låtarna</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>Inga artister hittades för de här låtarna, så inget ändrades.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} av {1} låtar fick nytt namn.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>Listan över namnbyten är sparad i {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} är mashups och slogs inte upp.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} nämner redan artisten i titeln och behöll sina namn.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} matchade en artistangivelse som inte går att använda i ett namn.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} matchade mer än en artist och behöll sina namn.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} matchade inspelningar med en annan titel och behöll sina namn.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} hittades inte.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} kunde inte få något fingeravtryck.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} kunde inte slås upp.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} saknar en användbar titel och slogs inte upp.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Avbrutet. Inget bytte namn. Låtarna som slagits upp hittills kommer ihåg, så nästa körning går snabbare.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID godtar inte längre den här versionen av appen. Uppdatera appen för att slå upp artister.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID avvisade uppslagningen (fel {0}). Uppdatera appen för att slå upp artister.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID går inte att nå, så inget bytte namn. Kontrollera anslutningen och försök igen senare; låtarna som slagits upp hittills kommer ihåg.</value></data>
 </root>

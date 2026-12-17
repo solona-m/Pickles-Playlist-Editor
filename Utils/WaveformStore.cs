@@ -94,6 +94,15 @@ namespace Pickles_Playlist_Editor.Utils
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return null; }
         }
 
+        /// <summary>The song's SHA-256, from the session cache or read now. I/O errors propagate.</summary>
+        internal string HashOf(string full, CancellationToken ct)
+        {
+            var fi = new FileInfo(full);
+            if (!fi.Exists) throw new FileNotFoundException(null, full);
+            string key = AiScoreCache.Key(full);
+            return CachedHash(key, fi) ?? HashFile(full, key, fi, ct);
+        }
+
         /// <summary>For planning: true when nothing is left to do for this file this session. Reads no song bytes.</summary>
         public bool IsSettled(string full)
         {

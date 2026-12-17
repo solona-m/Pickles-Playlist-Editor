@@ -753,4 +753,34 @@ Möchtest du fortfahren?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>Die originalen Songdateien sind gesichert in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Zum Rückgängigmachen den Inhalt des datierten Ordners zurück über den Mod-Ordner kopieren, bevor Playlists verschoben oder umbenannt werden.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vorzeitig beendet: Der Mod-Ordner hat sich geändert oder die App wird geschlossen.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Interpreten nachschlagen…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Interpreten nachschlagen</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Interpreten nachschlagen, Aus Tags umbenennen oder Tags aus Ordner ergänzen läuft bereits. Versuche es erneut, wenn es fertig ist.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>Diese Kopie der App wurde ohne AcoustID-Schlüssel erstellt und kann deshalb keine Interpreten nachschlagen. Installiere eine veröffentlichte Version, um es zu nutzen.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, das die Audio-Fingerabdrücke erstellt, fehlt im App-Ordner. Installiere die App neu, um Interpreten nachzuschlagen.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>Keiner dieser Songs braucht einen Interpreten: Ihre Namen enden schon auf " - Interpret", ihre Dateien haben schon einen Interpreten-Tag, oder sie haben keinen brauchbaren Titel.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Interpreten online nachschlagen?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>Um Interpreten zu finden, erstellt die App von jedem Song, der nur einen Titel hat, einen Audio-Fingerabdruck und schickt ihn mit der Länge des Songs an AcoustID (acoustid.org). Der Ton selbst, Songnamen und Dateien werden nicht gesendet. Ein Song bekommt nur dann einen Interpreten, wenn Fingerabdruck und Titel zu einer Aufnahme passen. Nach dem Fortfahren wird nicht mehr gefragt.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Fortfahren</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Song {0} von {1} wird nachgeschlagen…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} von {1} Songs werden in "Titel - Interpret" umbenannt, gefunden per Audio-Fingerabdruck. Titel, BPM, Tonart, Energie und Länge bleiben in den Namen.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Umbenennen und Interpreten in die Songs speichern" schreibt den Interpreten auch in die Songdateien, ohne neu zu kodieren. Diese Dateien ändern sich, also laden Sync-Tools sie erneut hoch. Die Originale werden vorher gesichert in {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Umbenennen und Interpreten in die Songs speichern</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>Für diese Songs wurden keine Interpreten gefunden, es hat sich nichts geändert.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} von {1} Songs umbenannt.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>Die Liste der Umbenennungen ist gespeichert in {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} sind Mashups und wurden nicht nachgeschlagen.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} nennen den Interpreten schon im Titel und behalten ihre Namen.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} passten zu einer Interpretenangabe, die in einem Namen nicht verwendbar ist.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} passten zu mehr als einem Interpreten und behalten ihre Namen.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} passten zu Aufnahmen mit anderem Titel und behalten ihre Namen.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} wurden nicht gefunden.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} konnten keinen Fingerabdruck bekommen.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} konnten nicht nachgeschlagen werden.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} haben keinen brauchbaren Titel und wurden nicht nachgeschlagen.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Abgebrochen. Nichts wurde umbenannt. Die bisher nachgeschlagenen Songs werden gemerkt, der nächste Lauf geht also schneller.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID akzeptiert diese Version der App nicht mehr. Aktualisiere die App, um Interpreten nachzuschlagen.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID hat die Anfrage abgelehnt (Fehler {0}). Aktualisiere die App, um Interpreten nachzuschlagen.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID ist nicht erreichbar, deshalb wurde nichts umbenannt. Prüfe die Verbindung und versuche es später erneut; die bisher nachgeschlagenen Songs werden gemerkt.</value></data>
 </root>

@@ -266,6 +266,13 @@ namespace Pickles_Playlist_Editor
             set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("AiScoreIntroAnswered", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
         }
 
+        /// <summary>Look up artists: the user agreed to send fingerprints to AcoustID. A "no" isn't kept, so it asks again.</summary>
+        public static bool ArtistLookupConsented
+        {
+            get { try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("ArtistLookupConsented"), false); } catch { return false; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("ArtistLookupConsented", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
         /// <summary>Add to blend filters the library to compatible songs. Default on.</summary>
         public static bool BlendFilterOnAdd
         {

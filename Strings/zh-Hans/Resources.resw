@@ -753,4 +753,34 @@
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>原始歌曲文件已备份到 {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>如需撤销，请在移动或重命名播放列表之前，把带日期的文件夹内容复制回模组文件夹。</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>已提前停止：模组文件夹已更改或应用正在关闭。</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>查找艺术家…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>查找艺术家</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>查找艺术家、按标签重命名或从文件夹补全标签正在运行。请等它完成后再试。</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>此版本的应用在构建时没有 AcoustID 密钥，因此无法查找艺术家。请安装正式发布的版本来使用此功能。</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>应用文件夹中缺少用于生成音频指纹的 fpcalc.exe。请重新安装应用以查找艺术家。</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>这些歌曲都不需要艺术家：名称已以" - 艺术家"结尾、文件已有艺术家标签，或没有可用的标题。</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>在线查找艺术家？</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>为查找艺术家，应用会为每首只有标题的歌曲生成音频指纹，并连同歌曲时长发送给 AcoustID (acoustid.org)。不会发送音频本身、歌曲名称或文件。只有当指纹和标题都与某个录音匹配时，歌曲才会获得艺术家。继续后将不再询问。</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>继续</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>正在查找第 {0} 首，共 {1} 首…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{1} 首歌曲中的 {0} 首将按音频指纹匹配重命名为"标题 - 艺术家"。标题、BPM、调性、能量和时长保留在名称中。</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"重命名并将艺术家保存到歌曲"还会把艺术家写入歌曲文件，不会重新编码。这些文件会改变，因此同步工具会重新上传。原文件会先备份到 {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>重命名并将艺术家保存到歌曲</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>没有为这些歌曲找到艺术家，未做任何更改。</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>已重命名 {0} 首，共 {1} 首。</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>重命名列表已保存到 {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} 首是混搭曲，未查找。</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} 首的标题中已包含艺术家，保留原名称。</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} 首匹配到的艺术家署名无法用于名称。</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} 首匹配到多位艺术家，保留原名称。</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} 首匹配到标题不同的录音，保留原名称。</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} 首未找到。</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} 首无法生成指纹。</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} 首无法查找。</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} 首没有可用的标题，未查找。</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>已停止。未重命名任何歌曲。已查找的歌曲会被记住，下次会更快。</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID 已不再接受此版本的应用。请更新应用以查找艺术家。</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID 拒绝了查找（错误 {0}）。请更新应用以查找艺术家。</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>无法连接 AcoustID，因此未重命名任何歌曲。请检查网络连接并稍后再试；已查找的歌曲会被记住。</value></data>
 </root>
