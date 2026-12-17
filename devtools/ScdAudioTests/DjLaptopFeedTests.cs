@@ -383,6 +383,144 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.True(DjTableAnimationCore.CheckSite(host, fresh, refuseProblem: false, out error), error);
     }
 
+    // ---- the table scan's memo of files that name no marker (plan delta: Pictures opens faster) ----
+
+    private string BuskerPath => Path.Combine(_mod, @"street\busker.avfx");
+    private string TableState => Path.Combine(_root, "table-state");
+    private static SiteAvfx Busker(DjTableAnimationSite site) => site.Avfx.Single(a => a.Relative == @"street\busker.avfx");
+
+    private DjTextureTarget TableMod()
+    {
+        StreetMod(("V5 DJ Table", "Default", new[] { ("vfx/atex/eq55.atex", @"common\4\eq55.atex") }));
+        Put(@"common\4\eq55.atex", DjTextureV6Tests.Atex(1024, 1024, TexFormat.Bc7, 1, 2, 3, 255, 1));
+        return new DjTextureTarget
+        {
+            Surface = DjTextureScan.Surfaces.Single(s => s.Key == "table"),
+            ModName = _modName,
+            FullPath = Path.Combine(_mod, @"common\4\eq55.atex"),
+            Relative = @"common\4\eq55.atex",
+        };
+    }
+
+    [Fact]
+    public void TableScan_RemembersUnmarkedFilesUntilTheyChange()
+    {
+        var table = TableMod();
+        string stateFolder = TableState, busker = BuskerPath;
+
+        var first = DjAnimationScan.Inspect(_mod, table, stateFolder);
+        Assert.False(Busker(first).Unreadable);
+
+        // Unchanged: remembered, so a file nobody can open still reads as before.
+        using (new FileStream(busker, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var again = DjAnimationScan.Inspect(_mod, table, stateFolder);
+            Assert.False(Busker(again).Unreadable);
+            Assert.Equal(Busker(first).CurrentSha, Busker(again).CurrentSha);
+        }
+
+        // Changed: read again, and now it names the table.
+        File.WriteAllBytes(busker, File.ReadAllBytes(busker).Concat(System.Text.Encoding.ASCII.GetBytes("vfx/atex/eq55.atex")).ToArray());
+        var changed = DjAnimationScan.Inspect(_mod, table, stateFolder);
+        Assert.Equal(first.ParsedCount + 1, changed.ParsedCount);
+        Assert.NotEqual(Busker(first).CurrentSha, Busker(changed).CurrentSha);
+    }
+
+    [Fact]
+    public void TableScan_SameSizeRewrite_ReadsAgain()
+    {
+        var table = TableMod();
+        var first = DjAnimationScan.Inspect(_mod, table, TableState);
+        byte[] bytes = File.ReadAllBytes(BuskerPath);
+        byte[] marker = System.Text.Encoding.ASCII.GetBytes("vfx/atex/eq55.atex");
+        marker.CopyTo(bytes, bytes.Length - marker.Length);   // same length, now names the table
+        var written = File.GetLastWriteTimeUtc(BuskerPath);
+        File.WriteAllBytes(BuskerPath, bytes);
+        File.SetLastWriteTimeUtc(BuskerPath, written.AddSeconds(1));
+
+        var again = DjAnimationScan.Inspect(_mod, table, TableState);
+        Assert.Equal(first.ParsedCount + 1, again.ParsedCount);
+    }
+
+    [Theory]
+    [InlineData("VFX/ATEX/EQ55.ATEX")]
+    [InlineData("Vfx/Atex/eq55.atex")]
+    public void TableScan_FindsMarkerInAnyCase_AtTheEnd(string spelled)
+    {
+        var table = TableMod();
+        var first = DjAnimationScan.Inspect(_mod, table, TableState, read: File.ReadAllBytes);
+        File.WriteAllBytes(BuskerPath, File.ReadAllBytes(BuskerPath).Concat(System.Text.Encoding.ASCII.GetBytes(spelled)).ToArray());
+        var again = DjAnimationScan.Inspect(_mod, table, TableState, read: File.ReadAllBytes);
+        Assert.Equal(first.ParsedCount + 1, again.ParsedCount);
+    }
+
+    [Fact]
+    public void TableScan_ListedOrInjectedReads_NeverUseTheMemo()
+    {
+        var table = TableMod();
+        DjAnimationScan.Inspect(_mod, table, TableState);   // remembers busker
+
+        // An injected reader always reads.
+        var injected = DjAnimationScan.Inspect(_mod, table, TableState, read: p =>
+            p.EndsWith("busker.avfx", StringComparison.OrdinalIgnoreCase) ? throw new IOException("locked") : File.ReadAllBytes(p));
+        Assert.True(Busker(injected).Unreadable);
+
+        // A file the state lists is always read.
+        Directory.CreateDirectory(TableState);
+        var state = new AnimationState { Avfx = { new AnimationAvfx { Relative = @"street\busker.avfx", OriginalSha = new string('A', 64) } } };
+        File.WriteAllBytes(DjAnimationScan.StatePath(TableState), state.ToBytes());
+        using (new FileStream(BuskerPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.True(Busker(DjAnimationScan.Inspect(_mod, table, TableState)).Unreadable);
+    }
+
+    [Fact]
+    public void TableScan_InvisibleChange_CheckSiteForgetsIt()
+    {
+        var table = TableMod();
+        var host = new ReadOnlyHost(TableState);
+        var stale = DjAnimationScan.Inspect(_mod, table, TableState);
+        var written = File.GetLastWriteTimeUtc(BuskerPath);
+        var created = File.GetCreationTimeUtc(BuskerPath);
+        byte[] bytes = File.ReadAllBytes(BuskerPath);
+        bytes[^1] ^= 0x5A;   // same length, no marker
+        File.WriteAllBytes(BuskerPath, bytes);
+        File.SetLastWriteTimeUtc(BuskerPath, written);
+        File.SetCreationTimeUtc(BuskerPath, created);
+
+        Assert.False(DjTableAnimationCore.CheckSite(host, stale, refuseProblem: false, out _));
+        var fresh = DjAnimationScan.Inspect(_mod, table, TableState);
+        Assert.Equal(Sha(bytes), Busker(fresh).CurrentSha, StringComparer.OrdinalIgnoreCase);
+        Assert.True(DjTableAnimationCore.CheckSite(host, fresh, refuseProblem: false, out string error), error);
+    }
+
+    [Fact]
+    public void UnmarkedMemo_FileMovedDuringRead_NotKept()
+    {
+        string file = Path.Combine(_root, "moved.avfx");
+        File.WriteAllBytes(file, new byte[] { 1, 2, 3 });
+        var before = UnmarkedMemo.StampOf(file)!;
+        File.WriteAllBytes(file, new byte[] { 1, 2, 3, 4 });
+        UnmarkedMemo.Remember(file, before, 3, "m", "S");
+        Assert.False(UnmarkedMemo.TryGet(file, before, "m", out _));
+    }
+
+    [Fact]
+    public void UnmarkedMemo_KeyedOnStampAndMarkers_ForgetEvicts()
+    {
+        string file = Path.Combine(_root, "memo.avfx");
+        File.WriteAllBytes(file, new byte[] { 1, 2, 3 });
+        var stamp = UnmarkedMemo.StampOf(file)!;
+        UnmarkedMemo.Remember(file, stamp, 3, "a|b", "SHA");
+        Assert.True(UnmarkedMemo.TryGet(file, stamp, "a|b", out string sha));
+        Assert.Equal("SHA", sha);
+        Assert.False(UnmarkedMemo.TryGet(file, stamp, "a|c", out _));            // another table
+        Assert.False(UnmarkedMemo.TryGet(file, stamp with { Created = stamp.Created.AddTicks(1) }, "a|b", out _));
+        UnmarkedMemo.Remember(file, stamp, 2, "x", "S2");                         // read was short: not kept
+        Assert.False(UnmarkedMemo.TryGet(file, stamp, "x", out _));
+        UnmarkedMemo.Forget(file);
+        Assert.False(UnmarkedMemo.TryGet(file, stamp, "a|b", out _));
+    }
+
     [Fact] // [EDGE-v6-laptop-feed-19]
     public void Hide_NothingToDo_WrittenZero()
     {

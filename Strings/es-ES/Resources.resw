@@ -367,7 +367,10 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Solo se ve en el juego mientras «{0}» esté en «{1}» en Penumbra. Activarlo sustituye las pantallas frontales animadas por esta imagen.</value></data>
   <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>La pantalla animada sobre el portátil está desactivada en los escenarios y cabinas que usan este portátil, para que se vea esta imagen.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>No se pudo desactivar la señal del portátil en {0}: {1}</value></data>
-  <data name="Textures_AnimStillOnly" xml:space="preserve"><value>La cabina V6 solo muestra imágenes fijas, así que se usa el primer fotograma de esta animación.</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>Esta pantalla grande no se puede animar, así que se usa el primer fotograma de esta animación.</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} fotogramas, {1:0.0} s</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>El mod de prueba del atlas V6 sigue instalado junto a este mod; quítalo, o desactívalo en Penumbra si todavía está activado, para que no tape esta animación.</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>No se pudo actualizar la animación en {0}: {1}</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>¿Ya la aplastaste a 2:1 para el mod? Elige Estirar.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>se recorta el {0}% de tu imagen</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>el {0}% del panel queda en negro</value></data>

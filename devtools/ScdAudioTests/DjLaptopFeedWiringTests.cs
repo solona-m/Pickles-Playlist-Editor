@@ -40,20 +40,23 @@ public class DjLaptopFeedWiringTests
         Assert.Contains("if (card.Key == \"v6laptop\" && card.FeedOff) text += \"\\n\" + AppStrings.TexturesLaptopFeedOff;",
             Method(src, "private static string StateText("));
         Assert.Contains("card.Key == \"v6laptop\" && card.FeedOff", Method(src, "private static bool CanRestore("));
-        Assert.Contains("DjLaptopFeed.HiddenCount", Method(src, "private async Task UseModAsync("));
+        Assert.Contains("DjBoothEffects.Status(", Method(src, "private async Task UseModAsync("));
 
-        // Set before the redraw loop, so the first apply already shows the line.
+        // Read before the redraw loop, so the first apply already shows the line.
         string apply = Method(src, "private async Task ApplyAsync(");
-        Assert.True(At(apply, "card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;")
-            < At(apply, "foreach (var card in _cards.Values)"));
-        Assert.Contains("_cards[\"v6laptop\"].FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(v6Laptop)) > 0;",
-            apply[At(apply, "finally")..]);
+        Assert.True(At(apply, "await ReadBoothAsync();") < At(apply, "foreach (var card in _cards.Values)"));
+        Assert.Contains("await ReadBoothAsync();", apply[At(apply, "finally")..]);
 
         string restore = Method(src, "private async Task RestoreAsync(");
         string fin = restore[restore.LastIndexOf("finally", StringComparison.Ordinal)..];
-        Assert.True(At(fin, "card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;")
-            < At(fin, "await RefreshCardAsync(c);"));
-        Assert.DoesNotContain(".Hidden > 0;", src.Replace("if (feed.Hidden > 0) notes.Add", string.Empty));
+        Assert.True(At(fin, "await ReadBoothAsync();") < At(fin, "await RefreshCardAsync(c);"));
+
+        // Every FeedOff that is not a reset comes from a booth status read off disk.
+        var sets = System.Text.RegularExpressions.Regex.Matches(src, @"FeedOff = (?!false;)([^\n]*)");
+        Assert.NotEmpty(sets);
+        Assert.All(sets, m => Assert.StartsWith("booth is {", m.Groups[1].Value));
+        Assert.Contains("_booth = v6 == null ? null : await Task.Run(() => DjBoothEffects.Status(v6));",
+            Method(src, "private async Task ReadBoothAsync("));
     }
 
     [Fact] // [AC-v6-laptop-feed-7] [EDGE-v6-laptop-feed-19]
@@ -118,8 +121,8 @@ public class DjLaptopFeedWiringTests
         string apply = Method(src, "private async Task ApplyAsync(");
         Assert.True(At(apply, "if (card.Key == \"v6laptop\")") < At(apply, "DjLaptopFeed.Hide(target)"));
         string load = Method(src, "private async Task UseModAsync(");
-        Assert.True(At(load, "found.FirstOrDefault(t => t.Surface.Key == \"v6laptop\")") < At(load, "DjLaptopFeed.HiddenCount(v6Laptop)"));
-        Assert.Contains("bool off = v6Laptop != null && DjLaptopFeed.HiddenCount(v6Laptop) > 0;", load);
+        Assert.True(At(load, "found.FirstOrDefault(t => t.Surface.Key == \"v6laptop\")") < At(load, "DjBoothEffects.Status("));
+        Assert.Contains("var booth = v6 != null ? DjBoothEffects.Status(v6) : null;", load);
     }
 
     [Fact] // [EDGE-v6-laptop-feed-16]
@@ -139,7 +142,7 @@ public class DjLaptopFeedWiringTests
         string src = Dialog;
         string load = Method(src, "private async Task UseModAsync(");
         int reset = At(load, "card.FeedOff = false;");
-        int assign = At(load, "_cards[\"v6laptop\"].FeedOff = feedOff;");
+        int assign = At(load, "ApplyBooth(booth);");
         Assert.True(reset < assign);
         Assert.DoesNotContain("FeedOff = false", load[assign..]);
         Assert.Contains("card.FeedOff = false;", Method(src, "private void ShowPicker("));

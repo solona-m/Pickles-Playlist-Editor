@@ -36,7 +36,7 @@ public class DjTextureV6WiringTests
         "FitFill5.Content", "FitWhole5.Content", "FitStretch5.Content",
         "ChooseScreenPictureButton.Content", "RestoreScreenPictureButton.Content",
         "ChooseV6LaptopPictureButton.Content", "RestoreV6LaptopPictureButton.Content",
-        "Textures_OptionNeeded", "Textures_AnimStillOnly", "Textures_ScreenAlreadySquashed",
+        "Textures_OptionNeeded", "Textures_ScreenAlreadySquashed",
     };
 
     [Fact] // [AC-v6-booth-pictures-1]
@@ -116,14 +116,18 @@ public class DjTextureV6WiringTests
         Assert.Equal("560", (string?)scroll.Attribute("MaxHeight"));
     }
 
-    [Fact] // [AC-v6-booth-pictures-7] [EDGE-v6-booth-pictures-10]
-    public void Wiring_StillOnlyNote()
+    [Fact] // [AC-v6-screen-atlas-3] [AC-v6-screen-atlas-4] [AC-v6-screen-atlas-10]
+    public void Wiring_V6AnimateNotStillOnly()
     {
-        string take = Method(Src("ui/TexturesDialog.xaml.cs"), "private async Task TakePictureAsync(");
-        Assert.Contains("bool animate = (table || laptop) &&", take);
-        int v6 = take.IndexOf("PictureNote.TableOnly when card.Target?.Surface.V6 == true => AppStrings.TexturesAnimationStillOnly", StringComparison.Ordinal);
-        int generic = take.IndexOf("PictureNote.TableOnly => AppStrings.TexturesAnimationTableOnly", StringComparison.Ordinal);
-        Assert.True(v6 >= 0 && generic > v6);
+        string src = Src("ui/TexturesDialog.xaml.cs");
+        string take = Method(src, "private async Task TakePictureAsync(");
+        Assert.Contains("bool animate = (table || laptop) && card.View?.AnimationAllowed == true || v6;", take);
+        Assert.Contains("int maxFrames = v6 ? V6Shape(card).MaxFrames :", take);
+        Assert.Contains("PictureLoader.LoadAsync(path, animate, maxFrames, null, budget)", take);
+        Assert.DoesNotContain("TexturesAnimationStillOnly", src);
+        Assert.DoesNotContain("TexturesAnimationStillOnly", Src("ui/AppStrings.cs"));
+        foreach (string locale in Locales)
+            Assert.DoesNotContain("Textures_AnimStillOnly", Src($"Strings/{locale}/Resources.resw"));
     }
 
     [Fact] // [EDGE-v6-booth-pictures-13]

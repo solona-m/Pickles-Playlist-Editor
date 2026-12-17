@@ -367,7 +367,10 @@
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>只有在 Penumbra 中将“{0}”设为“{1}”时才会在游戏中显示。开启后，动画前屏会换成这张图片。</value></data>
   <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>使用这台笔记本的舞台和展台上覆盖在笔记本屏幕上的动画画面已关闭，以便显示这张图片。</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>无法关闭 {0} 中的笔记本画面：{1}</value></data>
-  <data name="Textures_AnimStillOnly" xml:space="preserve"><value>V6 DJ 台只显示静态图片，所以使用这个动画的第一帧。</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>这个大屏幕无法做成动画，所以使用这个动画的第一帧。</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} 帧，{1:0.0} 秒</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>V6 图集测试模组仍安装在这个模组旁边；请删除它，或者如果它仍在 Penumbra 中启用，就将其关闭，以免它挡住这个动画。</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>无法更新 {0} 中的动画：{1}</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>已经为模组压成 2:1？请选择“拉伸”。</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>你的图片有 {0}% 被裁掉</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>面板有 {0}% 留黑</value></data>

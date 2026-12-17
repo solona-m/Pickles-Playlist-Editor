@@ -1054,6 +1054,7 @@ namespace Pickles_Playlist_Editor.Utils
                 }
                 if (!string.Equals(sha, avfx.CurrentSha, StringComparison.OrdinalIgnoreCase))
                 {
+                    UnmarkedMemo.Forget(avfx.FullPath);   // the next scan reads it again
                     error = AnimationText.Format(AnimationMessage.ModChanged, avfx.Relative);
                     return false;
                 }

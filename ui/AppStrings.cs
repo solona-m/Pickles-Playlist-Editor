@@ -500,7 +500,12 @@ namespace Pickles_Playlist_Editor
         public static string TexturesAnimationTrimmed(int seconds) =>
             string.Format(_r.GetString("Textures_AnimTrimmed"), seconds);
         public static string TexturesAnimationTableOnly => _r.GetString("Textures_AnimTableOnly");
-        public static string TexturesAnimationStillOnly => _r.GetString("Textures_AnimStillOnly");
+        public static string TexturesAnimationScreenStill => _r.GetString("Textures_AnimScreenStill");
+        public static string TexturesV6Animated(int frames, double seconds) =>
+            string.Format(_r.GetString("Textures_V6Animated"), frames, seconds);
+        public static string TexturesV6ProbeInstalled => _r.GetString("Textures_V6ProbeInstalled");
+        public static string TexturesV6EffectFailed(string file, string error) =>
+            string.Format(_r.GetString("Textures_V6EffectFailed"), file, error);
         public static string TexturesScreenAlreadySquashed => _r.GetString("Textures_ScreenAlreadySquashed");
         public static string TexturesOptionNeeded(string group, string option) =>
             string.Format(_r.GetString("Textures_OptionNeeded"), group, option);

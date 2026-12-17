@@ -17,11 +17,9 @@ namespace Pickles_Playlist_Editor.Utils.Tex
     /// <summary>
     /// The 80-byte header every FFXIV .tex and .atex file starts with.
     ///
-    /// Read-only on purpose. Every write this feature makes keeps the texture at its existing size,
-    /// format and mip count, so the header never changes and the new file is the old one with some
-    /// blocks swapped. That is not laziness — it removes the entire class of "the file loads but the
-    /// game renders garbage" bugs that a hand-built header invites, and it means a texture whose
-    /// layout this code does not understand is simply refused rather than rewritten wrongly.
+    /// Read-only on purpose. Pastes keep a texture's size, format and mips, so its header never
+    /// changes; the files that need a new size (<see cref="TexCrop"/>, <see cref="TexAtlas"/>) copy a
+    /// donor header that already loads in game and patch only size, format and mip offsets.
     /// </summary>
     internal sealed class TexHeader
     {

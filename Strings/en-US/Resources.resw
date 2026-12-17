@@ -367,7 +367,10 @@ Do you want to proceed?</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Shows in game only while “{0}” is set to “{1}” in Penumbra. Turning it on replaces the animated front screens with this picture.</value></data>
   <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>The animated screen drawn over the laptop is switched off on the stages and booths that use this laptop, so this picture shows.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Could not switch off the laptop feed in {0}: {1}</value></data>
-  <data name="Textures_AnimStillOnly" xml:space="preserve"><value>The V6 booth shows still pictures only, so the first frame of this animation is used.</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>This big screen can’t be animated, so the first frame of this animation is used.</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} frames, {1:0.0} s</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>The V6 atlas probe mod is still installed beside this mod; remove it, or switch it off in Penumbra if it is still enabled, so it does not cover this animation.</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>Could not update the animation in {0}: {1}</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Already squashed to 2:1 for the mod? Choose Stretch.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>{0}% of your picture is cropped off</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>{0}% of the panel is left black</value></data>
