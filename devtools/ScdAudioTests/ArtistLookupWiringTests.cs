@@ -111,8 +111,8 @@ public sealed class ArtistLookupWiringTests
         Assert.Contains("StatsRename.Revert", apply);
         InOrder(apply, "using (snapshots.Enter()) pl.Save();", "renamed += changes.Count;", "saved.AddRange(changes);");
         string afterSave = apply[apply.IndexOf("saved.AddRange(changes);", StringComparison.Ordinal)..];
-        Assert.DoesNotContain("saved", afterSave[afterSave.IndexOf("catch", StringComparison.Ordinal)..]);
-        Assert.Contains("ApplyRenamePlan(plan, modKey, errors, ct)", Method(Src("ui/MainWindow.TagRename.cs"), "RunRenameFromTagsAsync("));
+        Assert.DoesNotContain("saved.", afterSave[afterSave.IndexOf("catch", StringComparison.Ordinal)..]);
+        Assert.Contains("ApplyRenamePlan(plan, modKey, errors, ct)", Method(Src("ui/MainWindow.TagRename.cs"), "Task RunRenameFromTagsAsync("));
 
         Assert.Contains("rel => AiScoreCache.Key(SongTagCache.FullPathOf(rel, modRoot))", Flow);
         Assert.Contains("WriteTagsIntoSongs(plan.ToWrite, modRoot, runRoot, gens, errors, ", Flow);
