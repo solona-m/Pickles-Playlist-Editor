@@ -204,6 +204,7 @@ namespace Pickles_Playlist_Editor.Utils
             private HashSet<string> _screenGamePaths = new(StringComparer.OrdinalIgnoreCase);
             private List<byte[]> _keepOut = new();
             private readonly List<byte[]> _stuck = new();
+            private readonly HashSet<string> _unread = new(StringComparer.OrdinalIgnoreCase);
             private int _written;
 
             public Layers Layers { get; private set; } = new();
@@ -443,7 +444,12 @@ namespace Pickles_Playlist_Editor.Utils
                         Start? start;
                         try { start = StartOf(relative, full, quiet: false, out ours); }
                         // An unreadable file may still be ours: its record, and the atlas it names, stay.
-                        catch (Exception ex) when (ex is not UnreadableException && !ours && entry != null)
+                        catch (UnreadableException)
+                        {
+                            _unread.Add(relative);
+                            throw;
+                        }
+                        catch (Exception ex) when (!ours && entry != null)
                         {
                             _state.Remove(entry);
                             throw;
@@ -634,7 +640,8 @@ namespace Pickles_Playlist_Editor.Utils
             public BoothResult Finish()
             {
                 for (int i = 0; i < _state.Count; i++)
-                    if (_state[i].PriorSha != null) _state[i] = With(_state[i], _state[i].AppliedSha, null, _state[i].Laptop, _state[i].LaptopGen, _state[i].ScreenGen);
+                    // An unread file may still hold the prior bytes of a write that never finished.
+                    if (_state[i].PriorSha != null && !_unread.Contains(_state[i].Relative)) _state[i] = With(_state[i], _state[i].AppliedSha, null, _state[i].Laptop, _state[i].LaptopGen, _state[i].ScreenGen);
                 FinishState(_folder, _state);
                 try
                 {

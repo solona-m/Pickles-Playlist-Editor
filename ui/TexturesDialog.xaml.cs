@@ -840,10 +840,10 @@ namespace Pickles_Playlist_Editor
             SetBusy(false);
 
             if (failures.Count > 0)
-                MessageBox(OwnerWindow(), string.Join("\n\n", failures.Concat(notes)),
+                MessageBox(OwnerWindow(), string.Join("\n\n", failures.Concat(notes).Distinct()),
                     AppStrings.Dlg_Textures_Title, 0x00000010); // MB_ICONERROR
             else
-                StatusText.Text = string.Join("\n", notes.Prepend(AppStrings.TexturesApplied(written)));
+                StatusText.Text = string.Join("\n", notes.Distinct().Prepend(AppStrings.TexturesApplied(written)));
             }
             finally
             {

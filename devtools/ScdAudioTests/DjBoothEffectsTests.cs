@@ -1097,16 +1097,13 @@ public sealed class DjBoothEffectsTests : IDisposable
         Assert.Contains(((JArray)Layers["Retired"]!).OfType<JObject>(), r => (string)r["Relative"]! == first);
     }
 
-    [SkippableFact] // [EDGE-v6-screen-atlas-15]
+    [SkippableFact] // [AC-v6-screen-atlas-7]
     public void ScreenPictureMissing_RefusesLaptopRun()
     {
         Mini();
         AnimateScreen();
         var laptop = Laptop;
-        var meta = JObject.Parse(File.ReadAllText(MetaPath));
-        foreach (var files in meta.Descendants().OfType<JProperty>().Where(p => p.Name == "Files").Select(p => p.Value).OfType<JObject>())
-            files.Remove("vfx/dj_display/custom_screen.atex");
-        File.WriteAllText(MetaPath, meta.ToString());
+        Unmap("vfx/dj_display/custom_screen.atex");
         var before = Snapshot();
 
         var result = DjBoothEffects.SetLaptop(laptop, LaptopLayerMode.Hidden);
@@ -1137,7 +1134,7 @@ public sealed class DjBoothEffectsTests : IDisposable
         File.WriteAllText(MetaPath, meta.ToString());
     }
 
-    [SkippableFact] // [EDGE-v6-screen-atlas-15]
+    [SkippableFact] // [AC-v6-screen-atlas-7]
     public void PictureMissing_RemovalsReportIt()
     {
         Mini();
@@ -1182,5 +1179,26 @@ public sealed class DjBoothEffectsTests : IDisposable
         AnimateScreen(6);
         Assert.False(File.Exists(Path.Combine(_mod, first)));
         Assert.True(Names(Read(Palma), LiveGamePath("screen")!));
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-29]
+    public void CrashThenReadLock_KeepsPriorSha()
+    {
+        Mini();
+        AnimateScreen();
+        var state = JObject.Parse(File.ReadAllText(StatePath));
+        var palma = ((JArray)state["Files"]!).OfType<JObject>().Single(e => (string)e["Relative"]! == Palma);
+        string prior = (string)palma["AppliedSha"]!;
+        palma["PriorSha"] = prior;
+        palma["AppliedSha"] = new string('C', 64);   // a write that never landed
+        File.WriteAllText(StatePath, state.ToString());
+
+        using (new FileStream(Path.Combine(_mod, Palma), FileMode.Open, FileAccess.Read, FileShare.None))
+            AnimateScreen(6);
+
+        var kept = Entries.OfType<JObject>().Single(e => (string)e["Relative"]! == Palma);
+        Assert.Equal(prior, (string)kept["PriorSha"]!);
+        Assert.Empty(DjBoothEffects.SetScreen(Screen, null, null).Failures);
+        Assert.Equal(Shipped(Palma), Read(Palma));
     }
 }
