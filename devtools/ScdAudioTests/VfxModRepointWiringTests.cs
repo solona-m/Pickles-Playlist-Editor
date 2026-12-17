@@ -196,7 +196,7 @@ public class VfxModRepointWiringTests
         Assert.Contains("UI-thread only", lines[cls - 1]);
     }
 
-    // [AC-vfx-mod-repoint-6]
+    // [AC-vfx-mod-repoint-4]
     [Fact]
     public void FailureMessage_CarriesWarningsAndBackup()
     {

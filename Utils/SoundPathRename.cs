@@ -814,8 +814,11 @@ namespace Pickles_Playlist_Editor.Utils
             {
                 Logger.LogError("Sound path rename: patching '{File}' failed — restoring: {Error}",
                     done < targets.Count ? targets[done].Hit.RelativePath : "?", ex);
+                int before = warnings.Count;
                 RestoreAll(backupFolder, targets, warnings);
-                return "An effect file could not be updated, so every change was rolled back.\n\n" + ex.Message;
+                return (warnings.Count > before
+                    ? "An effect file could not be updated. Changes were rolled back except the files listed below; their originals are in the backup folder.\n\n"
+                    : "An effect file could not be updated, so every change was rolled back.\n\n") + ex.Message;
             }
         }
 

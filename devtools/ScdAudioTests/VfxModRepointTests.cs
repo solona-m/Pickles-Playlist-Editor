@@ -354,7 +354,7 @@ public sealed class VfxModRepointTests : IDisposable
         Assert.Contains(Plan("moved").Errors, e => e.Contains("no longer"));
     }
 
-    // [AC-vfx-mod-repoint-3]
+    // [AC-vfx-mod-repoint-1]
     [Fact]
     public void Find_FolderWithoutMeta_NotListed()
     {
@@ -529,7 +529,8 @@ public sealed class VfxModRepointTests : IDisposable
         Assert.Equal(new[] { Path.Combine("A-fx", "vfx", "x.avfx"), Path.Combine("B-fx", "vfx", "b.avfx") }, observed);
         Assert.True(aWasPatchedWhenBReached);
         Assert.False(result.Succeeded);
-        Assert.Contains("rolled back", result.Error);
+        // B's restore fails, so the error must not claim a full rollback.
+        Assert.Contains("rolled back except the files listed below", result.Error);
         Assert.Equal(aOriginal, File.ReadAllBytes(aPath));
         Assert.Equal(aOriginal, File.ReadAllBytes(Path.Combine(result.BackupFolder!, "A-fx", "vfx", "x.avfx")));
         string warning = Assert.Single(result.Warnings, w => w.Contains("Could not restore"));
@@ -605,7 +606,7 @@ public sealed class VfxModRepointTests : IDisposable
         var result = Apply(plan);
 
         Assert.False(result.Succeeded);
-        Assert.Contains("rolled back", result.Error);
+        Assert.Contains("every change was rolled back", result.Error);
         Assert.Equal(snapshot, File.ReadAllBytes(a));
     }
 

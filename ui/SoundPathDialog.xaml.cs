@@ -605,7 +605,7 @@ namespace Pickles_Playlist_Editor
             }
             if (!string.IsNullOrEmpty(result.BackupFolder))
             {
-                sb.AppendLine().AppendLine();
+                sb.AppendLine();
                 sb.Append(AppStrings.SoundPathBackup(result.BackupFolder));
             }
             return sb.ToString();
