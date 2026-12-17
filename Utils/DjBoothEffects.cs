@@ -446,7 +446,7 @@ namespace Pickles_Playlist_Editor.Utils
                         // An unreadable file may still be ours: its record, and the atlas it names, stay.
                         catch (UnreadableException)
                         {
-                            _unread.Add(relative);
+                            _unread.Add(ModPath.Key(relative));
                             throw;
                         }
                         catch (Exception ex) when (!ours && entry != null)
@@ -641,7 +641,7 @@ namespace Pickles_Playlist_Editor.Utils
             {
                 for (int i = 0; i < _state.Count; i++)
                     // An unread file may still hold the prior bytes of a write that never finished.
-                    if (_state[i].PriorSha != null && !_unread.Contains(_state[i].Relative)) _state[i] = With(_state[i], _state[i].AppliedSha, null, _state[i].Laptop, _state[i].LaptopGen, _state[i].ScreenGen);
+                    if (_state[i].PriorSha != null && !_unread.Contains(ModPath.Key(_state[i].Relative))) _state[i] = With(_state[i], _state[i].AppliedSha, null, _state[i].Laptop, _state[i].LaptopGen, _state[i].ScreenGen);
                 FinishState(_folder, _state);
                 try
                 {

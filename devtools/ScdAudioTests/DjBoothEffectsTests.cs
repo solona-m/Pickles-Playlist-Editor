@@ -1182,9 +1182,16 @@ public sealed class DjBoothEffectsTests : IDisposable
     }
 
     [SkippableFact] // [EDGE-v6-screen-atlas-29]
-    public void CrashThenReadLock_KeepsPriorSha()
+    public void CrashThenReadLock_KeepsPriorSha() => CrashThenReadLock(forwardSlashes: false);
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-29]
+    public void CrashThenReadLock_ForwardSlashMeta_KeepsPriorSha() => CrashThenReadLock(forwardSlashes: true);
+
+    private void CrashThenReadLock(bool forwardSlashes)
     {
         Mini();
+        if (forwardSlashes)
+            File.WriteAllText(MetaPath, File.ReadAllText(MetaPath).Replace(@"street\\palma_dorada.avfx", "street/palma_dorada.avfx"));
         AnimateScreen();
         var state = JObject.Parse(File.ReadAllText(StatePath));
         var palma = ((JArray)state["Files"]!).OfType<JObject>().Single(e => (string)e["Relative"]! == Palma);
