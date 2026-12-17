@@ -753,4 +753,21 @@ Wil je doorgaan?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>De originele nummerbestanden zijn bewaard in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Om het ongedaan te maken: kopieer de inhoud van de gedateerde map terug over de modmap voordat je afspeellijsten verplaatst of hernoemt.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vroegtijdig gestopt: de modmap is veranderd of de app wordt gesloten.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Andere effectmods</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effectpakketten zijn vaak een aparte mod naast de nummers, en een net geïnstalleerd pakket vraagt misschien nog om een standaardpad. Zoek op de naam van je effectpakket, vink het aan en richt het op het pad van deze mod.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Zoeken op modnaam of pad</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Geen mods gevonden.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>De effecten van deze mods vragen om een ander pad dan {0}. Vink de mods aan die van jou zijn:</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>De effecten van geen enkele andere mod vragen om een standaard-DJ-pad.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — leidt eigen geluidsbestanden om, dus blijft ongewijzigd</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — de animatiebestanden noemen dat pad, dus kan niet veilig worden gewijzigd</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — lengte wijkt te veel af van {3} om veilig aan te passen</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Aangevinkte mods op {0} richten</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>De effecten in deze mods op {0} richten?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Waarschuwing: {0} heeft geen nummers op {1}, dus deze effecten spelen niets af totdat dat wel zo is.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} effectbestand(en) vragen nu om {1}: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Effectmods bijwerken...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Mods kiezen ({0} gevonden)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} van {1} aangevinkt</value></data>
 </root>

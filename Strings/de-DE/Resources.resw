@@ -753,4 +753,21 @@ Möchtest du fortfahren?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>Die originalen Songdateien sind gesichert in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Zum Rückgängigmachen den Inhalt des datierten Ordners zurück über den Mod-Ordner kopieren, bevor Playlists verschoben oder umbenannt werden.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vorzeitig beendet: Der Mod-Ordner hat sich geändert oder die App wird geschlossen.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Andere Effekt-Mods</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effektpakete sind oft ein eigener Mod neben den Liedern, und ein frisch installiertes fordert vielleicht noch einen Standardpfad an. Suche nach dem Namen deines Effektpakets, kreuze es an und richte es auf den Pfad dieses Mods aus.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Nach Mod-Name oder Pfad suchen</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Keine passenden Mods.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Die Effekte dieser Mods fordern einen anderen Pfad als {0} an. Kreuze die an, die dir gehören:</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Die Effekte keines anderen Mods fordern einen Standard-DJ-Pfad an.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — fordert {1} an — {2} Effektdatei(en)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — fordert {1} an — {2} Effektdatei(en) — leitet eigene Sounddateien um und bleibt daher unverändert</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — fordert {1} an — {2} Effektdatei(en) — seine Animationsdateien nennen diesen Pfad, daher kann er nicht sicher geändert werden</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — fordert {1} an — {2} Effektdatei(en) — Länge weicht zu stark von {3} ab, um sicher angepasst zu werden</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Angekreuzte Mods auf {0} ausrichten</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>Die Effekte dieser Mods auf {0} ausrichten?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Warnung: {0} hat keine Lieder auf {1}, daher spielen diese Effekte nichts ab, bis es welche gibt.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} Effektdatei(en) fordern jetzt {1} an: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Effekt-Mods werden aktualisiert ...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Mods auswählen ({0} gefunden)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} von {1} angekreuzt</value></data>
 </root>

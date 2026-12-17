@@ -753,4 +753,21 @@ Vill du fortsätta?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>De ursprungliga låtfilerna är säkerhetskopierade i {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>För att ångra: kopiera innehållet i den daterade mappen tillbaka över modmappen innan du flyttar eller byter namn på spellistor.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Stoppades i förtid: modmappen ändrades eller appen stängs.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Andra effektmoddar</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effektpaket är ofta en egen modd vid sidan av låtarna, och ett nyinstallerat paket kan fortfarande begära en standardsökväg. Sök på namnet på ditt effektpaket, kryssa i det och peka det mot den här moddens sökväg.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Sök på moddnamn eller sökväg</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Inga moddar matchar.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Effekterna i de här moddarna begär en annan sökväg än {0}. Kryssa i de som är dina:</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Inga andra moddars effekter begär en standard-DJ-sökväg.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — omdirigerar egna ljudfiler, så den lämnas orörd</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — dess animationsfiler nämner den sökvägen, så den kan inte ändras säkert</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — längden skiljer sig för mycket från {3} för att ändras säkert</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Peka ikryssade moddar mot {0}</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>Peka effekterna i de här moddarna mot {0}?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Varning: {0} har inga låtar på {1}, så de här effekterna spelar ingenting förrän den har det.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} effektfil(er) begär nu {1}: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Uppdaterar effektmoddar...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Välj moddar ({0} hittade)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} av {1} ikryssade</value></data>
 </root>

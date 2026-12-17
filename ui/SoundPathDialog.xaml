@@ -2,6 +2,7 @@
     x:Class="Pickles_Playlist_Editor.SoundPathDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Pickles_Playlist_Editor"
     x:Uid="SoundPathDlg"
     Title="Sound Path"
     PrimaryButtonText="OK"
@@ -34,6 +35,20 @@
 
         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,8,0,4"/>
 
+        <!-- Other mods whose effects still ask for a stock path: point them at the saved one. -->
+        <StackPanel x:Name="RepointSection" Spacing="8">
+            <TextBlock x:Uid="RepointSectionLabel" Text="Other effect mods" FontWeight="SemiBold"/>
+            <TextBlock x:Uid="RepointHint" Opacity="0.7" TextWrapping="Wrap"
+                       Text="Effect packs are often a separate mod from the songs, and a newly installed one may still ask for a stock path. Search for your effects pack's name, tick it, and point it at this mod's path."/>
+            <TextBlock x:Name="RepointHeader" TextWrapping="Wrap"/>
+            <TextBlock x:Name="RepointEmptyText" TextWrapping="Wrap" Opacity="0.7" Visibility="Collapsed"/>
+            <local:ModCheckList x:Name="RepointModsPicker" TickedChanged="RepointModsPicker_TickedChanged"/>
+            <Button x:Name="RepointButton" Click="RepointButton_Click"
+                    HorizontalAlignment="Stretch" IsEnabled="False"/>
+        </StackPanel>
+
+        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,8,0,4"/>
+
         <TextBlock x:Uid="SoundPathHeaderLabel" Text="Give this mod its own sound path" FontWeight="SemiBold"/>
         <TextBlock x:Uid="SoundPathHint" Opacity="0.7" TextWrapping="Wrap"
                    Text="Sound is shared between everyone in a venue, so two DJs whose mods use the same path hear the wrong song. Renaming yours fixes it for everyone listening, whatever plugins they run."/>
@@ -50,7 +65,7 @@
 
         <StackPanel x:Name="CompanionModsSection" Spacing="4" Visibility="Collapsed">
             <TextBlock x:Name="CompanionModsHeader" TextWrapping="Wrap"/>
-            <StackPanel x:Name="CompanionModsPanel" Spacing="2" Margin="8,0,0,0"/>
+            <local:ModCheckList x:Name="CompanionModsPicker"/>
         </StackPanel>
 
         <Button x:Uid="ChangeSoundPathButton" x:Name="ChangeSoundPathButton"
