@@ -16,6 +16,9 @@ namespace Pickles_Playlist_Editor.Utils
         public string RelativePath { get; init; } = string.Empty;
 
         public IReadOnlyList<SoundRef> Refs { get; init; } = Array.Empty<SoundRef>();
+
+        /// <summary>File size when scanned, so a later write can tell the file changed.</summary>
+        public long Length { get; init; }
     }
 
     /// <summary>
@@ -284,7 +287,10 @@ namespace Pickles_Playlist_Editor.Utils
                     continue;
                 }
 
-                var matched = AvfxSoundPath.RequestedSoundRefs(bytes).Where(r => wanted.Contains(r.Path)).ToList();
+                // Exact text only, as FindReferences requires: a field with a stray leading '/' or
+                // space normalizes to the same path but must stay a suspect, never a hit.
+                var matched = AvfxSoundPath.RequestedSoundRefs(bytes)
+                    .Where(r => r.Ref.PathLength == r.Path.Length && wanted.Contains(r.Path)).ToList();
                 var refs = matched.Select(r => r.Ref).OrderBy(r => r.PathOffset).ToList();
 
                 if (refs.Count > 0)
@@ -294,6 +300,7 @@ namespace Pickles_Playlist_Editor.Utils
                         FullPath = file,
                         RelativePath = Path.GetRelativePath(root, file),
                         Refs = refs,
+                        Length = bytes.Length,
                     });
                     foreach (var r in matched)
                         foundPaths?.Add(r.Path);

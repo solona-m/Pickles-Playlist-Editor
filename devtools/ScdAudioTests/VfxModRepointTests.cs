@@ -297,6 +297,17 @@ public sealed class VfxModRepointTests : IDisposable
 
     // [AC-vfx-mod-repoint-9]
     [Fact]
+    public void ScanForAvfx_LeadingSlashField_SuspectNotHit()
+    {
+        string dir = Mod("slash", ("vfx/a.avfx", Fx("/" + Loop)));
+        var suspects = new List<string>();
+        Assert.Empty(SoundPathRename.ScanForAvfx(dir, Loop, suspects));
+        Assert.Single(suspects);
+        Assert.Empty(Find());
+    }
+
+    // [AC-vfx-mod-repoint-9]
+    [Fact]
     public void FindLiteralOffsets_SpanImpl_SameResultsIncludingOverlaps()
     {
         Assert.Equal(new[] { 0, 1, 2 }, AvfxSoundPath.FindLiteralOffsets(Encoding.ASCII.GetBytes("aaaaa"), "aaa"));
@@ -347,9 +358,68 @@ public sealed class VfxModRepointTests : IDisposable
     [Fact]
     public void Plan_UnsafeName_Error()
     {
-        Assert.False(Plan("..\\x").CanApply);
-        Assert.False(Plan("a/b").CanApply);
-        Assert.False(Plan("..").CanApply);
+        // A real mod just outside the root: only the name check can refuse it.
+        string outside = Path.Combine(Path.GetTempPath(), "vrp-outside-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            F.WriteMod(outside, new (string, string, byte[]?)[] { ("vfx/game/a.avfx", "vfx/a.avfx", Fx(Loop)) });
+            foreach (string name in new[] { "..\\" + Path.GetFileName(outside), "a/b", ".." })
+            {
+                var plan = Plan(name);
+                Assert.Contains(plan.Errors, e => e.Contains("is not a mod folder"));
+                Assert.Empty(plan.Mods);
+            }
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    // [EDGE-vfx-mod-repoint-12]
+    [Fact]
+    public void Plan_DuplicateNamesDifferingInCase_ScannedOnce()
+    {
+        Mod("fx", ("vfx/a.avfx", Fx(Loop)));
+        var plan = Plan("fx", "FX");
+        Assert.True(plan.CanApply, string.Join("\n", plan.Errors));
+        Assert.Single(plan.Mods);
+        Assert.True(Apply(plan).Succeeded);
+    }
+
+    // [AC-vfx-mod-repoint-3]
+    [Fact]
+    public void Find_OwnsSoundsAndTmb_ReportsOwnsSounds()
+    {
+        string dir = SoundsMod("both", Loop, ("vfx/a.avfx", Fx(Loop)));
+        File.WriteAllBytes(Path.Combine(dir, "a.tmb"), Encoding.ASCII.GetBytes("TMLB....sound/bpmloop.scd\0"));
+        Assert.Equal(RepointBlock.OwnsSounds, Assert.Single(Find()).Block);
+    }
+
+    // [AC-vfx-mod-repoint-3]
+    [Fact]
+    public void Find_TmbAndLengthMismatch_ReportsAnimationFiles()
+    {
+        string dir = Mod("both", ("vfx/a.avfx", Fx(Loop, Dam)));
+        File.WriteAllBytes(Path.Combine(dir, "a.tmb"), Encoding.ASCII.GetBytes("TMLB....sound/bpmloop.scd\0"));
+        Assert.Equal(RepointBlock.AnimationFiles, Assert.Single(Find()).Block);
+    }
+
+    // [AC-vfx-mod-repoint-4]
+    [Fact]
+    public void Apply_PlanWithErrors_NothingWrittenNoBackup()
+    {
+        SoundsMod("music", Loop, ("vfx/a.avfx", Fx(Loop)));
+        byte[] before = File.ReadAllBytes(P("music", "vfx/a.avfx"));
+        var plan = Plan("music");
+        Assert.False(plan.CanApply);
+
+        var result = Apply(plan);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("sound files of their own", result.Error);
+        Assert.Equal(before, File.ReadAllBytes(P("music", "vfx/a.avfx")));
+        Assert.False(Directory.Exists(_backup));
     }
 
     // [EDGE-vfx-mod-repoint-12]
@@ -510,6 +580,23 @@ public sealed class VfxModRepointTests : IDisposable
         Assert.Contains("rolled back", result.Error);
         foreach (var (file, bytes) in snapshot)
             Assert.Equal(bytes, File.ReadAllBytes(file));
+    }
+
+    // [EDGE-vfx-mod-repoint-13]
+    [Fact]
+    public void Apply_FileGrewAfterPlan_RolledBack()
+    {
+        Mod("A", ("vfx/a.avfx", Fx(Loop)));
+        var plan = Plan("A");
+        string a = P("A", "vfx/a.avfx");
+        File.WriteAllBytes(a, File.ReadAllBytes(a).Concat(new byte[] { 0 }).ToArray());
+        byte[] snapshot = File.ReadAllBytes(a);
+
+        var result = Apply(plan);
+
+        Assert.False(result.Succeeded);
+        Assert.Contains("rolled back", result.Error);
+        Assert.Equal(snapshot, File.ReadAllBytes(a));
     }
 
     // [EDGE-vfx-mod-repoint-17]

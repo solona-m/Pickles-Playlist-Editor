@@ -437,7 +437,6 @@ namespace Pickles_Playlist_Editor
                 RepointSection.Visibility = Visibility.Collapsed;
                 return;
             }
-            RepointSection.Visibility = Visibility.Visible;
 
             string key = root + "|" + saved;
             if (!_repointGate.TryStart(key, out int generation)) return;
@@ -474,6 +473,8 @@ namespace Pickles_Playlist_Editor
 
         private void ShowRepointMods(List<Utils.RepointMod> mods, string saved)
         {
+            // Shown only once there is a result, so a slow first scan doesn't read as "none found".
+            RepointSection.Visibility = Visibility.Visible;
             RepointHeader.Text = AppStrings.SoundPathRepointHeader(saved);
             RepointButton.Content = AppStrings.SoundPathRepointButton(saved);
             RepointEmptyText.Text = AppStrings.SoundPathRepointEmpty;

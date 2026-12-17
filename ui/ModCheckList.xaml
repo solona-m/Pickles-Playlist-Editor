@@ -12,7 +12,7 @@
                 <StackPanel Spacing="6" Width="480">
                     <TextBox x:Name="SearchBox" x:Uid="ModCheckListSearchBox"
                              PlaceholderText="Search by mod name or path"
-                             TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown"/>
+                             TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_KeyDown"/>
                     <ListView x:Name="RowsList" SelectionMode="None" MaxHeight="320">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="utils:ModCheckRow">

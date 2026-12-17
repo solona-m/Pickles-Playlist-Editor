@@ -36,7 +36,7 @@
         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,8,0,4"/>
 
         <!-- Other mods whose effects still ask for a stock path: point them at the saved one. -->
-        <StackPanel x:Name="RepointSection" Spacing="8">
+        <StackPanel x:Name="RepointSection" Spacing="8" Visibility="Collapsed">
             <TextBlock x:Uid="RepointSectionLabel" Text="Other effect mods" FontWeight="SemiBold"/>
             <TextBlock x:Uid="RepointHint" Opacity="0.7" TextWrapping="Wrap"
                        Text="Effect packs are often a separate mod from the songs, and a newly installed one may still ask for a stock path. Search for your effects pack's name, tick it, and point it at this mod's path."/>

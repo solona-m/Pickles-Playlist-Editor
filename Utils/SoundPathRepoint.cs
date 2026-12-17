@@ -137,7 +137,7 @@ namespace Pickles_Playlist_Editor.Utils
             else
             {
                 string rootFull = Path.GetFullPath(penumbraRoot).TrimEnd('\\', '/') + Path.DirectorySeparatorChar;
-                foreach (string name in selectedNames)
+                foreach (string name in selectedNames.Distinct(StringComparer.OrdinalIgnoreCase))
                 {
                     if (string.Equals(name, configuredModName, StringComparison.OrdinalIgnoreCase))
                     {
@@ -302,11 +302,11 @@ namespace Pickles_Playlist_Editor.Utils
             };
         }
 
-        // The file must still hold every planned ref, at the planned offsets, in the bytes about to be patched.
+        // The bytes about to be patched must be the size scanned and hold every planned ref at its offset.
         private static void Guard(AvfxHit hit, byte[] bytes, IReadOnlyList<string> paths)
         {
             var now = paths.SelectMany(p => AvfxSoundPath.FindReferences(bytes, p)).Select(r => r.PathOffset).ToHashSet();
-            if (hit.Refs.Any(r => r.PathOffset + r.PayloadBytes > bytes.Length || !now.Contains(r.PathOffset)))
+            if (bytes.Length != hit.Length || hit.Refs.Any(r => !now.Contains(r.PathOffset)))
                 throw new InvalidOperationException($"'{hit.RelativePath}' changed on disk after it was scanned.");
         }
 

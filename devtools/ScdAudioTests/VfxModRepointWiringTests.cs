@@ -51,7 +51,7 @@ public class VfxModRepointWiringTests
         int flyout = At(x, "<Flyout x:Name=\"PickerFlyout\"", drop);
         int search = At(x, "x:Name=\"SearchBox\"", flyout);
         Assert.Contains("x:Uid=\"ModCheckListSearchBox\"", x);
-        Assert.Contains("KeyDown=\"SearchBox_KeyDown\"", x);
+        Assert.Contains("PreviewKeyDown=\"SearchBox_KeyDown\"", x);
         int list = At(x, "x:Name=\"RowsList\"", search);
         Assert.Contains("SelectionMode=\"None\"", x);
         Assert.Matches("RowsList\"[^>]*MaxHeight=\"\\d+\"", x);
