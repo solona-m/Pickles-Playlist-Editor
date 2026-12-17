@@ -82,7 +82,7 @@ public class DjLaptopFeedWiringTests
             Assert.Contains("{1}", failed);
         }
         Assert.Contains("TexturesLaptopFeedOff => _r.GetString(\"Textures_LaptopFeedOff\")", Src("ui/AppStrings.cs"));
-        Assert.Contains("On Street Sessions booths the mod plays an animated feed over the laptop screen", Src("README.md"));
+        Assert.Contains("The mod plays an animated feed over the laptop screen on its Venue Setup stages and Street Sessions booths", Src("README.md"));
         Assert.DoesNotContain("AppStrings", Src("Utils/DjLaptopFeed.cs"));
     }
 

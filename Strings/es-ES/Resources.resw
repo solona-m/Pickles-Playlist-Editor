@@ -362,7 +362,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Elegir una imagen…</value></data>
   <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Devolver la original</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Solo se ve en el juego mientras «{0}» esté en «{1}» en Penumbra. Activarlo sustituye las pantallas frontales animadas por esta imagen.</value></data>
-  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>La pantalla animada del portátil en las cabinas de Street Sessions está desactivada para que se vea esta imagen.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>La pantalla animada sobre el portátil está desactivada en los escenarios y cabinas que usan este portátil, para que se vea esta imagen.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>No se pudo desactivar la señal del portátil en {0}: {1}</value></data>
   <data name="Textures_AnimStillOnly" xml:space="preserve"><value>La cabina V6 solo muestra imágenes fijas, así que se usa el primer fotograma de esta animación.</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>¿Ya la aplastaste a 2:1 para el mod? Elige Estirar.</value></data>

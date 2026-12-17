@@ -58,7 +58,7 @@ namespace Pickles_Playlist_Editor
 
             public bool HasPending => Picked != null;
 
-            /// <summary>V6 laptop only: this app has the Street Sessions laptop feed switched off.</summary>
+            /// <summary>V6 laptop only: this app has the animated feed over the laptop switched off.</summary>
             public bool FeedOff { get; set; }
 
             // Table and laptop cards, set only by RescanTableAsync: the last scan of the effect they share.
@@ -662,7 +662,7 @@ namespace Pickles_Playlist_Editor
                 card.Picked = null;
                 card.PickedName = string.Empty;
 
-                // The Street Sessions booths draw an animated feed over this laptop screen.
+                // The V6 stages and booths draw an animated feed over this laptop screen.
                 if (card.Key == "v6laptop")
                 {
                     // The picture is already written: a feed problem is a note, not a failed apply.

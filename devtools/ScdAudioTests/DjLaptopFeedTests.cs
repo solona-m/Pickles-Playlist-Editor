@@ -213,6 +213,38 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(Read(@"street\busker.avfx"), BoothQuad));
     }
 
+    [Fact] // [AC-v6-laptop-feed-1]
+    public void Hide_HidesVenueMonitorAndMeterFeeds()
+    {
+        const string monitor = "vfx/dj_display/venue_monitor.atex", meters = "vfx/dj_display/moon_jelly_meters.atex";
+        StreetMod(("v6 Venue Setup", "Aurora", new[] { (LaptopGame, VenueLaptop), (monitor, @"dj displays\desk_09.atex") }),
+                  ("v6 Street Sessions", "Moon Jelly", new[] { (LaptopGame, VenueLaptop), (meters, @"street\moon_jelly_meters.atex") }),
+                  ("v6 Display 0001", "Apply", new[] { ("vfx/pickles28.avfx", @"sizing\display\aurora.avfx") }),
+                  ("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\moon_jelly.avfx") }));
+        Put(@"sizing\display\aurora.avfx", Effect(new[] { monitor }, new[] { Model(SmallScreen), Model(LaptopQuad) }, (0, 0, "keys"), (0, 1, "keys")));
+        Put(@"street\moon_jelly.avfx", Effect(new[] { LaptopGame, meters }, new[] { Model(LaptopQuad) }, (1, 0, "keys")));
+
+        var result = DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Empty(result.Failures);
+        Assert.Equal(3, result.Written);
+        Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(Read(@"sizing\display\aurora.avfx"), 1));
+        Assert.NotEqual(AvfxTableAnimation.HiddenKeys(), Keys(Read(@"sizing\display\aurora.avfx"), 0));
+        Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(Read(@"street\moon_jelly.avfx"), 0));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-27]
+    public void Hide_NeverHidesTheLaptopItself()
+    {
+        StreetMod(("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\flat.avfx") }));
+        byte[] flat = Effect(new[] { LaptopGame }, new[] { Model(LaptopQuad) }, (0, 0, "keys"));
+        Put(@"street\flat.avfx", flat);
+
+        DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Equal(flat, Read(@"street\flat.avfx"));
+    }
+
     [Fact] // [AC-v6-laptop-feed-2]
     public void Hide_OnlyKeyBytesChange()
     {
@@ -337,7 +369,7 @@ public sealed class DjLaptopFeedTests : IDisposable
     {
         var meta = JObject.Parse(File.ReadAllText(Path.Combine(RealV645, "meta.json")));
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { VenueLaptop, WhiteLaptop };
-        foreach (var group in meta["Groups"]!.OfType<JObject>().Where(g => g["Name"]!.ToString().StartsWith("v6 Street", StringComparison.Ordinal)))
+        foreach (var group in meta["Groups"]!.OfType<JObject>().Where(g => (g["Name"]!.ToString().StartsWith("v6 Street", StringComparison.Ordinal) || g["Name"]!.ToString().StartsWith("v6 Display", StringComparison.Ordinal))))
             foreach (var option in group["Options"]!.OfType<JObject>())
                 foreach (var file in (option["Files"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
                     if (file.Name.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)) files.Add(file.Value.ToString());
@@ -347,21 +379,25 @@ public sealed class DjLaptopFeedTests : IDisposable
     }
 
     [SkippableFact] // [AC-v6-laptop-feed-1] [AC-v6-laptop-feed-3] [AC-v6-laptop-feed-5]
-    public void RealV645_Hides21AndRestoresExact()
+    public void RealV645_HidesEveryFeedAndRestoresExact()
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
         var effects = CopyStreet().Where(f => AvfxLaptopFeed.MayHold(Read(f))).ToList();
-        Assert.Equal(36, effects.Count);
         var before = effects.ToDictionary(f => f, Read);
 
+        // The installed mod may already have some feeds off (a picture applied in the app): those are left alone.
+        int already = effects.Count(f => AvfxLaptopFeed.IsHidden(before[f], _ => true));
         var target = V6Laptop();
         var result = DjLaptopFeed.Hide(target);
         Assert.Empty(result.Failures);
-        Assert.Equal(21, result.Written);
-        Assert.Equal(21, result.Hidden);
+        // 21 desk feeds, 9 meter feeds (Moon Jelly, Palma Dorada, Surf Patrol), 224 Venue Setup displays.
+        Assert.Equal(254 - already, result.Written);
+        Assert.Equal(254 - already, result.Hidden);
 
         var changed = effects.Where(f => !before[f].AsSpan().SequenceEqual(Read(f))).ToList();
-        Assert.Equal(21, changed.Count);
+        Assert.Equal(254 - already, changed.Count);
+        Assert.Contains(@"street\moon_jelly.avfx", changed, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(changed, f => f.StartsWith(@"sizing\display\", StringComparison.OrdinalIgnoreCase));
         foreach (string f in changed)
         {
             var a = AvfxChunk.Parse(before[f]).All("Ptcl").ToList();
@@ -374,7 +410,7 @@ public sealed class DjLaptopFeedTests : IDisposable
             Assert.DoesNotContain(worldTour, changed, StringComparer.OrdinalIgnoreCase);
 
         var restored = DjLaptopFeed.Restore(target);
-        Assert.Equal(21, restored.Written);
+        Assert.Equal(254 - already, restored.Written);
         Assert.All(effects, f => Assert.Equal(before[f], Read(f)));
     }
 
@@ -383,7 +419,7 @@ public sealed class DjLaptopFeedTests : IDisposable
     {
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
         var effects = CopyStreet().Select(Read).Where(AvfxLaptopFeed.MayHold).ToList();
-        Assert.Equal(36, effects.Count);
+        Assert.True(effects.Count >= 257);
         Assert.All(effects, b => Assert.Equal(b, AvfxChunk.Parse(b).ToBytes()));
     }
 
@@ -576,8 +612,8 @@ public sealed class DjLaptopFeedTests : IDisposable
         for (int i = 0; i < shapes.Length; i++)
             Assert.Empty(AvfxLaptopFeed.FeedQuads(Effect(new[] { Desk(33) }, new[] { shapes[i] }, (0, 0, "keys")), All));
 
-        byte[] monitor = Effect(new[] { "vfx/dj_display/monitor_feed.atex" }, new[] { Model(LaptopQuad) }, (0, 0, "keys"));
-        Assert.Empty(AvfxLaptopFeed.FeedQuads(monitor, All));
+        byte[] elsewhere = Effect(new[] { "vfx/pickles_street/sampler.atex" }, new[] { Model(LaptopQuad) }, (0, 0, "keys"));
+        Assert.Empty(AvfxLaptopFeed.FeedQuads(elsewhere, All));
         Assert.Single(AvfxLaptopFeed.FeedQuads(Effect(new[] { Desk(33) }, new[] { Model(LaptopQuad) }, (0, 0, "keys")), All));
     }
 

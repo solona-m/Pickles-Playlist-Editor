@@ -362,7 +362,7 @@ Vill du fortsätta?</value></data>
   <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Välj en bild…</value></data>
   <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Sätt tillbaka originalet</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Syns i spelet bara när ”{0}” är inställd på ”{1}” i Penumbra. Att slå på den ersätter de animerade frontskärmarna med den här bilden.</value></data>
-  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Den animerade laptopskärmen i Street Sessions-båsen är avstängd så att den här bilden syns.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Den animerade skärmen över laptopen är avstängd på scenerna och båsen som använder den här laptopen, så att den här bilden syns.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Kunde inte stänga av laptopflödet i {0}: {1}</value></data>
   <data name="Textures_AnimStillOnly" xml:space="preserve"><value>V6-båset visar bara stillbilder, så den första bildrutan i den här animationen används.</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Redan ihoptryckt till 2:1 för moddet? Välj Sträck.</value></data>

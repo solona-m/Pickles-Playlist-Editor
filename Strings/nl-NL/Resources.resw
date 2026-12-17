@@ -362,7 +362,7 @@ Wil je doorgaan?</value></data>
   <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Afbeelding kiezen…</value></data>
   <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Origineel terugzetten</value></data>
   <data name="Textures_OptionNeeded" xml:space="preserve"><value>Alleen in de game zichtbaar zolang “{0}” in Penumbra op “{1}” staat. Aanzetten vervangt de geanimeerde voorschermen door deze afbeelding.</value></data>
-  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Het geanimeerde laptopscherm op de Street Sessions-stands staat uit zodat deze afbeelding te zien is.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Het geanimeerde scherm over de laptop staat uit op de podia en stands die deze laptop gebruiken, zodat deze afbeelding te zien is.</value></data>
   <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>De laptopfeed in {0} kon niet worden uitgezet: {1}</value></data>
   <data name="Textures_AnimStillOnly" xml:space="preserve"><value>De V6-booth toont alleen stilstaande beelden, dus het eerste frame van deze animatie wordt gebruikt.</value></data>
   <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Al naar 2:1 samengedrukt voor de mod? Kies Uitrekken.</value></data>

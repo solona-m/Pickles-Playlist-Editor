@@ -184,7 +184,7 @@ namespace Pickles_Playlist_Editor.Utils
                 if (laptops.Count == 0) continue;
                 bool mine = laptops.Any(v => DjAnimationScan.SameRelative(v, laptopRelative));
                 bool theirs = laptops.Any(v => !DjAnimationScan.SameRelative(v, laptopRelative));
-                foreach (string game in option.Files.Keys.Where(AvfxLaptopFeed.IsFeedTexture))
+                foreach (string game in option.Files.Keys.Where(k => AvfxLaptopFeed.IsFeedTexture(k) && !laptopPaths.Contains(k)))
                 {
                     if (mine) ours.Add(game);
                     if (theirs) others.Add(game);

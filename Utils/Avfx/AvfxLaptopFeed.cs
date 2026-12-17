@@ -14,10 +14,10 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
         // Pickles' laptop-screen quad, in model space (V6.45).
         private const double HalfWidth = 0.153, Bottom = 0.05, Top = 0.122, Depth = -0.108, Tolerance = 0.003;
 
-        private static readonly Regex FeedTexture = new(@"^vfx/dj_display/desk_\d+\.atex$",
+        private static readonly Regex FeedTexture = new(@"^vfx/dj_display/[^/]+\.atex$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        private static readonly byte[] Marker = "dj_display/desk_"u8.ToArray();
+        private static readonly byte[] Marker = "dj_display/"u8.ToArray();
 
         /// <summary>Cheap pre-check before a parse: does the file name a desk feed texture at all.</summary>
         public static bool MayHold(byte[] avfx) => ContainsLower(avfx, Marker);
