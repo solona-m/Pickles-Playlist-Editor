@@ -116,7 +116,7 @@ public class DjTextureV6WiringTests
         Assert.Equal("560", (string?)scroll.Attribute("MaxHeight"));
     }
 
-    [Fact] // [AC-v6-screen-atlas-1] [AC-v6-screen-atlas-2]
+    [Fact] // [AC-v6-screen-atlas-3] [AC-v6-screen-atlas-4] [AC-v6-screen-atlas-10]
     public void Wiring_V6AnimateNotStillOnly()
     {
         string src = Src("ui/TexturesDialog.xaml.cs");

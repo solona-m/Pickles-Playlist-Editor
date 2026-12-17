@@ -61,12 +61,18 @@ public sealed class DjBoothEffectsTests : IDisposable
     private void Mini()
     {
         Skip.IfNot(Directory.Exists(RealV645), "DJ Pickles V6.45 is not on this machine");
-        foreach (string rel in Copied.Append("meta.json"))
+        foreach (string rel in Copied)
         {
             string to = Path.Combine(_mod, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(to)!);
             File.WriteAllBytes(to, Shipped(rel));
         }
+        // The installed mod may carry this app's atlas keys: the copy starts without them.
+        var meta = JObject.Parse(File.ReadAllText(Path.Combine(RealV645, "meta.json")));
+        foreach (var files in meta.Descendants().OfType<JProperty>().Where(p => p.Name == "Files").Select(p => p.Value).OfType<JObject>())
+            foreach (var key in files.Properties().Where(p => p.Name.StartsWith(DjBoothEffects.AtlasGamePrefix)).ToList())
+                key.Remove();
+        File.WriteAllText(MetaPath, meta.ToString());
     }
 
     /// <summary>The shipped bytes: the installed mod may already carry this app's edits, so those come from its backup.</summary>
@@ -235,6 +241,44 @@ public sealed class DjBoothEffectsTests : IDisposable
         Assert.Contains(AvfxLaptopFeed.Disagree, why);
         var first = AvfxLaptopFeed.ReshapeFor(new[] { ("a", gear) }, paths, rect, 2048, out _);
         Assert.Equal(first, AvfxLaptopFeed.ReshapeFor(new[] { ("a", gear), ("b", Shifted(0.002)) }, paths, rect, 2048, out _));
+    }
+
+    private static byte[] ShiftAcross(byte[] avfx, double dx)
+    {
+        var root = AvfxChunk.Parse(avfx);
+        foreach (var modl in root.All("Modl"))
+        {
+            var m = AvfxModel.Parse(modl.Data!, out _)!;
+            foreach (var v in m.Vertices) BitConverter.GetBytes((Half)((double)BitConverter.ToHalf(v, 0) + dx)).CopyTo(v, 0);
+            modl.Data = m.ToData();
+        }
+        return root.ToBytes();
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-42]
+    public void ReshapeFor_GuardFails_Refuses()
+    {
+        Mini();
+        var shape = AvfxLaptopFeed.ReshapeFor(new[] { (Gear, ShiftAcross(Read(Gear), 0.2)) }, new[] { "vfx/dj_display/black_laptop.atex" },
+            new TexRect(1108, 840, 816, 460), 2048, out string why);
+        Assert.Null(shape);
+        Assert.Contains("does not cover the feed quad", why);
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-42]
+    public void Laptop_GuardFails_RefusesBeforeWrite()
+    {
+        Mini();
+        foreach (string rel in Effects.Where(r => AvfxLaptopFeed.ContainsLower(Read(r), "vfx/dj_display/black_laptop.atex"u8.ToArray())))
+            File.WriteAllBytes(Path.Combine(_mod, rel), ShiftAcross(Read(rel), 0.2));
+        var before = Snapshot();
+
+        var result = AnimateLaptop();
+
+        Assert.Contains("does not cover the feed quad", result.Refusal);
+        Assert.Equal(0, result.Written);
+        Assert.Equal(before, Snapshot());
+        Assert.False(File.Exists(LayersPath));
     }
 
     [Fact] // [EDGE-v6-screen-atlas-42]
@@ -434,7 +478,6 @@ public sealed class DjBoothEffectsTests : IDisposable
         DjBoothEffects.SetScreen(Screen, null, null);   // no-op: nothing to remove
         AnimateScreen();
         AnimateLaptop();
-        byte[] metaAfterFirstWrite = meta;
 
         DjLaptopFeed.Restore(Laptop);
         DjBoothEffects.SetScreen(Screen, null, null);
@@ -697,10 +740,6 @@ public sealed class DjBoothEffectsTests : IDisposable
             copy["Relative"] = bad;
             ((JArray)layers["Retired"]!).Add(copy);
         }
-        var badReshape = (JObject)live.DeepClone();
-        badReshape["Kind"] = "laptop";
-        badReshape["Reshape"] = new JObject { ["Left"] = 0.1, ["Right"] = -0.1, ["Bottom"] = 0, ["Top"] = 1, ["Depth"] = -0.108 };
-        ((JArray)layers["Retired"]!).Add(badReshape);
         File.WriteAllText(LayersPath, layers.ToString());
         string victim = Path.Combine(_root, "victim.atex");
         File.WriteAllText(victim, "keep");
@@ -710,6 +749,27 @@ public sealed class DjBoothEffectsTests : IDisposable
         Assert.Equal("keep", File.ReadAllText(victim));
         Assert.Empty((JArray)Layers["Retired"]!);
         Assert.False(File.Exists(Path.Combine(_mod, atlas)));
+
+        // A laptop record that is valid except for its reshape is dropped without touching its file.
+        AnimateLaptop();
+        layers = Layers;
+        var wrong = (JObject)layers["Laptop"]!["Live"]!.DeepClone();
+        string from = $"_{(int)wrong["Generation"]!}_", to = "_9_";
+        wrong["Generation"] = 9;
+        wrong["Relative"] = ((string)wrong["Relative"]!).Replace(from, to);
+        wrong["GamePath"] = ((string)wrong["GamePath"]!).Replace(from, to);
+        foreach (var k in (JArray)wrong["Keys"]!) k["GamePath"] = wrong["GamePath"];
+        wrong["Reshape"] = new JObject { ["Left"] = 0.2, ["Right"] = -0.2, ["Bottom"] = 0.026, ["Top"] = 0.2045, ["Depth"] = -0.108 };
+        string badFile = Path.Combine(_mod, (string)wrong["Relative"]!);
+        File.Copy(Path.Combine(_mod, (string)layers["Laptop"]!["Live"]!["Relative"]!), badFile);
+        wrong["Sha"] = Sha(File.ReadAllBytes(badFile));
+        ((JArray)layers["Retired"]!).Add(wrong);
+        File.WriteAllText(LayersPath, layers.ToString());
+
+        DjBoothEffects.SetLaptop(Laptop, LaptopLayerMode.None);
+
+        Assert.True(File.Exists(badFile));
+        Assert.DoesNotContain(((JArray)Layers["Retired"]!).OfType<JObject>(), r => (int)r["Generation"]! == 9);
     }
 
     [SkippableFact] // [EDGE-v6-screen-atlas-15]
@@ -993,7 +1053,7 @@ public sealed class DjBoothEffectsTests : IDisposable
     }
 
     [SkippableFact] // [AC-v6-screen-atlas-9]
-    public void TableSite_CheckSiteAfterBoothWrite()
+    public void BoothWrites_CarryNoTableFramePrefix()
     {
         Mini();
         AnimateScreen();
@@ -1001,5 +1061,64 @@ public sealed class DjBoothEffectsTests : IDisposable
         // Nothing the booth layers write may look like a table animation to the V5 scan.
         foreach (string rel in Effects)
             Assert.False(AvfxLaptopFeed.ContainsLower(Read(rel), System.Text.Encoding.ASCII.GetBytes(AvfxTableAnimation.FramePrefix)), rel);
+    }
+
+    [SkippableFact] // [AC-v6-screen-atlas-4]
+    public void StillThenAnimation_DonorIsTheAppliedTexture()
+    {
+        Mini();
+        var still = Frames(1)[0];
+        Assert.True(DjTextures.Apply(Screen, still, FitMode.Fill, out _, out string error), error);
+        var result = AnimateScreen(5);
+        Assert.Null(result.Refusal);
+        Assert.Equal(5, DjBoothEffects.Status(Screen).ScreenAnimation!.Value.Frames);
+        DjTextures.Restore(Screen, out _);
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-28] [EDGE-v6-screen-atlas-40]
+    public void FileLeftNamingAtlas_KeepsThatAtlas()
+    {
+        Mini();
+        AnimateScreen();
+        string first = (string)Layers["Screen"]!["Live"]!["Relative"]!;
+        File.WriteAllBytes(Path.Combine(_mod, Desk), Read(Desk).Concat(new byte[4]).ToArray());   // not ours any more
+
+        var result = AnimateScreen(6);
+
+        Assert.Contains(result.Failures, f => f.File == Desk);
+        Assert.True(File.Exists(Path.Combine(_mod, first)), "the desk still names the first atlas");
+        Assert.Contains(((JArray)Layers["Retired"]!).OfType<JObject>(), r => (string)r["Relative"]! == first);
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-15]
+    public void ScreenPictureMissing_RefusesLaptopRun()
+    {
+        Mini();
+        AnimateScreen();
+        var laptop = Laptop;
+        var meta = JObject.Parse(File.ReadAllText(MetaPath));
+        foreach (var files in meta.Descendants().OfType<JProperty>().Where(p => p.Name == "Files").Select(p => p.Value).OfType<JObject>())
+            files.Remove("vfx/dj_display/custom_screen.atex");
+        File.WriteAllText(MetaPath, meta.ToString());
+        var before = Snapshot();
+
+        var result = DjBoothEffects.SetLaptop(laptop, LaptopLayerMode.Hidden);
+
+        Assert.Contains("big screen picture is missing", result.Refusal);
+        Assert.Equal(before, Snapshot());
+    }
+
+    [SkippableFact] // [EDGE-v6-screen-atlas-44]
+    public void LaptopRestore_PersistedHiddenMode_NotFastPath()
+    {
+        Mini();
+        AnimateScreen();
+        var layers = Layers;
+        layers["Laptop"]!["Mode"] = "Hidden";
+        File.WriteAllText(LayersPath, layers.ToString());
+
+        DjBoothEffects.SetLaptop(Laptop, LaptopLayerMode.None);
+
+        Assert.Equal("None", (string)Layers["Laptop"]!["Mode"]!);
     }
 }

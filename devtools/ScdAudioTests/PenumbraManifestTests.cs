@@ -55,7 +55,7 @@ public sealed class PenumbraManifestTests : IDisposable
 
     private const string Key = "vfx/ppe_v6_atlas/0badf00d_3_screen.atex";
 
-    [Fact] // [AC-v6-screen-atlas-4] [AC-v6-screen-atlas-7] [EDGE-v6-screen-atlas-15]
+    [Fact] // [AC-v6-screen-atlas-4] [AC-v6-screen-atlas-7] [EDGE-v6-screen-atlas-15] [EDGE-v6-screen-atlas-32]
     public void ApplyKeyEdits_AddsAndRemoves()
     {
         WriteMod();

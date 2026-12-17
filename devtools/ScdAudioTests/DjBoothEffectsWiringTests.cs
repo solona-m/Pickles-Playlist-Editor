@@ -276,6 +276,32 @@ public class DjBoothEffectsWiringTests
             Regex.Replace(load.Split('{', 2)[1], @"^\s*(//[^\n]*\n\s*)*", string.Empty));
     }
 
+    [Fact] // [EDGE-v6-screen-atlas-9]
+    public void Wiring_CollisionSeamOnlyInTests()
+    {
+        string root = RuntimeTargetTests.RepoRoot();
+        foreach (string dir in new[] { "ui", "Utils" })
+            foreach (string file in Directory.GetFiles(Path.Combine(root, dir), "*.cs", SearchOption.AllDirectories))
+                Assert.DoesNotMatch(@"BeforeCollisionCheck\s*=[^=]", File.ReadAllText(file));
+    }
+
+    [Fact] // [AC-v6-screen-atlas-4] [AC-v6-screen-atlas-7]
+    public void Wiring_NoEditGroupsInBoothEffects()
+    {
+        string engine = Src("Utils/DjBoothEffects.cs");
+        Assert.DoesNotContain("EditGroups", engine);
+        Assert.Contains("PenumbraManifest.ApplyKeyEdits(", engine);
+    }
+
+    [Fact] // [EDGE-v6-screen-atlas-16]
+    public void Wiring_ScreenExceptionRemovesLayer()
+    {
+        string apply = Apply;
+        int screen = At(apply, "if (card.Key == \"screen\")");
+        int caught = At(apply, "Logger.LogWarn(\"Updating the V6 screen animation failed", screen);
+        Assert.True(caught < At(apply, "DjBoothEffects.SetScreen(target, null, null)); }", caught));
+    }
+
     [Fact] // [EDGE-v6-screen-atlas-43]
     public void Wiring_FeedOffLineOnlyWithoutAnimation()
     {

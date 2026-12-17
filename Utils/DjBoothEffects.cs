@@ -89,7 +89,7 @@ namespace Pickles_Playlist_Editor.Utils
         {
             var run = new Run(v6Laptop);
             if (mode == LaptopLayerMode.None && run.NothingToRemove(Laptop)) return new BoothResult(0, Array.Empty<(string, string)>(), null);
-            run.Open();
+            if (run.Open() is { } missing) return new BoothResult(0, Array.Empty<(string, string)>(), missing);
 
             if (mode == LaptopLayerMode.Animated)
             {
@@ -119,7 +119,7 @@ namespace Pickles_Playlist_Editor.Utils
         {
             var run = new Run(screen);
             if (cells == null && run.NothingToRemove(Screen)) return new BoothResult(0, Array.Empty<(string, string)>(), null);
-            run.Open();
+            if (run.Open() is { } missing) return new BoothResult(0, Array.Empty<(string, string)>(), missing);
 
             if (cells != null)
             {
@@ -203,6 +203,7 @@ namespace Pickles_Playlist_Editor.Utils
             private Func<string, bool> _covered = _ => false;
             private HashSet<string> _screenGamePaths = new(StringComparer.OrdinalIgnoreCase);
             private List<byte[]> _keepOut = new();
+            private readonly List<byte[]> _stuck = new();
             private int _written;
 
             public Layers Layers { get; private set; } = new();
@@ -222,12 +223,14 @@ namespace Pickles_Playlist_Editor.Utils
                 var layers = ReadLayers(_folder, _root, out var layersRead);
                 if (stateRead != StateRead.Ok || layersRead != StateRead.Ok) return false;
                 if (layers.All().Any(a => a.Kind == kind)) return false;
+                if (kind == Laptop && layers.LaptopMode is { } mode && mode != LaptopLayerMode.None) return false;
                 return kind == Screen
                     ? state.All(e => e.ScreenGen == null)
                     : state.All(e => e.Laptop == LaptopLayerMode.None);
             }
 
-            public void Open()
+            /// <summary>Reads the state and the mod; the reason nothing can be changed, when a layer's picture is missing.</summary>
+            public string? Open()
             {
                 _state = ReadForWrite(_folder);
                 var read = ReadLayers(_folder, _root, out var layersRead);
@@ -252,6 +255,13 @@ namespace Pickles_Playlist_Editor.Utils
                 }
                 if (screenRelative != null) _screenGamePaths = new(GamePathsOf(_options, screenRelative), StringComparer.OrdinalIgnoreCase);
                 _keepOut = KeepOut(located, _options);
+
+                // Rebuilding without a layer's picture would silently drop that layer from every file.
+                if (screenRelative == null && Layers.All().Any(a => a.Kind == Screen))
+                    return "The big screen picture is missing from this mod; nothing was changed.";
+                if (laptopRelative == null && (Layers.LaptopMode != LaptopLayerMode.None || Layers.All().Any(a => a.Kind == Laptop)))
+                    return "The V6 laptop picture is missing from this mod; nothing was changed.";
+                return null;
             }
 
             // ---- publishing a generation ---------------------------------------------------------
@@ -443,6 +453,7 @@ namespace Pickles_Playlist_Editor.Utils
                     {
                         Logger.LogWarn("Updating the V6 booth effect {File} failed: {Error}", relative, ex.Message);
                         _failures.Add((relative, ex.Message));
+                        KeepIfNamed(relative);
                     }
                 }
             }
@@ -546,13 +557,27 @@ namespace Pickles_Playlist_Editor.Utils
 
             // ---- cleanup -------------------------------------------------------------------------
 
+            /// <summary>A file left as it is that still names an atlas keeps that atlas in use.</summary>
+            private void KeepIfNamed(string relative)
+            {
+                try
+                {
+                    string? full = ModPath.ResolveInside(_root, relative);
+                    if (full == null || !File.Exists(full)) return;
+                    byte[] bytes = File.ReadAllBytes(full);
+                    if (AvfxLaptopFeed.ContainsLower(bytes, OurPrefix)) _stuck.Add(bytes);
+                }
+                catch { }
+            }
+
             /// <summary>Retired and stale generations no file uses any more: keys, then the file, then the record.</summary>
             public void Cleanup()
             {
                 foreach (var record in Layers.Retired.Concat(Layers.Pending).ToList())
                 {
                     bool used = _state.Any(e => record.Kind == Laptop ? e.LaptopGen == record.Generation : e.ScreenGen == record.Generation);
-                    if (used) continue;
+                    byte[] named = System.Text.Encoding.ASCII.GetBytes(record.GamePath.ToLowerInvariant());
+                    if (used || _stuck.Any(b => AvfxLaptopFeed.ContainsLower(b, named))) continue;
                     try
                     {
                         PenumbraManifest.ApplyKeyEdits(_root, _target.ModName,

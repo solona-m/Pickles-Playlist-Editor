@@ -180,7 +180,7 @@ internal static partial class Program
             long total = pic.Frames!.Sum(f => (long)f.Width * f.Height);
             Check(pic.Frames!.Count == 20, $"every frame kept ({pic.Frames.Count})");
             Check(total <= budget, $"{total} pixels <= {budget}");
-            Check(pic.Still == pic.Frames[0] && Math.Abs(pic.Frames[0].Width / (double)pic.Frames[0].Height - 2) < 0.05, "shape kept, still is frame 0");
+            Check(pic.Still.Width == 400 && Math.Abs(pic.Frames[0].Width / (double)pic.Frames[0].Height - 2) < 0.05, "shape kept, still at full size");
             var plain = Load(path, max: 112)!;
             Check(plain.Frames![0].Width == 400, "no budget, no shrink");
         });

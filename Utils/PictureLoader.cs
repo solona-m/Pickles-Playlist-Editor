@@ -65,7 +65,7 @@ namespace Pickles_Playlist_Editor.Utils
                 Math.Max(1, (int)(f.Width * factor)), Math.Max(1, (int)(f.Height * factor)))).ToList();
             return new LoadedPicture
             {
-                Still = scaled[0],
+                Still = picture.Still,   // the still is written at full size where the animation does not play
                 Frames = scaled,
                 Timeline = picture.Timeline,
                 SourceFrameCount = picture.SourceFrameCount,

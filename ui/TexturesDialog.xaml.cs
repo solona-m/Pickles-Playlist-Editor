@@ -804,6 +804,9 @@ namespace Pickles_Playlist_Editor
                     {
                         Logger.LogWarn("Updating the V6 screen animation failed: {Error}", ex.Message);
                         notes.Add(AppStrings.TexturesV6EffectFailed(target.Relative, ex.Message));
+                        // An old animation would otherwise keep covering the still just written.
+                        try { await Task.Run(() => DjBoothEffects.SetScreen(target, null, null)); }
+                        catch (Exception again) { Logger.LogWarn("Removing the V6 screen animation failed: {Error}", again.Message); }
                     }
                 }
             }
