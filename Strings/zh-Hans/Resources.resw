@@ -232,7 +232,7 @@
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>正在更改声音路径…</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>输入你的 DJ 名称 — 最多 {0} 个字母或数字。</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>新路径：{0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>以下其他模组也在请求 {0}。请勾选属于你的模组：</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>这些其他模组已经请求 {0}，因此已与你的歌曲匹配，无需更改。仅在重命名时勾选你自己的模组，使它们也一起改用新路径：</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} 个特效文件</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — 含有自己的歌曲；请在设置中选中它并单独重命名</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>确认将声音路径从 {0} 更改为 {1}？</value></data>

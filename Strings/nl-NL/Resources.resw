@@ -232,7 +232,7 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Geluidspad wordt gewijzigd...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Voer je dj-naam in — maximaal {0} letters of cijfers.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>Nieuw pad: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Deze andere mods vragen ook om {0}. Vink aan welke van jou zijn:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Deze andere mods vragen al om {0}, dus ze passen al bij je nummers en hoeven niet te veranderen. Vink de jouwe alleen aan bij het hernoemen, zodat ze ook naar het nieuwe pad gaan:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} effectbestand(en)</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — heeft eigen nummers; selecteer hem in Instellingen en hernoem hem apart</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>Het geluidspad wijzigen van {0} naar {1}?</value></data>

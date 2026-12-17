@@ -232,7 +232,7 @@ Auf der Festplatte wurde nichts geändert.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Sound-Pfad wird geändert ...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Gib deinen DJ-Namen ein — bis zu {0} Buchstaben oder Ziffern.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>Neuer Pfad: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Diese anderen Mods fordern ebenfalls {0} an. Kreuze die an, die dir gehören:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Diese anderen Mods fordern bereits {0} an, passen also schon zu deinen Songs und brauchen keine Änderung. Hake deine nur beim Umbenennen an, damit sie mit auf den neuen Pfad wechseln:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} Effektdatei(en)</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — hat eigene Lieder; wähle ihn in den Einstellungen aus und benenne ihn separat um</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>Sound-Pfad von {0} auf {1} ändern?</value></data>

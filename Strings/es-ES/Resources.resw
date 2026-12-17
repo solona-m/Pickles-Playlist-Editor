@@ -232,7 +232,7 @@ No se ha modificado nada en el disco.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Cambiando la ruta de sonido...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Escribe tu nombre de DJ: hasta {0} letras o dígitos.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>Nueva ruta: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Estos otros mods también piden {0}. Marca los que sean tuyos:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Estos otros mods ya piden {0}, así que ya coinciden con tus canciones y no necesitan cambios. Marca los tuyos solo al renombrar, para que también pasen a la nueva ruta:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} archivo(s) de efectos</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — tiene canciones propias; selecciónalo en Ajustes y cámbialo por separado</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>¿Cambiar la ruta de sonido de {0} a {1}?</value></data>

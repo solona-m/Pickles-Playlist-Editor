@@ -232,7 +232,7 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Ändrar ljudsökvägen ...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Ange ditt DJ-namn — upp till {0} bokstäver eller siffror.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>Ny sökväg: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>De här andra moddarna begär också {0}. Kryssa i dem som är dina:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>De här andra moddarna begär redan {0}, så de matchar redan dina låtar och behöver inte ändras. Kryssa bara i dina när du byter namn, så att de också flyttas till den nya sökvägen:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} effektfil(er)</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — har egna låtar; välj den i Inställningar och byt namn på den separat</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>Ändra ljudsökvägen från {0} till {1}?</value></data>
