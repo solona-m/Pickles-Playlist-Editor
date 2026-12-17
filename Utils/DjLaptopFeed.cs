@@ -39,7 +39,7 @@ namespace Pickles_Playlist_Editor.Utils
             string root = DjTableAnimation.ModRoot(v6Laptop);
             string folder = StateFolderFor(v6Laptop.ModName);
             var failures = new List<(string, string)>();
-            var state = ReadState(folder);
+            var state = ReadForWrite(folder);
             int written = 0;
 
             var options = PenumbraOptions.Read(root);
@@ -63,9 +63,11 @@ namespace Pickles_Playlist_Editor.Utils
                     }
 
                     byte[] bytes = File.ReadAllBytes(full);
+                    bool candidate = AvfxLaptopFeed.MayHold(bytes) && !keepOut.Any(m => AvfxLaptopFeed.ContainsLower(bytes, m));
+                    if (entry == null && !candidate) continue;
                     string sha = Sha(bytes);
                     if (entry != null && Same(sha, entry.AppliedSha)) continue;
-                    if (!AvfxLaptopFeed.MayHold(bytes) || keepOut.Any(m => Contains(bytes, m))) continue;
+                    if (!candidate) continue;
 
                     if (AvfxLaptopFeed.FeedQuads(bytes, covered).Count == 0)
                     {
@@ -110,7 +112,7 @@ namespace Pickles_Playlist_Editor.Utils
             string root = DjTableAnimation.ModRoot(v6Laptop);
             string folder = StateFolderFor(v6Laptop.ModName);
             var failures = new List<(string, string)>();
-            var state = ReadState(folder);
+            var state = ReadForWrite(folder);
             int written = 0;
 
             foreach (var entry in state.ToList())
@@ -202,19 +204,6 @@ namespace Pickles_Playlist_Editor.Utils
                 .Distinct().Select(Encoding.ASCII.GetBytes).ToList();
         }
 
-        private static bool Contains(byte[] haystack, byte[] lowerNeedle)
-        {
-            for (int i = 0; i + lowerNeedle.Length <= haystack.Length; i++)
-            {
-                int k = 0;
-                while (k < lowerNeedle.Length && Lower(haystack[i + k]) == lowerNeedle[k]) k++;
-                if (k == lowerNeedle.Length) return true;
-            }
-            return false;
-        }
-
-        private static byte Lower(byte b) => b is >= (byte)'A' and <= (byte)'Z' ? (byte)(b + 32) : b;
-
         // ---- state and pristine copies -----------------------------------------------------------
 
         private static int Count(string root, List<Entry> state) => state.Count(e =>
@@ -253,8 +242,9 @@ namespace Pickles_Playlist_Editor.Utils
             {
                 if (!Directory.Exists(folder)) return;
                 WriteState(folder, state);
+                // A state we could not read may still name these copies: keep every one of them.
                 string pristine = Path.Combine(folder, "pristine");
-                if (!Directory.Exists(pristine)) return;
+                if (!Directory.Exists(pristine) || File.Exists(Path.Combine(folder, BadState))) return;
                 var keep = new HashSet<string>(state.Select(e => e.OriginalSha.ToUpperInvariant() + ".avfx"), StringComparer.OrdinalIgnoreCase);
                 foreach (string file in Directory.GetFiles(pristine, "*.avfx"))
                 {
@@ -268,8 +258,26 @@ namespace Pickles_Playlist_Editor.Utils
             }
         }
 
-        private static List<Entry> ReadState(string folder)
+        private const string BadState = "state.json.bad";
+
+        /// <summary>The state, with an unreadable file moved aside first so this run never writes over it.</summary>
+        private static List<Entry> ReadForWrite(string folder)
         {
+            var state = ReadState(folder, out bool readable);
+            if (!readable)
+            {
+                string path = Path.Combine(folder, "state.json");
+                try { File.Move(path, Path.Combine(folder, BadState), overwrite: true); }
+                catch (Exception ex) { throw new IOException("The laptop feed state could not be read or set aside: " + ex.Message, ex); }
+            }
+            return state;
+        }
+
+        private static List<Entry> ReadState(string folder) => ReadState(folder, out _);
+
+        private static List<Entry> ReadState(string folder, out bool readable)
+        {
+            readable = true;
             var result = new List<Entry>();
             string path = Path.Combine(folder, "state.json");
             try
@@ -291,6 +299,7 @@ namespace Pickles_Playlist_Editor.Utils
             }
             catch (Exception ex)
             {
+                readable = false;
                 Logger.LogWarn("The laptop feed state could not be read: {Error}", ex.Message);
             }
             return result;

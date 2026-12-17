@@ -20,7 +20,7 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
         private static readonly byte[] Marker = "dj_display/desk_"u8.ToArray();
 
         /// <summary>Cheap pre-check before a parse: does the file name a desk feed texture at all.</summary>
-        public static bool MayHold(byte[] avfx) => IndexOfIgnoreCase(avfx, Marker) >= 0;
+        public static bool MayHold(byte[] avfx) => ContainsLower(avfx, Marker);
 
         public static bool IsFeedTexture(string gamePath) => FeedTexture.IsMatch(gamePath);
 
@@ -108,15 +108,16 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
                 && p.All(v => Near(v.Z, Depth));
         }
 
-        private static int IndexOfIgnoreCase(byte[] haystack, byte[] needle)
+        /// <summary>Whether the bytes contain a lower-case ASCII needle, ignoring case.</summary>
+        internal static bool ContainsLower(byte[] haystack, byte[] lowerNeedle)
         {
-            for (int i = 0; i + needle.Length <= haystack.Length; i++)
+            for (int i = 0; i + lowerNeedle.Length <= haystack.Length; i++)
             {
                 int k = 0;
-                while (k < needle.Length && Lower(haystack[i + k]) == needle[k]) k++;
-                if (k == needle.Length) return i;
+                while (k < lowerNeedle.Length && Lower(haystack[i + k]) == lowerNeedle[k]) k++;
+                if (k == lowerNeedle.Length) return true;
             }
-            return -1;
+            return false;
         }
 
         private static byte Lower(byte b) => b is >= (byte)'A' and <= (byte)'Z' ? (byte)(b + 32) : b;

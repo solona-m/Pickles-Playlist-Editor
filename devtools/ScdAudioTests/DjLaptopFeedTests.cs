@@ -550,6 +550,23 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.Equal(withFrame, Read(@"street\framed.avfx"));
     }
 
+    [Fact] // [EDGE-v6-laptop-feed-9]
+    public void Hide_SkipsEffectsNamingTheTable()
+    {
+        StreetMod(("V5 DJ Table", "Default", new[] { ("vfx/atex/eq55.atex", @"common\4\eq55.atex") }),
+                  ("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\tabled.avfx") }));
+        Put(@"common\4\eq55.atex", DjTextureV6Tests.Atex(1024, 1024, TexFormat.Bc7, 1, 2, 3, 255));
+        Assert.Contains(DjTextureScan.Locate(_mod, _modName, out _), t => t.Surface.Key == "table");
+        byte[] tabled = Effect(new[] { LaptopGame, Desk(33), "VFX/ATEX/EQ55.ATEX" }, new[] { Model(LaptopQuad) }, (1, 0, "keys"));
+        Put(@"street\tabled.avfx", tabled);
+
+        DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Equal(tabled, Read(@"street\tabled.avfx"));
+        var entries = (JArray)JObject.Parse(File.ReadAllText(State))["Files"]!;
+        Assert.DoesNotContain(entries, e => e["Relative"]!.ToString().Contains("tabled"));
+    }
+
     [Fact] // [EDGE-v6-laptop-feed-10]
     public void FeedQuads_NearMisses()
     {
@@ -575,6 +592,23 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
         Assert.Empty(DjLaptopFeed.Restore(target).Failures);
         Assert.Equal(1, DjLaptopFeed.Hide(target).Written);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-11]
+    public void CorruptState_KeepsEveryPristineCopy()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        var pristine = Directory.GetFiles(Pristine);
+        Assert.Single(pristine);
+        File.WriteAllText(State, "{ not json");
+
+        DjLaptopFeed.Hide(target);
+        DjLaptopFeed.Restore(target);
+
+        Assert.Equal(pristine, Directory.GetFiles(Pristine));
+        Assert.Equal("{ not json", File.ReadAllText(Path.Combine(DjLaptopFeed.StateFolderFor(_modName), "state.json.bad")));
     }
 
     [Fact] // [EDGE-v6-laptop-feed-12]
@@ -685,18 +719,23 @@ public sealed class DjLaptopFeedTests : IDisposable
         Directory.CreateDirectory(Path.Combine(folder, "pristine"));
         string victim = Path.Combine(folder, "victim.avfx");
         File.WriteAllText(victim, "keep me");
-        string sixtyFour = new string('C', 64);
+        // AppliedSha names the file as it is, so only the hash check keeps these out.
+        string current = Sha(Read(@"street\busker.avfx"));
         File.WriteAllText(State, new JObject { ["Files"] = new JArray(
-            new JObject { ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = @"..\victim", ["AppliedSha"] = sixtyFour },
-            new JObject { ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = sixtyFour + "\n", ["AppliedSha"] = sixtyFour }) }.ToString());
+            new JObject { ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = @"..\victim", ["AppliedSha"] = current },
+            new JObject { ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = current + "\n", ["AppliedSha"] = current }) }.ToString());
 
         Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
-        DjLaptopFeed.Restore(target);
-        DjLaptopFeed.Hide(target);
+        var restored = DjLaptopFeed.Restore(target);
+        Assert.Empty(restored.Failures);
+        Assert.Equal(0, restored.Written);
+        Assert.Empty((JArray)JObject.Parse(File.ReadAllText(State))["Files"]!);
+        Assert.Equal("keep me", File.ReadAllText(victim));
 
+        DjLaptopFeed.Hide(target);
         Assert.Equal("keep me", File.ReadAllText(victim));
         var entries = (JArray)JObject.Parse(File.ReadAllText(State))["Files"]!;
-        Assert.All(entries, e => Assert.Matches("^[0-9A-F]{64}$", e["OriginalSha"]!.ToString()));
+        Assert.All(entries, e => Assert.Matches(@"\A[0-9A-F]{64}\z", e["OriginalSha"]!.ToString()));
     }
 
     [Fact] // [EDGE-v6-laptop-feed-23]

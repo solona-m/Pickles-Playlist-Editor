@@ -665,12 +665,21 @@ namespace Pickles_Playlist_Editor
                 // The Street Sessions booths draw an animated feed over this laptop screen.
                 if (card.Key == "v6laptop")
                 {
-                    var feed = await Task.Run(() => DjLaptopFeed.Hide(target));
-                    notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
-                    if (feed.Hidden > 0) notes.Add(AppStrings.TexturesLaptopFeedOff);
+                    // The picture is already written: a feed problem is a note, not a failed apply.
+                    try
+                    {
+                        var feed = await Task.Run(() => DjLaptopFeed.Hide(target));
+                        notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
+                        if (feed.Hidden > 0) notes.Add(AppStrings.TexturesLaptopFeedOff);
+                        // The table's effect files were just hashed by its scan; read them again.
+                        if (feed.Written > 0) await RescanTableAsync(_cards["table"]);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarn("Switching off the laptop feed failed: {Error}", ex.Message);
+                        notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));
+                    }
                     card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;
-                    // The table's effect files were just hashed by its scan; read them again.
-                    if (feed.Written > 0) await RescanTableAsync(_cards["table"]);
                 }
             }
 
