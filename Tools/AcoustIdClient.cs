@@ -25,8 +25,8 @@ namespace Pickles_Playlist_Editor.Tools
         public const string Endpoint = "https://api.acoustid.org/v2/lookup";
         public const int MaxAttempts = 3, MaxResponseBytes = 1 << 20, MaxRecordings = 8;
         private const int MaxWarnings = 10;
-        private int _warnings;
-        internal int LoggedWarnings => Math.Min(_warnings, MaxWarnings);
+        private int _warnings, _logged;
+        internal int LoggedWarnings => _logged;
         public static readonly TimeSpan MinGap = TimeSpan.FromMilliseconds(334), RequestTimeout = TimeSpan.FromSeconds(30);
         private static readonly TimeSpan[] Backoff = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
 
@@ -110,7 +110,10 @@ namespace Pickles_Playlist_Editor.Tools
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
             {
                 if (Interlocked.Increment(ref _warnings) <= MaxWarnings)
+                {
+                    Interlocked.Increment(ref _logged);
                     Logger.LogWarn("Look up artists: AcoustID request failed: {Error}", ex.GetType().Name);
+                }
                 return (0, null);
             }
         }

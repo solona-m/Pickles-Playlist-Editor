@@ -375,7 +375,7 @@ public sealed class ArtistLookupTests : IDisposable
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
-    [Fact] // [EDGE-artist-lookup-35] a body with no length is capped while it streams
+    [Fact] // [EDGE-artist-lookup-36] a body with no length is capped while it streams
     public async Task Client_StreamedBodyCapped()
     {
         var (client, handler, _) = Client((_, _) => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new NoLengthStream(AcoustIdClient.MaxResponseBytes + 10)) });

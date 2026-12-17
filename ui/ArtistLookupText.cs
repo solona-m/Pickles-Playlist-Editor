@@ -35,7 +35,7 @@ namespace Pickles_Playlist_Editor
             return string.Join("\n", lines);
         }
 
-        /// <summary>Nothing to rename or write: why each song was passed over.</summary>
+        /// <summary>No song needs looking up, with the mashups and unusable titles counted.</summary>
         public static string NothingToLookUp(IReadOnlyDictionary<ArtistSkip, int> skipped, Func<string, string> get)
         {
             var lines = new List<string> { get("ArtistLookup_NothingToLookUp") };
@@ -43,6 +43,7 @@ namespace Pickles_Playlist_Editor
             return string.Join("\n", lines);
         }
 
+        /// <summary>Nothing to rename or write: why each song was passed over.</summary>
         public static string Skips(IReadOnlyDictionary<ArtistSkip, int> skipped, Func<string, string> get)
         {
             var lines = new List<string> { get("ArtistLookup_NoMatches") };
