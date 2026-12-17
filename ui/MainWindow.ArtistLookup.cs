@@ -54,7 +54,12 @@ namespace Pickles_Playlist_Editor
             var tagsByRel = await Task.Run(() => ResolveTagsForRename(entries, modRoot, gens, ct), ct);
             var selection = ArtistLookupPlan.Select(entries, rel => tagsByRel.GetValueOrDefault(rel));
             ClearProgressDisplay();
-            if (selection.Candidates.Count == 0) { await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_NothingToLookUp")); return; }
+            if (selection.Candidates.Count == 0)
+            {
+                var notLookedUp = new Dictionary<ArtistSkip, int> { [ArtistSkip.Mashup] = selection.Mashup, [ArtistSkip.NoUsableTitle] = selection.NoUsableTitle };
+                await ShowDialogAsync(title, ArtistLookupText.NothingToLookUp(notLookedUp, AppStrings.Get));
+                return;
+            }
 
             if (!Settings.ArtistLookupConsented)
             {

@@ -69,7 +69,7 @@ public sealed class ArtistLookupWiringTests
     [Fact] // [AC-artist-lookup-2] [EDGE-artist-lookup-18]
     public void Wiring_ConsentAfterSelectBeforeAudio()
     {
-        InOrder(Flow, "ResolveTagsForRename(entries, modRoot, gens, ", "ArtistLookupPlan.Select(", "ArtistLookup_NothingToLookUp",
+        InOrder(Flow, "ResolveTagsForRename(entries, modRoot, gens, ", "ArtistLookupPlan.Select(", "ArtistLookupText.NothingToLookUp(",
             "Settings.ArtistLookupConsented", "ArtistLookup_Consent", "Settings.ArtistLookupConsented = true", "ArtistLookupRun.RunAsync(");
         string consent = Flow[Flow.IndexOf("if (!Settings.ArtistLookupConsented)", StringComparison.Ordinal)..Flow.IndexOf("Settings.ArtistLookupConsented = true", StringComparison.Ordinal)];
         Assert.Contains("if (answer != ContentDialogResult.Primary || ct.IsCancellationRequested) return;", consent);
@@ -145,7 +145,7 @@ public sealed class ArtistLookupWiringTests
             {
                 Assert.True(strings.TryGetValue(key, out var value) && value.Trim().Length > 0, $"{locale} {key}");
                 Assert.Equal(Holes(en[key]), Holes(value!));
-                Assert.DoesNotMatch(@"\bAI\b", value);
+                Assert.DoesNotMatch(NoAiWords, value);
             }
         }
         string readme = Src("README.md");
@@ -153,7 +153,21 @@ public sealed class ArtistLookupWiringTests
         Assert.Contains("audio fingerprint", para);
         Assert.Contains("AcoustID", para);
         Assert.Contains("backed up", para);
-        Assert.DoesNotMatch(@"\bAI\b", para);
+        Assert.DoesNotMatch(NoAiWords, para);
+    }
+
+    // AI, and its German, Spanish/French and Chinese forms
+    private const string NoAiWords = @"\b(AI|KI|IA)\b|人工智能";
+
+    [Fact] // [AC-artist-lookup-4] matching never touches an AI model or service
+    public void NoAi_InLookupCode()
+    {
+        foreach (var file in new[] { "Tools/ArtistMatch.cs", "Tools/AcoustIdClient.cs", "Tools/ArtistLookupRun.cs", "Tools/ArtistLookupPlan.cs" })
+        {
+            string src = Src(file);
+            foreach (var word in new[] { "Sonics", "AiScore", "Onnx", "OpenAI", "Anthropic", "Claude", "LLM", "Gpt" })
+                Assert.DoesNotContain(word, src, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact] // [AC-artist-lookup-9] [EDGE-artist-lookup-34]

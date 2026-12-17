@@ -44,13 +44,14 @@ public sealed class ArtistLookupTests : IDisposable
         {
             E("Song - Artist (120 BPM)", "named.scd"), E("Real", "real.scd"), E("Unk", "unk.scd"), E("VA", "va.scd"), E("MB", "mb.scd"),
             E("Blank", "blank.scd"), E("Unreadable", "none.scd"), E("Track 03", "t.scd"), E("(Intro)", "i.scd"), E("A x B", "m.scd"),
+            E("Off", "off.scd"), E("Default", "def.scd"),
         };
         var sel = ArtistLookupPlan.Select(entries, rel => tags.GetValueOrDefault(rel));
 
         Assert.Equal(new[] { "Unk", "VA", "MB", "Blank", "Unreadable" }, sel.Candidates.Select(c => c.Title));
         Assert.Equal(1, sel.NotTitleOnly);
         Assert.Equal(1, sel.HasArtist);
-        Assert.Equal(2, sel.NoUsableTitle);
+        Assert.Equal(4, sel.NoUsableTitle);
         Assert.Equal(1, sel.Mashup);
         // Rename from tags still names a "Various Artists" song as before
         Assert.Equal("Song - Various Artists", SongTagNaming.NameFrom(new SongTags("Various Artists", "", "Song")));
@@ -111,6 +112,9 @@ public sealed class ArtistLookupTests : IDisposable
 
     [Fact] // [EDGE-artist-lookup-39] pinned divergence: Python lowers a final sigma to "ς", .NET to "σ"
     public void Norm_GreekFinalSigma_Divergence() => Assert.Equal("οδοσ", ArtistMatch.Norm("ΟΔΟΣ"));
+
+    [Fact] // [EDGE-artist-lookup-39] pinned divergence: the noise lookarounds see UTF-16, so a non-BMP letter right before "remix" is a boundary here; Python keeps "𠀀remix"
+    public void Norm_NonBmpBeforeNoise_Divergence() => Assert.Equal("𠀀", ArtistMatch.Norm("𠀀remix"));
 
     [Theory] // [AC-artist-lookup-4] difflib.SequenceMatcher(None, a, b).ratio()
     [InlineData("abcd", "bcde", 0.75)]
@@ -348,6 +352,45 @@ public sealed class ArtistLookupTests : IDisposable
         for (int i = s.IndexOf(start, StringComparison.Ordinal); i >= 0; i = s.IndexOf(start, i + 1, StringComparison.Ordinal))
             sb.Append(s[i..s.IndexOf(end, i, StringComparison.Ordinal)]).Append('\n');
         return sb.ToString();
+    }
+
+    private sealed class NoLengthStream(long size) : Stream
+    {
+        private long _left = size;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int n = (int)Math.Min(count, _left);
+            Array.Fill(buffer, (byte)' ', offset, n);
+            _left -= n;
+            return n;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact] // [EDGE-artist-lookup-35] a body with no length is capped while it streams
+    public async Task Client_StreamedBodyCapped()
+    {
+        var (client, handler, _) = Client((_, _) => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new NoLengthStream(AcoustIdClient.MaxResponseBytes + 10)) });
+        var r = await client.LookupAsync(10, "fp", CancellationToken.None);
+        Assert.Equal((AcoustIdStatus.Rejected, 1), (r.Status, handler.Seen.Count));
+    }
+
+    [Fact] // [EDGE-artist-lookup-20] request warnings stop after 10 per run
+    public async Task Client_WarningsCapped()
+    {
+        var (client, handler, _) = Client((_, _) => throw new HttpRequestException("down"));
+        for (int i = 0; i < 6; i++) await client.LookupAsync(10, "fp", CancellationToken.None);
+        Assert.Equal(18, handler.Seen.Count);
+        Assert.Equal(10, client.LoggedWarnings);
+        Assert.Contains("if (Interlocked.Increment(ref _warnings) <= MaxWarnings)", File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Tools", "AcoustIdClient.cs")));
     }
 
     [Fact] // [EDGE-artist-lookup-35] [EDGE-artist-lookup-36]
@@ -621,6 +664,33 @@ public sealed class ArtistLookupTests : IDisposable
         Assert.NotNull(NewCache().TryGet("y"));
     }
 
+    [Fact] // [EDGE-artist-lookup-26]
+    public void Cache_UnwritableOrUnreadable_RunGoesOn()
+    {
+        // the cache path is a folder: the write fails, logged, nothing thrown
+        string folder = Path.Combine(_dir, "isdir.json");
+        Directory.CreateDirectory(folder);
+        var cache = new AcoustIdCache(folder);
+        cache.Set("a", []);
+        cache.Flush();
+        Assert.True(Directory.Exists(folder));
+
+        // a file that can't be read now is never overwritten later
+        string path = Path.Combine(_dir, "locked.json");
+        File.WriteAllText(path, "{\"version\":1,\"songs\":{}}");
+        string original = File.ReadAllText(path);
+        AcoustIdCache locked;
+        using (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            locked = new AcoustIdCache(path);
+            Assert.Null(locked.TryGet("x"));
+        }
+        locked.Set("x", [R(0.9, "S", "A")]);
+        locked.Flush();
+        Assert.Equal(original, File.ReadAllText(path));
+        Assert.Equal(0, locked.FileWrites);
+    }
+
     [Fact] // [AC-artist-lookup-8]
     public void WaveformStore_HashOf_UsesCache()
     {
@@ -702,6 +772,15 @@ public sealed class ArtistLookupTests : IDisposable
         Assert.Empty(split.ToWrite);
     }
 
+    [Fact] // [EDGE-artist-lookup-11] two files in one playlist whose new names collide
+    public void Build_TwoFilesSameNewName()
+    {
+        var (plan, _) = Build([E("Song (120 BPM)", "a.scd"), E("Song (100 BPM)", "b.scd")], _ => [R(0.9, "Song", "A")]);
+        Assert.Equal(new[] { "Song - A (120 BPM)" }, plan.Order.Select(o => o.NewName));
+        Assert.Equal(1, plan.NameTaken);
+        Assert.Equal(2, plan.ToWrite.Count);
+    }
+
     [Fact] // [AC-artist-lookup-5] failures and unanswered songs are counted
     public void Build_FailuresCounted()
     {
@@ -730,6 +809,10 @@ public sealed class ArtistLookupTests : IDisposable
         Assert.Contains(string.Format(En("RenameFromTags_NameTaken"), 2), lines);
         Assert.Contains(En("RenameFromTags_QueuesWarning"), lines);
         Assert.Contains(string.Format(En("ArtistLookup_FilesWarning"), @"E:\backups\run"), lines);
+
+        string nothing = ArtistLookupText.NothingToLookUp(new Dictionary<ArtistSkip, int> { [ArtistSkip.Mashup] = 3, [ArtistSkip.NoUsableTitle] = 0 }, En);
+        Assert.Equal(En("ArtistLookup_NothingToLookUp") + "\n" + string.Format(En("ArtistLookup_Skip_Mashup"), 3), nothing);
+        Assert.Equal(En("ArtistLookup_NothingToLookUp"), ArtistLookupText.NothingToLookUp(new Dictionary<ArtistSkip, int>(), En));
 
         string none = ArtistLookupText.Skips(skipped, En);
         Assert.StartsWith(En("ArtistLookup_NoMatches"), none);
@@ -799,6 +882,24 @@ public sealed class ArtistLookupFpcalcTests : IDisposable
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         Assert.Throws<OperationCanceledException>(() => Fpcalc.Run(ogg, cts.Token));
+    }
+
+    [SkippableFact] // [EDGE-artist-lookup-15] a timeout or a cancel mid-run leaves no temp Ogg behind
+    public void Fpcalc_TimeoutAndCancel_NoTempLeft()
+    {
+        SkipWithoutFpcalc();
+        string scd = TaggedScd.Wrap(_fx, TaggedScd.Ogg(_fx, "long", "", 120), "long"); // fpcalc takes ~130 ms on this
+        var before = Directory.GetFiles(Path.GetTempPath(), "pickles-ogg-*").ToHashSet();
+
+        Assert.Throws<TimeoutException>(() => ScdOggExtractor.WithExtractedOgg(scd, ogg => Fpcalc.Run(ogg, CancellationToken.None, TimeSpan.FromMilliseconds(1))));
+        using (var cts = new CancellationTokenSource())
+            Assert.ThrowsAny<OperationCanceledException>(() => ScdOggExtractor.WithExtractedOgg(scd, ogg =>
+            {
+                cts.CancelAfter(30); // armed once the Ogg exists, so it fires while fpcalc runs
+                return Fpcalc.Run(ogg, cts.Token);
+            }));
+
+        Assert.Empty(Directory.GetFiles(Path.GetTempPath(), "pickles-ogg-*").Where(f => !before.Contains(f)));
     }
 
     [SkippableFact] // [EDGE-artist-lookup-14]

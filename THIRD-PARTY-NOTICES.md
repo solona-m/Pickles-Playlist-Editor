@@ -34,7 +34,7 @@ Pickles Playlist Editor ships these components. Full license texts are in the `l
 ## Chromaprint fpcalc 1.6.2 (bundled `fpcalc.exe`)
 - Build: `chromaprint-fpcalc-1.6.2-windows-x86_64.zip` from https://github.com/acoustid/chromaprint/releases/tag/v1.6.2 (zip sha256 `b74369726676670af3ab0eadff45f960cf969fdf4a87a971ba37eaf8d530e874`)
 - License: LGPL 2.1 as a whole (`licenses/LGPL-2.1.txt`); Chromaprint's own code is MIT (`licenses/Chromaprint-LICENSE.txt`). It statically includes FFmpeg libraries (libavcodec 62.11, libavformat 62.3, libswresample 6.1) under the LGPL 2.1.
-- Source: https://github.com/acoustid/chromaprint/tree/v1.6.2 . `fpcalc.exe -version` prints the FFmpeg versions.
+- Source: https://github.com/acoustid/chromaprint/tree/v1.6.2 . `fpcalc.exe -version` prints the FFmpeg versions. The FFmpeg 8.0 libraries come from https://github.com/acoustid/ffmpeg-build/releases/tag/v8.0-1 (FFmpeg source: https://github.com/FFmpeg/FFmpeg/tree/n8.0).
 - Used unmodified, as a separate program the editor runs to fingerprint songs for Look up artists. You may replace it with your own build.
 
 ## ONNX Runtime 1.28.3 (Windows ML build)

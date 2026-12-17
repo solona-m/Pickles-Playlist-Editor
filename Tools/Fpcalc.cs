@@ -23,10 +23,10 @@ namespace Pickles_Playlist_Editor.Tools
             ScdOggExtractor.WithExtractedOgg(scdPath, ogg => Run(ogg, ct));
 
         /// <summary>Runs fpcalc -json on an audio file. Killed on cancel or after the timeout; a failure throws.</summary>
-        public static Fingerprint Run(string audioPath, CancellationToken ct, TimeSpan? timeout = null, string? exePath = null)
+        public static Fingerprint Run(string audioPath, CancellationToken ct, TimeSpan? timeout = null)
         {
             ct.ThrowIfCancellationRequested();
-            var psi = new ProcessStartInfo(exePath ?? ExePath)
+            var psi = new ProcessStartInfo(ExePath)
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -44,6 +44,7 @@ namespace Pickles_Playlist_Editor.Tools
                 if (!process.WaitForExit(timeout ?? DefaultTimeout))
                 {
                     Kill(process);
+                    process.WaitForExit(5000); // let go of the audio file before the caller deletes it
                     throw new TimeoutException("fpcalc took too long");
                 }
                 process.WaitForExit(); // the output readers finish
