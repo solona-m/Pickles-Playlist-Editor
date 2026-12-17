@@ -48,6 +48,21 @@ namespace Pickles_Playlist_Editor.Utils
         public static bool IsPlaceholderArtist(string artist) =>
             artist.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase) || artist.Trim().Equals("Unknown Artist", StringComparison.OrdinalIgnoreCase);
 
+        // MusicBrainz's special-purpose artists, which name no one.
+        private static readonly HashSet<string> PlaceholderCredits = new(StringComparer.OrdinalIgnoreCase)
+            { "[unknown]", "[anonymous]", "[no artist]", "[traditional]", "[dialogue]", "[data]", "Various Artists" };
+
+        /// <summary>Look up artists: a credit that names no one (MusicBrainz's specials, or "Unknown").</summary>
+        public static bool IsPlaceholderCredit(string? credit) =>
+            credit != null && (PlaceholderCredits.Contains(credit.Trim()) || IsPlaceholderArtist(credit));
+
+        /// <summary>A looked-up artist cleaned for a song name, or "" when nothing usable is left.</summary>
+        public static string ArtistPart(string? artist)
+        {
+            string c = CleanArtist(artist);
+            return c.Length == 0 || IsPlaceholderCredit(c) ? "" : NamePart(c);
+        }
+
         /// <summary>At most <paramref name="max"/> UTF-8 bytes, a cut ending in "…" and never splitting a character.</summary>
         public static string CutBytes(string s, int max)
         {

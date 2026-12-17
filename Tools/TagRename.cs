@@ -60,7 +60,7 @@ namespace Pickles_Playlist_Editor.Tools
         }
 
         // The playlist's current names without this song's own (one occurrence).
-        private static IEnumerable<string> OthersIn(IReadOnlyDictionary<string, IReadOnlyList<string>> namesByPlaylist, StatsEntry e)
+        internal static IEnumerable<string> OthersIn(IReadOnlyDictionary<string, IReadOnlyList<string>> namesByPlaylist, StatsEntry e)
         {
             if (!namesByPlaylist.TryGetValue(e.PlaylistName, out var all)) yield break;
             bool skipped = false;

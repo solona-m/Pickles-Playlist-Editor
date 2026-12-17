@@ -753,4 +753,34 @@ Wil je doorgaan?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>De originele nummerbestanden zijn bewaard in {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Om het ongedaan te maken: kopieer de inhoud van de gedateerde map terug over de modmap voordat je afspeellijsten verplaatst of hernoemt.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vroegtijdig gestopt: de modmap is veranderd of de app wordt gesloten.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Artiesten opzoeken…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Artiesten opzoeken</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Artiesten opzoeken, Hernoemen naar tags of Tags aanvullen uit map is al bezig. Probeer het opnieuw als het klaar is.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>Deze kopie van de app is gebouwd zonder AcoustID-sleutel en kan dus geen artiesten opzoeken. Installeer een uitgebrachte versie om het te gebruiken.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, dat de audio-vingerafdrukken maakt, ontbreekt in de app-map. Installeer de app opnieuw om artiesten op te zoeken.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>Geen van deze nummers heeft een artiest nodig: hun naam eindigt al op " - Artiest", hun bestand heeft al een artiest-tag, of ze hebben geen bruikbare titel.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Artiesten online opzoeken?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>Om artiesten te vinden maakt de app van elk nummer dat alleen een titel heeft een audio-vingerafdruk en stuurt die, met de lengte van het nummer, naar AcoustID (acoustid.org). Het geluid zelf, namen van nummers en bestanden worden niet verstuurd. Een nummer krijgt alleen een artiest als zowel de vingerafdruk als de titel bij een opname passen. Na doorgaan wordt dit niet meer gevraagd.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Doorgaan</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Nummer {0} van {1} opzoeken…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} van {1} nummers worden hernoemd naar "Titel - Artiest", gevonden via audio-vingerafdruk. Titels, BPM, toonsoort, energie en lengte blijven in de namen.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Hernoemen en artiest in de nummers opslaan" schrijft de artiest ook in de bestanden, zonder opnieuw te coderen. Die bestanden veranderen, dus synchronisatieprogramma's uploaden ze opnieuw. De originelen worden eerst bewaard in {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Hernoemen en artiest in de nummers opslaan</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>Er zijn geen artiesten gevonden voor deze nummers, er is niets veranderd.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} van {1} nummers hernoemd.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>De lijst met hernoemingen is opgeslagen in {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} zijn mashups en zijn niet opgezocht.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} noemen de artiest al in hun titel en houden hun naam.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} kwamen overeen met een artiestvermelding die niet in een naam bruikbaar is.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} kwamen overeen met meer dan één artiest en houden hun naam.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} kwamen overeen met opnames met een andere titel en houden hun naam.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} zijn niet gevonden.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} konden geen vingerafdruk krijgen.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} konden niet worden opgezocht.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} hebben geen bruikbare titel en zijn niet opgezocht.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Gestopt. Er is niets hernoemd. De tot nu toe opgezochte nummers worden onthouden, dus de volgende keer gaat het sneller.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID accepteert deze versie van de app niet meer. Werk de app bij om artiesten op te zoeken.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID heeft het opzoeken geweigerd (fout {0}). Werk de app bij om artiesten op te zoeken.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID is niet bereikbaar, dus er is niets hernoemd. Controleer de verbinding en probeer het later opnieuw; de tot nu toe opgezochte nummers worden onthouden.</value></data>
 </root>

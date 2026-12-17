@@ -28,6 +28,19 @@
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
+  <!-- Look up artists: the AcoustID application key comes from ACOUSTID_KEY (a release secret, or the user env var, also
+       read from the registry for shells opened before it was set). Never committed; a build without it is keyless. -->
+  <PropertyGroup>
+    <AcoustIdKey Condition="'$(AcoustIdKey)' == ''">$(ACOUSTID_KEY)</AcoustIdKey>
+    <AcoustIdKey Condition="'$(AcoustIdKey)' == '' And '$(OS)' == 'Windows_NT'">$([MSBuild]::GetRegistryValue('HKEY_CURRENT_USER\Environment','ACOUSTID_KEY'))</AcoustIdKey>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(AcoustIdKey.Trim())' != ''">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>AcoustIdKey</_Parameter1>
+      <_Parameter2>$(AcoustIdKey.Trim())</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
   <ItemGroup>
     <!-- devtools\ holds offline exercise rigs for the format code. They have their own project files
          and their own Main, so the app's source glob must not swallow them.
@@ -82,6 +95,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="ffmpeg.exe">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="fpcalc.exe">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="THIRD-PARTY-NOTICES.md">

@@ -32,6 +32,14 @@ namespace Pickles_Playlist_Editor
             Add("RenameFromTags_Unchanged", r.Unchanged);
             Add("RenameFromTags_NameTaken", r.NameTaken);
             Add("RenameFromTags_ChangedMeanwhile", r.ChangedMeanwhile);
+            AppendTail(lines, r, get);
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>The write counts, backups, stopped and errors lines, shared with Look up artists.</summary>
+        public static void AppendTail(List<string> lines, TagRenameResult r, Func<string, string> get)
+        {
+            void Add(string key, int n) { if (n > 0) lines.Add(string.Format(get(key), n)); }
             if (r.WroteTags)
             {
                 Add("RenameFromTags_Written", r.Written);
@@ -52,7 +60,6 @@ namespace Pickles_Playlist_Editor
                 lines.AddRange(errors.Take(MaxErrors));
                 if (errors.Count > MaxErrors) lines.Add(string.Format(get("Dlg_AndMore"), errors.Count - MaxErrors));
             }
-            return string.Join("\n", lines);
         }
     }
 }

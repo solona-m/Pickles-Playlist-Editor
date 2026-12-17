@@ -16,12 +16,14 @@ namespace Pickles_Playlist_Editor
         private bool _tagRenameRunning; // UI thread only
 
         private sealed record TagWriteCounts(int Written, int AlreadyTagged, int CantHold, int LayoutChanged, int ChangedMeanwhile, bool Stopped);
+        private sealed record RenameApplyResult(int Renamed, int Reverted, int Reached, bool Stopped, IReadOnlyList<StatsRenameChange> Saved);
 
         private async void RenameFromTagsMenuItem_Click(object sender, object e)
         {
             string title = AppStrings.Get("Summary_RenameFromTags");
             if (_closingCts.IsCancellationRequested) return;
             if (_tagRenameRunning || _backfillRunning) { await ShowDialogAsync(title, AppStrings.Get("RenameFromTags_AlreadyRunning")); return; }
+            if (_artistLookupRunning) { await ShowDialogAsync(title, AppStrings.Get("ArtistLookup_AlreadyRunning")); return; }
             var targets = GetSongTargets().Where(t => !t.playlist.IsVFXGroup()).ToList();
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
             if (targets.Count == 0 || modRoot == null) { await ShowDialogAsync(title, AppStrings.Dlg_NoSongs); return; }
@@ -64,40 +66,9 @@ namespace Pickles_Playlist_Editor
 
             SetProgressBarText(AppStrings.Get("Summary_RenameFromTags"));
             var errors = new List<string>();
-            int renamed = 0, reverted = 0, reached = 0; // reached: planned renames in playlists the run got to
-            bool stopped = false;
-            var plannedIn = plan.Order.GroupBy(o => o.Entry.PlaylistName).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
-            var snapshots = new SnapshotBatch(); // one manifest snapshot for the whole run
-            try
-            {
-                foreach (string name in plan.Order.Select(o => o.Entry.PlaylistName).Distinct().ToList())
-                {
-                    ct.ThrowIfCancellationRequested();
-                    CheckMod(modKey);
-                    reached += plannedIn[name];
-                    if (!Playlists.TryGetValue(name, out var pl)) continue; // renamed meanwhile
-                    var (changes, dirty, _) = StatsRename.ApplyOne(pl, plan.Names, Playlist.GetScdPath, _backfilledPlaylists.Contains(pl),
-                        requireSamePlaylist: true);
-                    if (!dirty) continue;
-                    try
-                    {
-                        using (snapshots.Enter()) pl.Save();
-                        _backfilledPlaylists.Remove(pl);
-                        renamed += changes.Count;
-                    }
-                    catch (Exception ex)
-                    {
-                        StatsRename.Revert(changes);
-                        reverted += changes.Count;
-                        errors.Add($"{pl.Name}: {ex.Message}");
-                        Logger.LogWarn("Rename from tags: playlist '{Name}' could not be saved: {Error}", pl.Name, ex.Message);
-                        continue;
-                    }
-                    try { UpdateStatsNodes(pl, changes); }
-                    catch (Exception ex) { Logger.LogWarn("Rename from tags: tree update failed for '{Name}': {Error}", pl.Name, ex.Message); }
-                }
-            }
-            catch (OperationCanceledException) { stopped = true; }
+            var applied = ApplyRenamePlan(plan, modKey, errors, ct);
+            int renamed = applied.Renamed, reverted = applied.Reverted, reached = applied.Reached;
+            bool stopped = applied.Stopped;
             if (IsFilterActive) LoadPlaylists(SearchTextBox.Text.Trim());
 
             TagWriteCounts? written = null;
@@ -120,6 +91,48 @@ namespace Pickles_Playlist_Editor
                 written?.CantHold ?? 0, written?.LayoutChanged ?? 0, written?.ChangedMeanwhile ?? 0, runRoot, errors,
                 stopped || written?.Stopped == true);
             await ShowDialogAsync(title, TagRenameText.Summary(result, AppStrings.Get));
+        }
+
+        // Renames playlist by playlist; a playlist whose save fails is reverted and its changes never reach Saved.
+        private RenameApplyResult ApplyRenamePlan(TagRenamePlan plan, string modKey, List<string> errors, CancellationToken ct)
+        {
+            int renamed = 0, reverted = 0, reached = 0; // reached: planned renames in playlists the run got to
+            bool stopped = false;
+            var saved = new List<StatsRenameChange>(); // only playlists that saved
+            var plannedIn = plan.Order.GroupBy(o => o.Entry.PlaylistName).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+            var snapshots = new SnapshotBatch(); // one manifest snapshot for the whole run
+            try
+            {
+                foreach (string name in plan.Order.Select(o => o.Entry.PlaylistName).Distinct().ToList())
+                {
+                    ct.ThrowIfCancellationRequested();
+                    CheckMod(modKey);
+                    reached += plannedIn[name];
+                    if (!Playlists.TryGetValue(name, out var pl)) continue; // renamed meanwhile
+                    var (changes, dirty, _) = StatsRename.ApplyOne(pl, plan.Names, Playlist.GetScdPath, _backfilledPlaylists.Contains(pl),
+                        requireSamePlaylist: true);
+                    if (!dirty) continue;
+                    try
+                    {
+                        using (snapshots.Enter()) pl.Save();
+                        _backfilledPlaylists.Remove(pl);
+                        renamed += changes.Count;
+                        saved.AddRange(changes);
+                    }
+                    catch (Exception ex)
+                    {
+                        StatsRename.Revert(changes);
+                        reverted += changes.Count;
+                        errors.Add($"{pl.Name}: {ex.Message}");
+                        Logger.LogWarn("Rename from tags: playlist '{Name}' could not be saved: {Error}", pl.Name, ex.Message);
+                        continue;
+                    }
+                    try { UpdateStatsNodes(pl, changes); }
+                    catch (Exception ex) { Logger.LogWarn("Rename from tags: tree update failed for '{Name}': {Error}", pl.Name, ex.Message); }
+                }
+            }
+            catch (OperationCanceledException) { stopped = true; }
+            return new RenameApplyResult(renamed, reverted, reached, stopped, saved);
         }
 
         // Cached tags, or the SCD's own read once; generations kept for the write guard. One flush.

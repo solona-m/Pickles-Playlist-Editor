@@ -753,4 +753,34 @@ Voulez-vous continuer ?</value></data>
   <data name="RenameFromTags_Backups" xml:space="preserve"><value>Les fichiers originaux des chansons sont sauvegardés dans {0}</value></data>
   <data name="RenameFromTags_Restore" xml:space="preserve"><value>Pour annuler, recopiez le contenu du dossier daté par-dessus le dossier du mod avant de déplacer ou renommer des playlists.</value></data>
   <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Arrêté avant la fin : le dossier du mod a changé ou l'application se ferme.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Rechercher les artistes…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Rechercher les artistes</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Rechercher les artistes, Renommer d'après les tags ou Compléter les tags depuis un dossier est déjà en cours. Réessayez quand ce sera terminé.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>Cette copie de l'application a été compilée sans clé AcoustID, elle ne peut donc pas rechercher les artistes. Installez une version publiée pour l'utiliser.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, qui crée les empreintes audio, est absent du dossier de l'application. Réinstallez l'application pour rechercher les artistes.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>Aucun de ces morceaux n'a besoin d'artiste : leur nom se termine déjà par " - Artiste", leur fichier a déjà un tag d'artiste, ou ils n'ont pas de titre utilisable.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Rechercher les artistes en ligne ?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>Pour trouver les artistes, l'application crée une empreinte audio de chaque morceau qui n'a qu'un titre et l'envoie, avec sa durée, à AcoustID (acoustid.org). Le son lui-même, les noms des morceaux et les fichiers ne sont pas envoyés. Un morceau ne reçoit un artiste que si son empreinte et son titre correspondent tous deux à un enregistrement. Une fois que vous continuez, la question n'est plus posée.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Continuer</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Recherche du morceau {0} sur {1}…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} morceaux sur {1} seront renommés "Titre - Artiste", trouvés par empreinte audio. Les titres, BPM, tonalité, énergie et durée restent dans les noms.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Renommer et enregistrer l'artiste dans les morceaux" écrit aussi l'artiste dans les fichiers, sans réencodage. Ces fichiers changent, les outils de synchronisation les renvoient donc. Les originaux sont d'abord sauvegardés dans {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Renommer et enregistrer l'artiste dans les morceaux</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>Aucun artiste trouvé pour ces morceaux, rien n'a changé.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} morceaux sur {1} renommés.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>La liste des renommages est enregistrée dans {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} sont des mashups et n'ont pas été recherchés.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} nomment déjà l'artiste dans leur titre et gardent leur nom.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} correspondaient à un crédit d'artiste inutilisable dans un nom.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} correspondaient à plusieurs artistes et gardent leur nom.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} correspondaient à des enregistrements d'un autre titre et gardent leur nom.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} n'ont pas été trouvés.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} n'ont pas pu recevoir d'empreinte.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} n'ont pas pu être recherchés.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} n'ont pas de titre utilisable et n'ont pas été recherchés.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Arrêté. Rien n'a été renommé. Les morceaux déjà recherchés sont mémorisés, la prochaine fois sera donc plus rapide.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID n'accepte plus cette version de l'application. Mettez l'application à jour pour rechercher les artistes.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID a refusé la recherche (erreur {0}). Mettez l'application à jour pour rechercher les artistes.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID est injoignable, rien n'a donc été renommé. Vérifiez la connexion et réessayez plus tard ; les morceaux déjà recherchés sont mémorisés.</value></data>
 </root>

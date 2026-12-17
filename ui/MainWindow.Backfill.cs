@@ -18,6 +18,7 @@ namespace Pickles_Playlist_Editor
             if (_closingCts.IsCancellationRequested) { Logger.LogInfo("Backfill: not started, the app is closing"); return; }
             if (_backfillRunning) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Backfill_AlreadyRunning); return; }
             if (_tagRenameRunning) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Get("RenameFromTags_AlreadyRunning")); return; }
+            if (_artistLookupRunning) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Get("ArtistLookup_AlreadyRunning")); return; }
             var targets = GetSongTargets();
             if (targets.Count == 0) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Dlg_NoSongs); return; }
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
