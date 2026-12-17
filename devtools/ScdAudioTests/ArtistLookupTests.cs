@@ -57,26 +57,126 @@ public sealed class ArtistLookupTests : IDisposable
         Assert.Equal("Song - Various Artists", SongTagNaming.NameFrom(new SongTags("Various Artists", "", "Song")));
     }
 
-    // Expected values from match.py's norm/agree on NFC inputs (scratch vectors.py, Python 3.14).
+    // Expected values from the r7 Python reference (match.py's norm with the r7 agree), NFC inputs.
+    private static void AgreeFourWays(string a, string b, bool expected)
+    {
+        Assert.Equal(expected, ArtistMatch.Agree(a, b));
+        Assert.Equal(expected, ArtistMatch.Agree(b, a));
+        string da = a.Normalize(NormalizationForm.FormD), db = b.Normalize(NormalizationForm.FormD);
+        Assert.Equal(expected, ArtistMatch.Agree(da, db));
+        Assert.Equal(expected, ArtistMatch.Agree(db, da));
+    }
+
+    [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-8]
+    [InlineData("Escape", "Escape (The Pina Colada Song)")]
+    [InlineData("Stay like this forever", "Stay Like This")]
+    [InlineData("Sweet Dreams", "Sweet Dream")]
+    public void Agree_PartialTitlesAgree(string a, string b) => AgreeFourWays(a, b, true);
+
+    [Theory] // [AC-artist-lookup-4] [AC-artist-lookup-5] [EDGE-artist-lookup-44]
+    [InlineData("I", "Lie To Me")]
+    [InlineData("U", "Run Away")]
+    [InlineData("1", "10 Years Gone")]
+    [InlineData("The One", "The End")]
+    [InlineData("Intro", "Outro")]
+    [InlineData("Love", "Glove")]
+    [InlineData("Hero", "Superheroes")]
+    [InlineData("Hello", "Hell")]
+    [InlineData("22", "2002")]
+    [InlineData("夜", "夜に駆ける")]
+    [InlineData("Go", "Go Go")]
+    [InlineData("Up", "Upside Down")]
+    public void Agree_ShortTitlesNeedWholeWords(string a, string b) => AgreeFourWays(a, b, false);
+
+    [Fact] // [AC-artist-lookup-4] [EDGE-artist-lookup-44]
+    public void Decide_ShortTitleNoFalseMatch()
+    {
+        foreach (var (ours, theirs) in new[] { ("I", "Lie To Me"), ("U", "Run Away"), ("1", "10 Years Gone"), ("夜", "夜に駆ける"), ("The", "The End") })
+            Assert.Equal(ArtistSkip.NoAgreeingTitle, ArtistMatch.Decide(ours, [R(0.9, theirs, "X")]).Skip);
+        Assert.Equal(ArtistDecision.Matched("A"), ArtistMatch.Decide("Hello", [R(0.98, "Hello", "A"), R(0.98, "Hell", "B")]));
+    }
+
+    [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-45]
+    [InlineData("Abc", "Abc Def", true)]
+    [InlineData("Abcdef", "Abcdeg", true)]
+    [InlineData("Abcdefgh", "Abcdefghwxyz", true)]
+    [InlineData("Abcdefghij", "Abcdefghiwxyzq", true)]
+    [InlineData("Blinding Lights", "Blinded Light", true)]
+    [InlineData("Without You", "Without Me", true)]
+    [InlineData("Of The Night", "In The Night", true)]
+    [InlineData("Heart of Glass", "Glass Heart", true)]
+    [InlineData("Red Blue Green Pink", "Red Blue Black White", true)]
+    [InlineData("Abc", "Abcdef", false)]
+    [InlineData("Lov", "Lovely", false)]
+    [InlineData("𠮷𠮷", "𠮷𠮷 abc", false)]
+    [InlineData("Toxic", "Toxik", false)]
+    [InlineData("Lovers", "Lover", false)]
+    [InlineData("Abcdefgh", "Abcdefgwxyz", false)]
+    [InlineData("Abcdefghi", "Abcdefxyz", false)]
+    [InlineData("Lose You", "Lose Yourself", false)]
+    [InlineData("Abcdefghij", "Abcdefghiwxyzqr", false)]
+    [InlineData("Abcdefghij", "Abcdefgxyz", false)]
+    [InlineData("In The End", "In The Air", false)]
+    [InlineData("Love Me Like You Do Now", "Love You Forever Baby Please", false)]
+    public void Agree_R5Boundaries(string a, string b, bool expected) => AgreeFourWays(a, b, expected);
+
+    [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-52]
+    [InlineData("All Of Me", "All Of You", false)]
+    [InlineData("Back To You", "Back To Black", false)]
+    [InlineData("I Love You", "You Love Me", true)]
+    [InlineData("Shape of You", "You Shape", true)]
+    [InlineData("Dancing Queen", "Queen Dancing", true)]
+    public void Agree_StopwordsIgnoredInSharedWords(string a, string b, bool expected) => AgreeFourWays(a, b, expected);
+
+    [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-52]
+    [InlineData("The", "The End", false)]
+    [InlineData("And", "Me And You", false)]
+    [InlineData("Of The", "Of The Night", false)]
+    [InlineData("The", "Under the Bridge", false)]
+    [InlineData("On and On", "On and On and On", false)]
+    [InlineData("The Of", "The Of Me", false)]
+    [InlineData("The And", "Of The And", false)]
+    [InlineData("On & On", "On and On", false)]
+    [InlineData("The", "The", true)]
+    [InlineData("The The", "The The", true)]
+    public void Agree_StopwordOnlyTitlesNeedEquality(string a, string b, bool expected) => AgreeFourWays(a, b, expected);
+
+    [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-53]
+    [InlineData("群青", "群青 TV size", false)]
+    [InlineData("世界の終わりに花束を", "世界の終わりと始まり", false)]
+    [InlineData("夜に駆ける", "夜に駆ける【TV size】", true)]
+    [InlineData("夜に駆ける", "夜に駆ける (Remix)", true)]
+    public void Agree_NoSpaceScripts(string a, string b, bool expected) => AgreeFourWays(a, b, expected);
+
+    [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-54] accepted residual: the fingerprint score is the guard
+    [InlineData("Love", "Crazy In Love")]
+    [InlineData("Run", "Run Away")]
+    [InlineData("Stay like this forever", "Forever (Stay Like This)")]
+    public void Agree_OneWordContainmentAccepted(string a, string b)
+    {
+        AgreeFourWays(a, b, true);
+        Assert.Equal(ArtistDecision.Matched("X"), ArtistMatch.Decide("Love", [R(0.9, "Crazy In Love", "X")]));
+    }
+
     [Theory] // [AC-artist-lookup-4] [EDGE-artist-lookup-8] [EDGE-artist-lookup-9] [EDGE-artist-lookup-39]
     [InlineData("Often", "Often (Kygo remix)", true)]
     [InlineData("Feel like a woman", "Man! I Feel Like a Woman!", true)]
     [InlineData("Havana", "Havana", true)]
     [InlineData("Thriler", "Thriller", true)]
-    [InlineData("Go", "Go Go", true)]
-    [InlineData("Up", "Upside Down", true)]
+    [InlineData("Go", "Go Go", false)]
+    [InlineData("Up", "Upside Down", false)]
     [InlineData("Toxic [Live]", "Toxic", true)]
     [InlineData("Song feat. Someone", "Song", true)]
     [InlineData("Song ft. X", "Song", true)]
     [InlineData("Hello", "Goodbye", false)]
     [InlineData("(Intro)", "Intro", false)]
     [InlineData("[E5]", "Anything", false)]
-    [InlineData("Café", "Cafe", true)]
-    [InlineData("Résumé", "Resume", true)]
+    [InlineData("Café", "Cafe", false)]
+    [InlineData("Résumé", "Resume", false)]
     [InlineData("Ünïcödé", "Unicode", false)]
     [InlineData("夜に駆ける", "夜に駆ける (Remix)", true)]
     [InlineData("夜に駆ける", "群青", false)]
-    [InlineData("Straße", "Strasse", true)]
+    [InlineData("Straße", "Strasse", false)]
     [InlineData("İstanbul", "istanbul", true)]
     [InlineData("🔥 Fire 🔥", "Fire", true)]
     [InlineData("Rock'n'Roll", "Rock n Roll", true)]
@@ -84,7 +184,7 @@ public sealed class ArtistLookupTests : IDisposable
     [InlineData("Remix", "Remix", false)]
     [InlineData("Don't Stop Me Now", "Dont Stop Me Now", true)]
     [InlineData("The Edit", "Edit", false)]
-    [InlineData("Mixtape", "Mix Tape", true)]
+    [InlineData("Mixtape", "Mix Tape", false)]
     [InlineData("ΟΔΟΣ", "οδος", true)]
     [InlineData("Blue (Da Ba Dee)", "Blue", true)]
     [InlineData("One More Time", "One More Time - Radio Edit", true)]
@@ -165,6 +265,7 @@ public sealed class ArtistLookupTests : IDisposable
     [InlineData("Sports Car (Tate Mcrae)", "Tate McRae", true)]
     [InlineData("When I'm gone (Eminem remix)", "Eminem", true)]
     [InlineData("Escapade (Janet Jackson) (Remix)", "Janet Jackson", true)]
+    [InlineData("Song (The The remix)", "The The", true)]
     [InlineData("Song – Artist", "Artist", true)]
     [InlineData("Queen of Hearts", "Queen", true)] // skipped by design: the safe side
     [InlineData("Iron Maiden", "Iron Maiden", false)]
@@ -187,10 +288,16 @@ public sealed class ArtistLookupTests : IDisposable
     [InlineData("Max", false)]
     public void IsMashup_Cases(string title, bool expected) => Assert.Equal(expected, ArtistMatch.IsMashup(title));
 
-    [Theory] // [EDGE-artist-lookup-31] [EDGE-artist-lookup-1]
+    [Theory] // [EDGE-artist-lookup-31] [EDGE-artist-lookup-1] [EDGE-artist-lookup-51]
     [InlineData("My Song (120 BPM) [8A Am] (00:03:20)", "My Song")]
     [InlineData("My  Song [E5] Live", "My Song Live")]
     [InlineData("Song - Artist", null)]
+    [InlineData("- Song", null)]
+    [InlineData("Song -", null)]
+    [InlineData("Song –", null)]
+    [InlineData("– Song", null)]
+    [InlineData("Song - (120 BPM)", null)]
+    [InlineData("Song-Title", "Song-Title")]
     public void TitleOf_Cases(string name, string? expected) => Assert.Equal(expected, ArtistMatch.TitleOf(name));
 
     // ── Fingerprint and lookup ──
@@ -391,6 +498,36 @@ public sealed class ArtistLookupTests : IDisposable
         Assert.Equal(18, handler.Seen.Count);
         Assert.Equal(10, client.LoggedWarnings);
         Assert.Contains("if (Interlocked.Increment(ref _warnings) <= MaxWarnings)", File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Tools", "AcoustIdClient.cs")));
+    }
+
+    private static string Body(params string[] results) => $"{{\"status\":\"ok\",\"results\":[{string.Join(",", results)}]}}";
+    private static string Rec(string title, string artist) => $"{{\"title\":\"{title}\",\"artists\":[{{\"name\":\"{artist}\"}}]}}";
+
+    [Fact] // [EDGE-artist-lookup-46]
+    public void Client_Parse_SkipsNonFiniteScore()
+    {
+        var p = AcoustIdClient.Parse(Body($"{{\"score\":1e400,\"recordings\":[{Rec("T", "A")}]}}", $"{{\"score\":0.9,\"recordings\":[{Rec("U", "B")}]}}"))!;
+        Assert.True(p.Ok);
+        Assert.Equal(new[] { R(0.9, "U", "B") }, p.Recordings);
+    }
+
+    [Fact] // [EDGE-artist-lookup-47]
+    public void Client_Parse_SkipsMalformedResultOnly()
+    {
+        var p = AcoustIdClient.Parse(Body("\"junk\"", $"{{\"score\":\"0.9\",\"recordings\":[{Rec("S", "X")}]}}", $"{{\"recordings\":[{Rec("N", "X")}]}}",
+            "{\"score\":0.9,\"recordings\":{}}", $"{{\"score\":0.9,\"recordings\":[\"junk\",{Rec("T", "A")}]}}", $"{{\"score\":0.95,\"recordings\":[{Rec("V", "B")}]}}"));
+        Assert.NotNull(p);
+        Assert.True(p!.Ok);
+        Assert.Equal(new[] { R(0.9, "T", "A"), R(0.95, "V", "B") }, p.Recordings);
+    }
+
+    [Fact] // [EDGE-artist-lookup-48]
+    public void Client_Parse_JoinphraseNeedsName()
+    {
+        string artists = "[{\"joinphrase\":\" feat. \"},{\"name\":\"A\",\"joinphrase\":\" & \"},{\"name\":\"  \",\"joinphrase\":\" x \"},{\"name\":\"B\"}]";
+        string onlyJoins = "[{\"joinphrase\":\" & \"},{\"name\":\"\",\"joinphrase\":\" feat. \"}]";
+        var p = AcoustIdClient.Parse(Body($"{{\"score\":0.9,\"recordings\":[{{\"title\":\"T\",\"artists\":{artists}}},{{\"title\":\"U\",\"artists\":{onlyJoins}}}]}}"))!;
+        Assert.Equal(new[] { R(0.9, "T", "A & B") }, p.Recordings);
     }
 
     [Fact] // [EDGE-artist-lookup-35] [EDGE-artist-lookup-36]
@@ -625,6 +762,37 @@ public sealed class ArtistLookupTests : IDisposable
         Assert.Equal(R(0.91, "Tïtle 7", "Artist \"7\""), reread.TryGet("h7")!.Single());
         Assert.Empty(reread.TryGet("late")!);
         Assert.False(File.Exists(Path.Combine(_dir, "cache.json.tmp")));
+    }
+
+    [Fact] // [EDGE-artist-lookup-49]
+    public void Cache_FutureDatedEmptyEntryExpires()
+    {
+        var day = new DateTime(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc);
+        var tomorrow = NewCache(() => day.AddDays(1));
+        tomorrow.Set("empty", []);
+        tomorrow.Set("full", [R(0.9, "S", "A")]);
+        tomorrow.Flush();
+        var today = NewCache(() => day);
+        Assert.Null(today.TryGet("empty"));
+        Assert.Single(today.TryGet("full")!);
+        var same = NewCache(() => day, "same.json");
+        same.Set("empty", []);
+        Assert.Empty(same.TryGet("empty")!);
+    }
+
+    [Fact] // [EDGE-artist-lookup-50]
+    public void Cache_FlushSerializationErrorLogged()
+    {
+        string path = Path.Combine(_dir, "nan.json");
+        var cache = new AcoustIdCache(path);
+        cache.Set("h", [new AcoustIdRecording(double.NaN, "T", "A")]);
+        cache.Flush();
+        Assert.Equal(0, cache.FileWrites);
+        Assert.False(File.Exists(path));
+        cache.Set("h", [R(0.9, "T", "A")]);
+        cache.Flush();
+        Assert.Equal(1, cache.FileWrites);
+        Assert.True(File.Exists(path));
     }
 
     [Fact] // [EDGE-artist-lookup-27]

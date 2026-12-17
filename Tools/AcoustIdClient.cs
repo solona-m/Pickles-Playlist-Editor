@@ -158,7 +158,8 @@ namespace Pickles_Playlist_Editor.Tools
                 {
                     foreach (var res in results.EnumerateArray())
                     {
-                        if (res.ValueKind != JsonValueKind.Object || !res.TryGetProperty("score", out var sc) || !sc.TryGetDouble(out double score)) continue;
+                        if (res.ValueKind != JsonValueKind.Object || !res.TryGetProperty("score", out var sc) || sc.ValueKind != JsonValueKind.Number
+                            || !sc.TryGetDouble(out double score) || !double.IsFinite(score)) continue;
                         if (!res.TryGetProperty("recordings", out var list) || list.ValueKind != JsonValueKind.Array) continue;
                         foreach (var rec in list.EnumerateArray())
                             if (Recording(rec, score) is { } r) recs.Add(r);
@@ -178,12 +179,13 @@ namespace Pickles_Playlist_Editor.Tools
             int count = 0;
             foreach (var a in artists.EnumerateArray())
             {
-                if (a.ValueKind != JsonValueKind.Object) continue;
+                if (a.ValueKind != JsonValueKind.Object || !a.TryGetProperty("name", out var name) || name.ValueKind != JsonValueKind.String
+                    || string.IsNullOrWhiteSpace(name.GetString())) continue; // a join phrase only follows a name
                 count++;
-                if (a.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String) credit.Append(name.GetString());
+                credit.Append(name.GetString());
                 if (a.TryGetProperty("joinphrase", out var join) && join.ValueKind == JsonValueKind.String) credit.Append(join.GetString());
             }
-            return count == 0 ? null : new AcoustIdRecording(score, title, credit.ToString());
+            return count == 0 ? null : new AcoustIdRecording(score, title, credit.ToString().Trim());
         }
     }
 

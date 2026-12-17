@@ -120,6 +120,19 @@ public sealed class ArtistLookupWiringTests
         InOrder(Flow, "ApplyRenamePlan(", "if (applied.Saved.Count > 0)", "runRoot + \".renames.txt\"", "ArtistLookupText.RenameList(applied.Saved)", "catch (Exception ex) when", "Logger.LogWarn(");
     }
 
+    [Fact] // [AC-artist-lookup-4] [EDGE-artist-lookup-30] [EDGE-artist-lookup-45] [EDGE-artist-lookup-52]
+    public void Wiring_ContainsWordRunShared()
+    {
+        string src = Src("Tools/ArtistMatch.cs");
+        Assert.Single(Regex.Matches(src, Regex.Escape("static bool ContainsWordRun(")));
+        string agree = Method(src, "public static bool Agree("), names = Method(src, "public static bool NamesArtist("), helper = Method(src, "static bool ContainsWordRun(");
+        Assert.Contains("ContainsWordRun(", agree);
+        Assert.Contains("ContainsWordRun(", names);
+        Assert.DoesNotContain("while (n <", names);
+        Assert.DoesNotContain("StopWords", helper);
+        Assert.Contains("StopWords", agree);
+    }
+
     private static readonly string[] NewKeys =
     [
         "Menu_LookUpArtists", "Summary_LookUpArtists", "ArtistLookup_AlreadyRunning", "ArtistLookup_NoKey", "ArtistLookup_NoFpcalc",

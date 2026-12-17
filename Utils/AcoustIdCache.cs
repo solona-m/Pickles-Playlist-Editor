@@ -47,7 +47,7 @@ namespace Pickles_Playlist_Editor.Utils
             {
                 EnsureLoaded();
                 if (!_map.TryGetValue(hash, out var e)) return null;
-                return e.Recs.Count == 0 && _clock().Date - e.At > EmptyExpiry ? null : e.Recs;
+                return e.Recs.Count == 0 && (_clock().Date - e.At > EmptyExpiry || e.At > _clock().Date) ? null : e.Recs; // a future date is a clock slip
             }
         }
 
@@ -80,7 +80,12 @@ namespace Pickles_Playlist_Editor.Utils
                     _lastFlush = _clock();
                     if (_changes == _savedChanges || _readFailed) return;
                     changes = _changes;
-                    json = Encode();
+                    try { json = Encode(); }
+                    catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.Text.Json.JsonException)
+                    {
+                        Logger.LogWarn("Look up artists: lookup cache not saved: {Error}", ex.Message);
+                        return;
+                    }
                 }
                 try
                 {
@@ -147,7 +152,7 @@ namespace Pickles_Playlist_Editor.Utils
             var list = new List<AcoustIdRecording>();
             foreach (var r in recs)
             {
-                if (r is not JsonObject ro || ro["s"] is not JsonValue s || !s.TryGetValue(out double score)
+                if (r is not JsonObject ro || ro["s"] is not JsonValue s || !s.TryGetValue(out double score) || !double.IsFinite(score)
                     || ro["t"] is not JsonValue t || !t.TryGetValue(out string? title) || title == null
                     || ro["a"] is not JsonValue a || !a.TryGetValue(out string? artist) || artist == null) return null;
                 list.Add(new AcoustIdRecording(score, title, artist));

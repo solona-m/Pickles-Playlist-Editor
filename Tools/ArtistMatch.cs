@@ -30,7 +30,7 @@ namespace Pickles_Playlist_Editor.Tools
     /// </summary>
     internal static class ArtistMatch
     {
-        public const double MinScore = 0.85, MinRatio = 0.6;
+        public const double MinScore = 0.85;
 
         // Python's str \w; .NET's \w would also take combining marks.
         private const string Word = @"\p{L}\p{N}_";
@@ -58,25 +58,53 @@ namespace Pickles_Playlist_Editor.Tools
             return sb.ToString();
         }
 
-        // NFC first; "İ" lowers as Python does, and its dot is then dropped as punctuation.
-        private static string Lower(string s) => s.Normalize(NormalizationForm.FormC).Replace("\u0130", "i\u0307").ToLowerInvariant();
+        // NFC first; "İ" lowers as Python does, and its dot is then dropped as punctuation. Final sigma folds to σ on both sides.
+        private static string Lower(string s) => s.Normalize(NormalizationForm.FormC).Replace("\u0130", "i\u0307").ToLowerInvariant().Replace('ς', 'σ');
 
         private static string Collapse(string s) => string.Join(" ", Words(s));
 
         private static string[] Words(string s) => s.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
-        /// <summary>Same, contained, close in spelling, or half the shorter title's words shared.</summary>
+        public const int MinContainCodePoints = 3, MinRatioCodePoints = 6, LongTitleCodePoints = 10, MinSharedWords = 2;
+        public const double MinRatioShort = 0.8, MinRatioLong = 0.75;
+
+        // English only; never counted as shared words, and a title of only these agrees only when equal.
+        private static readonly HashSet<string> StopWords = new(["a", "an", "the", "of", "to", "in", "on", "at", "and", "or"], StringComparer.Ordinal);
+
+        /// <summary>
+        /// Same; the shorter title as whole words inside the longer; close in spelling (6+ code points); or 2+ shared content
+        /// words that are half the smaller set. Short fragments, letters and function words never agree on their own.
+        /// </summary>
         public static bool Agree(string ours, string theirs)
         {
             string a = Norm(ours), b = Norm(theirs);
             if (a.Length == 0 || b.Length == 0) return false;
             if (a == b) return true;
-            if (CodePoints(b) >= 3 && (a.Contains(b, StringComparison.Ordinal) || b.Contains(a, StringComparison.Ordinal))) return true;
-            if (SequenceRatio(a, b) >= MinRatio) return true;
-            var ta = new HashSet<string>(Words(a), StringComparer.Ordinal);
-            var tb = new HashSet<string>(Words(b), StringComparer.Ordinal);
+            int ca = CodePoints(a), cb = CodePoints(b);
+            string s = ca <= cb ? a : b, l = ca <= cb ? b : a;
+            int cs = Math.Min(ca, cb);
+            string[] sw = Words(s), lw = Words(l);
+            if (sw.All(StopWords.Contains) || lw.All(StopWords.Contains)) return false; // function words alone agree only when equal
+            if (cs >= MinContainCodePoints && ContainsWordRun(sw, lw)) return true;
+            if (cs >= MinRatioCodePoints && SequenceRatio(a, b) >= (cs < LongTitleCodePoints ? MinRatioShort : MinRatioLong)) return true;
+            var ta = new HashSet<string>(Words(a).Where(w => !StopWords.Contains(w)), StringComparer.Ordinal);
+            var tb = new HashSet<string>(Words(b).Where(w => !StopWords.Contains(w)), StringComparer.Ordinal);
+            if (ta.Count == 0 || tb.Count == 0) return false;
             int shared = ta.Count(tb.Contains);
-            return (double)shared / Math.Min(ta.Count, tb.Count) >= 0.5;
+            return shared >= MinSharedWords && (double)shared / Math.Min(ta.Count, tb.Count) >= 0.5;
+        }
+
+        // The needle's words as a contiguous run in the hay's words.
+        private static bool ContainsWordRun(string[] needle, string[] hay)
+        {
+            if (needle.Length == 0) return false;
+            for (int i = 0; i + needle.Length <= hay.Length; i++)
+            {
+                int n = 0;
+                while (n < needle.Length && hay[i + n] == needle[n]) n++;
+                if (n == needle.Length) return true;
+            }
+            return false;
         }
 
         private static int CodePoints(string s) => s.EnumerateRunes().Count();
@@ -141,7 +169,8 @@ namespace Pickles_Playlist_Editor.Tools
         {
             string b = StatsNameParts.Parse(OptionStatsNaming.MoveTypedTag(optionName)).Base;
             b = Spaces.Replace(OptionStatsNaming.EnergyTagAnywhere.Replace(b, " "), " ").Trim();
-            return b.Contains(" - ", StringComparison.Ordinal) ? null : b;
+            if (b.Contains(" - ", StringComparison.Ordinal) || b.StartsWith('-') || b.EndsWith('-') || b.StartsWith('–') || b.EndsWith('–')) return null;
+            return b; // a stray dash would give "Song - - Artist"
         }
 
         /// <summary>True when the artist's words already appear in the title ("Song (Artist remix)"); a self-titled song is not.</summary>
@@ -149,14 +178,7 @@ namespace Pickles_Playlist_Editor.Tools
         {
             string t = NormWords(title), a = NormWords(artist);
             if (a.Length == 0 || t == a) return false;
-            string[] tw = Words(t), aw = Words(a);
-            for (int i = 0; i + aw.Length <= tw.Length; i++)
-            {
-                int n = 0;
-                while (n < aw.Length && tw[i + n] == aw[n]) n++;
-                if (n == aw.Length) return true;
-            }
-            return false;
+            return ContainsWordRun(Words(a), Words(t));
         }
 
         /// <summary>The artist for our title from these recordings, or the reason there is none.</summary>
