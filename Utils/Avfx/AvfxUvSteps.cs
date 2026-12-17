@@ -14,7 +14,7 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
 
     internal readonly record struct V6UvMap(AxisMap U, AxisMap V)
     {
-        public static readonly V6UvMap ProbeDefault = new(new(1, 0.5, 0), new(1, 0.5, 0));   // H+0.5
+        public static readonly V6UvMap Pinned = new(new(1, 0.5, 0), new(1, 0.5, 0));   // H+0.5, pivot 0: pinned in game by probe option 2a
     }
 
     internal sealed record AtlasLayer(string GamePath, AtlasGrid Grid, FrameTimeline Timeline, bool PairedKeys = false);

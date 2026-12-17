@@ -19,7 +19,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
     {
         // Cells stay at most 512 wide; the canvas never passes 1024 a side.
         public static readonly AtlasShape Screen = new(16, 4, MaxMultiple: 32, MaxFrames: 64);
-        public static readonly AtlasShape Laptop = new(64, 36, MaxMultiple: 8, MaxFrames: 112);   // provisional until the phase-1 delta
+        public static readonly AtlasShape Laptop = new(64, 36, MaxMultiple: 8, MaxFrames: 112);
 
         /// <summary>The largest even multiple whose grid holds the frames; null below 2 or past the cap.</summary>
         public static AtlasGrid? For(AtlasShape shape, int frames)

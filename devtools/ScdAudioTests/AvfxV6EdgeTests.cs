@@ -126,7 +126,7 @@ public sealed class AvfxV6EdgeTests
         var layer = new AtlasLayer("vfx/ppe_v6_atlas/0badf00d_1_screen.atex", AtlasGrids.For(AtlasGrids.Screen, 2)!,
             new FrameTimeline(new[] { 0, 3 }, 6));
         Assert.Single(AvfxScreenAtlas.ScreenParticles(bytes, screen));
-        Assert.Null(AvfxScreenAtlas.Animate(bytes, screen, layer, V6UvMap.ProbeDefault, out string problem));
+        Assert.Null(AvfxScreenAtlas.Animate(bytes, screen, layer, V6UvMap.Pinned, out string problem));
         Assert.Contains("no UV set", problem);
     }
 

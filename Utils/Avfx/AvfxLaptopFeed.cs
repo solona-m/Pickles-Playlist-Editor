@@ -21,6 +21,53 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
 
         private const double HalfWidth = 0.153, Bottom = 0.05, Top = 0.122, Depth = -0.108, Tolerance = 0.003;
 
+        /// <summary>The shipped feed quad.</summary>
+        public static readonly LaptopQuadShape FeedQuad = new(-HalfWidth, HalfWidth, Bottom, Top, Depth);
+
+        public const string Disagree = "the laptop rectangles disagree";
+
+        /// <summary>
+        /// The one picture rect every effect drawing the laptop agrees on, or null with why. Sources
+        /// without a laptop game path are never parsed; the rect must contain the feed quad at its depth.
+        /// </summary>
+        public static LaptopQuadShape? ReshapeFor(IEnumerable<(string Relative, byte[] Bytes)> sources,
+            IReadOnlyCollection<string> laptopGamePaths, TexRect pictureRect, int textureSize, out string why)
+        {
+            var needles = laptopGamePaths.Select(p => (Path: p, Lower: System.Text.Encoding.ASCII.GetBytes(p.ToLowerInvariant()))).ToList();
+            LaptopQuadShape? agreed = null;
+            string from = string.Empty;
+            foreach (var (relative, bytes) in sources)
+            {
+                foreach (var needle in needles.Where(n => ContainsLower(bytes, n.Lower)))
+                {
+                    var shape = ScreenRect(bytes, needle.Path, pictureRect, textureSize, out _);
+                    if (shape == null) continue;
+                    if (agreed == null) { agreed = shape; from = relative; }
+                    else if (!Agrees(agreed, shape))
+                    {
+                        why = $"{Disagree} ({from} and {relative}).";
+                        return null;
+                    }
+                }
+            }
+            if (agreed == null) { why = "No effect places the laptop picture."; return null; }
+            if (!Holds(agreed)) { why = "The laptop picture does not cover the feed quad."; return null; }
+            why = from;
+            return agreed;
+        }
+
+        /// <summary>A stored reshape the app may write: finite, not inverted, over the feed quad at its depth.</summary>
+        public static bool Holds(LaptopQuadShape s) =>
+            new[] { s.Left, s.Right, s.Bottom, s.Top, s.Depth }.All(double.IsFinite) && s.Left < s.Right && s.Bottom < s.Top
+            && s.Left <= FeedQuad.Left + Tolerance && s.Right >= FeedQuad.Right - Tolerance
+            && s.Bottom <= FeedQuad.Bottom + Tolerance && s.Top >= FeedQuad.Top - Tolerance
+            && Math.Abs(s.Depth - FeedQuad.Depth) <= Tolerance;
+
+        private static bool Agrees(LaptopQuadShape a, LaptopQuadShape b) =>
+            Math.Abs(a.Left - b.Left) <= Tolerance && Math.Abs(a.Right - b.Right) <= Tolerance
+            && Math.Abs(a.Bottom - b.Bottom) <= Tolerance && Math.Abs(a.Top - b.Top) <= Tolerance
+            && Math.Abs(a.Depth - b.Depth) <= Tolerance;
+
         private static readonly Regex FeedTexture = new(@"^vfx/dj_display/[^/]+\.atex$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 

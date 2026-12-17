@@ -52,7 +52,7 @@ internal static class V6AtlasProbe
 
     public static readonly V6UvMap[] CellMaps =
     {
-        V6UvMap.ProbeDefault,
+        V6UvMap.Pinned,
         new(new(1, 0.5, -0.5), new(1, 0.5, -0.5)),
         new(new(1, 0.5, 0), new(-1, 0.5, 0)),
         new(new(0.5, 0.5, 0), new(0.5, 0.5, 0)),
@@ -381,7 +381,7 @@ internal static class V6AtlasProbe
             return null;
         }
         var grid = AtlasGrids.For(shape, frames.Count)!;
-        var cells = frames.Select(f => TexAtlas.Opaque(ImageOps.FitTo(f, grid.CellWidth, grid.CellHeight, FitMode.Fill))).ToList();
+        var cells = TexAtlas.FitCells(frames, grid, FitMode.Fill);
         log.WriteLine($"5 Your GIF: {frames.Count} frames on {grid.Columns}x{grid.Rows} cells of {grid.CellWidth}x{grid.CellHeight}.");
         return (grid, picture.Timeline, Atlas(donor, grid, cells, log));
     }
@@ -464,14 +464,14 @@ internal static class V6AtlasProbe
             byte[] bytes = source;
             if (AvfxLaptopFeed.FeedQuads(bytes, Covered).Count > 0)
             {
-                bytes = AvfxLaptopFeed.Animate(bytes, Covered, laptopLayer, V6UvMap.ProbeDefault, reshape, out string problem)
+                bytes = AvfxLaptopFeed.Animate(bytes, Covered, laptopLayer, V6UvMap.Pinned, reshape, out string problem)
                     ?? throw new InvalidDataException($"{variant.Name} {slot}: {problem}");
                 if (laptopRmt != 8) bytes = SetFeedRmt(bytes, laptopRmt);
                 textures[laptopKey] = laptop.Atlas;
             }
             if (AvfxScreenAtlas.ScreenParticles(bytes, ScreenPaths).Count > 0)
             {
-                bytes = AvfxScreenAtlas.Animate(bytes, ScreenPaths, screenLayer, V6UvMap.ProbeDefault, out string problem)
+                bytes = AvfxScreenAtlas.Animate(bytes, ScreenPaths, screenLayer, V6UvMap.Pinned, out string problem)
                     ?? throw new InvalidDataException($"{variant.Name} {slot}: {problem}");
                 textures[screenKey] = screen.Atlas;
             }

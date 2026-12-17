@@ -110,6 +110,14 @@ namespace Pickles_Playlist_Editor.Utils.Tex
             return image;
         }
 
+        /// <summary>Each frame fitted to the grid's cell and made opaque: what the preview and Apply both encode.</summary>
+        public static List<BgraImage> FitCells(IReadOnlyList<BgraImage> frames, AtlasGrid grid, FitMode fit)
+        {
+            var cells = new List<BgraImage>(frames.Count);
+            foreach (var frame in frames) cells.Add(Opaque(ImageOps.FitTo(frame, grid.CellWidth, grid.CellHeight, fit)));
+            return cells;
+        }
+
         /// <summary>Straight alpha flattened onto black: the screens draw opaque.</summary>
         public static BgraImage Opaque(BgraImage source)
         {

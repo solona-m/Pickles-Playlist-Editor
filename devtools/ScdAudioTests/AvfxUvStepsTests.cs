@@ -121,7 +121,7 @@ public sealed class AvfxUvStepsTests
         Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
         byte[] before = File.ReadAllBytes(Path.Combine(RealV645, Street01));
         var layer = new AtlasLayer("vfx/ppe_v6_atlas/0badf00d_1_laptop.atex", AtlasGrids.For(AtlasGrids.Laptop, 9)!, Timeline(9));
-        byte[] after = AvfxLaptopFeed.Animate(before, Covered, layer, V6UvMap.ProbeDefault, null, out string problem)!;
+        byte[] after = AvfxLaptopFeed.Animate(before, Covered, layer, V6UvMap.Pinned, null, out string problem)!;
         Assert.True(after != null, problem);
 
         var a = AvfxChunk.Parse(before);
@@ -167,7 +167,7 @@ public sealed class AvfxUvStepsTests
         byte[] before = File.ReadAllBytes(Path.Combine(RealV645, Street01));
         var shape = new LaptopQuadShape(-0.15, 0.15, 0.03, 0.2, -0.108);
         var layer = new AtlasLayer("vfx/ppe_v6_atlas/0badf00d_1_laptop.atex", AtlasGrids.For(AtlasGrids.Laptop, 9)!, Timeline(9));
-        byte[] after = AvfxLaptopFeed.Animate(before, Covered, layer, V6UvMap.ProbeDefault, shape, out string problem)!;
+        byte[] after = AvfxLaptopFeed.Animate(before, Covered, layer, V6UvMap.Pinned, shape, out string problem)!;
         Assert.True(after != null, problem);
 
         int quad = AvfxLaptopFeed.FeedQuads(before, Covered).Single();
@@ -191,7 +191,7 @@ public sealed class AvfxUvStepsTests
         var shared = AvfxChunk.Parse(before);
         var other = shared.All("Ptcl").Where((_, i) => i != quad).First(p => p.Child("Data")?.Child("MdNo") != null);
         other.Child("Data")!.Child("MdNo")!.Data = (byte[])shared.All("Ptcl").ElementAt(quad).Child("Data")!.Child("MdNo")!.Data!.Clone();
-        Assert.Null(AvfxLaptopFeed.Animate(shared.ToBytes(), Covered, layer, V6UvMap.ProbeDefault, shape, out problem));
+        Assert.Null(AvfxLaptopFeed.Animate(shared.ToBytes(), Covered, layer, V6UvMap.Pinned, shape, out problem));
         Assert.Contains("model", problem);
     }
 
@@ -207,7 +207,7 @@ public sealed class AvfxUvStepsTests
             byte[] before = File.ReadAllBytes(Path.Combine(RealV645, rel));
             var screens = AvfxScreenAtlas.ScreenParticles(before, Screen);
             if (screens.Count == 0) continue;
-            byte[] after = AvfxScreenAtlas.Animate(before, Screen, layer, V6UvMap.ProbeDefault, out string problem)!;
+            byte[] after = AvfxScreenAtlas.Animate(before, Screen, layer, V6UvMap.Pinned, out string problem)!;
             Assert.True(after != null, $"{rel}: {problem}");
             var a = AvfxChunk.Parse(before);
             var b = AvfxChunk.Parse(after);
@@ -243,12 +243,12 @@ public sealed class AvfxUvStepsTests
         var set = AvfxUvSteps.ReadUvSt(p.Child("UvSt")!.Data!).ToList();
         set.Single(c => c.Name == "CUvT").Data = BitConverter.GetBytes(1);
         p.Child("UvSt")!.Data = AvfxUvSteps.WriteUvSt(set);
-        Assert.Null(AvfxScreenAtlas.Animate(cuvt.ToBytes(), Screen, layer, V6UvMap.ProbeDefault, out _));
+        Assert.Null(AvfxScreenAtlas.Animate(cuvt.ToBytes(), Screen, layer, V6UvMap.Pinned, out _));
 
         var full = AvfxChunk.Parse(bytes);
         int textures = full.All("Tex").Count();
         for (int i = textures; i < 255; i++) AvfxUvSteps.AppendTexture(full, $"vfx/x/{i}.atex");
-        Assert.Null(AvfxScreenAtlas.Animate(full.ToBytes(), Screen, layer, V6UvMap.ProbeDefault, out string problem));
+        Assert.Null(AvfxScreenAtlas.Animate(full.ToBytes(), Screen, layer, V6UvMap.Pinned, out string problem));
         Assert.Contains("room", problem);
     }
 
