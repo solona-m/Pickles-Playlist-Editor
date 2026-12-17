@@ -1147,7 +1147,7 @@ public sealed class NameFromTagsWiringTests
     [Fact] // [AC-name-from-tags-12]
     public void Wiring_BackupFolder()
     {
-        InOrder(Flow, "Playlist.BackupDir", "\"song-files\"", "PenumbraMeta.SnapshotFolderNameForMod()", "\"yyyyMMdd-HHmmss\"");
+        InOrder(Flow, "BackupDrive.SongFilesRoot", "PenumbraMeta.SnapshotFolderNameForMod()", "\"yyyyMMdd-HHmmss\"");
         string text = Src("ui/TagRenameText.cs");
         Assert.Contains("RenameFromTags_Backups", text);
         Assert.Contains("RenameFromTags_Restore", text);
