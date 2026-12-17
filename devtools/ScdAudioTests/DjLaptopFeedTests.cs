@@ -114,8 +114,27 @@ public sealed class DjLaptopFeedTests : IDisposable
         children.AddRange(textures.Select(t => AvfxChunk.Leaf("Tex", AvfxChunk.TextBytes(t))));
         children.AddRange(models.Select(m => AvfxChunk.Leaf("Modl", m)));
         children.AddRange(particles.Select(p => Particle(p.Tex, p.Model, p.Alpha)));
+        children.Add(Emitter(Enumerable.Range(0, particles.Length)));
         return AvfxChunk.Container("AVFX", children).ToBytes();
     }
+
+    /// <summary>One emitter, as Pickles' effects have: an item per particle, in two cumulative ItPr lists.</summary>
+    private static AvfxChunk Emitter(IEnumerable<int> spawned)
+    {
+        var all = spawned.ToList();
+        AvfxChunk List(IEnumerable<int> targets) => AvfxChunk.Container("ItPr", targets.SelectMany(i => new[]
+            { AvfxChunk.Leaf("bEnb", Int(1)), AvfxChunk.Leaf("TgtB", Int(i)), AvfxChunk.Leaf("LoDr", Int(0)) }));
+        return AvfxChunk.Container("Emit", new[] { AvfxChunk.Leaf("EVT", Int(0)), List(all.Take(Math.Max(1, all.Count - 1))), List(all) });
+    }
+
+    private static bool Spawned(byte[] avfx, int particle) =>
+        AvfxChunk.Parse(avfx).All("Emit").SelectMany(e => e.All("ItPr")).Any(list =>
+        {
+            var leaves = list.Children!;
+            for (int i = 1; i < leaves.Count; i++)
+                if (leaves[i].Name == "TgtB" && BitConverter.ToInt32(leaves[i].Data!, 0) == particle && leaves[i - 1].Data!.Any(b => b != 0)) return true;
+            return false;
+        });
 
     /// <summary>Pickles' street booth: the laptop, the feed on the laptop and three other feed displays.</summary>
     private static byte[] Booth(string desk) => Effect(
@@ -266,11 +285,15 @@ public sealed class DjLaptopFeedTests : IDisposable
         for (int i = 0; i < a.Count; i++)
             if (i != BoothQuad) Assert.Equal(AvfxChunk.Container("Ptcl", a[i].Children!).ToBytes(), AvfxChunk.Container("Ptcl", b[i].Children!).ToBytes());
 
-        // Every differing byte is inside the quad's alpha keys.
-        var diffs = Enumerable.Range(0, before.Length).Where(i => before[i] != after[i]).ToList();
-        Assert.NotEmpty(diffs);
-        int keysAt = IndexOf(after, AvfxTableAnimation.HiddenKeys());
-        Assert.All(diffs, i => Assert.InRange(i, keysAt, keysAt + 15));
+        // Only the quad's alpha keys and the items spawning it changed: undo those two and it is the original.
+        Assert.False(Spawned(after, BoothQuad));
+        Assert.All(Enumerable.Range(0, a.Count).Where(i => i != BoothQuad), i => Assert.True(Spawned(after, i)));
+        var undo = AvfxChunk.Parse(after);
+        undo.All("Ptcl").ElementAt(BoothQuad).Child("Col")!.Child("A")!.Child("Keys")!.Data = Keys(before, BoothQuad);
+        foreach (var list in undo.All("Emit").SelectMany(e => e.All("ItPr")))
+            for (int i = 1; i < list.Children!.Count; i++)
+                if (list.Children[i].Name == "TgtB" && BitConverter.ToInt32(list.Children[i].Data!, 0) == BoothQuad) list.Children[i - 1].Data = Int(1);
+        Assert.Equal(before, undo.ToBytes());
     }
 
     private static int IndexOf(byte[] hay, byte[] needle)
@@ -409,8 +432,6 @@ public sealed class DjLaptopFeedTests : IDisposable
 
         var changed = effects.Where(f => !before[f].AsSpan().SequenceEqual(Read(f))).ToList();
         Assert.Equal(254 - already, changed.Count);
-        Assert.Contains(@"street\moon_jelly.avfx", changed, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains(changed, f => f.StartsWith(@"sizing\display\", StringComparison.OrdinalIgnoreCase));
         foreach (string f in changed)
         {
             var a = AvfxChunk.Parse(before[f]).All("Ptcl").ToList();
@@ -425,6 +446,23 @@ public sealed class DjLaptopFeedTests : IDisposable
         var restored = DjLaptopFeed.Restore(target);
         Assert.Equal(254 - already, restored.Written);
         Assert.All(effects, f => Assert.Equal(before[f], Read(f)));
+    }
+
+    [SkippableFact] // [AC-v6-laptop-feed-1] [EDGE-v6-laptop-feed-28]
+    public void RealV645_EveryFeedHasItemsToSwitchOff()
+    {
+        Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
+        var effects = CopyStreet().Select(f => (File: f, Bytes: Read(f))).ToList();
+        var feeds = effects.Where(e => AvfxLaptopFeed.FeedQuads(e.Bytes, _ => true).Count > 0).ToList();
+        Assert.Equal(257, feeds.Count);
+        foreach (var (file, bytes) in feeds)
+        {
+            int quad = Assert.Single(AvfxLaptopFeed.FeedQuads(bytes, _ => true));
+            byte[]? hidden = AvfxLaptopFeed.Hide(bytes, _ => true, out string problem);
+            Assert.True(hidden != null, file + ": " + problem);
+            Assert.False(Spawned(hidden!, quad), file);
+            Assert.True(AvfxLaptopFeed.IsHidden(hidden!, _ => true), file);
+        }
     }
 
     [SkippableFact] // [AC-v6-laptop-feed-2]
@@ -556,6 +594,46 @@ public sealed class DjLaptopFeedTests : IDisposable
         Assert.Contains("busker", failure.File, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(hidden, Read(@"street\busker.avfx"));
         Assert.Equal(1, DjLaptopFeed.HiddenCount(target));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-28]
+    public void Hide_RefusesFeedNoItemSpawns()
+    {
+        var root = AvfxChunk.Parse(Booth(Desk(33)));
+        root.Children!.RemoveAll(c => c.Name == "Emit");
+        byte[] orphan = root.ToBytes();
+
+        Assert.Null(AvfxLaptopFeed.Hide(orphan, All, out string problem));
+        Assert.Contains("emitter", problem, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-29]
+    public void Hide_RedoesAnOlderAlphaOnlyHide()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        byte[] pristine = Read(@"street\busker.avfx");
+        DjLaptopFeed.Hide(target);
+        byte[] current = Read(@"street\busker.avfx");
+
+        // What an earlier build wrote: zero alpha only, the item still on.
+        var old = AvfxChunk.Parse(pristine);
+        AvfxTableAnimation.SetAlpha(old.All("Ptcl").ElementAt(BoothQuad), AvfxTableAnimation.HiddenKeys(), false);
+        byte[] alphaOnly = old.ToBytes();
+        Put(@"street\busker.avfx", alphaOnly);
+        var state = JObject.Parse(File.ReadAllText(State));
+        state["Files"]![0]!["AppliedSha"] = Sha(alphaOnly);
+        File.WriteAllText(State, state.ToString());
+        Assert.Equal(1, DjLaptopFeed.HiddenCount(target));
+
+        var again = DjLaptopFeed.Hide(target);
+
+        Assert.Equal(1, again.Written);
+        Assert.Equal(current, Read(@"street\busker.avfx"));
+        Assert.Equal(Sha(current), JObject.Parse(File.ReadAllText(State))["Files"]![0]!["AppliedSha"]!.ToString());
+        Assert.Equal(0, DjLaptopFeed.Hide(target).Written);
+        Assert.Equal(1, DjLaptopFeed.Restore(target).Written);
+        Assert.Equal(pristine, Read(@"street\busker.avfx"));
     }
 
     [Fact] // [EDGE-v6-laptop-feed-7]

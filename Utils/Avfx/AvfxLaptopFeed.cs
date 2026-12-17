@@ -50,12 +50,34 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
                 problem = "The laptop feed has no alpha curve to change.";
                 return null;
             }
+            var spawns = quads.Select(i => SpawnFlags(root, i)).ToList();
+            if (spawns.Any(s => s.Count == 0)) { problem = "No emitter item spawns the laptop feed."; return null; }
 
+            // Zero alpha alone leaves some feeds as a dark bar in game: the items that spawn them go off too.
             foreach (int i in quads) AvfxTableAnimation.SetAlpha(particles[i], AvfxTableAnimation.HiddenKeys(), false);
+            foreach (var flag in spawns.SelectMany(s => s)) flag.Data = new byte[flag.Data!.Length];
             return root.ToBytes();
         }
 
-        /// <summary>True when a feed quad already carries the hidden curve.</summary>
+        /// <summary>The bEnb flag of every emitter item, in every ItPr list, that spawns this particle.</summary>
+        private static List<AvfxChunk> SpawnFlags(AvfxChunk root, int particle)
+        {
+            var flags = new List<AvfxChunk>();
+            foreach (var list in root.All("Emit").SelectMany(e => e.All("ItPr")))
+            {
+                AvfxChunk? enabled = null;
+                foreach (var leaf in list.Children ?? new List<AvfxChunk>())
+                {
+                    if (leaf.Name == "bEnb") enabled = leaf;
+                    else if (leaf.Name == "TgtB" && enabled?.Data is { Length: > 0 } && leaf.Data is { Length: >= 4 }
+                        && BitConverter.ToInt32(leaf.Data, 0) == particle)
+                        flags.Add(enabled);
+                }
+            }
+            return flags;
+        }
+
+        /// <summary>True when a feed quad already carries the hidden curve or is never spawned.</summary>
         public static bool IsHidden(byte[] avfx, Func<string, bool> covered)
         {
             try
@@ -64,7 +86,8 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
                 var particles = root.All("Ptcl").ToList();
                 var hidden = AvfxTableAnimation.HiddenKeys();
                 return FeedQuads(root, covered).Any(i =>
-                    particles[i].Child("Col")?.Child("A")?.Child("Keys")?.Data is { } keys && keys.AsSpan().SequenceEqual(hidden));
+                    particles[i].Child("Col")?.Child("A")?.Child("Keys")?.Data is { } keys && keys.AsSpan().SequenceEqual(hidden)
+                    || SpawnFlags(root, i) is { Count: > 0 } flags && flags.All(f => f.Data!.All(b => b == 0)));
             }
             catch
             {

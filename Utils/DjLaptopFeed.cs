@@ -66,7 +66,11 @@ namespace Pickles_Playlist_Editor.Utils
                     bool candidate = AvfxLaptopFeed.MayHold(bytes) && !keepOut.Any(m => AvfxLaptopFeed.ContainsLower(bytes, m));
                     if (entry == null && !candidate) continue;
                     string sha = Sha(bytes);
-                    if (entry != null && Same(sha, entry.AppliedSha)) continue;
+                    if (entry != null && Same(sha, entry.AppliedSha))
+                    {
+                        if (Rehide(folder, full, entry, state, covered)) written++;
+                        continue;
+                    }
                     if (!candidate) continue;
 
                     if (AvfxLaptopFeed.FeedQuads(bytes, covered).Count == 0)
@@ -221,6 +225,28 @@ namespace Pickles_Playlist_Editor.Utils
 
         private static Entry? Find(List<Entry> state, string relative) =>
             state.FirstOrDefault(e => string.Equals(ModPath.Key(e.Relative), ModPath.Key(relative), StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// A file this app hid with an older recipe is hidden again from its pristine copy, so a
+        /// better hide reaches files applied before it.
+        /// </summary>
+        private static bool Rehide(string folder, string full, Entry entry, List<Entry> state, Func<string, bool> covered)
+        {
+            string path = PristinePath(folder, entry.OriginalSha);
+            if (!File.Exists(path)) return false;
+            byte[] pristine = File.ReadAllBytes(path);
+            if (!Same(Sha(pristine), entry.OriginalSha)) return false;
+            byte[]? hidden = AvfxLaptopFeed.Hide(pristine, covered, out _);
+            if (hidden == null) return false;
+            string applied = Sha(hidden);
+            if (Same(applied, entry.AppliedSha)) return false;
+
+            // Record the new result before writing, as a first hide does.
+            state[state.IndexOf(entry)] = new Entry { Relative = entry.Relative, OriginalSha = entry.OriginalSha, AppliedSha = applied };
+            WriteState(folder, state);
+            PenumbraMeta.AtomicWrite(full, hidden);
+            return true;
+        }
 
         private static void KeepPristine(string folder, byte[] bytes, string sha)
         {
