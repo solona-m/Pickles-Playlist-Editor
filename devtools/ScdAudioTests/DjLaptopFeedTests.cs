@@ -1,0 +1,749 @@
+using Newtonsoft.Json.Linq;
+using Pickles_Playlist_Editor;
+using Pickles_Playlist_Editor.Utils;
+using Pickles_Playlist_Editor.Utils.Avfx;
+using Pickles_Playlist_Editor.Utils.Tex;
+using System.Security.Cryptography;
+using Xunit;
+
+namespace ScdAudioTests;
+
+/// <summary>Switching off the Street Sessions desk feed over the V6 laptop screen, and putting it back.</summary>
+public sealed class DjLaptopFeedTests : IDisposable
+{
+    private const string RealV645 = @"E:\Penumbradt\DJ Pickles Base DJ Mod for All V6.45";
+    private const string LaptopGame = "vfx/dj_display/black_laptop.atex";
+    private const string VenueLaptop = @"venue lasers\matte_black_laptop.atex";
+    private const string WhiteLaptop = @"street\world_tour_white\matte_black_laptop.atex";
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "dj-feed-" + Guid.NewGuid().ToString("N"));
+    private readonly string _mod;
+    private readonly string _modName = "feedtest-" + Guid.NewGuid().ToString("N");
+
+    public DjLaptopFeedTests()
+    {
+        _mod = Path.Combine(_root, _modName);
+        Directory.CreateDirectory(_mod);
+    }
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, recursive: true); } catch { }
+        try
+        {
+            string backups = Path.Combine(Playlist.BackupDir, "textures", PenumbraMeta.SnapshotFolderNameForMod(_modName));
+            if (Directory.Exists(backups)) Directory.Delete(backups, recursive: true);
+        }
+        catch { }
+    }
+
+    // ---- building effects --------------------------------------------------------------------
+
+    private static readonly (float X, float Y, float Z)[] LaptopQuad =
+        { (-0.153f, 0.05f, -0.108f), (0.153f, 0.05f, -0.108f), (0.153f, 0.122f, -0.108f), (-0.153f, 0.122f, -0.108f) };
+    private static readonly (float, float, float)[] SmallScreen =
+        { (-0.039f, 0.083f, -0.202f), (0.039f, 0.083f, -0.202f), (0.039f, 0.083f, -0.063f), (-0.039f, 0.083f, -0.063f) };
+    private static readonly (float, float, float)[] Strip =
+        { (-0.08f, 0.035f, 0.086f), (0.08f, 0.035f, 0.086f), (0.08f, 0.035f, 0.096f), (-0.08f, 0.035f, 0.096f) };
+    private static readonly (float, float, float)[] WallPanel =
+        { (-0.875f, 0.329f, 1.025f), (0.875f, 0.329f, 1.025f), (0.875f, 0.367f, 1.025f), (-0.875f, 0.367f, 1.025f) };
+
+    private static byte[] Model(params (float X, float Y, float Z)[] points)
+    {
+        var draw = new byte[points.Length * AvfxModel.VertexBytes];
+        for (int i = 0; i < points.Length; i++)
+        {
+            int o = i * AvfxModel.VertexBytes;
+            BitConverter.GetBytes((Half)points[i].X).CopyTo(draw, o);
+            BitConverter.GetBytes((Half)points[i].Y).CopyTo(draw, o + 2);
+            BitConverter.GetBytes((Half)points[i].Z).CopyTo(draw, o + 4);
+            BitConverter.GetBytes((Half)1f).CopyTo(draw, o + 6);
+        }
+        var index = new List<byte>();
+        for (int t = 0; t + 2 < points.Length; t++)
+            foreach (int v in new[] { 0, t + 1, t + 2 }) index.AddRange(BitConverter.GetBytes((ushort)v));
+        var body = AvfxChunk.Container("Modl", new[] { AvfxChunk.Leaf("VDrw", draw), AvfxChunk.Leaf("VIdx", index.ToArray()) }).ToBytes();
+        return body[8..];
+    }
+
+    private static byte[] Key(ushort type, float value)
+    {
+        var key = new byte[16];
+        BitConverter.GetBytes((ushort)0).CopyTo(key, 0);
+        BitConverter.GetBytes(type).CopyTo(key, 2);
+        BitConverter.GetBytes(1f).CopyTo(key, 4);
+        BitConverter.GetBytes(1f).CopyTo(key, 8);
+        BitConverter.GetBytes(value).CopyTo(key, 12);
+        return key;
+    }
+
+    private static byte[] Int(int v) => BitConverter.GetBytes(v);
+
+    /// <summary>A particle like Pickles' feed: one shown alpha key unless told otherwise.</summary>
+    private static AvfxChunk Particle(int texture, int model, string alpha = "keys")
+    {
+        AvfxChunk col = alpha switch
+        {
+            "none" => AvfxChunk.Container("Col", new[] { AvfxChunk.Leaf("RGB", new byte[8]) }),
+            "nokeys" => AvfxChunk.Container("Col", new[]
+            {
+                AvfxChunk.Container("A", new[] { AvfxChunk.Leaf("KeyC", Int(0)), AvfxChunk.Leaf("BvPr", Int(0)), AvfxChunk.Leaf("BvPo", Int(0)) }),
+            }),
+            _ => AvfxChunk.Container("Col", new[]
+            {
+                AvfxChunk.Container("A", new[]
+                {
+                    AvfxChunk.Leaf("KeyC", Int(1)), AvfxChunk.Leaf("BvPr", Int(0)), AvfxChunk.Leaf("BvPo", Int(0)),
+                    AvfxChunk.Leaf("RanT", Int(0)), AvfxChunk.Leaf("Keys", Key(1, 1f)),
+                }),
+            }),
+        };
+        return AvfxChunk.Container("Ptcl", new[]
+        {
+            AvfxChunk.Leaf("PrVT", Int(5)), AvfxChunk.Leaf("RMT", Int(8)),
+            AvfxChunk.Container("Data", new[] { AvfxChunk.Leaf("MdNo", Int(model)) }),
+            col,
+            AvfxChunk.Container("TC1", new[] { AvfxChunk.Leaf("TLst", Int(texture)) }),
+        });
+    }
+
+    /// <summary>An effect: textures, models, then (texture, model, alpha) particles.</summary>
+    private static byte[] Effect(string[] textures, byte[][] models, params (int Tex, int Model, string Alpha)[] particles)
+    {
+        var children = new List<AvfxChunk> { AvfxChunk.Leaf("Ver", Int(0x20110913)) };
+        children.AddRange(textures.Select(t => AvfxChunk.Leaf("Tex", AvfxChunk.TextBytes(t))));
+        children.AddRange(models.Select(m => AvfxChunk.Leaf("Modl", m)));
+        children.AddRange(particles.Select(p => Particle(p.Tex, p.Model, p.Alpha)));
+        return AvfxChunk.Container("AVFX", children).ToBytes();
+    }
+
+    /// <summary>Pickles' street booth: the laptop, the feed on the laptop and three other feed displays.</summary>
+    private static byte[] Booth(string desk) => Effect(
+        new[] { "vfx/pickles_street/sampler.atex", LaptopGame, desk },
+        new[] { Model(SmallScreen), Model(LaptopQuad), Model(Strip), Model(WallPanel) },
+        (1, 0, "keys"), (2, 0, "keys"), (2, 2, "keys"), (2, 3, "keys"), (2, 1, "keys"));
+
+    private const int BoothQuad = 4;
+
+    private static string Desk(int n) => $"vfx/dj_display/desk_{n:00}.atex";
+
+    private void Put(string relative, byte[] bytes)
+    {
+        string full = Path.Combine(_mod, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllBytes(full, bytes);
+    }
+
+    private byte[] Read(string relative) => File.ReadAllBytes(Path.Combine(_mod, relative));
+
+    private void Meta(params (string Group, string Option, (string Game, string Disk)[] Files)[] options)
+    {
+        var groups = new JArray(options.GroupBy(o => o.Group).Select(g => new JObject
+        {
+            ["Name"] = g.Key,
+            ["Type"] = "Single",
+            ["Options"] = new JArray(g.Select(o => new JObject
+            {
+                ["Name"] = o.Option,
+                ["Files"] = new JObject(o.Files.Select(f => new JProperty(f.Game, f.Disk))),
+            })),
+        }));
+        File.WriteAllText(Path.Combine(_mod, "meta.json"),
+            new JObject { ["FileVersion"] = 4, ["Name"] = "Feed test", ["Groups"] = groups }.ToString());
+    }
+
+    private static readonly (string, string)[] NoFiles = Array.Empty<(string, string)>();
+
+    /// <summary>Busker (desk_33, the venue laptop) and World Tour (desk_42, its own white laptop).</summary>
+    private void StreetMod(params (string Group, string Option, (string Game, string Disk)[] Files)[] extra)
+    {
+        Put(VenueLaptop, DjTextureV6Tests.Atex(2048, 2048, TexFormat.Bc7, 20, 30, 40, 255, 9));
+        Put(WhiteLaptop, DjTextureV6Tests.Atex(2048, 2048, TexFormat.Bc7, 200, 200, 200, 255, 9));
+        Put(@"street\busker.avfx", Booth(Desk(33)));
+        Put(@"street\world_tour.avfx", Booth(Desk(42)));
+        Meta(new[]
+        {
+            ("v6 Venue Setup", "Blue Scissor", new[] { (LaptopGame, VenueLaptop) }),
+            ("v6 Street Sessions", "The Busker", new[] { (Desk(33), @"dj displays\desk_33.atex"), (LaptopGame, VenueLaptop) }),
+            ("v6 Street Sessions", "Pickles World Tour", new[] { (Desk(42), @"dj displays\desk_42.atex"), (LaptopGame, WhiteLaptop) }),
+            ("v6 Street 0001", "Apply", new[] { ("vfx/pickles23.avfx", @"street\busker.avfx") }),
+            ("v6 Street 0002", "Apply", new[] { ("vfx/pickles23.avfx", @"street\world_tour.avfx") }),
+        }.Concat(extra).ToArray());
+    }
+
+    private DjTextureTarget V6Laptop()
+    {
+        var found = DjTextureScan.Locate(_mod, _modName, out _);
+        var target = Assert.Single(found, t => t.Surface.Key == "v6laptop");
+        Assert.Equal(VenueLaptop, target.Relative);
+        return target;
+    }
+
+    private string State => Path.Combine(DjLaptopFeed.StateFolderFor(_modName), "state.json");
+    private string Pristine => Path.Combine(DjLaptopFeed.StateFolderFor(_modName), "pristine");
+
+    private static Func<string, bool> All => _ => true;
+
+    private static byte[] Keys(byte[] avfx, int particle) =>
+        AvfxChunk.Parse(avfx).All("Ptcl").ElementAt(particle).Child("Col")!.Child("A")!.Child("Keys")!.Data!;
+
+    private static string Sha(byte[] b) => Convert.ToHexString(SHA256.HashData(b));
+
+    private static BgraImage Solid(int w, int h)
+    {
+        var image = new BgraImage(w, h);
+        for (int i = 0; i < image.Pixels.Length; i += 4) { image.Pixels[i] = 10; image.Pixels[i + 1] = 200; image.Pixels[i + 2] = 90; image.Pixels[i + 3] = 255; }
+        return image;
+    }
+
+    // ---- hiding --------------------------------------------------------------------------------
+
+    [Fact] // [AC-v6-laptop-feed-1]
+    public void Hide_HidesLaptopQuadOnCoveredBooth()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        Assert.True(DjTextures.Apply(target, Solid(816, 460), FitMode.Fill, out _, out string error), error);
+
+        var result = DjLaptopFeed.Hide(target);
+
+        Assert.Equal(1, result.Hidden);
+        Assert.Equal(1, result.Written);
+        Assert.Empty(result.Failures);
+        Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(Read(@"street\busker.avfx"), BoothQuad));
+    }
+
+    [Fact] // [AC-v6-laptop-feed-2]
+    public void Hide_OnlyKeyBytesChange()
+    {
+        StreetMod();
+        byte[] before = Read(@"street\busker.avfx");
+        DjLaptopFeed.Hide(V6Laptop());
+        byte[] after = Read(@"street\busker.avfx");
+
+        Assert.Equal(before.Length, after.Length);
+        var a = AvfxChunk.Parse(before).All("Ptcl").ToList();
+        var b = AvfxChunk.Parse(after).All("Ptcl").ToList();
+        for (int i = 0; i < a.Count; i++)
+            if (i != BoothQuad) Assert.Equal(AvfxChunk.Container("Ptcl", a[i].Children!).ToBytes(), AvfxChunk.Container("Ptcl", b[i].Children!).ToBytes());
+
+        // Every differing byte is inside the quad's alpha keys.
+        var diffs = Enumerable.Range(0, before.Length).Where(i => before[i] != after[i]).ToList();
+        Assert.NotEmpty(diffs);
+        int keysAt = IndexOf(after, AvfxTableAnimation.HiddenKeys());
+        Assert.All(diffs, i => Assert.InRange(i, keysAt, keysAt + 15));
+    }
+
+    private static int IndexOf(byte[] hay, byte[] needle)
+    {
+        for (int i = 0; i + needle.Length <= hay.Length; i++)
+            if (hay.AsSpan(i, needle.Length).SequenceEqual(needle)) return i;
+        return -1;
+    }
+
+    [Fact] // [AC-v6-laptop-feed-3]
+    public void Restore_ByteExact()
+    {
+        StreetMod();
+        byte[] booth = Read(@"street\busker.avfx"), laptop = Read(VenueLaptop);
+        var target = V6Laptop();
+        Assert.True(DjTextures.Apply(target, Solid(816, 460), FitMode.Fill, out _, out _));
+        DjLaptopFeed.Hide(target);
+
+        var restoreTarget = DjTextures.Locate(_mod, _modName, out _).Single(t => t.Surface.Key == "v6laptop");
+        Assert.True(DjTextures.Restore(restoreTarget, out string error), error);
+        var result = DjLaptopFeed.Restore(restoreTarget);
+
+        Assert.Equal(1, result.Written);
+        Assert.Equal(0, result.Hidden);
+        Assert.Equal(booth, Read(@"street\busker.avfx"));
+        Assert.Equal(laptop, Read(VenueLaptop));
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(restoreTarget));
+    }
+
+    [Fact] // [AC-v6-laptop-feed-4]
+    public void HiddenCount_TracksLiveHides()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+        DjLaptopFeed.Hide(target);
+        Assert.Equal(1, DjLaptopFeed.HiddenCount(target));
+        DjLaptopFeed.Restore(target);
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+    }
+
+    [Fact] // [AC-v6-laptop-feed-5]
+    public void Hide_SkipsBoothWithOwnLaptop()
+    {
+        StreetMod();
+        byte[] before = Read(@"street\world_tour.avfx");
+        DjLaptopFeed.Hide(V6Laptop());
+        Assert.Equal(before, Read(@"street\world_tour.avfx"));
+    }
+
+    // ---- the table animation's view of the same files ------------------------------------------
+
+    private sealed class ReadOnlyHost(string stateFolder) : IAnimationHost
+    {
+        public string StateFolder { get; } = stateFolder;
+        public byte[] ReadFile(string full) => File.ReadAllBytes(full);
+        public void WriteFile(string full, byte[] bytes) => throw new InvalidOperationException();
+        public void DeleteFile(string full) => throw new InvalidOperationException();
+        public void DeleteDirectory(string full) => throw new InvalidOperationException();
+        public void EditGroups(Func<JObject, bool> edit) => throw new InvalidOperationException();
+        public string NewToken() => "t";
+    }
+
+    [Fact] // [AC-v6-laptop-feed-7] [EDGE-v6-laptop-feed-19]
+    public void TableSite_CheckSiteAfterFeedHide()
+    {
+        StreetMod(("V5 DJ Table", "Default", new[] { ("vfx/atex/eq55.atex", @"common\4\eq55.atex") }));
+        Put(@"common\4\eq55.atex", DjTextureV6Tests.Atex(1024, 1024, TexFormat.Bc7, 1, 2, 3, 255, 1));
+        var table = new DjTextureTarget
+        {
+            Surface = DjTextureScan.Surfaces.Single(s => s.Key == "table"),
+            ModName = _modName,
+            FullPath = Path.Combine(_mod, @"common\4\eq55.atex"),
+            Relative = @"common\4\eq55.atex",
+        };
+        string stateFolder = Path.Combine(_root, "table-state");
+        var host = new ReadOnlyHost(stateFolder);
+
+        var stale = DjAnimationScan.Inspect(_mod, table, stateFolder);
+        Assert.True(DjTableAnimationCore.CheckSite(host, stale, refuseProblem: false, out _));
+
+        Assert.Equal(1, DjLaptopFeed.Hide(V6Laptop()).Written);
+
+        Assert.False(DjTableAnimationCore.CheckSite(host, stale, refuseProblem: false, out string error));
+        Assert.Contains("busker", error, StringComparison.OrdinalIgnoreCase);
+        var fresh = DjAnimationScan.Inspect(_mod, table, stateFolder);
+        Assert.True(DjTableAnimationCore.CheckSite(host, fresh, refuseProblem: false, out error), error);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-19]
+    public void Hide_NothingToDo_WrittenZero()
+    {
+        StreetMod();
+        Put(@"street\busker.avfx", Effect(new[] { Desk(33) }, new[] { Model(SmallScreen) }, (0, 0, "keys")));
+        var result = DjLaptopFeed.Hide(V6Laptop());
+        Assert.Equal(0, result.Written);
+        Assert.Equal(0, result.Hidden);
+    }
+
+    // ---- the real mod ----------------------------------------------------------------------------
+
+    private List<string> CopyStreet()
+    {
+        var meta = JObject.Parse(File.ReadAllText(Path.Combine(RealV645, "meta.json")));
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { VenueLaptop, WhiteLaptop };
+        foreach (var group in meta["Groups"]!.OfType<JObject>().Where(g => g["Name"]!.ToString().StartsWith("v6 Street", StringComparison.Ordinal)))
+            foreach (var option in group["Options"]!.OfType<JObject>())
+                foreach (var file in (option["Files"] as JObject)?.Properties() ?? Enumerable.Empty<JProperty>())
+                    if (file.Name.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)) files.Add(file.Value.ToString());
+        foreach (string rel in files) Put(rel, File.ReadAllBytes(Path.Combine(RealV645, rel)));
+        File.Copy(Path.Combine(RealV645, "meta.json"), Path.Combine(_mod, "meta.json"));
+        return files.Where(f => f.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    [SkippableFact] // [AC-v6-laptop-feed-1] [AC-v6-laptop-feed-3] [AC-v6-laptop-feed-5]
+    public void RealV645_Hides21AndRestoresExact()
+    {
+        Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
+        var effects = CopyStreet().Where(f => AvfxLaptopFeed.MayHold(Read(f))).ToList();
+        Assert.Equal(36, effects.Count);
+        var before = effects.ToDictionary(f => f, Read);
+
+        var target = V6Laptop();
+        var result = DjLaptopFeed.Hide(target);
+        Assert.Empty(result.Failures);
+        Assert.Equal(21, result.Written);
+        Assert.Equal(21, result.Hidden);
+
+        var changed = effects.Where(f => !before[f].AsSpan().SequenceEqual(Read(f))).ToList();
+        Assert.Equal(21, changed.Count);
+        foreach (string f in changed)
+        {
+            var a = AvfxChunk.Parse(before[f]).All("Ptcl").ToList();
+            var b = AvfxChunk.Parse(Read(f)).All("Ptcl").ToList();
+            int differing = a.Zip(b).Count(p => !AvfxChunk.Container("P", p.First.Children!).ToBytes()
+                .AsSpan().SequenceEqual(AvfxChunk.Container("P", p.Second.Children!).ToBytes()));
+            Assert.Equal(1, differing);
+        }
+        foreach (string worldTour in new[] { @"sizing\street\9a1766248d69738a966d5f40.avfx", @"sizing\street\b49732fe4c2bbbc4874452dc.avfx", @"street\street_10.avfx" })
+            Assert.DoesNotContain(worldTour, changed, StringComparer.OrdinalIgnoreCase);
+
+        var restored = DjLaptopFeed.Restore(target);
+        Assert.Equal(21, restored.Written);
+        Assert.All(effects, f => Assert.Equal(before[f], Read(f)));
+    }
+
+    [SkippableFact] // [AC-v6-laptop-feed-2]
+    public void RealV645_ParseRoundTrips()
+    {
+        Skip.IfNot(Directory.Exists(RealV645), "the V6.45 mod is not installed here");
+        var effects = CopyStreet().Select(Read).Where(AvfxLaptopFeed.MayHold).ToList();
+        Assert.Equal(36, effects.Count);
+        Assert.All(effects, b => Assert.Equal(b, AvfxChunk.Parse(b).ToBytes()));
+    }
+
+    // ---- edge cases ----------------------------------------------------------------------------
+
+    [Fact] // [EDGE-v6-laptop-feed-1]
+    public void Hide_Twice_NoSecondWrite()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        string path = Path.Combine(_mod, @"street\busker.avfx");
+        var written = File.GetLastWriteTimeUtc(path);
+        string state = File.ReadAllText(State);
+        var pristine = Directory.GetFiles(Pristine);
+
+        var again = DjLaptopFeed.Hide(target);
+
+        Assert.Equal(1, again.Hidden);
+        Assert.Equal(0, again.Written);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(path));
+        Assert.Equal(state, File.ReadAllText(State));
+        Assert.Equal(pristine, Directory.GetFiles(Pristine));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-2] [AC-v6-laptop-feed-6]
+    public void Restore_AfterModUpdate_LeavesFileAlone()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        byte[] updated = Booth(Desk(33)).Concat(new byte[4]).ToArray();
+        Put(@"street\busker.avfx", updated);
+
+        var result = DjLaptopFeed.Restore(target);
+
+        Assert.Equal(0, result.Written);
+        Assert.Equal(updated, Read(@"street\busker.avfx"));
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+        Assert.False(DjLaptopFeed.HasState(_modName));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-3] [AC-v6-laptop-feed-6]
+    public void Hide_AfterModUpdate_Rebaselines()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        var oldPristine = Directory.GetFiles(Pristine);
+
+        // An update: same booth, one extra particle the old one did not have.
+        byte[] updated = Effect(new[] { "vfx/pickles_street/sampler.atex", LaptopGame, Desk(33) },
+            new[] { Model(SmallScreen), Model(LaptopQuad) }, (1, 0, "keys"), (2, 0, "keys"), (2, 1, "keys"), (0, 0, "keys"));
+        Put(@"street\busker.avfx", updated);
+
+        Assert.Equal(1, DjLaptopFeed.Hide(target).Written);
+        var newPristine = Directory.GetFiles(Pristine);
+        Assert.Single(newPristine);
+        Assert.DoesNotContain(oldPristine[0], newPristine);
+
+        DjLaptopFeed.Restore(target);
+        Assert.Equal(updated, Read(@"street\busker.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-4]
+    public void Hide_AlreadyHidden_NeverBaselined()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        byte[] hidden = AvfxLaptopFeed.Hide(Booth(Desk(33)), All, out _)!;
+        Put(@"street\busker.avfx", hidden);
+
+        Assert.Equal(0, DjLaptopFeed.Hide(target).Written);
+        Assert.Equal(hidden, Read(@"street\busker.avfx"));
+        Assert.False(Directory.Exists(Pristine) && Directory.GetFiles(Pristine).Length > 0);
+
+        // An entry with other hashes changes nothing either.
+        Directory.CreateDirectory(Path.GetDirectoryName(State)!);
+        File.WriteAllText(State, new JObject { ["Files"] = new JArray(new JObject
+        {
+            ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = new string('A', 64), ["AppliedSha"] = new string('B', 64),
+        }) }.ToString());
+        Assert.Equal(0, DjLaptopFeed.Hide(target).Written);
+        Assert.Equal(hidden, Read(@"street\busker.avfx"));
+        Assert.False(Directory.Exists(Pristine) && Directory.GetFiles(Pristine).Length > 0);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-5]
+    public void State_WrittenBeforeAvfx_CrashRecovery()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        byte[] original = Read(@"street\busker.avfx");
+        byte[] hidden = AvfxLaptopFeed.Hide(original, All, out _)!;
+        Directory.CreateDirectory(Pristine);
+        File.WriteAllBytes(Path.Combine(Pristine, Sha(original) + ".avfx"), original);
+        File.WriteAllText(State, new JObject { ["Files"] = new JArray(new JObject
+        {
+            ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = Sha(original), ["AppliedSha"] = Sha(hidden),
+        }) }.ToString());
+
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+        Assert.Equal(0, DjLaptopFeed.Restore(target).Written);
+        Assert.Equal(original, Read(@"street\busker.avfx"));
+        Assert.Equal(1, DjLaptopFeed.Hide(target).Written);
+        Assert.Equal(hidden, Read(@"street\busker.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-6]
+    public void Restore_MissingPristine_Warns()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        byte[] hidden = Read(@"street\busker.avfx");
+        foreach (string f in Directory.GetFiles(Pristine)) File.Delete(f);
+
+        var result = DjLaptopFeed.Restore(target);
+
+        var failure = Assert.Single(result.Failures);
+        Assert.Contains("busker", failure.File, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(hidden, Read(@"street\busker.avfx"));
+        Assert.Equal(1, DjLaptopFeed.HiddenCount(target));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-7]
+    public void Hide_RefusesNonRoundTrip()
+    {
+        StreetMod();
+        byte[] truncated = Booth(Desk(33))[..^6];
+        Put(@"street\busker.avfx", truncated);
+        Assert.Null(AvfxLaptopFeed.Hide(truncated, All, out _));
+
+        DjLaptopFeed.Hide(V6Laptop());
+        Assert.Equal(truncated, Read(@"street\busker.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-8]
+    public void Hide_SkipsOutsideAndMissing()
+    {
+        string outside = Path.Combine(_root, "outside.avfx");
+        byte[] booth = Booth(Desk(33));
+        File.WriteAllBytes(outside, booth);
+        StreetMod(("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"..\outside.avfx") }),
+                  ("v6 Street 0004", "Apply", new[] { ("vfx/pickles23.avfx", @"street\missing.avfx") }));
+
+        var result = DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Empty(result.Failures);
+        Assert.Equal(booth, File.ReadAllBytes(outside));
+        Assert.False(File.Exists(Path.Combine(_mod, @"street\missing.avfx")));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-9]
+    public void Hide_SkipsTableAnimationFiles()
+    {
+        byte[] withFrame = Effect(new[] { LaptopGame, Desk(33), "vfx/atex/ppe_abcd1234_0_00.atex" },
+            new[] { Model(LaptopQuad) }, (1, 0, "keys"));
+        StreetMod(("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\framed.avfx") }));
+        Put(@"street\framed.avfx", withFrame);
+
+        DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Equal(withFrame, Read(@"street\framed.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-10]
+    public void FeedQuads_NearMisses()
+    {
+        var shapes = new[] { Model(SmallScreen), Model(Strip), Model(WallPanel),
+            Model((-0.153f, 0.05f, -0.2f), (0.153f, 0.05f, -0.2f), (0.153f, 0.122f, -0.2f), (-0.153f, 0.122f, -0.2f)),
+            Model(LaptopQuad.Concat(new[] { (0f, 0.08f, -0.108f), (0.1f, 0.08f, -0.108f) }).ToArray()) };
+        for (int i = 0; i < shapes.Length; i++)
+            Assert.Empty(AvfxLaptopFeed.FeedQuads(Effect(new[] { Desk(33) }, new[] { shapes[i] }, (0, 0, "keys")), All));
+
+        byte[] monitor = Effect(new[] { "vfx/dj_display/monitor_feed.atex" }, new[] { Model(LaptopQuad) }, (0, 0, "keys"));
+        Assert.Empty(AvfxLaptopFeed.FeedQuads(monitor, All));
+        Assert.Single(AvfxLaptopFeed.FeedQuads(Effect(new[] { Desk(33) }, new[] { Model(LaptopQuad) }, (0, 0, "keys")), All));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-11]
+    public void CorruptState_NoThrow()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        Directory.CreateDirectory(Path.GetDirectoryName(State)!);
+        File.WriteAllText(State, "{ not json");
+
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+        Assert.Empty(DjLaptopFeed.Restore(target).Failures);
+        Assert.Equal(1, DjLaptopFeed.Hide(target).Written);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-12]
+    public void Hide_TwoQuads_BothHiddenAndRestored()
+    {
+        byte[] two = Effect(new[] { LaptopGame, Desk(33) }, new[] { Model(LaptopQuad), Model(SmallScreen) },
+            (1, 0, "keys"), (1, 1, "keys"), (1, 0, "keys"));
+        StreetMod();
+        Put(@"street\busker.avfx", two);
+        var target = V6Laptop();
+
+        DjLaptopFeed.Hide(target);
+        byte[] hidden = Read(@"street\busker.avfx");
+        Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(hidden, 0));
+        Assert.Equal(AvfxTableAnimation.HiddenKeys(), Keys(hidden, 2));
+        Assert.NotEqual(AvfxTableAnimation.HiddenKeys(), Keys(hidden, 1));
+
+        DjLaptopFeed.Restore(target);
+        Assert.Equal(two, Read(@"street\busker.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-13]
+    public void Hide_UncoveredTexture_NotHidden()
+    {
+        byte[] unmapped = Booth(Desk(37));
+        byte[] noLaptop = Booth(Desk(38));
+        StreetMod(("v6 Street Sessions", "Sound System", new[] { (Desk(38), @"dj displays\desk_38.atex") }),
+                  ("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\unmapped.avfx") }),
+                  ("v6 Street 0004", "Apply", new[] { ("vfx/pickles23.avfx", @"street\nolaptop.avfx") }));
+        Put(@"street\unmapped.avfx", unmapped);
+        Put(@"street\nolaptop.avfx", noLaptop);
+
+        DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Equal(unmapped, Read(@"street\unmapped.avfx"));
+        Assert.Equal(noLaptop, Read(@"street\nolaptop.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-14]
+    public void Restore_FeedOnlyWhenPictureNotOurs()
+    {
+        StreetMod();
+        byte[] booth = Read(@"street\busker.avfx");
+        var target = V6Laptop();
+        Assert.True(DjTextures.Apply(target, Solid(816, 460), FitMode.Fill, out _, out _));
+        DjLaptopFeed.Hide(target);
+        byte[] update = DjTextureV6Tests.Atex(2048, 2048, TexFormat.Bc7, 90, 90, 90, 255, 9);
+        Put(VenueLaptop, update);
+
+        var fresh = DjTextures.Locate(_mod, _modName, out _).Single(t => t.Surface.Key == "v6laptop");
+        Assert.False(fresh.IsCustomised);
+        Assert.Equal(1, DjLaptopFeed.Restore(fresh).Written);
+        Assert.Equal(booth, Read(@"street\busker.avfx"));
+        Assert.Equal(update, Read(VenueLaptop));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-17]
+    public void Hide_OneFileLocked_OthersStillHidden()
+    {
+        StreetMod(("v6 Street Sessions", "Block Party", new[] { (Desk(34), @"dj displays\desk_34.atex"), (LaptopGame, VenueLaptop) }),
+                  ("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\block_party.avfx") }));
+        Put(@"street\block_party.avfx", Booth(Desk(34)));
+        var target = V6Laptop();
+
+        FeedResult result;
+        using (new FileStream(Path.Combine(_mod, @"street\block_party.avfx"), FileMode.Open, FileAccess.Read, FileShare.None))
+            result = DjLaptopFeed.Hide(target);
+
+        var failure = Assert.Single(result.Failures);
+        Assert.Contains("block_party", failure.File, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, result.Hidden);
+        Assert.Equal(result.Hidden, DjLaptopFeed.HiddenCount(target));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-18]
+    public void Hide_NoNewFilesInMod()
+    {
+        StreetMod();
+        string[] List() => Directory.GetFiles(_mod, "*", SearchOption.AllDirectories).OrderBy(f => f).ToArray();
+        var before = List();
+        var target = V6Laptop();
+
+        DjLaptopFeed.Hide(target);
+        Assert.Equal(before, List());
+        Assert.True(File.Exists(State));
+        Assert.NotEmpty(Directory.GetFiles(Pristine));
+
+        DjLaptopFeed.Restore(target);
+        Assert.Equal(before, List());
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-20]
+    public void Hide_SharedAvfxProcessedOnce()
+    {
+        StreetMod(("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\busker.avfx") }),
+                  ("v6 Street 0004", "Apply", new[] { ("vfx/pickles23.avfx", @"Street\Busker.avfx") }));
+        var result = DjLaptopFeed.Hide(V6Laptop());
+        Assert.Equal(1, result.Written);
+        Assert.Single((JArray)JObject.Parse(File.ReadAllText(State))["Files"]!);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-22]
+    public void State_BadSha_NoTraversal()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        string folder = DjLaptopFeed.StateFolderFor(_modName);
+        Directory.CreateDirectory(Path.Combine(folder, "pristine"));
+        string victim = Path.Combine(folder, "victim.avfx");
+        File.WriteAllText(victim, "keep me");
+        string sixtyFour = new string('C', 64);
+        File.WriteAllText(State, new JObject { ["Files"] = new JArray(
+            new JObject { ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = @"..\victim", ["AppliedSha"] = sixtyFour },
+            new JObject { ["Relative"] = @"street\busker.avfx", ["OriginalSha"] = sixtyFour + "\n", ["AppliedSha"] = sixtyFour }) }.ToString());
+
+        Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+        DjLaptopFeed.Restore(target);
+        DjLaptopFeed.Hide(target);
+
+        Assert.Equal("keep me", File.ReadAllText(victim));
+        var entries = (JArray)JObject.Parse(File.ReadAllText(State))["Files"]!;
+        Assert.All(entries, e => Assert.Matches("^[0-9A-F]{64}$", e["OriginalSha"]!.ToString()));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-23]
+    public void Hide_RefusesQuadWithoutAlphaKeys()
+    {
+        foreach (string alpha in new[] { "none", "nokeys" })
+        {
+            byte[] bare = Effect(new[] { LaptopGame, Desk(33) }, new[] { Model(LaptopQuad) }, (1, 0, alpha));
+            Assert.Null(AvfxLaptopFeed.Hide(bare, All, out string problem));
+            Assert.NotEmpty(problem);
+        }
+
+        StreetMod();
+        byte[] noA = Effect(new[] { LaptopGame, Desk(33) }, new[] { Model(LaptopQuad) }, (1, 0, "none"));
+        Put(@"street\busker.avfx", noA);
+        DjLaptopFeed.Hide(V6Laptop());
+        Assert.Equal(noA, Read(@"street\busker.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-24]
+    public void Hide_ConflictingLaptopMappings_NotHidden()
+    {
+        StreetMod(("v6 Street Sessions", "Mine", new[] { (Desk(50), @"dj displays\desk_50.atex"), (LaptopGame, VenueLaptop) }),
+                  ("v6 Street Sessions", "Theirs", new[] { (Desk(50), @"dj displays\desk_50.atex"), (LaptopGame, WhiteLaptop) }),
+                  ("v6 Street 0003", "Apply", new[] { ("vfx/pickles23.avfx", @"street\shared.avfx") }));
+        byte[] shared = Booth(Desk(50));
+        Put(@"street\shared.avfx", shared);
+
+        DjLaptopFeed.Hide(V6Laptop());
+
+        Assert.Equal(shared, Read(@"street\shared.avfx"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-25]
+    public void Hide_QuadRemovedByUpdate_DropsEntry()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        byte[] noQuad = Effect(new[] { LaptopGame, Desk(33) }, new[] { Model(SmallScreen) }, (1, 0, "keys"));
+        Put(@"street\busker.avfx", noQuad);
+
+        var result = DjLaptopFeed.Hide(target);
+
+        Assert.Equal(0, result.Written);
+        Assert.Equal(noQuad, Read(@"street\busker.avfx"));
+        Assert.False(DjLaptopFeed.HasState(_modName));
+        Assert.Empty(Directory.GetFiles(Pristine));
+    }
+}

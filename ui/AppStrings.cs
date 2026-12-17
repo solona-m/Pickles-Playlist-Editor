@@ -477,6 +477,9 @@ namespace Pickles_Playlist_Editor
         public static string TexturesScreenAlreadySquashed => _r.GetString("Textures_ScreenAlreadySquashed");
         public static string TexturesOptionNeeded(string group, string option) =>
             string.Format(_r.GetString("Textures_OptionNeeded"), group, option);
+        public static string TexturesLaptopFeedOff => _r.GetString("Textures_LaptopFeedOff");
+        public static string TexturesLaptopFeedFailed(string file, string error) =>
+            string.Format(_r.GetString("Textures_LaptopFeedFailed"), file, error);
         public static string TexturesYourAnimation(int frames) =>
             string.Format(_r.GetString("Textures_YourAnimation"), frames);
         public static string TexturesAuthorAnimation(int frames) =>

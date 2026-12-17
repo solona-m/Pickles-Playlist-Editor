@@ -262,7 +262,7 @@ namespace Pickles_Playlist_Editor.Utils.Avfx
 
         private static bool Looping(int frames) => frames > 1;
 
-        private static void SetAlpha(AvfxChunk particle, byte[] keys, bool looping)
+        internal static void SetAlpha(AvfxChunk particle, byte[] keys, bool looping)
         {
             var col = particle.Child("Col") ?? throw new InvalidDataException("The panel particle has no colour curve.");
             if (col.Children == null)

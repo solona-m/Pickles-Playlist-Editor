@@ -1,0 +1,143 @@
+using System.Xml.Linq;
+using Xunit;
+
+namespace ScdAudioTests;
+
+/// <summary>The laptop feed switch is wired into the Pictures dialog, its strings and the README.</summary>
+public class DjLaptopFeedWiringTests
+{
+    private static string Src(string rel) =>
+        File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), rel)).Replace("\r\n", "\n");
+
+    private static string Method(string src, string signature)
+    {
+        int i = src.IndexOf(signature, StringComparison.Ordinal);
+        Assert.True(i >= 0, "not found: " + signature);
+        int open = src.IndexOf('{', i), depth = 0;
+        for (int j = open; j < src.Length; j++)
+        {
+            if (src[j] == '{') depth++;
+            else if (src[j] == '}' && --depth == 0) return src[i..(j + 1)];
+        }
+        return src[i..];
+    }
+
+    private static string Dialog => Src("ui/TexturesDialog.xaml.cs");
+
+    private static int At(string text, string needle)
+    {
+        int i = text.IndexOf(needle, StringComparison.Ordinal);
+        Assert.True(i >= 0, "not found: " + needle);
+        return i;
+    }
+
+    private static readonly string[] Locales = { "en-US", "de-DE", "es-ES", "fr-FR", "nl-NL", "sv-SE", "zh-Hans" };
+
+    [Fact] // [AC-v6-laptop-feed-4]
+    public void Wiring_CardLineAndRestore()
+    {
+        string src = Dialog;
+        Assert.Contains("if (card.Key == \"v6laptop\" && card.FeedOff) text += \"\\n\" + AppStrings.TexturesLaptopFeedOff;",
+            Method(src, "private static string StateText("));
+        Assert.Contains("card.Key == \"v6laptop\" && card.FeedOff", Method(src, "private static bool CanRestore("));
+        Assert.Contains("DjLaptopFeed.HiddenCount", Method(src, "private async Task UseModAsync("));
+
+        // Set before the redraw loop, so the first apply already shows the line.
+        string apply = Method(src, "private async Task ApplyAsync(");
+        Assert.True(At(apply, "card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;")
+            < At(apply, "foreach (var card in _cards.Values)"));
+        Assert.Contains("_cards[\"v6laptop\"].FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(v6Laptop)) > 0;",
+            apply[At(apply, "finally")..]);
+
+        string restore = Method(src, "private async Task RestoreAsync(");
+        string fin = restore[restore.LastIndexOf("finally", StringComparison.Ordinal)..];
+        Assert.True(At(fin, "card.FeedOff = await Task.Run(() => DjLaptopFeed.HiddenCount(target)) > 0;")
+            < At(fin, "await RefreshCardAsync(c);"));
+        Assert.DoesNotContain(".Hidden > 0;", src.Replace("if (feed.Hidden > 0) notes.Add", string.Empty));
+    }
+
+    [Fact] // [AC-v6-laptop-feed-7] [EDGE-v6-laptop-feed-19]
+    public void Wiring_TableRescanAfterFeedWrites()
+    {
+        string src = Dialog;
+        string apply = Method(src, "private async Task ApplyAsync(");
+        Assert.True(At(apply, "DjLaptopFeed.Hide(target)") < At(apply, "if (feed.Written > 0) await RescanTableAsync(_cards[\"table\"]);"));
+        Assert.Contains("if (results.Keys.Any(c => c.Key == \"laptop\")) await RescanTableAsync(_cards[\"laptop\"]);", apply);
+
+        string restore = Method(src, "private async Task RestoreAsync(");
+        Assert.True(At(restore, "DjLaptopFeed.Restore(target)") < At(restore, "if (feedWritten > 0) await RescanTableAsync(_cards[\"table\"]);"));
+        Assert.Contains("if (feedFiles > 0) DjTextures.Reload(_modFolder);", restore);
+    }
+
+    [Fact] // [AC-v6-laptop-feed-8]
+    public void Strings_FeedKeysInAllLocales()
+    {
+        foreach (string locale in Locales)
+        {
+            var doc = XDocument.Parse(Src($"Strings/{locale}/Resources.resw"));
+            string Value(string key) => doc.Root!.Elements("data").Single(d => (string?)d.Attribute("name") == key).Element("value")!.Value;
+            Assert.False(string.IsNullOrWhiteSpace(Value("Textures_LaptopFeedOff")), locale);
+            string failed = Value("Textures_LaptopFeedFailed");
+            Assert.Contains("{0}", failed);
+            Assert.Contains("{1}", failed);
+        }
+        Assert.Contains("TexturesLaptopFeedOff => _r.GetString(\"Textures_LaptopFeedOff\")", Src("ui/AppStrings.cs"));
+        Assert.Contains("On Street Sessions booths the mod plays an animated feed over the laptop screen", Src("README.md"));
+        Assert.DoesNotContain("AppStrings", Src("Utils/DjLaptopFeed.cs"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-14]
+    public void Wiring_FeedRestoreNotGatedOnCustomised()
+    {
+        string restore = Method(Dialog, "private async Task RestoreAsync(");
+        int customised = At(restore, "if (restored && target.IsCustomised)");
+        int feed = At(restore, "if (restored && card.Key == \"v6laptop\")");
+        Assert.True(customised < feed);
+        Assert.True(At(restore, "DjTextures.Restore(target, out message);") < feed);
+        Assert.True(feed < At(restore, "DjLaptopFeed.Restore(target)"));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-15]
+    public void Wiring_FeedOnlyForV6Laptop()
+    {
+        string src = Dialog;
+        string apply = Method(src, "private async Task ApplyAsync(");
+        Assert.True(At(apply, "if (card.Key == \"v6laptop\")") < At(apply, "DjLaptopFeed.Hide(target)"));
+        string load = Method(src, "private async Task UseModAsync(");
+        Assert.True(At(load, "found.FirstOrDefault(t => t.Surface.Key == \"v6laptop\")") < At(load, "DjLaptopFeed.HiddenCount(v6Laptop)"));
+        Assert.Contains("bool off = v6Laptop != null && DjLaptopFeed.HiddenCount(v6Laptop) > 0;", load);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-16]
+    public void Wiring_HideOnlyAfterApplySucceeded()
+    {
+        string apply = Method(Dialog, "private async Task ApplyAsync(");
+        int fails = At(apply, "if (!applied)");
+        int hide = At(apply, "DjLaptopFeed.Hide(target)");
+        Assert.True(At(apply, "DjTextures.Apply(target, picture, fit") < fails);
+        Assert.True(fails < hide);
+        Assert.Contains("continue;", apply[fails..hide]);
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-21]
+    public void Wiring_FeedOffResetOnLoad()
+    {
+        string src = Dialog;
+        string load = Method(src, "private async Task UseModAsync(");
+        int reset = At(load, "card.FeedOff = false;");
+        int assign = At(load, "_cards[\"v6laptop\"].FeedOff = feedOff;");
+        Assert.True(reset < assign);
+        Assert.DoesNotContain("FeedOff = false", load[assign..]);
+        Assert.Contains("card.FeedOff = false;", Method(src, "private void ShowPicker("));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-26]
+    public void Wiring_MissingTargetLogsOnly()
+    {
+        string load = Method(Dialog, "private async Task UseModAsync(");
+        int has = At(load, "if (v6Laptop == null && DjLaptopFeed.HasState(folder))");
+        Assert.Contains("Logger.LogWarn(", load[has..(has + 200)]);
+        Assert.DoesNotContain("DjLaptopFeed.Restore", load);
+        Assert.DoesNotContain("DjLaptopFeed.Hide", load);
+    }
+}
