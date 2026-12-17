@@ -145,11 +145,6 @@ namespace Pickles_Playlist_Editor.Utils
         public static string PristinePath(string stateFolder, string sha) =>
             Path.Combine(stateFolder, "pristine", sha + ".avfx");
 
-        // Files that named none of the markers, by path: skipped while their size and time hold.
-        private sealed record Unmarked(long Length, DateTime Written, string Markers, string Sha);
-        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Unmarked> UnmarkedFiles =
-            new(StringComparer.OrdinalIgnoreCase);
-
         public static DjTableAnimationSite Inspect(string modRoot, DjTextureTarget table, string stateFolder,
             Func<string, byte[]>? read = null, DjTextureTarget? laptop = null)
         {
@@ -219,17 +214,11 @@ namespace Pickles_Playlist_Editor.Utils
                 if (!full.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
                     continue;   // a manifest path outside the mod is never read or written
 
-                FileInfo? info = null;
-                if (fromDisk && !listed)
+                UnmarkedMemo.Stamp? stamp = fromDisk && !listed ? UnmarkedMemo.StampOf(full) : null;
+                if (stamp != null && UnmarkedMemo.TryGet(full, stamp, markersKey, out string known))
                 {
-                    try { info = new FileInfo(full); info.Refresh(); if (!info.Exists) info = null; }
-                    catch { info = null; }
-                    if (info != null && UnmarkedFiles.TryGetValue(full, out var known) && known.Length == info.Length
-                        && known.Written == info.LastWriteTimeUtc && known.Markers == markersKey)
-                    {
-                        site.Avfx.Add(new SiteAvfx(relative, full, known.Sha, false, null, false, null));
-                        continue;
-                    }
+                    site.Avfx.Add(new SiteAvfx(relative, full, known, false, null, false, null));
+                    continue;
                 }
 
                 byte[] bytes;
@@ -249,13 +238,7 @@ namespace Pickles_Playlist_Editor.Utils
                 string sha = AvfxTableAnimation.Sha(bytes);
                 if (!listed && !ContainsAny(bytes, markers))
                 {
-                    // Only when the size and time did not move while it was read.
-                    if (info != null)
-                    {
-                        var after = new FileInfo(full);
-                        if (after.Exists && after.Length == bytes.Length && after.Length == info.Length && after.LastWriteTimeUtc == info.LastWriteTimeUtc)
-                            UnmarkedFiles[full] = new Unmarked(info.Length, info.LastWriteTimeUtc, markersKey, sha);
-                    }
+                    if (stamp != null) UnmarkedMemo.Remember(full, stamp, bytes.Length, markersKey, sha);
                     site.Avfx.Add(new SiteAvfx(relative, full, sha, false, null, false, null));
                     continue;
                 }
@@ -530,5 +513,46 @@ namespace Pickles_Playlist_Editor.Utils
 
         public static bool SameRelative(string a, string b) =>
             string.Equals(Normalise(a), Normalise(b), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Effect files that named none of the table's markers, by path: the scan skips them while their
+    /// size and times hold. The pre-write check forgets a path whose bytes turn out to differ.
+    /// </summary>
+    internal static class UnmarkedMemo
+    {
+        internal sealed record Stamp(long Length, DateTime Written, DateTime Created);
+        private sealed record Entry(Stamp Stamp, string Markers, string Sha);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Entry> Files =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        public static Stamp? StampOf(string full)
+        {
+            try
+            {
+                var info = new FileInfo(full);
+                return info.Exists ? new Stamp(info.Length, info.LastWriteTimeUtc, info.CreationTimeUtc) : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                return null;
+            }
+        }
+
+        public static bool TryGet(string full, Stamp stamp, string markers, out string sha)
+        {
+            sha = string.Empty;
+            if (!Files.TryGetValue(full, out var known) || known.Stamp != stamp || known.Markers != markers) return false;
+            sha = known.Sha;
+            return true;
+        }
+
+        /// <summary>Only when the file did not move while it was read.</summary>
+        public static void Remember(string full, Stamp before, long readLength, string markers, string sha)
+        {
+            if (readLength == before.Length && StampOf(full) == before) Files[full] = new Entry(before, markers, sha);
+        }
+
+        public static void Forget(string full) => Files.TryRemove(full, out _);
     }
 }

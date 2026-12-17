@@ -101,7 +101,7 @@ public class DjBoothEffectsWiringTests
         });
     }
 
-    [Fact] // [AC-v6-screen-atlas-4]
+    [Fact] // plan delta: Pictures opens faster
     public void Wiring_OtherCardsLoadBeforeTheTableScan()
     {
         string dialog = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "ui", "TexturesDialog.xaml.cs"));

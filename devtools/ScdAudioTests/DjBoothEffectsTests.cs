@@ -509,6 +509,21 @@ public sealed class DjBoothEffectsTests : IDisposable
         Assert.Equal(copies, Directory.GetFiles(pristine).Select(Path.GetFileName).OrderBy(n => n).ToList());
     }
 
+    [SkippableFact] // [EDGE-v6-screen-atlas-10]
+    public void FailedFirstWrite_DropsTheCopyItWrote()
+    {
+        Mini();
+        string desk = Path.Combine(_mod, Desk);
+        string copy = Path.Combine(Folder, "pristine", Sha(Shipped(Desk)).ToUpperInvariant() + ".avfx");
+        File.SetAttributes(desk, FileAttributes.ReadOnly);
+        try { AnimateScreen(); }
+        finally { File.SetAttributes(desk, FileAttributes.Normal); }
+
+        Assert.Equal(Shipped(Desk), Read(Desk));
+        Assert.DoesNotContain(Entries.OfType<JObject>(), e => (string?)e["Relative"] == Desk);
+        Assert.False(File.Exists(copy), "the run's own copy of a file it never wrote is dropped");
+    }
+
     [SkippableFact] // [EDGE-v6-screen-atlas-14]
     public void StateLost_KeepsEveryBackup()
     {
