@@ -608,7 +608,31 @@ public sealed class DjLaptopFeedTests : IDisposable
         DjLaptopFeed.Restore(target);
 
         Assert.Equal(pristine, Directory.GetFiles(Pristine));
-        Assert.Equal("{ not json", File.ReadAllText(Path.Combine(DjLaptopFeed.StateFolderFor(_modName), "state.json.bad")));
+        string bad = Assert.Single(Directory.GetFiles(DjLaptopFeed.StateFolderFor(_modName), "state.json.bad-*"));
+        Assert.Equal("{ not json", File.ReadAllText(bad));
+    }
+
+    [Fact] // [EDGE-v6-laptop-feed-11]
+    public void LockedState_StopsTheRunUntouched()
+    {
+        StreetMod();
+        var target = V6Laptop();
+        DjLaptopFeed.Hide(target);
+        var pristine = Directory.GetFiles(Pristine);
+        byte[] hidden = Read(@"street\busker.avfx");
+        string state = File.ReadAllText(State);
+
+        using (new FileStream(State, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Throws<IOException>(() => DjLaptopFeed.Hide(target));
+            Assert.Throws<IOException>(() => DjLaptopFeed.Restore(target));
+            Assert.Equal(0, DjLaptopFeed.HiddenCount(target));
+        }
+
+        Assert.Equal(pristine, Directory.GetFiles(Pristine));
+        Assert.Equal(state, File.ReadAllText(State));
+        Assert.Equal(hidden, Read(@"street\busker.avfx"));
+        Assert.Empty(Directory.GetFiles(DjLaptopFeed.StateFolderFor(_modName), "state.json.bad*"));
     }
 
     [Fact] // [EDGE-v6-laptop-feed-12]

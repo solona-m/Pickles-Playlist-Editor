@@ -844,10 +844,18 @@ namespace Pickles_Playlist_Editor
                     // The feed comes back even when the picture is no longer ours.
                     if (restored && card.Key == "v6laptop")
                     {
-                        var feed = DjLaptopFeed.Restore(target);
-                        notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
-                        feedFiles = feed.Written;
-                        if (feedFiles > 0) DjTextures.Reload(_modFolder);
+                        try
+                        {
+                            var feed = DjLaptopFeed.Restore(target);
+                            notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
+                            feedFiles = feed.Written;
+                            if (feedFiles > 0) DjTextures.Reload(_modFolder);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.LogWarn("Putting the laptop feed back failed: {Error}", ex.Message);
+                            notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));
+                        }
                     }
                     return (restored, message, notes, feedFiles);
                 });

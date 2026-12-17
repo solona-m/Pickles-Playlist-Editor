@@ -97,6 +97,20 @@ public class DjLaptopFeedWiringTests
         Assert.True(feed < At(restore, "DjLaptopFeed.Restore(target)"));
     }
 
+    [Fact] // [EDGE-v6-laptop-feed-11] [EDGE-v6-laptop-feed-17]
+    public void Wiring_FeedThrowIsANote()
+    {
+        foreach (var (method, call) in new[] { ("private async Task ApplyAsync(", "DjLaptopFeed.Hide(target)"), ("private async Task RestoreAsync(", "DjLaptopFeed.Restore(target)") })
+        {
+            string body = Method(Dialog, method);
+            int at = At(body, call);
+            int open = body.LastIndexOf("try", at, StringComparison.Ordinal);
+            int katch = body.IndexOf("catch (Exception ex)", at, StringComparison.Ordinal);
+            Assert.True(open >= 0 && katch > at, method);
+            Assert.Contains("notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));", body[katch..(katch + 300)]);
+        }
+    }
+
     [Fact] // [EDGE-v6-laptop-feed-15]
     public void Wiring_FeedOnlyForV6Laptop()
     {

@@ -244,7 +244,7 @@ namespace Pickles_Playlist_Editor.Utils
                 WriteState(folder, state);
                 // A state we could not read may still name these copies: keep every one of them.
                 string pristine = Path.Combine(folder, "pristine");
-                if (!Directory.Exists(pristine) || File.Exists(Path.Combine(folder, BadState))) return;
+                if (!Directory.Exists(pristine) || Directory.GetFiles(folder, BadState + "*").Length > 0) return;
                 var keep = new HashSet<string>(state.Select(e => e.OriginalSha.ToUpperInvariant() + ".avfx"), StringComparer.OrdinalIgnoreCase);
                 foreach (string file in Directory.GetFiles(pristine, "*.avfx"))
                 {
@@ -260,24 +260,27 @@ namespace Pickles_Playlist_Editor.Utils
 
         private const string BadState = "state.json.bad";
 
-        /// <summary>The state, with an unreadable file moved aside first so this run never writes over it.</summary>
+        private enum StateRead { Ok, Garbled, Locked }
+
+        /// <summary>
+        /// The state for a run that writes. A locked file stops the run untouched; a garbled one is
+        /// moved aside under its own name first, so nothing ever writes over it.
+        /// </summary>
         private static List<Entry> ReadForWrite(string folder)
         {
-            var state = ReadState(folder, out bool readable);
-            if (!readable)
-            {
-                string path = Path.Combine(folder, "state.json");
-                try { File.Move(path, Path.Combine(folder, BadState), overwrite: true); }
-                catch (Exception ex) { throw new IOException("The laptop feed state could not be read or set aside: " + ex.Message, ex); }
-            }
+            var state = ReadState(folder, out var read);
+            if (read == StateRead.Locked) throw new IOException("The laptop feed state could not be read.");
+            if (read == StateRead.Garbled)
+                File.Move(Path.Combine(folder, "state.json"),
+                    Path.Combine(folder, $"{BadState}-{DateTime.UtcNow:yyyyMMddHHmmssfff}"));
             return state;
         }
 
         private static List<Entry> ReadState(string folder) => ReadState(folder, out _);
 
-        private static List<Entry> ReadState(string folder, out bool readable)
+        private static List<Entry> ReadState(string folder, out StateRead read)
         {
-            readable = true;
+            read = StateRead.Ok;
             var result = new List<Entry>();
             string path = Path.Combine(folder, "state.json");
             try
@@ -299,7 +302,7 @@ namespace Pickles_Playlist_Editor.Utils
             }
             catch (Exception ex)
             {
-                readable = false;
+                read = ex is IOException or UnauthorizedAccessException ? StateRead.Locked : StateRead.Garbled;
                 Logger.LogWarn("The laptop feed state could not be read: {Error}", ex.Message);
             }
             return result;
