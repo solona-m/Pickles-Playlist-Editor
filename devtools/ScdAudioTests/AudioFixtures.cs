@@ -141,15 +141,36 @@ internal sealed class FakeAudioOutput : Pickles_Playlist_Editor.Utils.IAudioOutp
     public void Play()
     {
         if (ThrowOnPlay) throw new InvalidOperationException("device busy");
-        Playing = true; Paused = false;
+        Playing = true; Paused = false; _played = true;
     }
+    public int RestartCalls;
+    public void Restart() { RestartCalls++; Playing = true; Paused = false; }
     public void Pause()
     {
         if (ThrowOnPause) throw new InvalidOperationException("pause refused");
         Paused = true;
     }
     public void Stop() { StopCalls++; Playing = false; }
-    public void Dispose() => Disposed = true;
+
+    /// <summary>
+    /// Behave like NAudio 3.4's WaveOut: once played, Dispose waits for the playback thread, which raises
+    /// Stopped on its way out. Waits at most 2 s, so a deadlock shows as <see cref="DisposeTimedOut"/>, not a hang.
+    /// </summary>
+    public bool DisposeWaitsForStopped;
+    public volatile bool DisposeTimedOut;
+    private bool _played;
+
+    /// <summary>When set, Dispose blocks until it is signalled, like WaveOut's join on a decoder stuck inside Read.</summary>
+    public ManualResetEventSlim? DisposeBlocksUntil;
+
+    public void Dispose()
+    {
+        DisposeBlocksUntil?.Wait();
+        Disposed = true;
+        if (!DisposeWaitsForStopped || !_played) return;
+        var playbackThread = FireStoppedAsync(null);
+        if (!playbackThread.Join(2000)) DisposeTimedOut = true;
+    }
 
     /// <summary>Reads until the source ends, then raises Stopped(null) on another thread, as WaveOut does.</summary>
     public void DrainAndEnd()

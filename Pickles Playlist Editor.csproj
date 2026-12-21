@@ -69,7 +69,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-    <PackageReference Include="NAudio" Version="3.3.0" />
+    <PackageReference Include="NAudio" Version="3.4.0" />
     <PackageReference Include="NAudio.Vorbis" Version="3.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="PersistentCollection" Version="2.2.2" />
