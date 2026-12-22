@@ -330,24 +330,67 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public static List<string> ScanForBlockers(string root, string path)
         {
-            var blockers = new List<string>();
-            if (string.IsNullOrEmpty(AvfxSoundPath.Normalize(path)) || !Directory.Exists(root))
-                return blockers;
+            if (string.IsNullOrEmpty(AvfxSoundPath.Normalize(path)))
+                return new List<string>();
+            return ScanForBlockers(root, new[] { path }, CancellationToken.None)[path];
+        }
+
+        /// <summary><see cref="ScanForBlockers(string, string)"/> for several paths, each file read once; every path gets a list.</summary>
+        internal static Dictionary<string, List<string>> ScanForBlockers(string root, IReadOnlyCollection<string> paths, CancellationToken ct)
+        {
+            var result = paths.Distinct().ToDictionary(p => p, _ => new List<string>());
+            var wanted = result.Keys.Where(p => !string.IsNullOrEmpty(AvfxSoundPath.Normalize(p))).ToList();
+            if (wanted.Count == 0 || !Directory.Exists(root))
+                return result;
 
             foreach (string file in EnumerateFilesSafely(root, "*.tmb").Concat(EnumerateFilesSafely(root, "*.pap")))
             {
-                try
-                {
-                    if (AvfxSoundPath.FindLiteralOffsets(File.ReadAllBytes(file), path).Count > 0)
-                        blockers.Add(file);
-                }
+                ct.ThrowIfCancellationRequested();
+                byte[] bytes;
+                try { bytes = File.ReadAllBytes(file); }
                 catch (Exception ex)
                 {
                     Logger.LogWarn("Sound path scan: could not read '{File}': {Error}", file, ex.Message);
+                    continue;
                 }
+                foreach (string path in wanted)
+                    if (AvfxSoundPath.FindLiteralOffsets(bytes, path).Count > 0)
+                        result[path].Add(file);
             }
 
-            return blockers;
+            return result;
+        }
+
+        /// <summary>
+        /// Every .avfx under <paramref name="root"/> that requests any .scd, keyed by relative path, with the
+        /// size and write time taken before the read and the exact-length requested paths. Throws when a file
+        /// can't be read, so a half-read mod is never cached.
+        /// </summary>
+        internal static Dictionary<string, (long Ticks, long Size, IReadOnlyList<string> Paths)> ScanRequestedScd(
+            string root, CancellationToken ct, Action<string>? beforeRead = null)
+        {
+            var result = new Dictionary<string, (long, long, IReadOnlyList<string>)>(StringComparer.OrdinalIgnoreCase);
+            if (!Directory.Exists(root))
+                return result;
+
+            foreach (string file in EnumerateFilesSafely(root, AvfxGlob))
+            {
+                ct.ThrowIfCancellationRequested();
+                var info = new FileInfo(file);
+                long ticks = info.LastWriteTimeUtc.Ticks, size = info.Length;
+                beforeRead?.Invoke(file);
+                byte[] bytes = File.ReadAllBytes(file);
+
+                var paths = AvfxSoundPath.RequestedSoundRefs(bytes)
+                    .Where(r => r.Ref.PathLength == r.Path.Length && r.Path.EndsWith(".scd", StringComparison.OrdinalIgnoreCase))
+                    .Select(r => r.Path)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (paths.Count > 0)
+                    result[Path.GetRelativePath(root, file)] = (ticks, size, paths);
+            }
+
+            return result;
         }
 
         // A single unreadable subdirectory must not abort the sweep: a mod folder can contain

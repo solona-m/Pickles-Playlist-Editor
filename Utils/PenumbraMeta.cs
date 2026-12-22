@@ -435,7 +435,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// Adds the .scd keys of every <c>Files</c> object anywhere in one parsed manifest — the v4
         /// meta.json, a v3 group file, or default_mod.json, all of which nest them differently.
         /// </summary>
-        private static void AddScdKeysDeep(JObject? manifest, HashSet<string> keys)
+        internal static void AddScdKeysDeep(JObject? manifest, HashSet<string> keys)
         {
             if (manifest == null) return;
             foreach (var files in manifest.SelectTokens("$..Files").OfType<JObject>())

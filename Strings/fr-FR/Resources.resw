@@ -809,4 +809,40 @@ Voulez-vous continuer ?</value></data>
   <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Mise à jour des mods d'effets...</value></data>
   <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Choisir des mods ({0} trouvés)</value></data>
   <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} sur {1} cochés</value></data>
+  <data name="Btn_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="DjSetup_Title" xml:space="preserve"><value>Vérifier votre configuration DJ</value></data>
+  <data name="DjSetup_NoSongsVfx" xml:space="preserve"><value>'{0}' ne contient aucune chanson. On dirait le mod d'effets DJ (VFX), pas le mod de musique.
+
+Passer à '{1}' ({2} chansons) ?</value></data>
+  <data name="DjSetup_NoSongs" xml:space="preserve"><value>'{0}' ne contient aucune chanson.
+
+Passer à '{1}' ({2} chansons) ?</value></data>
+  <data name="DjSetup_PathChange" xml:space="preserve"><value>Le chemin du son passera de {0} à {1}.</value></data>
+  <data name="DjSetup_NoSongsNone" xml:space="preserve"><value>'{0}' ne contient aucune chanson, et aucun mod avec des chansons n'a été trouvé dans votre dossier Penumbra. Choisissez votre mod de musique dans les Paramètres.</value></data>
+  <data name="DjSetup_MoreInSettings" xml:space="preserve"><value>D'autres mods de musique ont aussi été trouvés. Vous pouvez en choisir un dans les Paramètres.</value></data>
+  <data name="DjSetup_KeyNotUsed" xml:space="preserve"><value>Aucune chanson de '{1}' n'utilise le chemin du son {0}, donc les nouvelles chansons ne seraient pas jouées.
+
+Utiliser {2}, le chemin de ses chansons ?</value></data>
+  <data name="DjSetup_Repoint" xml:space="preserve"><value>Votre chemin du son est {0}, mais ces mods d'effets DJ demandent encore un autre chemin, donc votre musique ne jouera pas avec eux :
+
+{1}
+
+Les faire pointer vers {0} ? Les fichiers sont sauvegardés avant.</value></data>
+  <data name="DjSetup_RepointLine" xml:space="preserve"><value>• {0} (demande {1})</value></data>
+  <data name="DjSetup_RepointLineVersion" xml:space="preserve"><value>• {0} {1} (demande {2})</value></data>
+  <data name="DjSetup_Choose" xml:space="preserve"><value>Choisir les mods…</value></data>
+  <data name="DjSetup_NothingFound" xml:space="preserve"><value>Rien de ce qui a été trouvé ne demande votre chemin du son {0}, votre musique risque donc de ne pas jouer en jeu. Vérifiez que votre mod d'effets DJ est installé et utilise ce chemin. L'éditeur de chemin du son dans les Paramètres peut le faire pointer ici.</value></data>
+  <data name="DjSetup_Checking" xml:space="preserve"><value>Vérification de votre configuration DJ…</value></data>
+  <data name="DjSetup_WaitingToApply" xml:space="preserve"><value>En attente de la fin de la tâche en cours avant de corriger votre configuration DJ…</value></data>
+  <data name="Settings_ModNoSongsVfx" xml:space="preserve"><value>Ce mod ne contient aucune chanson. On dirait le mod d'effets DJ (VFX), pas le mod de musique.</value></data>
+  <data name="Settings_ModNoSongs" xml:space="preserve"><value>Ce mod ne contient aucune chanson.</value></data>
+  <data name="Settings_InsideMod" xml:space="preserve"><value>C'est un dossier à l'intérieur du mod '{0}'.</value></data>
+  <data name="Settings_IsPenumbraRoot" xml:space="preserve"><value>C'est le dossier Penumbra lui-même. Choisissez un mod à l'intérieur.</value></data>
+  <data name="Settings_UseMod" xml:space="preserve"><value>Utiliser {0}</value></data>
+  <data name="SoundPath_KeyNotUsed" xml:space="preserve"><value>Aucune chanson de ce mod n'utilise {0}. Ses chansons utilisent {1}.</value></data>
+  <data name="SoundPath_UsePath" xml:space="preserve"><value>Utiliser {0}</value></data>
+  <data name="SoundPath_PendingDjName" xml:space="preserve"><value>Vous avez saisi un nom de DJ, mais le chemin du son n'a pas encore été changé en {0}.</value></data>
+  <data name="SoundPath_PendingTicked" xml:space="preserve"><value>{0} mod(s) coché(s) ne pointe(nt) pas encore vers le chemin du son.</value></data>
+  <data name="SoundPath_PendingFooter" xml:space="preserve"><value>Oui : appliquer maintenant. Non : fermer sans appliquer. Annuler : revenir.</value></data>
+  <data name="SoundPath_RenameNoSongs" xml:space="preserve"><value>'{0}' ne contient aucune chanson. C'est peut-être le mod d'effets DJ et non votre mod de musique. Changer quand même son chemin du son ?</value></data>
 </root>

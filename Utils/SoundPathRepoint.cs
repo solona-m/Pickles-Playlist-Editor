@@ -108,10 +108,7 @@ namespace Pickles_Playlist_Editor.Utils
             var blockers = requested.SelectMany(p => SoundPathRename.ScanForBlockers(directory, p))
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-            var block = scdKeys.Count > 0 ? RepointBlock.OwnsSounds
-                : blockers.Count > 0 ? RepointBlock.AnimationFiles
-                : requested.Any(p => !AvfxSoundPath.FitsBucket(p, targetPath)) ? RepointBlock.LengthMismatch
-                : RepointBlock.None;
+            var block = Classify(scdKeys.Count, blockers.Count, requested, targetPath);
 
             return new RepointMod
             {
@@ -125,6 +122,13 @@ namespace Pickles_Playlist_Editor.Utils
                 Block = block,
             };
         }
+
+        /// <summary>Why a mod asking for <paramref name="requested"/> can't be pointed at <paramref name="target"/>, if at all.</summary>
+        internal static RepointBlock Classify(int scdKeyCount, int blockerFileCount, IReadOnlyCollection<string> requested, string target) =>
+            scdKeyCount > 0 ? RepointBlock.OwnsSounds
+            : blockerFileCount > 0 ? RepointBlock.AnimationFiles
+            : requested.Any(p => !AvfxSoundPath.FitsBucket(p, target)) ? RepointBlock.LengthMismatch
+            : RepointBlock.None;
 
         /// <summary>The ticked mods, freshly rescanned, and every reason not to proceed. Reads only.</summary>
         public static RepointPlan BuildRepointPlan(string penumbraRoot, string configuredModName,

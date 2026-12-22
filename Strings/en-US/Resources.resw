@@ -809,4 +809,40 @@ Do you want to proceed?</value></data>
   <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Updating effect mods...</value></data>
   <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Choose mods ({0} found)</value></data>
   <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} of {1} ticked</value></data>
+  <data name="Btn_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="DjSetup_Title" xml:space="preserve"><value>Check your DJ setup</value></data>
+  <data name="DjSetup_NoSongsVfx" xml:space="preserve"><value>'{0}' has no songs. It looks like the DJ effects (VFX) mod, not the music mod.
+
+Switch to '{1}' ({2} songs)?</value></data>
+  <data name="DjSetup_NoSongs" xml:space="preserve"><value>'{0}' has no songs.
+
+Switch to '{1}' ({2} songs)?</value></data>
+  <data name="DjSetup_PathChange" xml:space="preserve"><value>The sound path will change from {0} to {1}.</value></data>
+  <data name="DjSetup_NoSongsNone" xml:space="preserve"><value>'{0}' has no songs, and no mod with songs was found in your Penumbra folder. Pick your music mod in Settings.</value></data>
+  <data name="DjSetup_MoreInSettings" xml:space="preserve"><value>Other music mods were found too. You can pick one in Settings.</value></data>
+  <data name="DjSetup_KeyNotUsed" xml:space="preserve"><value>No song in '{1}' uses the sound path {0}, so new songs would not play.
+
+Use {2}, the path its songs use?</value></data>
+  <data name="DjSetup_Repoint" xml:space="preserve"><value>Your sound path is {0}, but these DJ effects mods still ask for another path, so your music won't play with them:
+
+{1}
+
+Point them at {0}? The files are backed up first.</value></data>
+  <data name="DjSetup_RepointLine" xml:space="preserve"><value>• {0} (asks for {1})</value></data>
+  <data name="DjSetup_RepointLineVersion" xml:space="preserve"><value>• {0} {1} (asks for {2})</value></data>
+  <data name="DjSetup_Choose" xml:space="preserve"><value>Choose which mods…</value></data>
+  <data name="DjSetup_NothingFound" xml:space="preserve"><value>Nothing was found that asks for your sound path {0}, so your music may not play in game. Check that your DJ effects mod is installed and uses this path. The Sound Path editor in Settings can point it there.</value></data>
+  <data name="DjSetup_Checking" xml:space="preserve"><value>Checking your DJ setup…</value></data>
+  <data name="DjSetup_WaitingToApply" xml:space="preserve"><value>Waiting for the current job to finish before fixing your DJ setup…</value></data>
+  <data name="Settings_ModNoSongsVfx" xml:space="preserve"><value>This mod has no songs. It looks like the DJ effects (VFX) mod, not the music mod.</value></data>
+  <data name="Settings_ModNoSongs" xml:space="preserve"><value>This mod has no songs.</value></data>
+  <data name="Settings_InsideMod" xml:space="preserve"><value>This is a folder inside the mod '{0}'.</value></data>
+  <data name="Settings_IsPenumbraRoot" xml:space="preserve"><value>This is the Penumbra folder itself. Pick a mod inside it.</value></data>
+  <data name="Settings_UseMod" xml:space="preserve"><value>Use {0}</value></data>
+  <data name="SoundPath_KeyNotUsed" xml:space="preserve"><value>No song in this mod uses {0}. Its songs use {1}.</value></data>
+  <data name="SoundPath_UsePath" xml:space="preserve"><value>Use {0}</value></data>
+  <data name="SoundPath_PendingDjName" xml:space="preserve"><value>You typed a DJ name, but the sound path hasn't been changed to {0} yet.</value></data>
+  <data name="SoundPath_PendingTicked" xml:space="preserve"><value>{0} ticked mod(s) haven't been pointed at the sound path yet.</value></data>
+  <data name="SoundPath_PendingFooter" xml:space="preserve"><value>Yes: apply now. No: close without applying. Cancel: go back.</value></data>
+  <data name="SoundPath_RenameNoSongs" xml:space="preserve"><value>'{0}' has no songs. It may be the DJ effects mod rather than your music mod. Change its sound path anyway?</value></data>
 </root>
