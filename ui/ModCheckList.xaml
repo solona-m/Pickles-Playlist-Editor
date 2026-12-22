@@ -1,0 +1,32 @@
+<UserControl
+    x:Class="Pickles_Playlist_Editor.ModCheckList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:utils="using:Pickles_Playlist_Editor.Utils">
+
+    <!-- A checkbox list in a dropdown with a search box: a Penumbra root can hold hundreds of mods. -->
+    <DropDownButton x:Name="PickerButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+        <TextBlock x:Name="SummaryText" TextTrimming="CharacterEllipsis"/>
+        <DropDownButton.Flyout>
+            <Flyout x:Name="PickerFlyout" Placement="BottomEdgeAlignedLeft">
+                <StackPanel Spacing="6" Width="480">
+                    <TextBox x:Name="SearchBox" x:Uid="ModCheckListSearchBox"
+                             PlaceholderText="Search by mod name or path"
+                             TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_KeyDown"/>
+                    <ListView x:Name="RowsList" SelectionMode="None" MaxHeight="320">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="utils:ModCheckRow">
+                                <CheckBox IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                                          IsEnabled="{x:Bind Selectable}"
+                                          Content="{x:Bind Label}"
+                                          MinHeight="0"/>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <TextBlock x:Name="NoMatchText" x:Uid="ModCheckListNoMatch" Text="No mods match."
+                               Opacity="0.7" Visibility="Collapsed"/>
+                </StackPanel>
+            </Flyout>
+        </DropDownButton.Flyout>
+    </DropDownButton>
+</UserControl>

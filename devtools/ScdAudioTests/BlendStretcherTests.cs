@@ -310,8 +310,9 @@ public sealed class BlendStretcherTests : IDisposable
     public void Stretcher_FeedFrames_AndChannelCheck()
     {
         string src = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils", "Blend", "TempoStretcher.cs")).Replace("\r\n", "\n");
-        string line = src.Split('\n').Single(l => l.Contains("private const int FeedFrames = 1024;"));
+        string line = src.Split('\n').Single(l => l.Contains("overflows above 1024 frames"));
         Assert.Contains("2048", line); // the measured overflow threshold sits beside the pin
+        Assert.Equal(1024, TempoStretcher.FeedFramesFor(4));
 
         var track = new BlendTrack { Seconds = 5 };
         using var audio = AudioSource.Open(track.WriteWav(_dir), Rate);
@@ -319,5 +320,55 @@ public sealed class BlendStretcherTests : IDisposable
         Assert.Throws<ArgumentException>(() => new TempoStretcher(Rate, 4).Begin(audio, 0, 1.0));
         Assert.Equal(4, new TempoStretcher(Rate, 4).Channels);
         Assert.Equal(2, new TempoStretcher(Rate).Channels);
+    }
+
+    [Fact] // [AC-blend-ai-stems-1] [EDGE-blend-ai-stems-26]
+    public void FeedFrames_UnchangedUpTo4Channels_8ChSmallStackHighRateExtremeFactors()
+    {
+        Assert.Equal(1024, TempoStretcher.FeedFramesFor(1));
+        Assert.Equal(1024, TempoStretcher.FeedFramesFor(2));
+        Assert.Equal(1024, TempoStretcher.FeedFramesFor(4));
+        Assert.Equal(512, TempoStretcher.FeedFramesFor(8));
+
+        const int rate = 192000;
+        int frames = rate * 4;
+        var x = new float[frames * 8];
+        for (int i = 0; i < frames; i++)
+        {
+            double t = i / (double)rate;
+            float v = (float)(0.3 * Math.Sin(2 * Math.PI * 220 * t) + 0.2 * Math.Sin(2 * Math.PI * 3100 * t) * Math.Exp(-((t % 0.25) * 40)));
+            x[i * 8] = x[i * 8 + 1] = v;
+            for (int c = 2; c < 8; c++) x[i * 8 + c] = v * (1f / 256);
+        }
+        Exception? error = null;
+        var outs = new List<float[]>();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                foreach (double f in new[] { 0.85 * 0.995, 1.15 * 1.005 })
+                {
+                    var st = new TempoStretcher(rate, 8);
+                    st.Begin(new ArraySource(x, 8), rate / 2, f);
+                    var o = new float[(int)(rate * 2.5 / f) * 8];
+                    st.Read(o);
+                    outs.Add(o);
+                }
+            }
+            catch (Exception ex) { error = ex; }
+        }, 256 * 1024);
+        thread.Start();
+        thread.Join();
+        Assert.Null(error);
+        foreach (var o in outs)
+        {
+            double peak = 0;
+            for (int i = 0; i < o.Length / 8; i++)
+            {
+                peak = Math.Max(peak, Math.Abs(o[i * 8]));
+                for (int c = 2; c < 8; c++) Assert.Equal(o[i * 8], o[i * 8 + c] * 256, 1e-4); // one timeline for all pairs
+            }
+            Assert.True(peak > 0.2, "peak " + peak);
+        }
     }
 }

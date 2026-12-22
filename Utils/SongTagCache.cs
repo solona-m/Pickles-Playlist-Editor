@@ -164,6 +164,23 @@ namespace Pickles_Playlist_Editor.Utils
             Flush();
         }
 
+        /// <summary>Copies tags to copied files, in each store on its own, then flushes once. A destination with no source entry is cleared.</summary>
+        public void CopyCacheForSCD(IEnumerable<(string From, string To)> pairs)
+        {
+            lock (_lock)
+            {
+                foreach (var (fromFull, toFull) in pairs)
+                {
+                    string from = AiScoreCache.Key(fromFull), to = AiScoreCache.Key(toFull);
+                    if (from == to) continue;
+                    Bump(to);
+                    _scd.Copy(from, to);
+                    _source.Copy(from, to);
+                }
+            }
+            Flush();
+        }
+
         private void Bump(string key) => _generation[key] = (_generation.TryGetValue(key, out long g) ? g : 0) + 1;
 
         /// <summary>One JSON file: its map, lazy load, rename-aside of a bad file, and an atomic flush outside the lock.</summary>
@@ -294,6 +311,16 @@ namespace Pickles_Playlist_Editor.Utils
                     Remove(from);
                     Remove(to);
                 }
+            }
+
+            public void Copy(string from, string to)
+            {
+                if (EnsureLoaded() && _map.TryGetValue(from, out var t))
+                {
+                    _map[to] = t;
+                    Changed();
+                }
+                else Remove(to);
             }
 
             private void Changed() { _dirty = true; _changes++; }

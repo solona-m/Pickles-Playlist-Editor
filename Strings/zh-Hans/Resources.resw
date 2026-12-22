@@ -150,8 +150,8 @@
   <data name="Dlg_OrganizeLibrary_Title" xml:space="preserve"><value>警告</value></data>
   <data name="Dlg_OrganizeLibrary_Content" xml:space="preserve"><value>这将重命名你所有的 scd 文件，并将它们放入以播放列表命名的文件夹中。继续前请备份你的模组！</value></data>
   <data name="RepairLibraryButton.Content" xml:space="preserve"><value>修复音乐库</value></data>
-  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>转换为立体声</value></data>
-  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>正在转换为立体声…</value></data>
+  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>重新应用偏好设置</value></data>
+  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>正在重新应用偏好设置…</value></data>
   <data name="Dlg_RepairLibrary_Title" xml:space="preserve"><value>警告</value></data>
   <data name="Dlg_RepairLibrary_Content" xml:space="preserve"><value>此操作将：
 
@@ -172,6 +172,9 @@
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>语言更改将在重启后完全生效。现在重启吗？</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>播放列表</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>此视频需要 YouTube 登录。如需下载年龄限制视频，请为 Chrome 安装 VRCVideoCacher Cookies Exporter 扩展程序：https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>更新元数据</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>更新元数据</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>更新元数据或其中某一步骤正在运行。请在完成后重试。</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>计算统计信息</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>正在计算 BPM、调式和能量...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>统计信息计算完成</value></data>
@@ -203,6 +206,8 @@
   <data name="Dances_NonePrepped" xml:space="preserve"><value>None of these are set up for a DJ yet, so all {0} mods with dances are listed.</value></data>
   <data name="Dances_AddFiles" xml:space="preserve"><value>Copies {0} animation files ({2:0.#} MB).</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
+  <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -227,7 +232,7 @@
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>正在更改声音路径…</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>输入你的 DJ 名称 — 最多 {0} 个字母或数字。</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>新路径：{0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>以下其他模组也在请求 {0}。请勾选属于你的模组：</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>这些其他模组已经请求 {0}，因此已与你的歌曲匹配，无需更改。仅在重命名时勾选你自己的模组，使它们也一起改用新路径：</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} 个特效文件</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — 含有自己的歌曲；请在设置中选中它并单独重命名</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>确认将声音路径从 {0} 更改为 {1}？</value></data>
@@ -346,6 +351,27 @@
   <data name="FitStretch3.Content" xml:space="preserve"><value>拉伸</value></data>
   <data name="ChooseLidPictureButton.Content" xml:space="preserve"><value>选择图片…</value></data>
   <data name="RestoreLidPictureButton.Content" xml:space="preserve"><value>恢复原图</value></data>
+  <data name="V6SectionTitle.Text" xml:space="preserve"><value>V6 DJ 台（Venue Setup 和 Street Sessions）</value></data>
+  <data name="ScreenCardTitle.Text" xml:space="preserve"><value>大屏幕</value></data>
+  <data name="V6LaptopCardTitle.Text" xml:space="preserve"><value>V6 笔记本屏幕</value></data>
+  <data name="FitFill4.Content" xml:space="preserve"><value>填满</value></data>
+  <data name="FitWhole4.Content" xml:space="preserve"><value>完整</value></data>
+  <data name="FitStretch4.Content" xml:space="preserve"><value>拉伸</value></data>
+  <data name="FitFill5.Content" xml:space="preserve"><value>填满</value></data>
+  <data name="FitWhole5.Content" xml:space="preserve"><value>完整</value></data>
+  <data name="FitStretch5.Content" xml:space="preserve"><value>拉伸</value></data>
+  <data name="ChooseScreenPictureButton.Content" xml:space="preserve"><value>选择图片…</value></data>
+  <data name="RestoreScreenPictureButton.Content" xml:space="preserve"><value>恢复原图</value></data>
+  <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>选择图片…</value></data>
+  <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>恢复原图</value></data>
+  <data name="Textures_OptionNeeded" xml:space="preserve"><value>只有在 Penumbra 中将“{0}”设为“{1}”时才会在游戏中显示。开启后，动画前屏会换成这张图片。</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>使用这台笔记本的舞台和展台上覆盖在笔记本屏幕上的动画画面已关闭，以便显示这张图片。</value></data>
+  <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>无法关闭 {0} 中的笔记本画面：{1}</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>这个大屏幕无法做成动画，所以使用这个动画的第一帧。</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} 帧，{1:0.0} 秒</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>V6 图集测试模组仍安装在这个模组旁边；请删除它，或者如果它仍在 Penumbra 中启用，就将其关闭，以免它挡住这个动画。</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>无法更新 {0} 中的动画：{1}</value></data>
+  <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>已经为模组压成 2:1？请选择“拉伸”。</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>你的图片有 {0}% 被裁掉</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>面板有 {0}% 留黑</value></data>
   <data name="Textures_FitSquashed" xml:space="preserve"><value>拉伸了 {0}% 以适应</value></data>
@@ -525,6 +551,9 @@
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube 要求登录，因此搜索已停止，未导入任何内容。请稍后重试。</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>正在等待媒体库扫描完成…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>能量</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>串烧</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>加入串烧后只显示兼容的歌曲</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>展开含兼容歌曲的播放列表（需开启上一项）</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>添加 [E1]–[E10]。关闭后不再添加新标签；已有标签保留。</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>重新评定能量</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>重新评定能量</value></data>
@@ -542,7 +571,7 @@
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>对齐节拍</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>交换低音线</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>鼓点先入</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>在节拍对齐的过渡中，下一首歌的鼓点先在当前歌曲下方进入；过渡到一半时，当前歌曲的鼓点退出，下一首歌的其余部分进入。</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>在节拍对齐的过渡中，下一首歌的鼓点先于它的人声进入；开启“交换低音线”时，也先于它的低音进入。</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}，鼓点先入</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>这些歌曲会像 DJ 一样按此顺序混成 Blends 播放列表中的一首新歌。原始歌曲不会被修改。</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -598,4 +627,186 @@
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>这些歌曲已在串烧队列中。</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>“{0}”还没有 BPM 或调性，因此未筛选歌曲库。</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>模组文件夹已更改，串烧队列已清空。</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>曲库</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>播放与音频</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>下载</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>备份与维护</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>语言与外观</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>选择模组</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>正在查找音乐模组…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>在你的 Penumbra 文件夹中没有找到包含歌曲的模组。</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} 首歌曲</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 首歌曲</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0}（按“确定”后生效）</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>分离分轨</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>使用在本机运行的分轨分离模型 (HTDemucs) 将每个节拍匹配的过渡拆分为鼓、贝斯和人声，让节拍和贝斯线干净地切换，两段人声也不会重叠。首次需要时会下载一次模型（约 {0} MB）。混音会花更长时间。</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>分轨分离</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>下载分轨分离模型？</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>分轨分离使用 HTDemucs（在本机运行的模型）将每个过渡拆分为鼓、贝斯和人声。它不会创作或修改任何音乐，你的歌曲也绝不会离开这台电脑。&#10;&#10;模型只需下载一次（约 {0} MB），从 {2} 下载到 {1}。分离分轨时混音会花更长时间。点“取消”则使用标准过渡；之后可在混音面板中重新开启“分离分轨”。</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>正在下载分轨分离模型</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>未能下载分轨分离模型：{0} 本次混音改用标准过渡。</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>可用空间不足，无法存放分轨分离模型：{1} 中需要约 {0} MB。本次混音改用标准过渡。</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>分轨分离模型暂时还无法下载。本次混音改用标准过渡。</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>正在分离分轨（第 {0}/{1} 个过渡）…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>正在分离分轨（第 {0}/{1} 个过渡，约剩 {2}）…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}，分离分轨</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>已使用标准过渡代替分离分轨：{0}。</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>已拒绝下载</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>下载已取消</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>无法下载模型</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>模型暂时还无法下载</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>磁盘空间不足，无法存放模型</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>磁盘空间不足，无法存放分轨</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>内存不足</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>无法加载模型</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>分离分轨失败</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>载入队列</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>载入 Cue-cumber 队列</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>创建</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>取消</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>已保存的队列</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>播放列表名称</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} 首歌曲 — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>在此模组中找到 {1} 首中的 {0} 首歌曲</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>请输入播放列表名称。</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>播放列表名称不能包含 {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>已存在名为“{0}”的播放列表。</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>载入队列</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber 在 {0} 中没有已保存的队列。</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>无法读取位于 {0} 的 Cue-cumber 设置：{1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>没有歌曲能够复制，因此未创建“{0}”。</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>在此模组的播放列表中找不到“{0}”中的任何歌曲，因此未创建任何内容。</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>已创建“{0}”，包含 {2} 首中的 {1} 首歌曲。</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>未添加：</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>在另一个模组中（{0}）</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>在你的播放列表中找不到</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>音频文件缺失</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>已在播放列表中</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>无法复制：{0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>正在复制歌曲…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>正在复制队列中的歌曲。完成后请再次关闭窗口。</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>载入队列失败：{0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>一键混音</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>一键混音</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>将“{1}”中的 {0} 首歌曲按每组 {2} 首混音，生成 {3} 个混音，并保存到新播放列表“{4}”？将使用 Blend 面板的混音设置，可能需要一段时间。</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>混音 {0}/{1}：{2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>已在“{2}”中保存 {1} 个混音中的 {0} 个。</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>未生成：</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}：{1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>一键混音已停止。已保存 {1} 个混音中的 {0} 个。</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>没有生成任何混音，因此未创建播放列表。</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>播放列表名称“{0}”在此期间已被占用。</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>“{0}”至少需要 2 首歌曲才能混音。</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>一键混音每个混音的歌曲数</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>请等待正在进行的混音或队列载入完成。</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>鼓</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>贝斯</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>人声</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>旋律</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>自动</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>自动 · {0}</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>渐变</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>开头切换</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>结尾切换</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>分轨：{0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0}（{1}）</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>全部自动</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}；分轨：{1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}；未使用分轨设置</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>从 {0} 到 {1} 的过渡：{2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>到下一首歌的过渡…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>点击打击垫在“自动”“渐变”“切换”“回声”之间切换；切换或回声需选择所在小节。“自动”会根据两首歌的调性和速度以及“鼓点先入”和“交换低音线”选择一种方式并显示出来。分轨选项只用于对齐节拍的过渡，且仅在开启“分离分轨”时生效。长度无论是否分离分轨都会生效。</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>第 {0} 小节切换</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>开头回声淡出</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>第 {0} 小节回声淡出</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>结尾回声淡出</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>切换</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>回声</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>开头</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>结尾</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>长度</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>默认</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>过渡长度：{0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} 小节（默认）</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>打击垫</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>列表</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}：{1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>按标签命名新歌曲（标题 - 艺术家）</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>新导入的歌曲按文件标签命名为“标题 - 艺术家”，即 Cue-cumber 读取的顺序。没有标题标签的歌曲保留文件名。已有歌曲不会改名；如需改名请使用“按标签重命名…”。</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>按标签重命名…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>按标签重命名</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{1} 首歌曲中有 {0} 首将按标签重命名为“标题 - 艺术家”。BPM、调性、能量和时长保留在名称中。</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber 的队列、已保存的队列和手动设置的能量都按歌曲名称记录，因此重命名的歌曲会从中消失。</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>“重命名并将标签写入歌曲”还会把标题、艺术家和专辑写入歌曲文件，不重新编码。这些文件会改变，同步工具会重新上传它们。原文件会先备份到 {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>重命名并将标签写入歌曲</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>这些歌曲都没有标题、艺术家或专辑标签，没有可重命名的内容。对于在保存标签之前导入的歌曲，请先尝试“从文件夹补全标签…”。</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>“按标签重命名”或“补全标签”已在运行。请在完成后重试。</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>在模组文件夹之外，已跳过</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>正在读取歌曲标签…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>正在将标签写入第 {0} 首（共 {1} 首）…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{1} 首歌曲中已重命名 {0} 首。</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} 首没有可用的标题标签，保留原名。</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} 首已经是标签名称。</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} 首保留原名：播放列表中已有同名歌曲。</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} 首在运行期间被重命名、移动或删除，未作改动。</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>已将标签写入 {0} 个歌曲文件。</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} 个歌曲文件已有这些标签。</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} 个歌曲文件是游戏或旧格式文件，无法写入标签，保持原样。</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} 个歌曲文件无法在不改变音频或其他标签的情况下重写，保持原样。</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} 个歌曲文件在运行期间发生变化，未作改动。</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>原始歌曲文件已备份到 {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>如需撤销，请在移动或重命名播放列表之前，把带日期的文件夹内容复制回模组文件夹。</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>已提前停止：模组文件夹已更改或应用正在关闭。</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>查找艺术家…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>查找艺术家</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>查找艺术家、按标签重命名或从文件夹补全标签正在运行。请等它完成后再试。</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>此版本的应用在构建时没有 AcoustID 密钥，因此无法查找艺术家。请安装正式发布的版本来使用此功能。</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>应用文件夹中缺少用于生成音频指纹的 fpcalc.exe。请重新安装应用以查找艺术家。</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>这些歌曲都不需要艺术家：名称已以" - 艺术家"结尾、文件已有艺术家标签，或没有可用的标题。</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>在线查找艺术家？</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>为查找艺术家，应用会为每首只有标题的歌曲生成音频指纹，并连同歌曲时长发送给 AcoustID (acoustid.org)。不会发送音频本身、歌曲名称或文件。只有当指纹和标题都与某个录音匹配时，歌曲才会获得艺术家。继续后将不再询问。</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>继续</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>正在查找第 {0} 首，共 {1} 首…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{1} 首歌曲中的 {0} 首将按音频指纹匹配重命名为"标题 - 艺术家"。标题、BPM、调性、能量和时长保留在名称中。</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"重命名并将艺术家保存到歌曲"还会把艺术家写入歌曲文件，不会重新编码。这些文件会改变，因此同步工具会重新上传。原文件会先备份到 {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>重命名并将艺术家保存到歌曲</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>没有为这些歌曲找到艺术家，未做任何更改。</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>已重命名 {0} 首，共 {1} 首。</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>重命名列表已保存到 {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} 首是混搭曲，未查找。</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} 首的标题中已包含艺术家，保留原名称。</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} 首匹配到的艺术家署名无法用于名称。</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} 首匹配到多位艺术家，保留原名称。</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} 首匹配到标题不同的录音，保留原名称。</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} 首未找到。</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} 首无法生成指纹。</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} 首无法查找。</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} 首没有可用的标题，未查找。</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>已停止。未重命名任何歌曲。已查找的歌曲会被记住，下次会更快。</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID 已不再接受此版本的应用。请更新应用以查找艺术家。</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID 拒绝了查找（错误 {0}）。请更新应用以查找艺术家。</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>无法连接 AcoustID，因此未重命名任何歌曲。请检查网络连接并稍后再试；已查找的歌曲会被记住。</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>其他特效模组</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>特效包通常是独立于歌曲的模组，刚安装的特效包可能仍请求默认路径。搜索你的特效包名称，勾选它，并将其指向此模组的路径。</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>按模组名称或路径搜索</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>没有匹配的模组。</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>这些模组的特效请求的路径不是 {0}。勾选属于你的模组：</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>正在查找特效模组…</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>没有其他模组的特效请求默认 DJ 路径。</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — 请求 {1} — {2} 个特效文件</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — 请求 {1} — {2} 个特效文件 — 它重定向了自己的音频文件，因此保持不变</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — 请求 {1} — {2} 个特效文件 — 它的动画文件引用了该路径，因此无法安全修改</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — 请求 {1} — {2} 个特效文件 — 长度与 {3} 相差太大，无法安全修改</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>将勾选的模组指向 {0}</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>将这些模组的特效指向 {0}？</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>警告：{0} 在 {1} 上没有歌曲，因此在有歌曲之前这些特效不会播放任何内容。</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} 个特效文件现在请求 {1}：{2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>正在更新特效模组...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>选择模组（找到 {0} 个）</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>已勾选 {0} / {1}</value></data>
 </root>

@@ -10,7 +10,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 {
     internal readonly record struct BlendSongName(string? Artist, string Title);
 
-    /// <summary>The default mix name from its songs: "Artist x Artist - Title x Title".</summary>
+    /// <summary>The default mix name from its songs: "Artist x Artist - Title x Title"; parts are read in either order, so it doesn't follow Title - Artist.</summary>
     internal static class BlendAutoName
     {
         internal const string Joiner = " x ", ArtistSeparator = " - ", More = "…";

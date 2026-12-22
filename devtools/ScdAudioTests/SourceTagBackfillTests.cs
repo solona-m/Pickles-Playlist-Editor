@@ -567,7 +567,7 @@ public sealed class SourceTagBackfillWiringTests
 {
     private static string Src(params string[] rel) => File.ReadAllText(Path.Combine([RuntimeTargetTests.RepoRoot(), .. rel]));
 
-    [Fact] // [AC-gh-20-backfill-tags-2] [EDGE-gh-20-backfill-tags-10]
+    [Fact] // [AC-gh-20-backfill-tags-2] [EDGE-gh-20-backfill-tags-10] [AC-name-from-tags-3]
     public void Wiring_AddFiles_UsesImportHelpers()
     {
         string s = Src("Playlist.cs");
@@ -644,8 +644,8 @@ public sealed class SourceTagBackfillWiringTests
         {
             int at = menu.IndexOf(build);
             string body = menu[at..menu.IndexOf("return flyout;", at)];
-            Assert.True(body.IndexOf("Menu_BackfillTags") > body.IndexOf("Menu_ComputeStats"), build);
-            Assert.Contains("BackfillTagsMenuItem_Click", body);
+            Assert.Contains("UpdateMetadataMenuItem_Click", body);
+            Assert.DoesNotContain("Menu_BackfillTags", body);
         }
         string ui = Src("ui", "MainWindow.Backfill.cs");
         int[] order =

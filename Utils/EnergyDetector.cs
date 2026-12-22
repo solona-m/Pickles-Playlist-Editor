@@ -87,6 +87,19 @@ namespace Pickles_Playlist_Editor.Utils
             catch { } // a lost entry is only a re-analysis
         }
 
+        /// <summary>Copies the energy to a copied file; a source with no entry clears the destination's.</summary>
+        internal static void CopyCacheForSCD(string fromFullPath, string toFullPath)
+        {
+            if (s_cache is not { } energyCache) return;
+            string from = AiScoreCache.Key(fromFullPath), to = AiScoreCache.Key(toFullPath);
+            if (from == to) return;
+            try
+            {
+                StatsCacheWrites.Write(() => { if (energyCache.TryGetValue(from, out var v)) energyCache[to] = v; else energyCache.Remove(to); });
+            }
+            catch { } // a lost entry is only a re-analysis
+        }
+
         /// <summary>The audio at this path changed or is gone: measure it again next time.</summary>
         internal static void Forget(string fullPath)
         {

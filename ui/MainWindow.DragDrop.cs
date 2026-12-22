@@ -209,6 +209,7 @@ namespace Pickles_Playlist_Editor
                 var errors = batch.Errors.Select(e => SongMove.Describe(e, FormatExceptionMessage)).ToList();
 
                 _playlistExpandedStates[targetPlaylist.Name] = true;
+                _autoExpand.Release(targetPlaylist.Name); // songs moved in by the user
 
                 // Repopulate every affected playlist after WinUI's post-drag cleanup, reveal the
                 // target, and put the selection back on the songs that moved — they are what the
@@ -450,6 +451,7 @@ namespace Pickles_Playlist_Editor
 
             // Repopulate just the target playlist's songs instead of rebuilding the whole tree.
             SyncPlaylistNode(targetPlaylist);
+            _autoExpand.Release(targetPlaylist.Name);
             var expandNode = FindPlaylistNode(targetPlaylist.Name);
             if (expandNode != null) expandNode.IsExpanded = true;
             ClearProgressDisplay();

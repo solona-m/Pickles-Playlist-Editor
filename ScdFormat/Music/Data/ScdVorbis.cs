@@ -29,6 +29,9 @@ namespace VfxEditor.ScdFormat.Music.Data {
         private readonly byte[] DecodedData;
         public readonly byte[] Data; // final decoded
 
+        // An editor-made SCD: the ogg is stored whole and in the clear.
+        internal bool IsPlainOgg => !LegacyImported && EncodeMode == 0 && VorbisHeaderSize == 0;
+
         // https://github.com/CrimsonOrion/CS-FFXIV-Data-Worker/blob/af126fd74139f54722b4dd8feea87c54077caeb7/FFXIV%20Data%20Worker/OggToScd.cs
         // https://github.com/Soreepeong/XivAlexander/blob/0b1077ebbcd2bf13955169fddc2bc38c218d19fe/XivAlexanderCommon/Sqex/Sound/Writer.cpp#L63
         // https://github.com/Leinxad/KHPCSoundTools/blob/ad90c925c7b6b5d20fdabe0e7bc1c80bf106dbbe/SingleEncoder/Program.cs#L218
@@ -163,18 +166,24 @@ namespace VfxEditor.ScdFormat.Music.Data {
 
         // =======================
 
-        public static ScdAudioEntry ImportOgg( string path, ScdAudioEntry oldEntry)
-        {
-            if (!Settings.NormalizeVolume) return ImportOggAsIs(path, oldEntry);
+        public static ScdAudioEntry ImportOgg( string path, ScdAudioEntry oldEntry) =>
+            ImportOgg(path, oldEntry, Settings.NormalizeVolume);
 
-            // Normalize a copy: path may be the user's own file.
+        internal static ScdAudioEntry ImportOgg(string path, ScdAudioEntry oldEntry, bool normalize)
+        {
+            int channels;
+            using (var probe = new NVorbis.VorbisReader(path)) channels = probe.Channels;
+            if (!normalize && channels <= 2) return ImportOggAsIs(path, oldEntry);
+
+            // Re-encode a copy: path may be the user's own file. Both passes cap surround to stereo.
             string tempDir = Path.Combine(Path.GetTempPath(), "pickles-normalize", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
             try
             {
                 string copy = Path.Combine(tempDir, "source.ogg");
                 File.Copy(path, copy);
-                FFMpeg.NormalizeVolume(copy);
+                if (normalize) FFMpeg.NormalizeVolume(copy);
+                else FFMpeg.CapToStereo(copy);
                 return ImportOggAsIs(copy, oldEntry);
             }
             finally
@@ -183,7 +192,7 @@ namespace VfxEditor.ScdFormat.Music.Data {
             }
         }
 
-        private static ScdAudioEntry ImportOggAsIs( string path, ScdAudioEntry oldEntry )
+        internal static ScdAudioEntry ImportOggAsIs( string path, ScdAudioEntry oldEntry )
         {
             using (FileStream fs = File.OpenRead(path))
             {

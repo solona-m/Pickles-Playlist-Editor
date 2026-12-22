@@ -75,11 +75,11 @@ public sealed class BlendImportTests : IDisposable
         }
     }
 
-    [Fact] // [EDGE-dj-blend-5]
+    [Fact] // [EDGE-dj-blend-5] [AC-name-from-tags-5]
     public void BlendImport_SongNameOverride_AvoidDeviceName()
     {
         string add = Method(Src("Playlist.cs"), "static Option AddFiles(");
-        Assert.Contains("string filenameroot = options?.SongName ?? ImportSongName(file);", add);
+        Assert.Contains("string filenameroot = ImportOptionName(options?.SongName, Settings.NameSongsFromTags,", add);
         Assert.Contains("options?.SongName is { } named ? AvoidDeviceName(SanitizeFileName(named)) : ImportScdStem(file)", add);
     }
 }

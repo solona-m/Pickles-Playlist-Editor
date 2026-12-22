@@ -21,7 +21,8 @@
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
-        <CommandBar x:Name="MainCommandBar" Grid.Row="0" DefaultLabelPosition="Right" HorizontalAlignment="Left">
+        <CommandBar x:Name="MainCommandBar" Grid.Row="0" DefaultLabelPosition="Right" HorizontalAlignment="Left"
+                    IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed">
             <AppBarButton x:Name="AddSongsButton" x:Uid="AddSongsButton" Label="Add Songs" Icon="Add" Click="AddSongsButton_Click">
                 <AppBarButton.Flyout>
                     <MenuFlyout x:Name="AddSongsFlyout">
@@ -33,18 +34,15 @@
             <AppBarButton x:Name="NewButton" x:Uid="NewButton" Label="New Playlist" Click="NewButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8F4;"/></AppBarButton.Icon>
             </AppBarButton>
+            <AppBarButton x:Name="LoadQueueButton" x:Uid="LoadQueueButton" Label="Load Queue" Click="LoadQueueButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8FD;"/></AppBarButton.Icon>
+            </AppBarButton>
             <AppBarButton x:Name="DeleteButton" x:Uid="DeleteButton" Label="Delete" IsEnabled="False" Click="DeleteButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE74D;"/></AppBarButton.Icon>
             </AppBarButton>
             <AppBarButton x:Name="ShuffleButton" x:Uid="ShuffleButton" Label="Shuffle" IsEnabled="False" Click="ShuffleButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8B1;"/></AppBarButton.Icon>
             </AppBarButton>
-            <AppBarButton x:Name="MergeButton" x:Uid="MergeButton" Label="Merge" IsEnabled="False" Click="MergeButton_Click">
-                <AppBarButton.Icon><FontIcon Glyph="&#xE8C4;"/></AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarToggleButton x:Name="BlendButton" x:Uid="BlendButton" Label="Blend" Checked="BlendButton_Checked" Unchecked="BlendButton_Unchecked">
-                <AppBarToggleButton.Icon><FontIcon Glyph="&#xE8D6;"/></AppBarToggleButton.Icon>
-            </AppBarToggleButton>
             <AppBarButton x:Name="SortByBPMButton" x:Uid="SortByBPMButton" Label="Sort" IsEnabled="False">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8CB;"/></AppBarButton.Icon>
                 <AppBarButton.Flyout>
@@ -57,20 +55,24 @@
                     </MenuFlyout>
                 </AppBarButton.Flyout>
             </AppBarButton>
+            <AppBarButton x:Name="MergeButton" x:Uid="MergeButton" Label="Merge" IsEnabled="False" Click="MergeButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8C4;"/></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarToggleButton x:Name="BlendButton" x:Uid="BlendButton" Label="Blend" Checked="BlendButton_Checked" Unchecked="BlendButton_Unchecked">
+                <AppBarToggleButton.Icon><FontIcon Glyph="&#xE8D6;"/></AppBarToggleButton.Icon>
+            </AppBarToggleButton>
             <AppBarButton x:Name="DancesButton" x:Uid="DancesButton" Label="Dances" Click="DancesButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE8EF;"/></AppBarButton.Icon>
             </AppBarButton>
             <AppBarButton x:Name="TexturesButton" x:Uid="TexturesButton" Label="Pictures" Click="TexturesButton_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xEB9F;"/></AppBarButton.Icon>
             </AppBarButton>
-            <CommandBar.SecondaryCommands>
-                <AppBarButton x:Name="SettingsButton" x:Uid="SettingsButton" Label="Settings" Click="SettingsButton_Click">
-                    <AppBarButton.Icon><FontIcon Glyph="&#xE713;"/></AppBarButton.Icon>
-                </AppBarButton>
-                <AppBarButton x:Name="HelpButton" x:Uid="HelpButton" Label="Help" Click="HelpButton_Click">
-                    <AppBarButton.Icon><FontIcon Glyph="&#xE897;"/></AppBarButton.Icon>
-                </AppBarButton>
-            </CommandBar.SecondaryCommands>
+            <AppBarButton x:Name="SettingsButton" x:Uid="SettingsButton" Label="Settings" Click="SettingsButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE713;"/></AppBarButton.Icon>
+            </AppBarButton>
+            <AppBarButton x:Name="HelpButton" x:Uid="HelpButton" Label="Help" Click="HelpButton_Click">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE897;"/></AppBarButton.Icon>
+            </AppBarButton>
         </CommandBar>
 
         <!-- Clicking in the search box opens the BPM/energy/key filter panel; it closes when focus leaves this area or on Esc. -->
@@ -262,8 +264,60 @@
                             <CheckBox x:Name="BlendBassSwapCheckBox" x:Uid="BlendBassSwapCheckBox" Content="Swap basslines" IsChecked="True"/>
                         </StackPanel>
                         <CheckBox x:Name="BlendDrumsFirstCheckBox" x:Uid="BlendDrumsFirstCheckBox" Content="Drums first" IsChecked="True"/>
+                        <CheckBox x:Name="BlendAiStemsCheckBox" x:Uid="BlendAiStemsCheckBox" Content="AI stems" IsChecked="True"
+                                  Checked="BlendAiStems_Changed" Unchecked="BlendAiStems_Changed"/>
                     </StackPanel>
                     <Grid Grid.Row="4">
+                        <FlyoutBase.AttachedFlyout>
+                            <Flyout x:Name="BlendStemsFlyout" Closed="BlendStemsFlyout_Closed">
+                                <Flyout.FlyoutPresenterStyle>
+                                    <Style TargetType="FlyoutPresenter">
+                                        <Setter Property="MaxWidth" Value="400"/>
+                                    </Style>
+                                </Flyout.FlyoutPresenterStyle>
+                                <StackPanel Spacing="10" MaxWidth="400">
+                                    <TextBlock x:Name="BlendStemsTitle" Style="{ThemeResource BodyStrongTextBlockStyle}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Uid="BlendStemsLengthLabel" Text="Length"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <ToggleButton x:Name="BlendLenDefault" Tag="0" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen8" Tag="8" Content="8" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen16" Tag="16" Content="16" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen32" Tag="32" Content="32" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendLen64" Tag="64" Content="64" Click="BlendStemsLength_Click" MinWidth="44" MinHeight="44"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <ToggleButton x:Name="BlendStemsPadsViewButton" x:Uid="BlendStemsPadsViewButton" Content="Pads" Click="BlendStemsView_Click" MinWidth="64" MinHeight="44"/>
+                                        <ToggleButton x:Name="BlendStemsListViewButton" x:Uid="BlendStemsListViewButton" Content="List" Click="BlendStemsView_Click" MinWidth="64" MinHeight="44"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BlendStemsPadsPanel" Spacing="8">
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadDrums" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadDrumsStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadBass" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadBassStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadVocals" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadVocalsStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                        <StackPanel Spacing="4">
+                                            <Button x:Name="BlendPadOther" Click="BlendStemPad_Click" MinWidth="88" MinHeight="44"/>
+                                            <StackPanel x:Name="BlendPadOtherStrip" Orientation="Horizontal" Spacing="4"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BlendStemsListPanel" Spacing="8">
+                                        <ComboBox x:Name="BlendStemDrumsBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                        <ComboBox x:Name="BlendStemBassBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                        <ComboBox x:Name="BlendStemVocalsBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                        <ComboBox x:Name="BlendStemOtherBox" MinWidth="220" SelectionChanged="BlendStemBox_Changed"/>
+                                    </StackPanel>
+                                    <Button x:Name="BlendStemsResetButton" x:Uid="BlendStemsResetButton" Content="All Auto" Click="BlendStemsResetButton_Click"/>
+                                    <TextBlock x:Name="BlendStemsHint" x:Uid="BlendStemsHint" TextWrapping="Wrap" Opacity="0.7" FontSize="12"/>
+                                </StackPanel>
+                            </Flyout>
+                        </FlyoutBase.AttachedFlyout>
                         <ListView x:Name="BlendQueueList" ItemsSource="{x:Bind BlendQueueItems}" SelectionMode="Single"
                                   CanReorderItems="True" CanDragItems="True" AllowDrop="True" PreviewKeyDown="BlendQueueList_KeyDown">
                             <ListView.ItemTemplate>
@@ -274,11 +328,16 @@
                                                 <MenuFlyoutItem Tag="Filter" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="MoveUp" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="MoveDown" Click="BlendRowMenuItem_Click"/>
+                                                <MenuFlyoutItem Tag="Stems" Click="BlendRowMenuItem_Click"/>
                                                 <MenuFlyoutItem Tag="Remove" Click="BlendRowMenuItem_Click"/>
                                             </MenuFlyout>
                                         </StackPanel.ContextFlyout>
                                         <TextBlock Text="{x:Bind Label, Mode=OneWay}" TextWrapping="Wrap"/>
                                         <TextBlock Text="{x:Bind StatsText, Mode=OneWay}" Opacity="0.7"/>
+                                        <Button Click="BlendStemsButton_Click" Visibility="{x:Bind HasNext, Mode=OneWay}"
+                                                AutomationProperties.Name="{x:Bind StemsName, Mode=OneWay}" Margin="0,4,0,0" Padding="8,2,8,2" FontSize="12">
+                                            <TextBlock Text="{x:Bind StemsText, Mode=OneWay}" TextWrapping="Wrap"/>
+                                        </Button>
                                     </StackPanel>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
@@ -313,6 +372,23 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
+            <!-- The playing song's waveform in place of the seek bar, as Cue-cumber draws it: accent up to the playhead, dim after -->
+            <ContentControl x:Name="SeekWaveformHost" Grid.Row="0" Visibility="Collapsed" IsTabStop="True" UseSystemFocusVisuals="True"
+                            HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Margin="0,4,0,4">
+                <Border CornerRadius="3" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                    <Grid x:Name="SeekWaveform" Height="60" Background="Transparent">
+                        <Path x:Name="WaveformRestPeak" Fill="{ThemeResource TextFillColorSecondaryBrush}" Opacity="0.22"/>
+                        <Path x:Name="WaveformRestRms" Fill="{ThemeResource TextFillColorSecondaryBrush}" Opacity="0.5"/>
+                        <Grid>
+                            <Grid.Clip>
+                                <RectangleGeometry x:Name="WaveformPlayedClip" Rect="0,0,0,0"/>
+                            </Grid.Clip>
+                            <Path x:Name="WaveformPlayedPeak" Fill="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.45"/>
+                            <Path x:Name="WaveformPlayedRms" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </ContentControl>
             <Slider x:Name="SeekSlider" Grid.Row="0"
                     Minimum="0" Maximum="1000" Value="0"
                     IsThumbToolTipEnabled="False"/>

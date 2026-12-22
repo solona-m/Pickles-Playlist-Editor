@@ -10,12 +10,13 @@ using System.Threading.Tasks;
 namespace Pickles_Playlist_Editor.Tools
 {
     /// <summary>
-    /// Makes sure the AI score's pinned files are on disk and verified, downloading what is missing or wrong.
-    /// Nothing runs until <see cref="EnsureAsync"/> is called, which only the AI-score opt-in does.
+    /// Makes sure one set of pinned files (the AI score's or Blend's stems model) is on disk and verified, downloading
+    /// what is missing or wrong. Nothing runs until <see cref="EnsureAsync"/> is called, which only the opt-ins do.
     /// </summary>
     internal sealed class AiAssetDownloadService : IDisposable
     {
         private readonly string _root;
+        private readonly bool _tagFolders;
         private readonly IReadOnlyList<AiAsset> _files;
         private readonly Func<string, string[]> _baseUrls;
         private readonly PinnedFileDownloader _downloader;
@@ -28,12 +29,17 @@ namespace Pickles_Playlist_Editor.Tools
         internal int HashCount; // test seam: how many full-file hashes this instance ran
 
         public AiAssetDownloadService()
-            : this(AiAssets.DefaultRoot, AiAssets.Files, AiAssets.BaseUrls) { }
+            : this(AiAssets.Score) { }
+
+        public AiAssetDownloadService(AiAssetSet set)
+            : this(set.Root, set.Files, AiAssets.BaseUrls, tagFolders: set.TagFolders) { }
 
         internal AiAssetDownloadService(string root, IReadOnlyList<AiAsset> files, Func<string, string[]> baseUrls,
-            HttpMessageHandler? handler = null, Func<int, TimeSpan?, TimeSpan>? backoff = null, TimeSpan? readTimeout = null)
+            HttpMessageHandler? handler = null, Func<int, TimeSpan?, TimeSpan>? backoff = null, TimeSpan? readTimeout = null,
+            bool tagFolders = true)
         {
             _root = root;
+            _tagFolders = tagFolders;
             _files = files;
             _baseUrls = baseUrls;
             _downloader = new PinnedFileDownloader(handler, backoff, readTimeout);
@@ -41,9 +47,9 @@ namespace Pickles_Playlist_Editor.Tools
 
         public void Dispose() => _downloader.Dispose();
 
-        public string PathFor(AiAsset asset) => AiAssets.LocalPath(asset, _root);
+        public string PathFor(AiAsset asset) => AiAssets.LocalPath(asset, _root, _tagFolders);
 
-        /// <summary>True when every pinned file is present and verified. Hashes up to ~315 MB the first time: call off the UI thread.</summary>
+        /// <summary>True when every pinned file is present and verified. Hashes the whole set the first time: call off the UI thread.</summary>
         public bool IsReady() => _files.All(f => IsVerified(PathFor(f), f));
 
         /// <summary>

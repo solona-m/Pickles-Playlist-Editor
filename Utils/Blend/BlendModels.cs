@@ -33,18 +33,120 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed record TransitionPlan(int From, int To, TransitionMode Mode, TransitionReason Reason, int Bars, bool BarPhaseUncertain,
         long OutStart, long OutFrames, long ASrcStart, long ASrcEnd, long BSrcStart, long BSrcEnd,
         double TempoFrom, double TempoTo, double BTempoMultiplier, IReadOnlyList<long> BeatOutOffsets, int? BassSwapBeat,
-        int? DrumSwapBeat = null);
+        int? DrumSwapBeat = null, StemMoves Moves = default, StemMoves AutoMoves = default)
+    {
+        /// <summary>What the stems engine plays: the explicit moves, with Auto stems taking the job's Auto pick.</summary>
+        public StemMoves Rendered => Moves.Resolve(AutoMoves);
+    }
 
     internal sealed record BlendPlan(int SampleRate, IReadOnlyList<TrackSpan> Tracks, IReadOnlyList<TransitionPlan> Transitions, long TotalFrames);
 
     internal sealed record BlendSource(string DisplayName, string PlaylistName, string ScdRel);
 
-    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options);
+    /// <summary>AiStems: separate beat-matched transitions with HTDemucs (falls back to the standard engine).</summary>
+    /// <summary>Handovers: per-pair length and stem choices keyed by <see cref="BlendJob.PairKey"/>; missing pairs use the defaults.</summary>
+    internal sealed record BlendRequest(string Name, IReadOnlyList<BlendSource> Sources, BlendOptions Options, bool AiStems = false)
+    {
+        public IReadOnlyDictionary<(string From, string To), Handover>? Handovers { get; init; }
+    }
 
-    internal enum BlendPhase { Preparing, Analysing, Rendering, Saving }
+    /// <summary>One handover's choices: its own length (null = the pane's) and its stem moves.</summary>
+    internal readonly record struct Handover(int? Bars, StemMoves Moves)
+    {
+        public bool IsDefault => Bars == null && Moves.IsAuto;
+    }
 
-    /// <summary>Waiting: blocked on the library read gate (another pass holds it).</summary>
-    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false);
+    /// <summary>"Other" is the residual; the UI calls it Melody.</summary>
+    internal enum Stem { Drums, Bass, Vocals, Other }
+
+    /// <summary>How one stem hands over in a stems transition. Cuts sit on a bar line of the transition (A's grid).</summary>
+    internal enum StemMove { Auto, Fade, CutAtStart, CutAtQuarter, CutAtHalf, CutAtThreeQuarters, CutAtEnd,
+        EchoAtStart, EchoAtQuarter, EchoAtHalf, EchoAtThreeQuarters, EchoAtEnd }
+
+    internal enum StemMoveKind { Auto, Fade, Cut, Echo }
+
+    /// <summary>A move's kind and point (0..4 = start, ¼, ½, ¾, end; -1 for Auto and Fade), and the pad cycle.</summary>
+    internal static class StemMoveInfo
+    {
+        public static StemMoveKind Kind(StemMove m) => m switch
+        {
+            StemMove.Auto => StemMoveKind.Auto,
+            StemMove.Fade => StemMoveKind.Fade,
+            >= StemMove.EchoAtStart => StemMoveKind.Echo,
+            _ => StemMoveKind.Cut,
+        };
+
+        public static int Point(StemMove m) => Kind(m) switch
+        {
+            StemMoveKind.Cut => m - StemMove.CutAtStart,
+            StemMoveKind.Echo => m - StemMove.EchoAtStart,
+            _ => -1,
+        };
+
+        public static StemMove Make(StemMoveKind kind, int point) => kind switch
+        {
+            StemMoveKind.Fade => StemMove.Fade,
+            StemMoveKind.Cut => StemMove.CutAtStart + Math.Clamp(point, 0, 4),
+            StemMoveKind.Echo => StemMove.EchoAtStart + Math.Clamp(point, 0, 4),
+            _ => StemMove.Auto,
+        };
+
+        /// <summary>Auto → Fade → Cut halfway → Echo at the same point → Auto.</summary>
+        public static StemMove Next(StemMove m) => Kind(m) switch
+        {
+            StemMoveKind.Auto => StemMove.Fade,
+            StemMoveKind.Fade => StemMove.CutAtHalf,
+            StemMoveKind.Cut => Make(StemMoveKind.Echo, Point(m)),
+            _ => StemMove.Auto,
+        };
+
+        public static StemMove WithPoint(StemMove m, int point) => Kind(m) is StemMoveKind.Cut or StemMoveKind.Echo ? Make(Kind(m), point) : m;
+    }
+
+    /// <summary>One transition's stem choices; default is all Auto (today's schedule).</summary>
+    internal readonly record struct StemMoves(StemMove Drums, StemMove Bass, StemMove Vocals, StemMove Other)
+    {
+        public bool IsAuto => Drums == StemMove.Auto && Bass == StemMove.Auto && Vocals == StemMove.Auto && Other == StemMove.Auto;
+
+        public StemMove this[Stem s] => s switch { Stem.Drums => Drums, Stem.Bass => Bass, Stem.Vocals => Vocals, _ => Other };
+
+        public StemMoves With(Stem s, StemMove m) => s switch
+        {
+            Stem.Drums => this with { Drums = m },
+            Stem.Bass => this with { Bass = m },
+            Stem.Vocals => this with { Vocals = m },
+            _ => this with { Other = m },
+        };
+
+        /// <summary>Each Auto stem takes <paramref name="auto"/>'s move.</summary>
+        public StemMoves Resolve(StemMoves auto) => new(
+            Drums == StemMove.Auto ? auto.Drums : Drums, Bass == StemMove.Auto ? auto.Bass : Bass,
+            Vocals == StemMove.Auto ? auto.Vocals : Vocals, Other == StemMove.Auto ? auto.Other : Other);
+
+        /// <summary>The non-Auto stems, in Drums, Bass, Vocals, Other order.</summary>
+        public IEnumerable<(Stem Stem, StemMove Move)> Custom
+        {
+            get
+            {
+                foreach (var s in Enum.GetValues<Stem>())
+                    if (this[s] != StemMove.Auto) yield return (s, this[s]);
+            }
+        }
+    }
+
+    internal enum BlendPhase { Preparing, Analysing, Separating, Rendering, Saving }
+
+    /// <summary>Why a blend used standard transitions instead of AI stems.</summary>
+    internal enum StemsFallback { None, Declined, DownloadCancelled, DownloadFailed, NotAvailableYet, LowDiskDownload, LowDiskTemp, LowMemory, ModelLoadFailed, SeparationFailed }
+
+    /// <summary>The resolver's answer: a ready model, or why not. Silent: the summary leaves the reason out.</summary>
+    internal sealed record StemsRequest(string? ModelPath, StemsFallback Fallback, bool Silent = false);
+
+    /// <summary>A transition's stem files (plan-rate source frames [From, To)); a null file means no partial weights.</summary>
+    internal sealed record TransitionStems(string? AFile, long AFrom, long ATo, string? BFile, long BFrom, long BTo);
+
+    /// <summary>Waiting: blocked on the library read gate (another pass holds it). Eta: Separating's time left, once known.</summary>
+    internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false, TimeSpan? Eta = null);
 
     /// <summary>Why a song was left out; the UI words the first two, Unreadable shows the error.</summary>
     internal enum BlendSkipReason { Unreadable, OutsideMod, Silent }

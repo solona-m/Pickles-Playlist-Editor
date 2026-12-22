@@ -184,6 +184,116 @@ public sealed class PlaybackEngineTests : IDisposable
         Assert.False(File.Exists(copy));
     }
 
+    [Fact] // NAudio 3.4: WaveOut.Dispose waits for its playback thread, whose Stopped handler takes the engine's lock
+    public void SwitchAndStop_WithAnOutputWhoseDisposeWaitsForStopped_DoNotDeadlock()
+    {
+        var made = new List<FakeAudioOutput>();
+        var engine = new PlaybackEngine(() =>
+        {
+            var o = new FakeAudioOutput { DisposeWaitsForStopped = true };
+            lock (made) made.Add(o);
+            return o;
+        }, w => _warnings.Enqueue(w));
+        int ended = 0;
+        string ogg = _fx.MakeSineOgg(2);
+
+        engine.Open(ogg, _ => Interlocked.Increment(ref ended));
+        engine.Open(ogg, _ => Interlocked.Increment(ref ended)); // switching songs disposes the first output
+        engine.Stop();
+        Thread.Sleep(200);
+
+        Assert.Equal(2, made.Count);
+        Assert.All(made, o => Assert.True(o.Disposed));
+        Assert.All(made, o => Assert.False(o.DisposeTimedOut));
+        Assert.Equal(0, ended); // the late Stopped events are stale: no onEnded
+        Assert.False(engine.IsPlaying);
+        Assert.Empty(_warnings);
+    }
+
+    [Fact] // NAudio 3.4: WaveOut.Dispose never returns while the decoder is stuck inside Read
+    public void StopAndSwitch_WithAStuckDispose_ReturnWithinTheBound_AndWarnOnceEach()
+    {
+        using var stuck = new ManualResetEventSlim();
+        var made = new List<FakeAudioOutput>();
+        var engine = new PlaybackEngine(() =>
+        {
+            var o = new FakeAudioOutput { DisposeBlocksUntil = stuck };
+            lock (made) made.Add(o);
+            return o;
+        }, w => _warnings.Enqueue(w)) { DisposeTimeout = TimeSpan.FromMilliseconds(300) };
+        string ogg = _fx.MakeSineOgg(2);
+
+        engine.Open(ogg, _ => { });
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        engine.Open(ogg, _ => { }); // switching songs releases the first output
+        engine.Stop();
+        sw.Stop();
+
+        Assert.True(sw.ElapsedMilliseconds < 3000, $"took {sw.ElapsedMilliseconds} ms");
+        Assert.False(engine.IsPlaying);
+        Assert.Equal(2, _warnings.Count(w => w.StartsWith("Releasing the audio device timed out")));
+        Assert.All(made, o => Assert.False(o.Disposed));
+
+        stuck.Set(); // the decoder returns: the devices are released
+        Assert.True(WaitFor(() => made.All(o => o.Disposed)));
+        Assert.Equal(2, _warnings.Count);
+    }
+
+    [Fact] // a pause that lands as the song runs out: the device's Stopped arrives, and is handled, while paused
+    public void StoppedWhilePaused_ResumeRestartsTheDevice_WhichThenEndsTheSong()
+    {
+        var engine = NewEngine();
+        var ended = new ConcurrentQueue<long>();
+        long gen = engine.Open(_fx.MakeSineOgg(1), g => ended.Enqueue(g));
+        var output = Last;
+
+        engine.TogglePause();
+        Assert.True(engine.IsPaused);
+        output.FireStopped(null); // the device ran out just before the pause took effect
+        Thread.Sleep(200);
+        Assert.Empty(ended);
+        Assert.True(engine.IsPaused);
+
+        engine.TogglePause(); // resume: the device is restarted, not resumed
+        Assert.Equal(1, output.RestartCalls);
+        Assert.True(engine.IsPlaying);
+        Assert.False(engine.IsPaused);
+
+        output.DrainAndEnd(); // the restarted run reads to the end (or from a seek) and reports it
+        Assert.True(WaitFor(() => ended.Count == 1));
+        Assert.Equal(new[] { gen }, ended.ToArray());
+        Assert.False(engine.IsPlaying);
+
+        // The flag belongs to that song: the next one pauses and resumes normally.
+        engine.Open(_fx.MakeSineOgg(2), g => ended.Enqueue(g));
+        engine.TogglePause();
+        engine.TogglePause();
+        Assert.True(engine.IsPlaying);
+        Assert.Equal(0, Last.RestartCalls);
+        Assert.Single(ended);
+        engine.Stop();
+    }
+
+    [Fact] // a device error that lands just after a pause: the resume restarts it and a repeat error is reported
+    public void ErrorWhilePaused_ResumeRestarts_ARepeatErrorIsWarned()
+    {
+        var engine = NewEngine();
+        int ended = 0;
+        engine.Open(_fx.MakeSineOgg(2), _ => Interlocked.Increment(ref ended));
+        var output = Last;
+
+        engine.TogglePause();
+        output.FireStopped(new IOException("unplugged"));
+        engine.TogglePause();
+        Assert.Equal(1, output.RestartCalls);
+
+        output.FireStopped(new IOException("unplugged")); // still unplugged
+        Assert.False(engine.IsPlaying);
+        Assert.Single(_warnings, w => w.Contains("unplugged"));
+        Thread.Sleep(200);
+        Assert.Equal(0, ended);
+    }
+
     [Fact] // [EDGE-x64-naudio-9]
     public void SeekWhilePaused_UpdatesPosition_StaysPaused()
     {
@@ -456,6 +566,28 @@ public sealed class PlaybackEngineTests : IDisposable
             _log.WriteLine("Ran on a real audio device.");
         }
         finally { SynchronizationContext.SetSynchronizationContext(saved); }
+    }
+
+    [SkippableFact] // NAudio 3.4: a pause that reached WinMM just before the device stopped by itself
+    public void RealOutput_RestartAfterStoppingWhilePaused_PlaysOn_WhenDeviceExists()
+    {
+        Skip.If(WaveOut.DeviceCount == 0, "no audio output device");
+        using var stopped = new ManualResetEventSlim(); // outlives the output: its last Stopped may Set it on dispose
+        using var output = new WaveOutAudioOutput();
+        output.Stopped += _ => stopped.Set();
+        var silence = new NAudio.Wave.SampleProviders.SignalGenerator(44100, 2) { Gain = 0 }.Take(TimeSpan.FromSeconds(2));
+        output.Init(silence);
+        output.Play();
+        output.Pause(); // waveOutPause: the handle is paused
+
+        // What WaveOut's playback thread does when it finds the song over just as the pause lands.
+        var inner = (WaveOut)typeof(WaveOutAudioOutput).GetField("_out", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(output)!;
+        typeof(WaveOut).GetField("playbackState", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(inner, PlaybackState.Stopped);
+        Assert.True(stopped.Wait(5000));
+        stopped.Reset();
+
+        output.Restart(); // the rest of the source plays on a fresh handle, then the run ends by itself
+        Assert.True(stopped.Wait(10000), "the restarted run never finished: its buffers sat on a paused handle");
     }
 
     private sealed class ThrowingReader : WaveStream, ISampleProvider

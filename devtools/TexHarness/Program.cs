@@ -16,13 +16,16 @@ internal static class Program
 {
     private const string DefaultRoot = @"e:\Penumbradt\DJ Pickles Base Mod Pack For All V5.0.7 (2)";
 
-    private sealed record Surface(string Label, string Relative, TexRect Rect, int QuarterTurns);
+    private sealed record Surface(string Label, string Relative, TexRect Rect, int QuarterTurns, bool Opaque = false);
 
     private static readonly Surface[] Surfaces =
     {
         new("table panel", @"common\4\eq55.atex", new TexRect(165, 398, 440, 289), 2),
         new("laptop screen", @"common\7\eq3.atex", new TexRect(2993, 2759, 387, 656), 1),
         new("lid badge", @"common\7\eq3.atex", new TexRect(3109, 3660, 196, 196), 1),
+        // V6 booth (V6.43 pack): the whole Custom Screen, written opaque, and the V6 laptop screen.
+        new("big screen", @"venue lasers\custom_screen.atex", new TexRect(0, 0, 2048, 1024), 0, Opaque: true),
+        new("v6 laptop screen", @"venue lasers\matte_black_laptop.atex", new TexRect(1108, 840, 816, 460), 0),
     };
 
     private static int _checked, _failed;
@@ -183,16 +186,30 @@ internal static class Program
         var before = TexPaste.ReadRect(original, surface.Rect, out error);
         if (!Assert(before != null, $"panel reads back ({error})") || before == null) return;
 
+        bool masked = surface.Opaque || HasAlpha(before);
         if (dump != null)
+        {
             Bmp.Write(Path.Combine(dump, Name(surface, "before")), ImageOps.Rotate(before, surface.QuarterTurns));
+            // The BMP drops alpha, and a masked texture's RGB under alpha 0 is junk: judge orientation here.
+            if (masked)
+                Bmp.Write(Path.Combine(dump, Name(surface, "before-onblack")),
+                    ImageOps.Rotate(ImageOps.FlattenOntoBlack(before), surface.QuarterTurns));
+        }
 
         var content = picture != null && File.Exists(picture)
             ? FitPicture(Bmp.Read(picture), surface, before)
             : TestPattern(surface.Rect.Width, surface.Rect.Height);
 
         RoundTripQuality(before, codec, $"re-encoding the panel as it stands ({header.Format})");
+        if (surface.Opaque) content = ImageOps.FlattenOntoBlack(content);
 
-        var pasted = TexPaste.PasteRect(original, surface.Rect, content, out error);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 3; i++) TexPaste.RoundTripRect(original, surface.Rect, content, out _, replaceAlpha: surface.Opaque);
+        long previewMs = watch.ElapsedMilliseconds / 3;
+
+        watch.Restart();
+        var pasted = TexPaste.PasteRect(original, surface.Rect, content, out error, replaceAlpha: surface.Opaque);
+        Console.WriteLine($"   time: preview {previewMs} ms, paste {watch.ElapsedMilliseconds} ms");
         if (!Assert(pasted != null, $"paste succeeds ({error})") || pasted == null) return;
 
         Assert(pasted.Length == original.Length, "file length is unchanged");
@@ -208,11 +225,18 @@ internal static class Program
         Assert(psnr > 30, $"pasted panel survives compression (PSNR {psnr:0.0} dB)");
 
         if (dump != null)
+        {
             Bmp.Write(Path.Combine(dump, Name(surface, "after")), ImageOps.Rotate(after, surface.QuarterTurns));
+            if (masked)
+                Bmp.Write(Path.Combine(dump, Name(surface, "after-onblack")),
+                    ImageOps.Rotate(ImageOps.FlattenOntoBlack(after), surface.QuarterTurns));
+        }
+
+        if (surface.Opaque) OpaqueAtEveryMip(header, codec, surface.Rect, pasted);
 
         // Pasting the same picture twice must land on the same bytes: the app always composites from
         // its pristine copy, and a paste that drifted would mean re-applying quietly degraded the art.
-        var again = TexPaste.PasteRect(original, surface.Rect, content, out _);
+        var again = TexPaste.PasteRect(original, surface.Rect, content, out _, replaceAlpha: surface.Opaque);
         Assert(again != null && again.AsSpan().SequenceEqual(pasted), "paste is deterministic");
     }
 
@@ -267,6 +291,42 @@ internal static class Program
         bool overlaps = screen.Rect.X < badge.Rect.Right && badge.Rect.X < screen.Rect.Right
                      && screen.Rect.Y < badge.Rect.Bottom && badge.Rect.Y < screen.Rect.Bottom;
         Assert(!overlaps, "the two rectangles do not overlap");
+    }
+
+    private static bool HasAlpha(BgraImage image)
+    {
+        for (int i = 3; i < image.Pixels.Length; i += 4)
+            if (image.Pixels[i] < 255) return true;
+        return false;
+    }
+
+    /// <summary>An opaque paste must leave no see-through texel at any mip (BC7 mode 6 can only reach 254).</summary>
+    private static void OpaqueAtEveryMip(TexHeader header, IBlockCodec codec, TexRect rect, byte[] pasted)
+    {
+        var tile = new byte[64];
+        int lowest = 255, checkedMips = 0;
+        for (int level = 0; level < header.MipCount; level++)
+        {
+            int x = rect.X >> level, y = rect.Y >> level;
+            int width = Math.Max(1, rect.Width >> level), height = Math.Max(1, rect.Height >> level);
+            // Below 4x4 a block is mostly padding the paste never wrote; the shipped chain stops at 8x4.
+            if (header.MipWidth(level) < 4 || header.MipHeight(level) < 4) continue;
+            checkedMips++;
+            int blocksAcross = header.BlocksAcross(level);
+            for (int by = y / 4; by <= (y + height - 1) / 4; by++)
+                for (int bx = x / 4; bx <= (x + width - 1) / 4; bx++)
+                {
+                    int at = header.MipOffsets[level] + (by * blocksAcross + bx) * codec.BlockBytes;
+                    codec.DecodeBlock(pasted.AsSpan(at, codec.BlockBytes), tile);
+                    for (int t = 0; t < 16; t++)
+                    {
+                        int tx = bx * 4 + t % 4, ty = by * 4 + t / 4;
+                        if (tx >= x && tx < x + width && ty >= y && ty < y + height)
+                            lowest = Math.Min(lowest, tile[t * 4 + 3]);
+                    }
+                }
+        }
+        Assert(checkedMips > 0 && lowest >= 254, $"opaque at every mip ({checkedMips} mips checked, lowest alpha {lowest})");
     }
 
     /// <summary>Every block the rectangle does not cover must come through untouched.</summary>

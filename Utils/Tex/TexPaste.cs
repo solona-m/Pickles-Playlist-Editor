@@ -85,7 +85,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         /// and allocates nothing bigger than the rectangle.
         /// </summary>
         public static BgraImage? RoundTripRect(byte[] file, TexRect rect, BgraImage content,
-            out string error)
+            out string error, bool replaceAlpha = false)
         {
             var header = TexHeader.TryRead(file, out error);
             if (header == null) return null;
@@ -119,7 +119,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
                     int blockOffset = offset + (by * blocksAcross + bx) * codec.BlockBytes;
                     codec.DecodeBlock(file.AsSpan(blockOffset, codec.BlockBytes), tile);
 
-                    Composite(tile, content, rect.X, rect.Y, rect.Width, rect.Height, bx, by);
+                    Composite(tile, content, rect.X, rect.Y, rect.Width, rect.Height, bx, by, replaceAlpha);
 
                     // Through the codec and back, so the preview carries the compression the game
                     // will see rather than the picture as chosen.
@@ -146,7 +146,8 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         }
 
         /// <summary>
-        /// Overwrites a tile's colour channels from the content, keeping its alpha.
+        /// Overwrites a tile's colour channels from the content, keeping its alpha unless
+        /// <paramref name="replaceAlpha"/> says the surface is written opaque.
         ///
         /// Shared by the preview and the real paste, which have to agree texel for texel or the
         /// preview stops being a preview. The window is passed in rather than taken from a rect
@@ -154,7 +155,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         /// have been halved.
         /// </summary>
         private static void Composite(Span<byte> tile, BgraImage content,
-            int originX, int originY, int width, int height, int bx, int by)
+            int originX, int originY, int width, int height, int bx, int by, bool replaceAlpha)
         {
             for (int ty = 0; ty < 4; ty++)
             {
@@ -171,6 +172,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
                     tile[destination] = content.Pixels[source];
                     tile[destination + 1] = content.Pixels[source + 1];
                     tile[destination + 2] = content.Pixels[source + 2];
+                    if (replaceAlpha) tile[destination + 3] = content.Pixels[source + 3];
                 }
             }
         }
@@ -182,9 +184,11 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         /// Only the colour channels are replaced; each texel keeps the alpha it had. These are VFX
         /// textures, and their alpha is a mask the effect shapes itself with rather than a part of
         /// the picture — a user pasting a PNG with a transparent background would otherwise punch a
-        /// hole through the table instead of putting a picture on it.
+        /// hole through the table instead of putting a picture on it. The V6 big screen is the
+        /// exception: its alpha is a logo mask, so it takes <paramref name="replaceAlpha"/>.
         /// </summary>
-        public static byte[]? PasteRect(byte[] file, TexRect rect, BgraImage content, out string error)
+        public static byte[]? PasteRect(byte[] file, TexRect rect, BgraImage content, out string error,
+            bool replaceAlpha = false)
         {
             var header = TexHeader.TryRead(file, out error);
             if (header == null) return null;
@@ -233,7 +237,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
                         int blockOffset = offset + (by * blocksAcross + bx) * codec.BlockBytes;
                         codec.DecodeBlock(result.AsSpan(blockOffset, codec.BlockBytes), tile);
 
-                        Composite(tile, scaled, x, y, width, height, bx, by);
+                        Composite(tile, scaled, x, y, width, height, bx, by, replaceAlpha);
 
                         codec.EncodeBlock(tile, result.AsSpan(blockOffset, codec.BlockBytes));
                     }

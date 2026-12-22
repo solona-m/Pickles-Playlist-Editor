@@ -71,6 +71,10 @@ public class BlendWiringTests
         "Blend_Reason_TempoFar", "Blend_Reason_BeatUnclear", "Blend_Reason_BeatMatchOff", "Blend_Reason_TooShort", "Blend_Reason_CutTooShort",
         "Blend_SkipOutsideMod", "Blend_SkipSilent", "Blend_TrackTooShort", "Blend_BarPhaseNote",
         "BlendDrumsFirstCheckBox.Content", "BlendDrumsFirst_Tip", "Blend_DrumsFirst",
+        "BlendAiStemsCheckBox.Content", "BlendAiStems_Tip", "Stems_Title", "Stems_Consent_Title", "Stems_Consent_Content", "Stems_Downloading_Title",
+        "Stems_DownloadFailed", "Stems_NotFound", "Stems_LowDisk", "Prog_BlendSeparating", "Prog_BlendSeparatingEta", "Blend_AiStems", "Blend_StemsFallback",
+        "Stems_Reason_Declined", "Stems_Reason_DownloadCancelled", "Stems_Reason_DownloadFailed", "Stems_Reason_NotAvailableYet", "Stems_Reason_LowDiskDownload",
+        "Stems_Reason_LowDiskTemp", "Stems_Reason_LowMemory", "Stems_Reason_ModelLoadFailed", "Stems_Reason_SeparationFailed",
     };
 
     private static Dictionary<string, string> Resw(string lang) =>
@@ -98,8 +102,11 @@ public class BlendWiringTests
         foreach (var uid in new[] { "BlendButton.Label", "BusyCancelButton.Content", "BlendNameBox.Header", "BlendBarsBox.Header", "BlendHint.Text" })
             Assert.Contains(uid, en.Keys);
         string strings = Src("ui/AppStrings.cs");
-        foreach (var k in Keys.Where(k => !k.Contains('.')))
+        foreach (var k in Keys.Where(k => !k.Contains('.') && !k.StartsWith("Stems_Reason_")))
             Assert.Contains($"\"{k}\"", strings);
+        // [AC-blend-ai-stems-3] the fallback is worded as "standard transitions"
+        foreach (var k in new[] { "Blend_StemsFallback", "Stems_DownloadFailed", "Stems_NotFound", "Stems_LowDisk" })
+            Assert.Contains("standard transitions", en[k], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact] // [AC-dj-blend-4] [EDGE-dj-blend-6] [EDGE-dj-blend-7]
@@ -357,7 +364,7 @@ public class BlendWiringTests
         }
         var en = Resw("en-US");
         Assert.Equal("Drums first", en["BlendDrumsFirstCheckBox.Content"]);
-        Assert.Equal("On beat-matched transitions, the next song's drums come in first under the current song; halfway through, the current song's drums drop out and the rest of the next song comes in.", en["BlendDrumsFirst_Tip"]);
+        Assert.Equal("On beat-matched transitions, the next song's drums come in ahead of its vocals, and ahead of its bass when Swap basslines is on.", en["BlendDrumsFirst_Tip"]);
         Assert.Equal("{0}, drums first", en["Blend_DrumsFirst"]);
         Assert.Contains("public static string BlendDrumsFirst(string reason) => string.Format(_r.GetString(\"Blend_DrumsFirst\"), reason);", Src("ui/AppStrings.cs"));
     }

@@ -1011,7 +1011,7 @@ namespace Pickles_Playlist_Editor.Utils
         }
 
         /// <summary>Refusals shared by Apply and Restore: nothing is written when any of these hit.</summary>
-        private static bool CheckSite(IAnimationHost host, DjTableAnimationSite site, bool refuseProblem, out string error)
+        internal static bool CheckSite(IAnimationHost host, DjTableAnimationSite site, bool refuseProblem, out string error)
         {
             error = string.Empty;
             if (site.Orphaned)
@@ -1054,6 +1054,7 @@ namespace Pickles_Playlist_Editor.Utils
                 }
                 if (!string.Equals(sha, avfx.CurrentSha, StringComparison.OrdinalIgnoreCase))
                 {
+                    UnmarkedMemo.Forget(avfx.FullPath);   // the next scan reads it again
                     error = AnimationText.Format(AnimationMessage.ModChanged, avfx.Relative);
                     return false;
                 }

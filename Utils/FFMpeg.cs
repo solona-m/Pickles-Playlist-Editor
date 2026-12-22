@@ -9,26 +9,77 @@ namespace Pickles_Playlist_Editor.Utils
     {
         // One encode: padding and (optionally) normalization share the same filter chain.
         // Tags are dropped: large ones (e.g. Serato DJ data) bloat the Vorbis header and play silent in game.
-        // Artist, album and comment-type tags are read into SongTagCache instead (#20).
-        // The loop tags ImportOgg reads are carried over.
+        // Only a cleaned, byte-capped title, artist and album go back in, through an ffmetadata file; comment-type
+        // tags are read into SongTagCache instead (#20). The loop tags ImportOgg reads are carried over.
         // allowTrimSilence=false: the caller has already trimmed (a blend), so skip the whole-stream areverse pass.
         public static void ConvertToOgg(string sourcePath, string oggName, bool normalize, bool allowTrimSilence = true)
         {
             // Padding goes last, or Trim Silence strips it straight back off.
             string filter = "apad=pad_dur=5";
             if (normalize) filter = BuildNormalizeFilter(sourcePath, allowTrimSilence) + "," + filter;
-            Run($"-i \"{sourcePath}\" -vn -map_metadata -1{LoopTagArgs(sourcePath)} -acodec libvorbis -f ogg -q:a 7 -af \"{filter}\" \"{oggName}\"");
+            filter = StereoCap + "," + filter;
+            var fields = SourceFields(sourcePath);
+            var (input, map, tagFile) = TagInputArgs(fields);
+            try
+            {
+                Run($"-i \"{sourcePath}\"{input} -vn -map_metadata -1{map}{LoopTagArgs(fields)} -acodec libvorbis -f ogg -q:a 7 -af \"{filter}\" \"{oggName}\"");
+            }
+            finally
+            {
+                if (tagFile != null) try { File.Delete(tagFile); } catch { }
+            }
+        }
+
+        // The source's global tags, read once per encode; a failed read only costs the tags.
+        private static IReadOnlyList<KeyValuePair<string, string>> SourceFields(string sourcePath)
+        {
+            try { return ReadFfMetadata(sourcePath); }
+            catch (Exception ex)
+            {
+                Logger.LogWarn("Could not read tags from '{File}': {Error}", Path.GetFileName(sourcePath), ex.Message);
+                return [];
+            }
+        }
+
+        /// <summary>The ffmetadata input and map for the cleaned title/artist/album, or empty when there are none.</summary>
+        internal static (string Input, string Map, string? TempFile) TagInputArgs(IReadOnlyList<KeyValuePair<string, string>> fields)
+        {
+            var embed = SongTagNaming.ForEmbed(Tools.SourceTagReader.FromFields(fields));
+            var pairs = EmbedPairs(embed);
+            if (pairs.Count == 0) return ("", "", null);
+            string tmp = WriteMetaFile(pairs, "pickles-tags-");
+            return ($" -f ffmetadata -i \"{tmp}\"", " -map_metadata 1", tmp);
+        }
+
+        private static List<KeyValuePair<string, string>> EmbedPairs(SongTags embed)
+        {
+            var pairs = new List<KeyValuePair<string, string>>();
+            if (embed.Title.Length > 0) pairs.Add(new("TITLE", embed.Title));
+            if (embed.Artist.Length > 0) pairs.Add(new("ARTIST", embed.Artist));
+            if (embed.Album.Length > 0) pairs.Add(new("ALBUM", embed.Album));
+            return pairs;
+        }
+
+        private static string WriteMetaFile(IEnumerable<KeyValuePair<string, string>> pairs, string prefix)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N") + ".txt");
+            File.WriteAllText(tmp, FfMetadata.Write(pairs), new System.Text.UTF8Encoding(false));
+            return tmp;
         }
 
         // Plain transcode to Vorbis: no padding or normalization, so it plays what the game plays.
         // -y: the destination may already exist.
-        public static void TranscodeToOgg(string sourcePath, string oggName, long? loopStartSamples, long? loopEndSamples, TimeSpan? timeout = null)
+        public static void TranscodeToOgg(string sourcePath, string oggName, long? loopStartSamples, long? loopEndSamples, TimeSpan? timeout = null,
+            bool quietLog = false)
         {
             string loopArgs = "";
             if (loopStartSamples.HasValue) loopArgs += $" -metadata LoopStart={loopStartSamples.Value}";
             if (loopEndSamples.HasValue) loopArgs += $" -metadata LoopEnd={loopEndSamples.Value}";
-            Run($"-y -i \"{sourcePath}\" -vn -map_metadata -1{loopArgs} -acodec libvorbis -f ogg -q:a 7 \"{oggName}\"", timeout ?? TranscodeTimeout);
+            Run($"-y -i \"{sourcePath}\" -vn -map_metadata -1{loopArgs} -acodec libvorbis -f ogg -q:a 7 \"{oggName}\"", timeout ?? TranscodeTimeout, quietLog: quietLog);
         }
+
+        // First stage of every encode that feeds the game file: >2 channels become stereo without clipping; mono stays mono.
+        internal const string StereoCap = "aresample=rematrix_maxval=1,aformat=channel_layouts=mono|stereo";
 
         internal static readonly TimeSpan TranscodeTimeout = TimeSpan.FromMinutes(2);
 
@@ -37,12 +88,12 @@ namespace Pickles_Playlist_Editor.Utils
             length is { } d && d + d > TranscodeTimeout ? d + d : TranscodeTimeout;
 
         // " -metadata LoopStart=N -metadata LoopEnd=N" for whichever the source has, else "".
-        private static string LoopTagArgs(string sourcePath)
+        private static string LoopTagArgs(IReadOnlyList<KeyValuePair<string, string>> fields)
         {
             try
             {
                 string args = "";
-                foreach (var (rawKey, rawValue) in ReadFfMetadata(sourcePath))
+                foreach (var (rawKey, rawValue) in fields)
                 {
                     string key = rawKey.Trim();
                     if (!long.TryParse(rawValue.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long samples))
@@ -56,7 +107,7 @@ namespace Pickles_Playlist_Editor.Utils
             }
             catch (Exception ex)
             {
-                Logger.LogWarn("Could not read loop tags from '{File}': {Error}", sourcePath, ex.Message);
+                Logger.LogWarn("Could not read loop tags: {Error}", ex.Message);
                 return "";
             }
         }
@@ -110,13 +161,24 @@ namespace Pickles_Playlist_Editor.Utils
         public static void NormalizeVolume(string oggName)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
-            Run($"-i \"{oggName}\" -af {BuildNormalizeFilter(oggName)} -acodec libvorbis -q:a 7 \"{tmp}\"");
+            Run($"-i \"{oggName}\" -af \"{StereoCap},{BuildNormalizeFilter(oggName)}\" -acodec libvorbis -q:a 7 \"{tmp}\"");
+            File.Move(tmp, oggName, true);
+        }
+
+        public static void CapToStereo(string oggName)
+        {
+            string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
+            Run($"-y -i \"{oggName}\" -af \"{StereoCap}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
             File.Move(tmp, oggName, true);
         }
 
         /// <summary>Lossless PCM decode (for ADPCM sources a blend reads), bounded by <paramref name="timeout"/>.</summary>
         internal static void DecodeToWav(string src, string dst, TimeSpan timeout) =>
             Run($"-y -i \"{src}\" -vn -c:a pcm_s16le \"{dst}\"", timeout);
+
+        /// <summary>As <see cref="DecodeToWav"/>, capped to stereo (playback of surround songs).</summary>
+        internal static void DecodeToStereoWav(string src, string dst, TimeSpan timeout) =>
+            Run($"-y -i \"{src}\" -vn -af \"{StereoCap}\" -c:a pcm_s16le \"{dst}\"", timeout);
 
         private static string BuildNormalizeFilter(string inputPath, bool allowTrimSilence = true)
         {
@@ -127,7 +189,7 @@ namespace Pickles_Playlist_Editor.Utils
             // Pass 1: measure the input's integrated loudness (LUFS). loudnorm with
             // print_format=json emits the measurements on stderr; we only need input_i.
             string measure = Run(
-                $"-i \"{inputPath}\" -vn -af loudnorm=I=-5:LRA=11:TP=-0.3:print_format=json -f null -");
+                $"-i \"{inputPath}\" -vn -af \"{StereoCap},loudnorm=I=-5:LRA=11:TP=-0.3:print_format=json\" -f null -");
 
             string filter;
             if (TryParseMeasuredLoudness(measure, out double inputI))
@@ -211,11 +273,12 @@ namespace Pickles_Playlist_Editor.Utils
         public static void Equalize(string oggName, string filterChain)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
-            Run($"-y -i \"{oggName}\" -af \"{filterChain}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
+            Run($"-y -i \"{oggName}\" -af \"{StereoCap},{filterChain}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
             File.Move(tmp, oggName,true);
         }
 
-        private static string Run(string arguments, TimeSpan? timeout = null, bool lowPriority = false)
+        // quietLog: a failure logs only the exit code, not the args or output (they hold temp paths).
+        private static string Run(string arguments, TimeSpan? timeout = null, bool lowPriority = false, bool quietLog = false)
         {
             using var process = new Process();
             process.StartInfo.FileName = "ffmpeg.exe";
@@ -257,7 +320,8 @@ namespace Pickles_Playlist_Editor.Utils
                 // flags, every bundled library — so throwing the whole thing pushed the one line
                 // that explains the failure off the bottom of the dialog. A user reporting "the
                 // equalizer is broken" would send back a screenshot of the build configuration.
-                Logger.LogError("ffmpeg exited {Code} for: ffmpeg {Args}\n{Output}",
+                if (quietLog) Logger.LogError("ffmpeg exited {Code}", process.ExitCode);
+                else Logger.LogError("ffmpeg exited {Code} for: ffmpeg {Args}\n{Output}",
                     process.ExitCode, arguments, message);
                 throw new InvalidOperationException(Summarize(message));
             }

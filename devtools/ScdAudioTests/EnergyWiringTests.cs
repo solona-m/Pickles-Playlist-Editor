@@ -174,7 +174,9 @@ public sealed class EnergyWiringTests
         Assert.True(running < none && none < off && off < confirm && confirm < start);
         Assert.Contains("if (confirm != ContentDialogResult.Primary) return;", click);
         string menu = Src("ui/MainWindow.ContextMenu.cs");
-        Assert.Equal(2, Regex.Matches(menu, @"rerank\.Click \+= RerankEnergyMenuItem_Click;").Count);
+        Assert.Equal(2, Regex.Matches(menu, @"updateMetadata\.Click \+= UpdateMetadataMenuItem_Click;").Count);
+        Assert.Contains("if (Settings.ShowEnergyInName && _statsGate.TryBegin(StatsPassKind.Manual, out var rerank))",
+            Src("ui/MainWindow.UpdateMetadata.cs"));
         string run = Method(Src("ui/MainWindow.Stats.cs"), "private async Task RunStatsPassAsync");
         Assert.Contains("var mode = rerankEnergy ? StatsRenameMode.RerankEnergy", run);
         Assert.Contains("if (!rerankEnergy && Settings.AiScoreEnabled) await RunAiScorePhaseAsync(targets);", run);

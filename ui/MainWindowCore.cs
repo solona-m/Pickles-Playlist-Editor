@@ -21,6 +21,7 @@ namespace Pickles_Playlist_Editor
         private bool _updateCheckInFlight;
         private readonly Dictionary<string, bool> _playlistExpandedStates = new();
         private readonly SearchExpansionMemory _searchExpansion = new();
+        private readonly AutoExpandTracker _autoExpand = new();
         private Storyboard? _spinnerStoryboard;
 
         private void PlaylistTreeView_Expanding(Microsoft.UI.Xaml.Controls.TreeView _, Microsoft.UI.Xaml.Controls.TreeViewExpandingEventArgs e)
@@ -33,6 +34,7 @@ namespace Pickles_Playlist_Editor
         {
             if (_dragInProgress || e.Item is not PlaylistNodeContent node || node.Level != 1) return;
             _playlistExpandedStates[node.Name] = false;
+            _autoExpand.Release(node.Name);
             DeselectHiddenChildren(node);
         }
 
@@ -139,8 +141,11 @@ namespace Pickles_Playlist_Editor
                     // Update display text with duration
                     playlistContent.DisplayText = playlist.Name + GetTimeString(playlistTime);
 
-                    if (matchFound)
+                    if (matchFound && _filterExpandsMatches)
+                    {
+                        if (!wasExpanded && !forced) _autoExpand.Opened(playlistContent.Name);
                         playlistContent.IsExpanded = true;
+                    }
 
                     if (forced)
                         playlistContent.IsExpanded = true;
@@ -365,6 +370,7 @@ namespace Pickles_Playlist_Editor
         public void AddCreatedPlaylist(string playlistName, bool existed)
         {
             if (!existed) _searchExpansion.Forget(playlistName);
+            _autoExpand.Release(playlistName);
             if (IsFilterActive) { LoadPlaylistsAndExpand(playlistName); return; }
             // Refresh the model so the new playlist and its imported songs are present.
             Playlists = Playlist.GetAll();

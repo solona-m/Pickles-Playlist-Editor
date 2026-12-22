@@ -41,6 +41,9 @@ namespace Pickles_Playlist_Editor.Utils
         public IReadOnlyList<string> Effects { get; init; } = Array.Empty<string>();
         public int Tracks { get; init; }
 
+        /// <summary>Source effect files copied into the dance folder; exactly the non-.pap entries of <see cref="Files"/>.</summary>
+        public EffectCarryPlan Carry { get; init; } = EffectCarryPlan.None;
+
         public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
         public bool CanApply => Errors.Count == 0;
@@ -81,7 +84,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public static AddDancePlan PlanAdd(DanceGroupRef group, IReadOnlyList<DanceEntry> existing,
             DanceSource source, IReadOnlyList<string> races, string danceName, bool includeStart,
-            TmbTrackBundle bundle, ISet<string> djStrings)
+            TmbTrackBundle bundle, ISet<string> djStrings, EffectCarryCache? carryCache = null)
         {
             var errors = new List<string>();
             var warnings = new List<string>();
@@ -100,6 +103,7 @@ namespace Pickles_Playlist_Editor.Utils
 
             string slug = DanceMod.FolderSlug(danceName);
             string root = DanceMod.DanceFolderRoot(existing);
+            string danceFolder = root.Length == 0 ? slug : root + "\\" + slug;
             var (anim, directory, slot) = DanceMod.PathTemplate(existing);
 
             if (Directory.Exists(Path.Combine(group.ModRoot, root, slug)))
@@ -135,7 +139,7 @@ namespace Pickles_Playlist_Editor.Utils
             // What the mod itself provides, read before the animations are inspected: an async-VFX
             // clip naming a file that is not in here has to be dropped rather than carried, so the
             // inspection needs the answer.
-            var supplied = DanceRepair.SuppliedPaths(group.ModRoot);
+            var supplied = DanceRepair.SuppliedPaths(group.ModRoot, group.Name);
             var droppedEffects = new List<string>();
 
             // Null means the manifest could not be read, and every check below then silently passes:
@@ -146,6 +150,36 @@ namespace Pickles_Playlist_Editor.Utils
                 warnings.Add("This mod's file list could not be read, so the effect files this dance " +
                     "needs could not be checked. It will be installed exactly as it is.");
 
+            // The dance's own effect files come from its source mod. Discovery reads files, so it is
+            // cached across keystrokes; only the folder prefix depends on the name.
+            var carry = EffectCarryPlan.None;
+            if (supplied != null)
+            {
+                var djPaths = new HashSet<string>(bundle.EffectPaths.Concat(djStrings), StringComparer.OrdinalIgnoreCase);
+                var sourcePaps = writes.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                EffectDiscovery Discover()
+                {
+                    var found = DanceEffectCarry.Discover(source, sourcePaps, group.ModRoot, djPaths, group.Name);
+                    // Mostly game textures outside the known stock roots: one line, not one per path.
+                    if (found.UnshippedDependencies.Count > 0)
+                        Logger.LogInfo("{Count} effect dependencies of a dance in {Mod} are not in that mod (game files or missing), e.g. {Path}",
+                            found.UnshippedDependencies.Count, source.ModRoot, found.UnshippedDependencies[0]);
+                    return found;
+                }
+                var discovery = carryCache?.GetOrAdd(DanceEffectCarry.CacheKey(source.ModRoot, sourcePaps,
+                    group.Name, group.ModRoot, djPaths, source.OptionFiles), Discover) ?? Discover();
+                carry = DanceEffectCarry.Place(discovery, group.ModRoot, danceFolder);
+
+                // A .pap mapping always wins; whatever loses is dropped from the carry too.
+                var losers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var file in carry.Files)
+                    if (!files.TryAdd(file.GamePath, file.TargetRelative)) losers.Add(file.GamePath);
+                carry = carry.Without(losers);
+                warnings.AddRange(carry.Warnings);
+            }
+            var effective = DanceEffectCarry.WithCarried(supplied, carry);
+            var skipped = new HashSet<string>(carry.SkippedRoots, StringComparer.OrdinalIgnoreCase);
+
             // Inspect each distinct animation once rather than once per body pointing at it.
             foreach (var (disk, sourceFile) in writes.Where(w => w.Key.EndsWith("_loop.pap",
                          StringComparison.OrdinalIgnoreCase)))
@@ -153,14 +187,15 @@ namespace Pickles_Playlist_Editor.Utils
                 try
                 {
                     var papPlan = DancePap.Inspect(File.ReadAllBytes(sourceFile), bundle, djStrings,
-                        PapFile.DanceAnimationName, supplied);
+                        PapFile.DanceAnimationName, effective);
                     if (oldName.Length == 0) oldName = papPlan.OldAnimationName;
                     foreach (string path in papPlan.SoundPathsToBlank)
                         if (!removedSounds.Contains(path)) removedSounds.Add(path);
                     foreach (string path in papPlan.EffectsUsed)
                         if (!ownEffects.Contains(path)) ownEffects.Add(path);
                     foreach (string dropped in papPlan.AsyncEffectsDropped)
-                        if (!droppedEffects.Contains(dropped)) droppedEffects.Add(dropped);
+                        if (!droppedEffects.Contains(dropped) && !skipped.Contains(DanceEffectCarry.Normalize(dropped)))
+                            droppedEffects.Add(dropped);
                     errors.AddRange(papPlan.Errors);
                     warnings.AddRange(papPlan.Warnings);
                 }
@@ -172,32 +207,26 @@ namespace Pickles_Playlist_Editor.Utils
 
             // Not fatal, but the dance will animate and do nothing else if the effects it fires are
             // not supplied by this mod — which is exactly the failure that is hardest to diagnose.
-            var missing = supplied == null
+            var missing = effective == null
                 ? new List<string>()
-                : bundle.EffectPaths.Where(e => !supplied.Contains(e)).ToList();
+                : bundle.EffectPaths.Where(e => !effective.Contains(e)).ToList();
             if (missing.Count > 0)
                 warnings.Add($"{missing.Count} of the {bundle.EffectPaths.Count} effects this dance " +
                     $"will trigger are not provided by this mod (for example {missing[0]}).");
 
-            // The dance's OWN effects, which are a different problem with the same symptom. The DJ
-            // block is copied from this mod and its files are usually right here; a downloaded dance
-            // brings its effect paths with it and nothing brings the .avfx, because only the .pap is
-            // installed. Saying so is the whole remedy available — the user has to copy those files
-            // across themselves — and it is exactly what nobody was told when a dance shipped
-            // pointing at two .avfx that existed nowhere in the pack.
-            // Minus the ones being removed. Listing a dropped clip here as well would tell the user
-            // to go and find a file AND that the entry using it is gone — two warnings about the
-            // same path, one of which is no longer true.
-            var unsupplied = supplied == null
+            // The dance's own effects that neither mod ships. Dropped and skipped clips have their own warnings.
+            var unsupplied = effective == null
                 ? new List<string>()
-                : ownEffects.Where(e => !supplied.Contains(e) && !droppedEffects.Contains(e)).ToList();
+                : ownEffects.Where(e => !effective.Contains(e) && !droppedEffects.Contains(e)
+                    && !skipped.Contains(DanceEffectCarry.Normalize(e)) && !DanceRepair.IsStockPath(e)).ToList();
             if (unsupplied.Count > 0)
                 warnings.Add($"This dance fires {unsupplied.Count} effect" +
-                    (unsupplied.Count == 1 ? "" : "s") + " of its own that this mod does not provide " +
-                    $"(for example {unsupplied[0]}). Copy them across from the source mod, or the " +
-                    "dance will play without them.");
+                    (unsupplied.Count == 1 ? "" : "s") + " of its own that neither this mod nor the source " +
+                    $"mod ships (for example {unsupplied[0]}), so the dance plays without " +
+                    (unsupplied.Count == 1 ? "it." : "them."));
 
-            errors.AddRange(PathsOutsideMod(group.ModRoot, root.Length == 0 ? slug : root + "\\" + slug, writes.Keys));
+            errors.AddRange(PathsOutsideMod(group.ModRoot, danceFolder,
+                writes.Keys.Concat(carry.Files.Select(f => f.TargetRelative))));
 
             // Said separately and more firmly, because this is not "you may want to fix this later".
             // The clip is being removed, and the alternative to removing it is that everyone who sees
@@ -205,9 +234,9 @@ namespace Pickles_Playlist_Editor.Utils
             if (droppedEffects.Count > 0)
                 warnings.Add($"{droppedEffects.Count} async VFX clip" +
                     (droppedEffects.Count == 1 ? " was" : "s were") + " removed from this dance " +
-                    "because the effect file is not in this mod, and that combination crashes anyone " +
-                    "watching you rather than simply not showing. Add the .avfx to this mod and " +
-                    $"re-add the dance to keep them. Removed: {string.Join("; ", droppedEffects)}.");
+                    "because neither this mod nor the source mod ships the effect file, and that " +
+                    "combination crashes anyone watching you rather than simply not showing. " +
+                    $"Removed: {string.Join("; ", droppedEffects)}.");
 
             return new AddDancePlan
             {
@@ -216,7 +245,7 @@ namespace Pickles_Playlist_Editor.Utils
                 DanceName = danceName,
                 FolderSlug = slug,
                 IncludeStart = includeStart,
-                DanceFolder = root.Length == 0 ? slug : root + "\\" + slug,
+                DanceFolder = danceFolder,
                 Files = files,
                 Writes = writes,
                 Bytes = bytes,
@@ -224,6 +253,7 @@ namespace Pickles_Playlist_Editor.Utils
                 SoundPathsRemoved = removedSounds,
                 Effects = bundle.EffectPaths,
                 Tracks = bundle.TrackCount,
+                Carry = carry,
                 Errors = errors,
                 Warnings = warnings,
             };
@@ -270,7 +300,9 @@ namespace Pickles_Playlist_Editor.Utils
             string? danceFolder = ModPath.ResolveInside(modRoot, plan.DanceFolder);
             var targets = plan.Writes.Keys.ToDictionary(k => k, k => ModPath.ResolveInside(modRoot, k),
                 StringComparer.OrdinalIgnoreCase);
-            if (danceFolder == null || targets.Values.Any(t => t == null))
+            bool carriedInside = danceFolder != null && plan.Carry.Files.All(f =>
+                ModPath.IsStrictlyInside(danceFolder, ModPath.ResolveInside(modRoot, f.TargetRelative)));
+            if (danceFolder == null || targets.Values.Any(t => t == null) || !carriedInside)
                 return new DanceWriteResult { Error = PathsOutsideMod(modRoot, plan.DanceFolder, plan.Writes.Keys).FirstOrDefault()
                     ?? "This mod's dances are stored outside its folder, so a new dance can't be added safely." };
             string backup = BackupFolder(group.ModName);
@@ -293,7 +325,8 @@ namespace Pickles_Playlist_Editor.Utils
                         // animation name the mod's option expects.
                         ? Rename(File.ReadAllBytes(sourceFile), PapFile.StartAnimationName)
                         : DancePap.Prepare(File.ReadAllBytes(sourceFile), bundle, djStrings,
-                            PapFile.DanceAnimationName, DanceRepair.SuppliedPaths(modRoot));
+                            PapFile.DanceAnimationName,
+                            DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot, group.Name), plan.Carry));
 
                     string target = targets[relative]!;
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -302,6 +335,8 @@ namespace Pickles_Playlist_Editor.Utils
                     File.WriteAllBytes(
                         Path.Combine(backup, $"{produced++:D2}." + Path.GetFileName(target)), prepared);
                 }
+
+                produced = CopyCarriedEffects(plan.Carry, modRoot, danceFolder, backup, produced);
 
                 // No AssertModRootUnchanged here, deliberately. That guard exists because the playlist
                 // library derives its target from a mutable setting and can therefore finish against a
@@ -330,10 +365,51 @@ namespace Pickles_Playlist_Editor.Utils
 
             // Logged on success too, not only on failure: "it said it worked and nothing appeared"
             // is otherwise indistinguishable from "the click did nothing at all".
-            Logger.LogInfo("Added dance '{Dance}' to {Mod}/{Group} ({Files} files). Backup: {Backup}",
-                plan.DanceName, group.ModName, group.Name, plan.Writes.Count, backup);
+            Logger.LogInfo("Added dance '{Dance}' to {Mod}/{Group} ({Files} files, {Effects} effect files). Backup: {Backup}",
+                plan.DanceName, group.ModName, group.Name, plan.Writes.Count, plan.Carry.Files.Count, backup);
 
             return new DanceWriteResult { Succeeded = true, BackupFolder = backup, Warnings = warnings };
+        }
+
+        /// <summary>
+        /// Copies the carried effect files into the dance folder, and a copy of each into the backup.
+        /// Throws on anything unsafe, so the caller's rollback removes the folder.
+        /// </summary>
+        internal static int CopyCarriedEffects(EffectCarryPlan carry, string modRoot, string danceFolderFull,
+            string backupFolder, int backupIndex)
+        {
+            if (carry.Files.Count == 0) return backupIndex;
+            string sourceRoot = carry.SourceModRoot.Length == 0 ? string.Empty : Path.GetFullPath(carry.SourceModRoot);
+
+            foreach (var file in carry.Files)
+            {
+                string source = Path.GetFullPath(file.SourceFull);
+                if (!ModPath.IsStrictlyInside(sourceRoot, source))
+                    throw new InvalidOperationException($"'{file.GamePath}' comes from outside its source mod, so it was not copied.");
+                string? target = ModPath.ResolveInside(modRoot, file.TargetRelative);
+                if (target == null || !ModPath.IsStrictlyInside(danceFolderFull, target))
+                    throw new InvalidOperationException($"'{file.GamePath}' would be written outside the dance folder.");
+                if (File.Exists(target))
+                    throw new InvalidOperationException($"'{file.TargetRelative}' already exists in this mod.");
+
+                byte[] bytes;
+                // Re-checked here: the preview may be older than the file.
+                if (file.GamePath.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (new FileInfo(source).Length > DanceEffectCarry.MaxAvfxBytes)
+                        throw new InvalidOperationException(
+                            $"'{file.GamePath}' is now larger than {DanceEffectCarry.MaxAvfxBytes / (1024 * 1024)} MB; add the dance again.");
+                    bytes = DanceEffectCarry.CarriedAvfxBytes(File.ReadAllBytes(source), out _)
+                        ?? throw new InvalidOperationException($"'{file.GamePath}' now plays its own sound; add the dance again.");
+                }
+                else bytes = File.ReadAllBytes(source);
+
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                PenumbraMeta.AtomicWrite(target, bytes);
+                Directory.CreateDirectory(backupFolder);
+                File.WriteAllBytes(Path.Combine(backupFolder, $"{backupIndex++:D2}." + Path.GetFileName(target)), bytes);
+            }
+            return backupIndex;
         }
 
         private static byte[] Rename(byte[] pap, string animationName)

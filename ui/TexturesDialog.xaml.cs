@@ -58,6 +58,12 @@ namespace Pickles_Playlist_Editor
 
             public bool HasPending => Picked != null;
 
+            /// <summary>V6 laptop only: this app has the animated feed over the laptop switched off.</summary>
+            public bool FeedOff { get; set; }
+
+            /// <summary>V6 laptop and big screen: this app's animation is on at least one effect.</summary>
+            public bool Animated { get; set; }
+
             // Table and laptop cards, set only by RescanTableAsync: the last scan of the effect they share.
             public DjTableAnimationSite? Site { get; set; }
             public AnimationStatus? Animation { get; set; }
@@ -70,6 +76,10 @@ namespace Pickles_Playlist_Editor
         private readonly Dictionary<string, Card> _cards = new(StringComparer.OrdinalIgnoreCase);
         private List<DjTextureModCandidate> _candidates = new();
         private string _modFolder = string.Empty;
+
+        // All of a V6 animation's frames together, before they are fitted to the atlas cells.
+        private const long V6FramePixelBudget = 16_777_216;
+        private BoothStatus? _booth;
 
         /// <summary>True while a composite or a write is in flight, so a second click cannot start one.</summary>
         private bool _busy;
@@ -116,6 +126,24 @@ namespace Pickles_Playlist_Editor
                 Fit = LidFit,
                 Choose = LidChoose,
                 Restore = LidRestore,
+            };
+            _cards["screen"] = new Card
+            {
+                Key = "screen",
+                Preview = ScreenPreview,
+                State = ScreenState,
+                Fit = ScreenFit,
+                Choose = ScreenChoose,
+                Restore = ScreenRestore,
+            };
+            _cards["v6laptop"] = new Card
+            {
+                Key = "v6laptop",
+                Preview = V6LaptopPreview,
+                State = V6LaptopState,
+                Fit = V6LaptopFit,
+                Choose = V6LaptopChoose,
+                Restore = V6LaptopRestore,
             };
 
             PrimaryButtonText = AppStrings.Textures_Apply;
@@ -177,14 +205,20 @@ namespace Pickles_Playlist_Editor
                 List<DjTextureTarget> targets;
                 List<DjTextureProblem> problems;
                 string displayName;
+                BoothStatus? booth;
                 try
                 {
-                    (targets, problems, displayName) = await Task.Run(() =>
+                    (targets, problems, displayName, booth) = await Task.Run(() =>
                     {
                         // Pointing somewhere new: any cached baseline belongs to the old mod.
                         DjTextures.Forget();
                         var found = DjTextures.Locate(root, folder, out var reasons);
-                        return (found, reasons, PenumbraOptions.DisplayName(root));
+                        var v6Laptop = found.FirstOrDefault(t => t.Surface.Key == "v6laptop");
+                        var v6 = v6Laptop ?? found.FirstOrDefault(t => t.Surface.V6);
+                        var booth = v6 != null ? DjBoothEffects.Status(v6) : null;
+                        if (v6Laptop == null && DjLaptopFeed.HasState(folder))
+                            Logger.LogWarn("{Mod} has the laptop feed switched off but no V6 laptop to restore it from.", folder);
+                        return (found, reasons, PenumbraOptions.DisplayName(root), booth);
                     });
                 }
                 catch (Exception ex)
@@ -206,6 +240,11 @@ namespace Pickles_Playlist_Editor
                     return;
                 }
 
+                ScreenSquashHint.Visibility = Visibility.Collapsed;
+                ScreenSquashHint.Text = string.Empty;
+                ScreenOptionNote.Visibility = Visibility.Collapsed;
+                ScreenOptionNote.Text = string.Empty;
+
                 _modFolder = folder;
                 DjModMemory.PicturesLoaded(Settings.DjMods, folder, picked, targets.Count);
                 ModText.Text = displayName;
@@ -224,10 +263,23 @@ namespace Pickles_Playlist_Editor
                     card.Picked = null;
                     card.PickedName = string.Empty;
                     card.PickedAnimation = null;
+                    card.FeedOff = false;
+                    card.Animated = false;
                 }
+                _booth = booth;
+                ApplyBooth(booth);
+                V6Section.Visibility = DjTextureScan.ShowsV6Booth(targets, problems) ? Visibility.Visible : Visibility.Collapsed;
+                // The big screen only shows while the option that maps it is on, and the app cannot switch it.
+                if (_cards["screen"].Target?.RequiredOption is { } required)
+                {
+                    ScreenOptionNote.Text = AppStrings.TexturesOptionNeeded(required.Group, required.Option);
+                    ScreenOptionNote.Visibility = Visibility.Visible;
+                }
+                // The other cards first: the table and laptop wait on a scan of every effect file.
+                foreach (var card in _cards.Values.Where(c => c.Key is not ("table" or "laptop"))) await RefreshCardAsync(card);
                 // The laptop is animated through the table's effect files, so both scan together.
                 await RescanTableAsync(_cards["table"]);
-                foreach (var card in _cards.Values) await RefreshCardAsync(card);
+                foreach (var card in _cards.Values.Where(c => c.Key is "table" or "laptop")) await RefreshCardAsync(card);
             }
             finally
             {
@@ -251,6 +303,8 @@ namespace Pickles_Playlist_Editor
                 card.Picked = null;
                 card.PickedName = string.Empty;
                 card.PickedAnimation = null;
+                card.FeedOff = false;
+                card.Animated = false;
                 card.Player?.Stop();
             }
             UpdateApplyButton();
@@ -375,9 +429,11 @@ namespace Pickles_Playlist_Editor
             try
             {
                 bool table = card.Key == "table", laptop = card.Key == "laptop";
-                bool animate = (table || laptop) && card.View?.AnimationAllowed == true;
+                bool v6 = card.Target?.Surface.V6 == true;
+                bool animate = (table || laptop) && card.View?.AnimationAllowed == true || v6;
                 int capacity = card.Site is not { } site ? 0 : laptop ? site.LaptopCapacity : site.Capacity;
-                int maxFrames = capacity > 0 ? capacity : FramePlan.MaxFrames;
+                int maxFrames = v6 ? V6Shape(card).MaxFrames : capacity > 0 ? capacity : FramePlan.MaxFrames;
+                long budget = v6 ? V6FramePixelBudget : long.MaxValue;
 
                 // Decoding a long GIF composites every frame, so it stays off the UI thread.
                 LoadedPicture? loaded;
@@ -385,7 +441,7 @@ namespace Pickles_Playlist_Editor
                 StatusText.Text = AppStrings.Textures_Composing;
                 try
                 {
-                    loaded = await Task.Run(() => PictureLoader.LoadAsync(path, animate, maxFrames, null));
+                    loaded = await Task.Run(() => PictureLoader.LoadAsync(path, animate, maxFrames, null, budget));
                 }
                 finally
                 {
@@ -413,6 +469,7 @@ namespace Pickles_Playlist_Editor
                     PictureNote.TableOnly => AppStrings.TexturesAnimationTableOnly,
                     _ => null,
                 };
+                UpdateSquashHint(card);
                 await RefreshPreviewAsync(card);
                 UpdateApplyButton();
             }
@@ -428,6 +485,7 @@ namespace Pickles_Playlist_Editor
             if (!_ready || sender is not FrameworkElement { Tag: string key }) return;
             if (!_cards.TryGetValue(key, out var card) || !card.HasPending) return;
 
+            UpdateSquashHint(card);
             await RefreshPreviewAsync(card);
         }
 
@@ -444,6 +502,11 @@ namespace Pickles_Playlist_Editor
         private async Task RefreshPreviewAsync(Card card)
         {
             if (card.Target is not { } target || card.Picked is not { } picture) return;
+            if (target.Surface.V6 && card.PickedAnimation is { Frames: { } v6Frames, Timeline: { } v6Timeline } v6Animation)
+            {
+                await RefreshV6AnimationPreviewAsync(card, target, v6Animation, v6Frames, v6Timeline);
+                return;
+            }
             if (card.PickedAnimation is { Frames: { } frames, Timeline: { } timeline } animation && card.Site is { } site)
             {
                 await RefreshAnimationPreviewAsync(card, target, site, animation, frames, timeline);
@@ -486,8 +549,7 @@ namespace Pickles_Playlist_Editor
             // SetBusy ran above with Picked already set, so Restore has picked up its second
             // job: with a picture pending but unwritten, that button cancels the choice rather
             // than undoing anything on disk.
-            var effect = ImageOps.DescribeFit(picture.Width, picture.Height,
-                target.Surface.UprightWidth, target.Surface.UprightHeight, fit);
+            var effect = target.Surface.DescribeFit(picture.Width, picture.Height, fit);
             card.State.Text = AppStrings.TexturesPending(card.PickedName)
                 + "\n" + AppStrings.TexturesFitEffect(effect)
                 + (card.PickedNote is { } note ? "\n" + note : string.Empty);
@@ -538,11 +600,70 @@ namespace Pickles_Playlist_Editor
             }
 
             StatusText.Text = string.Empty;
-            var effect = ImageOps.DescribeFit(frames[0].Width, frames[0].Height,
-                target.Surface.UprightWidth, target.Surface.UprightHeight, fit);
+            var effect = target.Surface.DescribeFit(frames[0].Width, frames[0].Height, fit);
             string text = AppStrings.TexturesAnimationPending(card.PickedName, summary.Frames, summary.Seconds,
                     (summary.AddedBytes + 524288) / 1048576)
                 + (summary.CapNote ? "\n" + AppStrings.TexturesAnimationCapped(frames.Count, animation.SourceFrameCount) : string.Empty)
+                + (animation.Trimmed ? "\n" + AppStrings.TexturesAnimationTrimmed(PictureLoader.MaxClipSeconds) : string.Empty)
+                + "\n" + AppStrings.TexturesFitEffect(effect);
+            PlayCard(card, previews, timeline, text);
+        }
+
+        private static AtlasShape V6Shape(Card card) => card.Key == "screen" ? AtlasGrids.Screen : AtlasGrids.Laptop;
+
+        /// <summary>Plays a V6 animation as the game will draw it: every cell read back from the real atlas.</summary>
+        private async Task RefreshV6AnimationPreviewAsync(Card card, DjTextureTarget target, LoadedPicture animation,
+            IReadOnlyList<BgraImage> frames, FrameTimeline timeline)
+        {
+            var fit = SelectedFit(card);
+            var shape = V6Shape(card);
+            SetBusy(true);
+            StatusText.Text = AppStrings.Textures_Composing;
+
+            List<BgraImage>? previews;
+            long bytes;
+            string why;
+            try
+            {
+                (previews, bytes, why) = await Task.Run<(List<BgraImage>?, long, string)>(() =>
+                {
+                    try
+                    {
+                        var grid = AtlasGrids.For(shape, frames.Count);
+                        if (grid == null) return (null, 0, $"{frames.Count} frames do not fit the atlas.");
+                        var cells = TexAtlas.FitCells(frames, grid, fit);
+                        byte[]? atlas = TexAtlas.Build(File.ReadAllBytes(target.FullPath), grid, cells, out string error);
+                        if (atlas == null) return (null, 0, error);
+                        var shown = new List<BgraImage>();
+                        for (int k = 0; k < cells.Count; k++)
+                            shown.Add(TexAtlas.ReadCell(atlas, grid, k, out error) ?? throw new InvalidDataException(error));
+                        return (shown, atlas.Length, string.Empty);
+                    }
+                    catch (Exception ex)
+                    {
+                        return (null, 0, ex.Message);
+                    }
+                });
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+
+            if (previews == null)
+            {
+                Logger.LogInfo("V6 {Card} frames: first frame as a still ({Reason}).", card.Key, why);
+                card.PickedAnimation = null;
+                card.PickedNote = card.Key == "screen" ? AppStrings.TexturesAnimationScreenStill : AppStrings.TexturesAnimationLaptopStill;
+                await RefreshPreviewAsync(card);
+                return;
+            }
+
+            StatusText.Text = string.Empty;
+            var effect = target.Surface.DescribeFit(frames[0].Width, frames[0].Height, fit);
+            string text = AppStrings.TexturesAnimationPending(card.PickedName, frames.Count,
+                    timeline.LoopTicks / (double)FramePlan.TicksPerSecond, (bytes + 524288) / 1048576)
+                + (animation.Thinned ? "\n" + AppStrings.TexturesAnimationCapped(frames.Count, animation.SourceFrameCount) : string.Empty)
                 + (animation.Trimmed ? "\n" + AppStrings.TexturesAnimationTrimmed(PictureLoader.MaxClipSeconds) : string.Empty)
                 + "\n" + AppStrings.TexturesFitEffect(effect);
             PlayCard(card, previews, timeline, text);
@@ -563,6 +684,7 @@ namespace Pickles_Playlist_Editor
 
             SetBusy(true);
             StatusText.Text = AppStrings.Textures_Applying;
+            bool boothRead = false;
 
             try
             {
@@ -617,8 +739,90 @@ namespace Pickles_Playlist_Editor
 
                 written++;
                 results[card] = image;
+                var animation = card.PickedAnimation;
                 card.Picked = null;
                 card.PickedName = string.Empty;
+                card.PickedAnimation = null;
+
+                // The V6 stages and booths draw an animated feed over this laptop screen.
+                if (card.Key == "v6laptop")
+                {
+                    // The picture is already written: an effect problem is a note, not a failed apply.
+                    try
+                    {
+                        bool hide = true;
+                        if (animation is { Frames: { } frames, Timeline: { } timeline })
+                        {
+                            var booth = await Task.Run(() => DjBoothEffects.SetLaptop(target, LaptopLayerMode.Animated,
+                                TexAtlas.FitCells(frames, AtlasGrids.For(AtlasGrids.Laptop, frames.Count)!, fit), timeline));
+                            notes.AddRange(booth.Failures.Select(f => AppStrings.TexturesV6EffectFailed(f.File, f.Error)));
+                            if (booth.Refusal != null)
+                            {
+                                Logger.LogInfo("V6 laptop animation refused: {Reason}", booth.Refusal);
+                                notes.Add(AppStrings.TexturesAnimationLaptopStill);
+                            }
+                            else hide = false;
+                            if (booth.Written > 0) await RescanTableAsync(_cards["table"]);
+                        }
+                        if (hide)
+                        {
+                            var feed = await Task.Run(() => DjLaptopFeed.Hide(target));
+                            notes.AddRange(feed.Failures.Select(f => AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
+                            if (feed.Hidden > 0) notes.Add(AppStrings.TexturesLaptopFeedOff);
+                            // The table's effect files were just hashed by its scan; read them again.
+                            if (feed.Written > 0) await RescanTableAsync(_cards["table"]);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarn("Switching off the laptop feed failed: {Error}", ex.Message);
+                        notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));
+                    }
+                }
+
+                if (card.Key == "screen")
+                {
+                    try
+                    {
+                        BoothResult booth;
+                        if (animation is { Frames: { } frames, Timeline: { } timeline })
+                        {
+                            booth = await Task.Run(() => DjBoothEffects.SetScreen(target,
+                                TexAtlas.FitCells(frames, AtlasGrids.For(AtlasGrids.Screen, frames.Count)!, fit), timeline));
+                            if (booth.Refusal != null)
+                            {
+                                Logger.LogInfo("V6 screen animation refused: {Reason}", booth.Refusal);
+                                var removed = await Task.Run(() => DjBoothEffects.SetScreen(target, null, null));
+                                notes.AddRange(removed.Failures.Select(f => AppStrings.TexturesV6EffectFailed(f.File, f.Error)));
+                                if (removed.Written > 0) booth = booth with { Written = booth.Written + removed.Written };
+                                notes.Add(AppStrings.TexturesAnimationScreenStill);
+                            }
+                        }
+                        else booth = await Task.Run(() => DjBoothEffects.SetScreen(target, null, null));
+                        notes.AddRange(booth.Failures.Select(f => AppStrings.TexturesV6EffectFailed(f.File, f.Error)));
+                        if (booth.Written > 0) await RescanTableAsync(_cards["table"]);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogWarn("Updating the V6 screen animation failed: {Error}", ex.Message);
+                        notes.Add(AppStrings.TexturesV6EffectFailed(target.Relative, ex.Message));
+                        // An old animation would otherwise keep covering the still just written.
+                        try
+                        {
+                            var removed = await Task.Run(() => DjBoothEffects.SetScreen(target, null, null));
+                            notes.AddRange(removed.Failures.Select(f => AppStrings.TexturesV6EffectFailed(f.File, f.Error)));
+                            if (removed.Written > 0) await RescanTableAsync(_cards["table"]);
+                        }
+                        catch (Exception again) { Logger.LogWarn("Removing the V6 screen animation failed: {Error}", again.Message); }
+                    }
+                }
+            }
+
+            if (pending.Any(c => c.Target?.Surface.V6 == true))
+            {
+                await ReadBoothAsync();
+                boothRead = true;
+                if (await Task.Run(() => DjBoothEffects.ProbeInstalledBeside(Settings.PenumbraLocation))) notes.Add(AppStrings.TexturesV6ProbeInstalled);
             }
 
             if (written > 0) await Task.Run(() => DjTextures.Reload(_modFolder));
@@ -638,13 +842,15 @@ namespace Pickles_Playlist_Editor
             SetBusy(false);
 
             if (failures.Count > 0)
-                MessageBox(OwnerWindow(), string.Join("\n\n", failures.Concat(notes)),
+                MessageBox(OwnerWindow(), string.Join("\n\n", failures.Concat(notes).Distinct()),
                     AppStrings.Dlg_Textures_Title, 0x00000010); // MB_ICONERROR
             else
-                StatusText.Text = string.Join("\n", notes.Prepend(AppStrings.TexturesApplied(written)));
+                StatusText.Text = string.Join("\n", notes.Distinct().Prepend(AppStrings.TexturesApplied(written)));
             }
             finally
             {
+                // Backstop for a throw partway: the cards' Restore follows what is on disk.
+                if (!boothRead && pending.Any(c => c.Target?.Surface.V6 == true)) await ReadBoothAsync();
                 SetBusy(false);
             }
         }
@@ -713,6 +919,7 @@ namespace Pickles_Playlist_Editor
                 card.Picked = null;
                 card.PickedName = string.Empty;
                 card.PickedAnimation = null;
+                if (card.Key == "screen") ShowSquashHint(false);
                 await RefreshCardAsync(card);
                 UpdateApplyButton();
                 return;
@@ -744,6 +951,7 @@ namespace Pickles_Playlist_Editor
 
             bool table = card.Key == "table";
             var surface = card.Key == "laptop" ? AnimatedSurface.Laptop : AnimatedSurface.Table;
+            bool laptopWasAnimated = _cards["v6laptop"].Animated;
             try
             {
                 // After a failed scan there is no site to act on: scan again, and write nothing if that fails too.
@@ -759,11 +967,12 @@ namespace Pickles_Playlist_Editor
                 }
 
                 var site = card.Key is "table" or "laptop" ? card.Site : null;
-                var (ok, error, warnings) = await Task.Run(() =>
+                var (ok, error, warnings, feedWritten) = await Task.Run(() =>
                 {
                     var notes = new List<string>();
                     string message = string.Empty;
                     bool restored = true;
+                    int feedFiles = 0;
                     if (site != null && DjTableAnimationCore.HasLayer(site, surface))
                     {
                         restored = DjTableAnimation.Restore(site, surface, out var w, out message);
@@ -774,8 +983,42 @@ namespace Pickles_Playlist_Editor
                         restored = DjTextures.Restore(target, out message);
                         if (restored) DjTextures.Reload(_modFolder);
                     }
-                    return (restored, message, notes);
+                    // The feed comes back even when the picture is no longer ours.
+                    if (restored && card.Key == "v6laptop")
+                    {
+                        try
+                        {
+                            var feed = DjLaptopFeed.Restore(target);
+                            notes.AddRange(feed.Failures.Select(f => laptopWasAnimated
+                                ? AppStrings.TexturesV6EffectFailed(f.File, f.Error)
+                                : AppStrings.TexturesLaptopFeedFailed(f.File, f.Error)));
+                            feedFiles = feed.Written;
+                            if (feedFiles > 0) DjTextures.Reload(_modFolder);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.LogWarn("Putting the laptop feed back failed: {Error}", ex.Message);
+                            notes.Add(AppStrings.TexturesLaptopFeedFailed(target.Relative, ex.Message));
+                        }
+                    }
+                    if (restored && card.Key == "screen")
+                    {
+                        try
+                        {
+                            var screen = DjBoothEffects.SetScreen(target, null, null);
+                            notes.AddRange(screen.Failures.Select(f => AppStrings.TexturesV6EffectFailed(f.File, f.Error)));
+                            feedFiles += screen.Written;
+                            if (screen.Written > 0) DjTextures.Reload(_modFolder);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.LogWarn("Removing the V6 screen animation failed: {Error}", ex.Message);
+                            notes.Add(AppStrings.TexturesV6EffectFailed(target.Relative, ex.Message));
+                        }
+                    }
+                    return (restored, message, notes, feedFiles);
                 });
+                if (feedWritten > 0) await RescanTableAsync(_cards["table"]);
 
                 if (ok) StatusText.Text = string.Join("\n", warnings.Prepend(AppStrings.Textures_Restored));
                 else if (site != null && AppStrings.IsLayerNotKept(error)) await OfferRestoreAllAsync(card, error, target);
@@ -784,6 +1027,7 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 await RescanTableAsync(card);
+                if (card.Target?.Surface.V6 == true) await ReadBoothAsync();
                 foreach (var c in _cards.Values.Where(c => c == card || c.Key is "table" or "laptop")) await RefreshCardAsync(c);
                 SetBusy(false);
             }
@@ -876,6 +1120,7 @@ namespace Pickles_Playlist_Editor
         {
             if (card.Target is not { } target)
             {
+                if (card.Key == "screen") ShowSquashHint(false);
                 card.Preview.Source = null;
                 card.State.Text = card.Problem ?? AppStrings.Textures_NotInThisMod;
                 card.Choose.IsEnabled = false;
@@ -885,8 +1130,9 @@ namespace Pickles_Playlist_Editor
             }
 
             card.Player?.Stop();
+            if (card.Key == "screen" && !card.HasPending) ShowSquashHint(false);
             card.Preview.Source = image == null ? null : ToBitmap(image);
-            card.State.Text = image == null ? (error ?? string.Empty) : StateText(card, target);
+            card.State.Text = image == null ? (error ?? string.Empty) : StateText(card, target, _booth);
             EnableCard(card);
         }
 
@@ -906,9 +1152,9 @@ namespace Pickles_Playlist_Editor
         }
 
         /// <summary>What the card says about what is on the surface; the table also says what is animating it.</summary>
-        private static string StateText(Card card, DjTextureTarget target)
+        private static string StateText(Card card, DjTextureTarget target, BoothStatus? booth)
         {
-            int w = target.Surface.UprightWidth, h = target.Surface.UprightHeight;
+            int w = target.Surface.ShownWidth, h = target.Surface.ShownHeight;
             string plain = target.IsCustomised ? AppStrings.TexturesYours(w, h) : AppStrings.TexturesShipped(w, h);
 
             string text = card.View?.StateKey switch
@@ -922,7 +1168,26 @@ namespace Pickles_Playlist_Editor
                 TableText.ScanFailed => AppStrings.TexturesAnimationScanFailed(card.ScanError ?? string.Empty),
                 _ => plain,
             };
+            if (card.Key == "v6laptop" && card.FeedOff) text += "\n" + AppStrings.TexturesLaptopFeedOff;
+            var shown = card.Key == "screen" ? booth?.ScreenAnimation : booth?.LaptopAnimation;
+            if (card.Animated && shown is { } a) text += "\n" + AppStrings.TexturesV6Animated(a.Frames, a.Seconds);
             return text + WarningsLine(card);
+        }
+
+        /// <summary>The V6 cards' Restore and state lines follow the booth's effects on disk.</summary>
+        private void ApplyBooth(BoothStatus? booth)
+        {
+            var laptop = _cards["v6laptop"];
+            laptop.FeedOff = booth is { Hidden: > 0, LaptopAnimated: 0 };
+            laptop.Animated = booth is { LaptopAnimated: > 0 };
+            _cards["screen"].Animated = booth is { ScreenAnimated: > 0 };
+        }
+
+        private async Task ReadBoothAsync()
+        {
+            var v6 = _cards["v6laptop"].Target ?? _cards["screen"].Target;
+            _booth = v6 == null ? null : await Task.Run(() => DjBoothEffects.Status(v6));
+            ApplyBooth(_booth);
         }
 
         private static string WarningsLine(Card card) =>
@@ -933,7 +1198,9 @@ namespace Pickles_Playlist_Editor
         // The laptop still is also read live, beside the rescan after a laptop write.
         private static bool CanRestore(Card card) =>
             card.HasPending || (card.View?.RestoreEnabled ?? card.Target?.IsCustomised ?? false)
-            || card.Key == "laptop" && card.Target?.IsCustomised == true;
+            || card.Key == "laptop" && card.Target?.IsCustomised == true
+            || card.Key == "v6laptop" && card.FeedOff
+            || card.Key is "v6laptop" or "screen" && card.Animated;
 
         /// <summary>
         /// Reads the table effect again. The only place Site, Animation and View are set, so the
@@ -941,7 +1208,7 @@ namespace Pickles_Playlist_Editor
         /// </summary>
         private async Task RescanTableAsync(Card card)
         {
-            if (card.Key == "lidlogo") return;
+            if (card.Key is not ("table" or "laptop")) return;
             var tableCard = _cards["table"];
             var laptopCard = _cards["laptop"];
             laptopCard.Site = null;
@@ -983,6 +1250,20 @@ namespace Pickles_Playlist_Editor
                 tableCard.View = TableCard.ScanFailed(
                     DjAnimationScan.TryReadState(DjTableAnimation.StateFolderFor(target.ModName)) != null);
             }
+        }
+
+        // Shown for a 2:1 picture on the big screen until Stretch is chosen.
+        private void UpdateSquashHint(Card card)
+        {
+            if (card.Key != "screen") return;
+            ShowSquashHint(card.Picked is { } picked && SelectedFit(card) != FitMode.Stretch
+                && card.Target?.Surface.LooksPreSquashed(picked.Width, picked.Height) == true);
+        }
+
+        private void ShowSquashHint(bool show)
+        {
+            ScreenSquashHint.Text = show ? AppStrings.TexturesScreenAlreadySquashed : string.Empty;
+            ScreenSquashHint.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void UpdateApplyButton() =>

@@ -22,7 +22,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     {
         internal const int SequenceMs = 40, SeekWindowMs = 15, OverlapMs = 8;
         internal const double PrerollSec = 0.25, MaxNudge = 0.005;
-        private const int FeedFrames = 1024; // 4-ch overflows above this on a 256 KB stack (2048); 1 MB: 8192
+        // 4-ch overflows above 1024 frames on a 256 KB stack (2048); 1 MB: 8192. Wider sources keep the same sample count.
+        internal static int FeedFramesFor(int channels) => channels <= 4 ? 1024 : 4096 / channels;
+        private readonly int _feedFrames;
 
         private readonly SoundTouchProcessor _st = new();
         private readonly int _rate;
@@ -38,7 +40,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         {
             _rate = rate;
             Channels = channels;
-            _feed = new float[FeedFrames * channels];
+            _feedFrames = FeedFramesFor(channels);
+            _feed = new float[_feedFrames * channels];
             _st.Channels = channels;
             _st.SampleRate = rate;
             _st.SetSetting(SettingId.UseQuickSeek, 0);
@@ -129,8 +132,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     break;
                 }
                 _src.ReadAt(_cursor, _feed);
-                _cursor += FeedFrames;
-                _st.PutSamples(_feed, FeedFrames);
+                _cursor += _feedFrames;
+                _st.PutSamples(_feed, _feedFrames);
             }
         }
 

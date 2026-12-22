@@ -24,12 +24,30 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         /// <summary>Pre-limiter peak of each drums-first transition body in the last render, for tests.</summary>
         internal static List<float> LastLayeredPeaks { get; } = new();
 
-        public static void Render(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct)
+        /// <summary>Pre-limiter peak of each stems transition body in the last render, for tests.</summary>
+        internal static List<float> LastStemPeaks { get; } = new();
+
+        /// <summary>(output start, frames, peak) of each echo tail in the last render, for tests.</summary>
+        internal static List<(long Start, int Frames, float Peak)> LastEchoTails { get; } = new();
+
+        /// <summary>Output frame of every echo repeat in the last render, for tests.</summary>
+        internal static List<long> LastEchoRepeatStarts { get; } = new();
+
+        /// <summary>(lagA, lagB) of each stems transition's splices in the last render, for tests.</summary>
+        internal static List<(int A, int B)> LastSpliceLags { get; } = new();
+
+        /// <summary>Transitions with an entry in <paramref name="stems"/> (beat-matched only) mix real stems.</summary>
+        public static void Render(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct,
+            IReadOnlyDictionary<int, TransitionStems>? stems = null)
         {
             LastSplices.Clear();
             LastPadEvents.Clear();
             LastLayeredPeaks.Clear();
-            using var job = new Job(plan, sources, wavPath, percent, ct);
+            LastStemPeaks.Clear();
+            LastEchoTails.Clear();
+            LastEchoRepeatStarts.Clear();
+            LastSpliceLags.Clear();
+            using var job = new Job(plan, sources, wavPath, percent, ct, stems);
             job.Run();
         }
 
@@ -71,9 +89,29 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return a;
         }
 
+        // One beat of 8-channel A and B ([full, drums, bass, vocals]) mixed to stereo: full·O + Σ stem·(gain − O).
+        internal static float[] MixStemBeat(float[] a8, float[] b8, long beatOff, StemWeights w, float ga, float gb)
+        {
+            int len = a8.Length / 8;
+            var o = new float[len * 2];
+            for (int f = 0; f < len; f++)
+            {
+                var (a, b) = w.At(beatOff + f);
+                for (int c = 0; c < 2; c++)
+                {
+                    int i = f * 8 + c;
+                    float va = a.O * a8[i] + ((a.D - a.O) * a8[i + 2] + (a.B - a.O) * a8[i + 4] + (a.V - a.O) * a8[i + 6]) * 256f;
+                    float vb = b.O * b8[i] + ((b.D - b.O) * b8[i + 2] + (b.B - b.O) * b8[i + 4] + (b.V - b.O) * b8[i + 6]) * 256f;
+                    o[f * 2 + c] = va * ga + vb * gb;
+                }
+            }
+            return o;
+        }
+
         private sealed class Job : IDisposable
         {
             private readonly BlendPlan _plan;
+            private readonly IReadOnlyDictionary<int, TransitionStems>? _stems;
             private readonly IReadOnlyList<string> _sources;
             private readonly Action<int> _percent;
             private readonly CancellationToken _ct;
@@ -84,12 +122,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             private readonly long[] _rawLag;
             private readonly long[] _consumed;
             private long _emitted, _skipLimiter;
+            private readonly List<(long Start, float[] Wet)> _tails = new(); // echo tails still ringing, by output frame
             private int _lastPercent = -1;
             private byte[] _pcm = new byte[Block * 4];
 
-            public Job(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct)
+            public Job(BlendPlan plan, IReadOnlyList<string> sources, string wavPath, Action<int> percent, CancellationToken ct,
+                IReadOnlyDictionary<int, TransitionStems>? stems)
             {
                 _plan = plan;
+                _stems = stems;
                 _sources = sources;
                 _percent = percent;
                 _ct = ct;
@@ -123,7 +164,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     long from = span.SoloSrcStart + _consumed[j], to = span.SoloSrcEnd - extraA;
                     EmitRaw(j, from, to);
                     if (next == null) break;
-                    if (next is { Mode: TransitionMode.BeatMatched, DrumSwapBeat: int }) BeatMatchedLayered(next, extraA);
+                    if (next is { Mode: TransitionMode.BeatMatched } && _stems != null && _stems.TryGetValue(j, out var ts)) BeatMatchedStems(next, extraA, ts);
+                    else if (next is { Mode: TransitionMode.BeatMatched, DrumSwapBeat: int }) BeatMatchedLayered(next, extraA);
                     else if (next.Mode == TransitionMode.BeatMatched) BeatMatched(next, extraA);
                     else if (next.Mode == TransitionMode.Cut) Cut(next);
                     else Crossfade(next);
@@ -421,6 +463,116 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 _rawLag[t.To] = lagB;
             }
 
+            // Real stems: both songs as [full, drums, bass, vocals] through 8-channel stretchers, mixed by StemWeights with
+            // no shelving. The splices on either side are full-signal, as in BeatMatched.
+            private void BeatMatchedStems(TransitionPlan t, long extraA, TransitionStems ts)
+            {
+                var a = Reader(t.From);
+                var b = Reader(t.To);
+                using var srcA = new StemSource(a, ts.AFile, ts.AFrom);
+                using var srcB = new StemSource(b, ts.BFile, ts.BFrom);
+                float ga = Gain(t.From), gb = Gain(t.To);
+                int n = t.Bars * 4;
+                double srcBeatA = 60.0 / t.TempoFrom * _rate, srcBeatB = 60.0 / t.TempoTo * _rate;
+                int margin = (int)Frames(SpliceSearchSec);
+                var weights = new StemWeights(t);
+
+                var stA = new TempoStretcher(_rate, 8);
+                long aExtraStart = t.ASrcStart - extraA;
+                stA.Begin(srcA, aExtraStart, 1.0);
+                var sA = new float[(extraA + margin) * stA.Channels];
+                stA.Read(sA);
+                var xA = Pair(sA, stA.Channels);
+                var rA = new float[extraA * 2];
+                a.ReadAt(aExtraStart + _rawLag[t.From], rA);
+                int splice = QuietestPoint(rA, (int)extraA);
+                int lag = BestLag(xA, rA, splice, margin);
+                var outA = new float[extraA * 2];
+                int fade = (int)Frames(SpliceFadeSec);
+                for (int f = 0; f < extraA; f++)
+                {
+                    int si = f - lag;
+                    bool inS = si >= 0 && si < xA.Length / 2;
+                    float sl = inS ? xA[si * 2] : 0, sr = inS ? xA[si * 2 + 1] : 0;
+                    float w = f < splice ? 0 : f >= splice + fade ? 1 : (float)(f - splice) / fade;
+                    outA[f * 2] = (rA[f * 2] * (1 - w) + sl * w) * ga;
+                    outA[f * 2 + 1] = (rA[f * 2 + 1] * (1 - w) + sr * w) * ga;
+                }
+                LastSplices.Add(_emitted + splice);
+                Emit(outA);
+                foreach (var (stem, beat) in weights.Echoes)
+                    if (beat == 0) AddEcho(t, 0, EchoSend(sA, -lag, (int)extraA, stem, ga)); // send: A's extra beat, bounds-checked
+                int carryFrom = (int)extraA - lag;
+                var carry = new Queue<float>();
+                for (int i = carryFrom * stA.Channels; i < sA.Length; i++) carry.Enqueue(sA[i]);
+
+                var stB = new TempoStretcher(_rate, 8);
+                stB.Begin(srcB, t.BSrcStart, BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, 0, n) / t.TempoTo);
+                float peak = 0;
+
+                for (int k = 0; k < n; k++)
+                {
+                    _ct.ThrowIfCancellationRequested();
+                    int len = (int)(t.BeatOutOffsets[k + 1] - t.BeatOutOffsets[k]);
+                    double tempo = BlendPlanner.GlideTempo(t.TempoFrom, t.TempoTo, k, n);
+                    double fA = tempo / t.TempoFrom, fB = tempo / t.TempoTo;
+                    stA.SetBeat(fA, t.ASrcStart + k * srcBeatA + carry.Count / stA.Channels * fA, srcBeatA);
+                    stB.SetBeat(fB, t.BSrcStart + k * srcBeatB, srcBeatB);
+                    var bufA = new float[len * stA.Channels];
+                    int c = 0;
+                    while (c < bufA.Length && carry.Count > 0) bufA[c++] = carry.Dequeue();
+                    if (c < bufA.Length) stA.Read(bufA.AsSpan(c));
+                    var bufB = new float[len * stB.Channels];
+                    stB.Read(bufB);
+                    var mixed = MixStemBeat(bufA, bufB, t.BeatOutOffsets[k], weights, ga, gb);
+                    foreach (float v in mixed) peak = Math.Max(peak, Math.Abs(v));
+                    Emit(mixed);
+                    foreach (var (stem, beat) in weights.Echoes)
+                        if (beat == k + 1) AddEcho(t, beat, EchoSend(bufA, 0, len, stem, ga)); // send: the beat before the cut
+                }
+                LastPadEvents.Add(stA.PadEvents + stB.PadEvents);
+                LastStemPeaks.Add(peak);
+
+                long extraB = Frames(60.0 / t.TempoTo);
+                stB.SetBeat(1.0, t.BSrcEnd, 0); // exactly 1.0: no nudge on the splice-out beat
+                var sB8 = new float[(extraB + margin) * stB.Channels];
+                stB.Read(sB8);
+                var sB = Pair(sB8, stB.Channels);
+                var rB = new float[(extraB + 2 * margin) * 2];
+                b.ReadAt(t.BSrcEnd - margin, rB);
+                var rBView = new float[extraB * 2];
+                Array.Copy(rB, margin * 2, rBView, 0, rBView.Length);
+                int spliceB = QuietestPoint(rBView, (int)extraB);
+                int lagB = BestLag(sB, rBView, spliceB, margin);
+                var outB = new float[extraB * 2];
+                for (int f = 0; f < extraB; f++)
+                {
+                    int ri = f + lagB + margin;
+                    bool inR = ri >= 0 && ri < rB.Length / 2;
+                    float rl = inR ? rB[ri * 2] : 0, rr = inR ? rB[ri * 2 + 1] : 0;
+                    float w = f < spliceB ? 0 : f >= spliceB + fade ? 1 : (float)(f - spliceB) / fade;
+                    outB[f * 2] = (sB[f * 2] * (1 - w) + rl * w) * gb;
+                    outB[f * 2 + 1] = (sB[f * 2 + 1] * (1 - w) + rr * w) * gb;
+                }
+                LastSplices.Add(_emitted + spliceB);
+                LastSpliceLags.Add((lag, lagB));
+                Emit(outB);
+                _consumed[t.To] = extraB;
+                _rawLag[t.To] = lagB;
+            }
+
+            // The full-signal pair (channels 0-1) of an interleaved buffer.
+            private static float[] Pair(float[] buf, int channels)
+            {
+                var o = new float[buf.Length / channels * 2];
+                for (int f = 0; f < o.Length / 2; f++)
+                {
+                    o[f * 2] = buf[f * channels];
+                    o[f * 2 + 1] = buf[f * channels + 1];
+                }
+                return o;
+            }
+
             // The full-signal pair (channels 0-1) of a 4-channel buffer.
             private static float[] Full(float[] four)
             {
@@ -477,10 +629,54 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
             private void Emit(Span<float> stereo)
             {
+                if (_tails.Count > 0) MixTails(stereo);
                 _emitted += stereo.Length / 2;
                 WriteLimited(stereo, flush: false);
                 int pct = (int)Math.Min(99, _emitted * 100 / Math.Max(1, _plan.TotalFrames));
                 if (pct != _lastPercent) { _lastPercent = pct; _percent(pct); }
+            }
+
+            // Adds the part of each tail that overlaps [_emitted, _emitted + frames); finished tails are dropped.
+            private void MixTails(Span<float> stereo)
+            {
+                long from = _emitted, to = _emitted + stereo.Length / 2;
+                for (int j = _tails.Count - 1; j >= 0; j--)
+                {
+                    var (start, wet) = _tails[j];
+                    long lo = Math.Max(from, start), hi = Math.Min(to, start + wet.Length / 2);
+                    for (long f = lo; f < hi; f++)
+                    {
+                        stereo[(int)(f - from) * 2] += wet[(f - start) * 2];
+                        stereo[(int)(f - from) * 2 + 1] += wet[(f - start) * 2 + 1];
+                    }
+                    if (start + wet.Length / 2 <= to) _tails.RemoveAt(j);
+                }
+            }
+
+            // Echo out: the stem's send (one beat, stereo) becomes a tail starting at the cut, at the current output frame.
+            private void AddEcho(TransitionPlan t, int cutBeat, float[] send)
+            {
+                int d = send.Length / 2;
+                if (d == 0) return;
+                var spans = StemEcho.RepeatSpans(t.BeatOutOffsets, cutBeat, d);
+                var tail = StemEcho.Tail(send, spans);
+                foreach (var (start, _) in spans) LastEchoRepeatStarts.Add(_emitted + start);
+                float peak = 0;
+                foreach (float v in tail) peak = Math.Max(peak, Math.Abs(v));
+                _tails.Add((_emitted, tail));
+                LastEchoTails.Add((_emitted, tail.Length / 2, peak));
+            }
+
+            private static float[] EchoSend(float[] buf8, int from, int frames, Stem stem, float gain)
+            {
+                var send = new float[frames * 2];
+                for (int f = 0; f < frames; f++)
+                {
+                    int si = from + f;
+                    if (si < 0 || si >= buf8.Length / 8) continue;
+                    StemEcho.Send(buf8, si, stem, gain, send.AsSpan(f * 2, 2));
+                }
+                return send;
             }
 
             private void WriteLimited(Span<float> stereo, bool flush)

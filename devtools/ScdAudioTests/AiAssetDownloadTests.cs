@@ -597,4 +597,37 @@ public sealed class AiAssetDownloadTests : IDisposable
             return 0;
         }
     }
+
+    [Fact] // [EDGE-blend-ai-stems-32] the AI score's and Blend's stems sets download side by side into their own folders
+    public async Task ScoreAndStems_ConcurrentEnsure_SeparateFolders()
+    {
+        var stemBody = new byte[2 * 1024 * 1024 + 9];
+        new Random(9).NextBytes(stemBody);
+        var stemPin = new AiAsset("fake-stems.onnx", "aiscan-v2", stemBody.Length, Convert.ToHexString(SHA256.HashData(stemBody)).ToLowerInvariant());
+        _bodies[stemPin.Name] = stemBody;
+        using var score = Service((req, _) => Serve(req));
+        using var stems = new AiAssetDownloadService(_root, [stemPin], Bases, new FakeHandler((req, _) => Serve(req)), (_, _) => TimeSpan.Zero);
+        var results = await Task.WhenAll(score.EnsureAsync(null, default), stems.EnsureAsync(null, default));
+        Assert.All(results, r => Assert.True(r.Ok, r.Detail));
+        AssertAllPresent();
+        Assert.Equal(stemBody, File.ReadAllBytes(Path.Combine(_root, "aiscan-v2", stemPin.Name)));
+        Assert.Equal(new[] { stemPin.Name }, Directory.GetFiles(Path.Combine(_root, "aiscan-v2")).Select(Path.GetFileName));
+        Assert.True(score.IsReady());
+        Assert.True(stems.IsReady());
+    }
+
+    [Fact] // [EDGE-blend-ai-stems-33] a second blend's readiness check doesn't hash the model again
+    public async Task Stems_SecondIsReady_NoRehash()
+    {
+        var stemBody = new byte[1024 * 1024 + 5];
+        new Random(5).NextBytes(stemBody);
+        var stemPin = new AiAsset("fake-stems2.onnx", "aiscan-v2", stemBody.Length, Convert.ToHexString(SHA256.HashData(stemBody)).ToLowerInvariant());
+        _bodies[stemPin.Name] = stemBody;
+        using (var first = new AiAssetDownloadService(_root, [stemPin], Bases, new FakeHandler((req, _) => Serve(req)), (_, _) => TimeSpan.Zero))
+            Assert.True((await first.EnsureAsync(null, default)).Ok);
+        using var svc = new AiAssetDownloadService(_root, [stemPin], Bases, new FakeHandler((_, _) => throw new InvalidOperationException("no network")), (_, _) => TimeSpan.Zero);
+        Assert.True(svc.IsReady());
+        Assert.True(svc.IsReady());
+        Assert.Equal(0, svc.HashCount);
+    }
 }

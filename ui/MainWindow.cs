@@ -94,6 +94,7 @@ namespace Pickles_Playlist_Editor
             this.AppWindow.Closing += (_, args) =>
             {
                 if (_blendSaving) { args.Cancel = true; ShowStatusNotice(AppStrings.Blend_WaitSaving); return; }
+                if (_queueSaving) { args.Cancel = true; ShowStatusNotice(AppStrings.CueQueue_WaitSaving); return; }
                 var size = this.AppWindow.Size;
                 Settings.WindowSize = (size.Width, size.Height);
                 // Don't let a debounced Penumbra reload get dropped by closing mid-countdown.
@@ -113,6 +114,7 @@ namespace Pickles_Playlist_Editor
         /// </summary>
         internal async Task<ContentDialogResult> ShowGatedAsync(ContentDialog dialog)
         {
+            if (_dialogGate.CurrentCount == 0) Utils.Logger.LogInfo("Dialog '{Title}' waits for another dialog to close", dialog.Title as string ?? "");
             await _dialogGate.WaitAsync();
             try { return await dialog.ShowAsync(); }
             catch (COMException ex)
@@ -363,9 +365,12 @@ namespace Pickles_Playlist_Editor
         }
 
         // Text box and filter panel both land here.
-        private void ScheduleSearchRefresh()
+        private void ScheduleSearchRefresh(bool expandMatches = true)
         {
+            _filterExpandsMatches = expandMatches;
             _searchExpansion.OnFilterChanged(IsFilterActive, _playlistExpandedStates, Playlists.Keys);
+            if (!IsFilterActive) _autoExpand.Clear();
+            else if (!expandMatches) _autoExpand.CollapseInto(_playlistExpandedStates); // Add to blend without expand closes only what the filter opened
             // Rebuild once typing pauses: back-to-back rebuilds leave the TreeView's matches collapsed.
             if (_searchDebounce == null)
             {
@@ -379,6 +384,7 @@ namespace Pickles_Playlist_Editor
         }
 
         private DispatcherQueueTimer? _searchDebounce;
+        private bool _filterExpandsMatches = true; // false while an Add-to-blend filter keeps the user's expand state
 
         private void AddSongsButton_Click(object sender, RoutedEventArgs e)
         {
@@ -540,6 +546,7 @@ namespace Pickles_Playlist_Editor
             try
             {
                 if (playlist.Rename(newName)) _searchExpansion.OnRenamed(currentName, newName);
+                _autoExpand.Release(newName); // renamed by the user, so theirs
                 var renamed = IsFilterActive ? null : RenamePlaylistNode(currentName, newName, playlist);
                 if (renamed == null)
                 {
@@ -663,6 +670,9 @@ namespace Pickles_Playlist_Editor
                 foreach (var item in _treeContextMenu.Items)
                     item.IsEnabled = valid;
                 _addToBlendMenuItem.IsEnabled = valid && BlendTargets().Count >= 1;
+                bool onePlaylist = _contextMenuNodes.Count == 1 && _contextMenuNodes[0].Level == 1;
+                _blendItMenuItem.Visibility = onePlaylist ? Visibility.Visible : Visibility.Collapsed;
+                _blendItMenuItem.IsEnabled = onePlaylist && BlendItSongCount(_contextMenuNodes[0]) >= 2 && !_blendRunning;
 
                 // Renaming is one node at a time by nature; there is no sensible new name to give a
                 // batch, so it stays off while several rows are selected.

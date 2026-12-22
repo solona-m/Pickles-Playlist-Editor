@@ -71,11 +71,11 @@ namespace Pickles_Playlist_Editor
             _filtersReady = true;
         }
 
-        private void OnSearchFilterChanged()
+        private void OnSearchFilterChanged(bool expandMatches = true)
         {
             SyncFilterUi();
             RenderFilterIndicators();
-            ScheduleSearchRefresh();
+            ScheduleSearchRefresh(expandMatches);
         }
 
         private void SyncFilterUi()

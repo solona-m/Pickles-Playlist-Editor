@@ -26,19 +26,45 @@ namespace Pickles_Playlist_Editor.Tools {
             try {
                 File.Copy(scdPath, temppath, true);
 
-                var scd = ScdFile.Import(temppath);
-                if (scd.Audio == null || scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
-
-                if (audioIndex < 0 || audioIndex >= scd.Audio.Count) throw new ArgumentOutOfRangeException(nameof(audioIndex));
-
-                WriteEntryAsOgg(scd.Audio[audioIndex], outOggPath);
+                ExtractEntry(ScdFile.Import(temppath), outOggPath, audioIndex, null, false);
             }
             finally {
                 try { if (File.Exists(temppath)) File.Delete(temppath); } catch { }
             }
         }
 
-        internal static void WriteEntryAsOgg(ScdAudioEntry entry, string outOggPath) {
+        private static void ExtractEntry(ScdFile scd, string outOggPath, int audioIndex, Func<TimeSpan>? transcodeTimeLeft, bool quietFfmpegLog) {
+            if (scd.Audio == null || scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
+
+            if (audioIndex < 0 || audioIndex >= scd.Audio.Count) throw new ArgumentOutOfRangeException(nameof(audioIndex));
+
+            WriteEntryAsOgg(scd.Audio[audioIndex], outOggPath, transcodeTimeLeft, quietFfmpegLog);
+        }
+
+        /// <summary>
+        /// Like <see cref="WithExtractedOgg"/>, but from a private copy the caller owns and deletes. A copy that isn't a
+        /// readable SCD throws InvalidDataException. The transcode is capped at <paramref name="transcodeTimeLeft"/>.
+        /// </summary>
+        internal static T WithExtractedOggFromCopy<T>(string copyPath, Func<string, T> use, Func<TimeSpan>? transcodeTimeLeft = null,
+            bool quietFfmpegLog = false) {
+            ScdFile scd;
+            try { scd = ScdFile.Import(copyPath); }
+            catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or IndexOutOfRangeException or OverflowException
+                or InvalidCastException or NullReferenceException or OutOfMemoryException) {
+                throw new InvalidDataException("not a readable SCD", ex);
+            }
+            string oggPath = Path.Combine(Path.GetTempPath(), $"pickles-ogg-{Guid.NewGuid():N}.ogg");
+            try {
+                ExtractEntry(scd, oggPath, 0, transcodeTimeLeft, quietFfmpegLog);
+                return use(oggPath);
+            }
+            finally {
+                try { if (File.Exists(oggPath)) File.Delete(oggPath); } catch { }
+            }
+        }
+
+        internal static void WriteEntryAsOgg(ScdAudioEntry entry, string outOggPath, Func<TimeSpan>? transcodeTimeLeft = null,
+            bool quietFfmpegLog = false) {
             switch (entry.Data) {
                 case ScdVorbis vorbis:
                     if (vorbis.Data == null || vorbis.Data.Length == 0) {
@@ -48,7 +74,7 @@ namespace Pickles_Playlist_Editor.Tools {
                     File.WriteAllBytes(outOggPath, vorbis.Data);
                     break;
                 case ScdAdpcm adpcm:
-                    TranscodeAdpcm(adpcm, entry, outOggPath);
+                    TranscodeAdpcm(adpcm, entry, outOggPath, transcodeTimeLeft, quietFfmpegLog);
                     break;
                 case null when entry.DataLength == 0:
                     throw new InvalidOperationException("This track has no audio data.");
@@ -58,7 +84,7 @@ namespace Pickles_Playlist_Editor.Tools {
             }
         }
 
-        private static void TranscodeAdpcm(ScdAdpcm adpcm, ScdAudioEntry entry, string outOggPath) {
+        private static void TranscodeAdpcm(ScdAdpcm adpcm, ScdAudioEntry entry, string outOggPath, Func<TimeSpan>? timeLeft, bool quietLog) {
             if (adpcm.Data == null || adpcm.Data.Length == 0) throw new InvalidOperationException("ADPCM data is empty.");
 
             CreateParentDirectory(outOggPath);
@@ -72,9 +98,13 @@ namespace Pickles_Playlist_Editor.Tools {
                     loopEnd = AdpcmWav.BytesToSamples(adpcm.WaveHeader, entry.LoopEnd);
                 }
 
+                var limit = FFMpeg.TranscodeTimeoutFor(AdpcmWav.Duration(adpcm.WaveHeader, adpcm.Data.Length));
+                if (timeLeft != null) {
+                    var left = timeLeft();
+                    if (left < limit) limit = left > TimeSpan.FromMilliseconds(1) ? left : TimeSpan.FromMilliseconds(1);
+                }
                 try {
-                    FFMpeg.TranscodeToOgg(wavPath, outOggPath, loopStart, loopEnd,
-                        FFMpeg.TranscodeTimeoutFor(AdpcmWav.Duration(adpcm.WaveHeader, adpcm.Data.Length)));
+                    FFMpeg.TranscodeToOgg(wavPath, outOggPath, loopStart, loopEnd, limit, quietLog);
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or TimeoutException) {
                     try { if (File.Exists(outOggPath)) File.Delete(outOggPath); } catch { }

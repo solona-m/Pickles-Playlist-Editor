@@ -11,7 +11,7 @@ namespace Pickles_Playlist_Editor.Tools
 
     /// <summary>
     /// Artist, album, title and comment-type tags from an imported mp3/m4a/flac/wav itself (#20): the SCD made from it
-    /// carries no tags on purpose, so these go to the tag cache only. Never throws.
+    /// keeps only a cleaned title/artist/album (SongTagNaming), so these full tags go to the tag cache. Never throws.
     /// </summary>
     internal static class SourceTagReader
     {

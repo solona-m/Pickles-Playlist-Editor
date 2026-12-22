@@ -157,8 +157,10 @@ public class AiScoreSortAndWiringTests
     {
         var news = Directory.GetFiles(Path.Combine(Root(), "ui"), "*.cs")
             .Sum(f => Regex.Matches(File.ReadAllText(f), @"new AiAssetDownloadService\(").Count);
-        Assert.Equal(1, news);
+        Assert.Equal(2, news); // the AI score's and Blend's stems, each one for the app's lifetime
         Assert.Contains("new AiAssetDownloadService()", Src("ui/MainWindow.AiScore.cs"));
+        Assert.Contains("_stemAssets ??= new AiAssetDownloadService(AiAssets.Stems)", Src("ui/MainWindow.BlendStems.cs"));
+        Assert.Matches(@"_aiAssets\?\.Dispose\(\);\s*_stemAssets\?\.Dispose\(\);", Src("ui/MainWindow.AiScore.cs"));
         Assert.Matches(@"FlushPenumbraMod\(\);\s*DisposeAiScore\(\);", Src("ui/MainWindow.cs"));
         Assert.False(File.Exists(Path.Combine(Root(), "ui", "AiDownloadDialog.xaml")));
     }
@@ -178,22 +180,26 @@ public class AiScoreSortAndWiringTests
     [Fact] // [EDGE-ai-score-45] the first 315 MB verification runs off the UI thread at low priority
     public void IsReady_RunsBelowNormal_OffThread()
     {
-        foreach (var src in new[] { Src("ui/MainWindow.AiScore.cs"), Src("ui/AiScoreOptIn.cs") })
+        foreach (var src in new[] { Src("ui/MainWindow.AiScore.cs"), Src("ui/AiAssetOptIn.cs") })
             Assert.Matches(@"Task\.Run\(\(\) => \{ using \(ThreadPriorityScope\.BelowNormal\(\)\) return \w+\.IsReady\(\); \}\)", src);
     }
 
     [Fact] // [EDGE-ai-score-32] telemetry off before anything else touches ONNX Runtime; one file owns it
     public void TelemetryDisabledFirst_SingleOwner()
     {
-        string model = Src("Tools/SonicsModel.cs");
-        int off = model.IndexOf("DisableTelemetryEvents()", StringComparison.Ordinal);
-        foreach (var later in new[] { "new SessionOptions", "new InferenceSession", "OrtValue." })
-            Assert.True(off > 0 && off < model.IndexOf(later, StringComparison.Ordinal), later);
+        Assert.Contains("OrtEnv.Instance().DisableTelemetryEvents()", Src("Tools/OrtSetup.cs"));
+        foreach (var file in new[] { "Tools/SonicsModel.cs", "Tools/HtDemucsModel.cs" })
+        {
+            string model = Src(file);
+            int off = model.IndexOf("OrtSetup.EnsureTelemetryOff()", StringComparison.Ordinal);
+            foreach (var later in new[] { "new SessionOptions", "new InferenceSession", "OrtValue." })
+                Assert.True(off > 0 && off < model.IndexOf(later, StringComparison.Ordinal), file + ": " + later);
+        }
         var owners = Directory.EnumerateFiles(Root(), "*.cs", SearchOption.AllDirectories)
             .Where(f => !Regex.IsMatch(Path.GetRelativePath(Root(), f), @"^(devtools|bin|obj|Releases[^\\/]*)[\\/]", RegexOptions.IgnoreCase))
             .Where(f => File.ReadAllText(f).Contains("Microsoft.ML.OnnxRuntime"))
             .Select(f => Path.GetRelativePath(Root(), f).Replace('\\', '/')).ToList();
-        Assert.Equal(new[] { "Tools/SonicsModel.cs" }, owners);
+        Assert.Equal(new[] { "Tools/HtDemucsModel.cs", "Tools/OrtSetup.cs", "Tools/SonicsModel.cs" }, owners.Order());
     }
 
     [Fact] // [AC-ai-score-11] [EDGE-ai-score-32] [EDGE-ai-score-35] no new package; one x64 Windows ML onnxruntime with no uploader or VC++ runtime
@@ -216,7 +222,7 @@ public class AiScoreSortAndWiringTests
     {
         string n = Src("THIRD-PARTY-NOTICES.md");
         foreach (var s in new[] { "ONNX Runtime", "1.28.3", "Windows ML", "Microsoft Windows ML Runtime", "licenses/WindowsML-License.txt",
-                     "licenses/WindowsML-ThirdPartyNotices.txt", "Microsoft.Windows.AI.MachineLearning", "2.5.96",
+                     "licenses/WindowsML-ThirdPartyNotices.txt", "Microsoft.Windows.AI.MachineLearning", WindowsAppSdkTargetTests.Package("Microsoft.Windows.AI.MachineLearning").Version,
                      "SONICS", "awsaf49", "cc49422a98b5b92700876c608d0f9cdf27214a3e", "licenses/SONICS-MIT.txt", "CC BY-NC" })
             Assert.Contains(s, n);
         Assert.DoesNotContain("onnxruntime-MIT.txt", n);

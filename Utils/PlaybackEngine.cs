@@ -2,6 +2,7 @@ using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -25,6 +26,7 @@ namespace Pickles_Playlist_Editor.Utils
         private State _state = State.Stopped;
         private IAudioOutput? _output;
         private Session? _session;
+        private bool _endedWhilePaused;    // the current device stopped by itself while paused
         private volatile int _volume = 100;
 
         /// <summary>Test-only interleaving points: "open-after-gen", "stopped-after-check".</summary>
@@ -33,7 +35,8 @@ namespace Pickles_Playlist_Editor.Utils
         public PlaybackEngine(Func<IAudioOutput> outputFactory, Action<string>? warn = null, Func<string, WaveStream>? readerFactory = null)
         {
             _outputFactory = outputFactory;
-            _readerFactory = readerFactory ?? (path => new VorbisWaveReader(path));
+            _readerFactory = readerFactory ?? (path => Path.GetExtension(path).Equals(".wav", StringComparison.OrdinalIgnoreCase)
+                ? new WaveFileReader(path) : new VorbisWaveReader(path));
             _warn = warn ?? (m => Logger.LogWarn("{Message}", m));
         }
 
@@ -61,11 +64,13 @@ namespace Pickles_Playlist_Editor.Utils
         public long Open(string oggPath, Action<long>? onEnded)
         {
             long myGen;
+            IAudioOutput? old;
             lock (_stateLock)
             {
-                TearDownLocked();
+                old = TearDownLocked();
                 myGen = Interlocked.Increment(ref _generation);
             }
+            DisposeQuietly(old);
             TestHook?.Invoke("open-after-gen");
 
             Session session;
@@ -73,6 +78,13 @@ namespace Pickles_Playlist_Editor.Utils
             catch (Exception ex)
             {
                 throw new InvalidOperationException($"The audio decoder could not open this track: {ex.Message}", ex);
+            }
+
+            int channels = session.WaveFormat.Channels;
+            if (channels > 2)
+            {
+                session.Close();
+                throw new InvalidOperationException($"This track has {channels} audio channels; only mono and stereo can be played.");
             }
 
             IAudioOutput? output = null;
@@ -89,25 +101,35 @@ namespace Pickles_Playlist_Editor.Utils
                 throw new InvalidOperationException($"Playback could not be started: {ex.Message}", ex);
             }
 
+            IAudioOutput? toDispose = null;
+            Exception? playFailure = null;
             lock (_stateLock)
             {
                 // A Stop or another Open won while this one was opening files: it is no longer current.
                 if (Interlocked.Read(ref _generation) != myGen)
                 {
-                    DisposeQuietly(output);
+                    toDispose = output;
                     session.Close();
-                    return myGen;
                 }
-                _session = session;
-                _output = output;
-                try { output.Play(); }
-                catch (Exception ex)
+                else
                 {
-                    TearDownLocked();
-                    throw new InvalidOperationException($"Playback could not be started: {ex.Message}", ex);
+                    _session = session;
+                    _output = output;
+                    try
+                    {
+                        output.Play();
+                        _state = State.Playing;
+                    }
+                    catch (Exception ex)
+                    {
+                        toDispose = TearDownLocked();
+                        playFailure = ex;
+                    }
                 }
-                _state = State.Playing;
             }
+            DisposeQuietly(toDispose);
+            if (playFailure != null)
+                throw new InvalidOperationException($"Playback could not be started: {playFailure.Message}", playFailure);
             return myGen;
         }
 
@@ -119,6 +141,15 @@ namespace Pickles_Playlist_Editor.Utils
                 try
                 {
                     if (_state == State.Playing) { _output.Pause(); _state = State.Paused; }
+                    else if (_state == State.Paused && _endedWhilePaused)
+                    {
+                        // The device stopped by itself while paused, and its Stopped has been handled, so its playback
+                        // thread no longer needs this lock and restarting it can't deadlock. The new run plays from a
+                        // seek, or reads the end (or fails again) and reports it like any other run.
+                        _output.Restart();
+                        _endedWhilePaused = false;
+                        _state = State.Playing;
+                    }
                     else if (_state == State.Paused) { _output.Play(); _state = State.Playing; }
                 }
                 catch (Exception ex)
@@ -131,11 +162,13 @@ namespace Pickles_Playlist_Editor.Utils
 
         public void Stop()
         {
+            IAudioOutput? old;
             lock (_stateLock)
             {
                 Interlocked.Increment(ref _generation);
-                TearDownLocked();
+                old = TearDownLocked();
             }
+            DisposeQuietly(old);
         }
 
         public void Seek(TimeSpan position)
@@ -149,7 +182,11 @@ namespace Pickles_Playlist_Editor.Utils
         {
             lock (_stateLock)
             {
-                if (capturedGen != Interlocked.Read(ref _generation) || _state != State.Playing) return;
+                if (capturedGen != Interlocked.Read(ref _generation)) return;
+                // A pause that lands as the device stops by itself (end of song or a device error) can't hold it:
+                // the resume restarts it instead of resuming it.
+                if (_state == State.Paused) { _endedWhilePaused = true; return; }
+                if (_state != State.Playing) return;
                 TestHook?.Invoke("stopped-after-check");
                 _state = State.Stopped;
             }
@@ -158,34 +195,57 @@ namespace Pickles_Playlist_Editor.Utils
                 _warn($"Audio output stopped with an error: {ex.Message}");
                 return;
             }
+            RaiseEnded(capturedGen, onEnded);
+        }
+
+        // Queued, never run on the device's playback thread: that thread may be one Dispose is waiting for.
+        private static void RaiseEnded(long gen, Action<long>? onEnded)
+        {
             Task.Run(() =>
             {
-                try { onEnded?.Invoke(capturedGen); }
+                try { onEnded?.Invoke(gen); }
                 catch (Exception cbEx) { Logger.LogCrash("Playback onEnded callback", cbEx); }
             });
         }
 
-        // Caller holds _stateLock.
-        private void TearDownLocked()
+        // Caller holds _stateLock, and disposes the returned output only after releasing it: WaveOut.Dispose
+        // (NAudio 3.4) waits for its playback thread, which raises Stopped on its way out, and OnOutputStopped
+        // takes _stateLock, so disposing under the lock deadlocks. The late Stopped sees a stale generation
+        // or a stopped state and does nothing.
+        private IAudioOutput? TearDownLocked()
         {
             _state = State.Stopped;
             var output = _output;
             var session = _session;
             _output = null;
             _session = null;
+            _endedWhilePaused = false;
             // Reader first, so a playback thread still inside Read gets 0 and queues no more of the old song.
             session?.Close();
             if (output != null)
             {
                 try { output.Stop(); } catch (Exception ex) { _warn($"Audio output stop failed: {ex.Message}"); }
-                DisposeQuietly(output);
             }
+            return output;
         }
 
+        /// <summary>How long Stop or Open waits for the old output to let go before moving on without it.</summary>
+        internal TimeSpan DisposeTimeout { get; set; } = TimeSpan.FromSeconds(1);
+
+        // WaveOut.Dispose (NAudio 3.4) waits for its playback thread, which never returns while a decoder is stuck
+        // inside Read (see Session.Close), so the wait is bounded like Close's: the device is released when it returns.
         private void DisposeQuietly(IAudioOutput? output)
         {
             if (output == null) return;
-            try { output.Dispose(); } catch (Exception ex) { _warn($"Audio output dispose failed: {ex.Message}"); }
+            // Its own thread, not the pool: a busy pool must not delay the start past the bound.
+            var dispose = new Thread(() =>
+            {
+                try { output.Dispose(); }
+                catch (Exception ex) { _warn($"Audio output dispose failed: {ex.Message}"); }
+            }) { IsBackground = true, Name = "Pickles audio output dispose" };
+            dispose.Start();
+            if (!dispose.Join(DisposeTimeout))
+                _warn("Releasing the audio device timed out; it is released when the decoder returns.");
         }
 
         /// <summary>One opened file: the reader, the guarded sample source and the volume stage.</summary>

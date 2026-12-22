@@ -148,6 +148,7 @@ namespace Pickles_Playlist_Editor.Utils
         public static DjTableAnimationSite Inspect(string modRoot, DjTextureTarget table, string stateFolder,
             Func<string, byte[]>? read = null, DjTextureTarget? laptop = null)
         {
+            bool fromDisk = read == null;
             read ??= File.ReadAllBytes;
             var options = PenumbraOptions.Read(modRoot);
             if (options.Count == 0) throw new InvalidDataException("The mod's option list could not be read.");
@@ -201,6 +202,7 @@ namespace Pickles_Playlist_Editor.Utils
                 if (!candidates.Any(c => SameRelative(c, listed.Relative))) candidates.Add(Normalise(listed.Relative));
 
             var markers = gamePaths.Select(p => Encoding.ASCII.GetBytes(p.ToLowerInvariant())).Append(FrameMarker).ToList();
+            string markersKey = string.Join("|", markers.Select(Encoding.ASCII.GetString));
             var headerCache = new Dictionary<string, TexHeader?>(StringComparer.OrdinalIgnoreCase);
             var tableHeader = Header(modRoot, tableRelative, headerCache);
 
@@ -211,6 +213,13 @@ namespace Pickles_Playlist_Editor.Utils
                 bool listed = state?.Find(relative) != null;
                 if (!full.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
                     continue;   // a manifest path outside the mod is never read or written
+
+                UnmarkedMemo.Stamp? stamp = fromDisk && !listed ? UnmarkedMemo.StampOf(full) : null;
+                if (stamp != null && UnmarkedMemo.TryGet(full, stamp, markersKey, out string known))
+                {
+                    site.Avfx.Add(new SiteAvfx(relative, full, known, false, null, false, null));
+                    continue;
+                }
 
                 byte[] bytes;
                 try { bytes = read(full); }
@@ -229,6 +238,7 @@ namespace Pickles_Playlist_Editor.Utils
                 string sha = AvfxTableAnimation.Sha(bytes);
                 if (!listed && !ContainsAny(bytes, markers))
                 {
+                    if (stamp != null) UnmarkedMemo.Remember(full, stamp, bytes.Length, markersKey, sha);
                     site.Avfx.Add(new SiteAvfx(relative, full, sha, false, null, false, null));
                     continue;
                 }
@@ -481,8 +491,14 @@ namespace Pickles_Playlist_Editor.Utils
         private static int IndexOfIgnoreCase(byte[] haystack, byte[] needle)
         {
             byte first = needle[0];
+            byte upper = first is >= (byte)'a' and <= (byte)'z' ? (byte)(first - 32) : first;
+            var span = haystack.AsSpan();
             for (int i = 0; i <= haystack.Length - needle.Length; i++)
             {
+                // Vectorised jump to the next possible first byte: the scan reads every effect in the mod.
+                int next = span[i..(haystack.Length - needle.Length + 1)].IndexOfAny(first, upper);
+                if (next < 0) return -1;
+                i += next;
                 if (Lower(haystack[i]) != first) continue;
                 int j = 1;
                 while (j < needle.Length && Lower(haystack[i + j]) == needle[j]) j++;
@@ -497,5 +513,46 @@ namespace Pickles_Playlist_Editor.Utils
 
         public static bool SameRelative(string a, string b) =>
             string.Equals(Normalise(a), Normalise(b), StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Effect files that named none of the table's markers, by path: the scan skips them while their
+    /// size and times hold. The pre-write check forgets a path whose bytes turn out to differ.
+    /// </summary>
+    internal static class UnmarkedMemo
+    {
+        internal sealed record Stamp(long Length, DateTime Written, DateTime Created);
+        private sealed record Entry(Stamp Stamp, string Markers, string Sha);
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Entry> Files =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        public static Stamp? StampOf(string full)
+        {
+            try
+            {
+                var info = new FileInfo(full);
+                return info.Exists ? new Stamp(info.Length, info.LastWriteTimeUtc, info.CreationTimeUtc) : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                return null;
+            }
+        }
+
+        public static bool TryGet(string full, Stamp stamp, string markers, out string sha)
+        {
+            sha = string.Empty;
+            if (!Files.TryGetValue(full, out var known) || known.Stamp != stamp || known.Markers != markers) return false;
+            sha = known.Sha;
+            return true;
+        }
+
+        /// <summary>Only when the file did not move while it was read.</summary>
+        public static void Remember(string full, Stamp before, long readLength, string markers, string sha)
+        {
+            if (readLength == before.Length && StampOf(full) == before) Files[full] = new Entry(before, markers, sha);
+        }
+
+        public static void Forget(string full) => Files.TryRemove(full, out _);
     }
 }

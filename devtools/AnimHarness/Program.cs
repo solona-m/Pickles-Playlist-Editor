@@ -10,6 +10,8 @@ namespace AnimHarness;
 ///
 /// Usage: AnimHarness [--pickles root] [--moon .pmp] [--only tag] [--scan penumbraRoot]
 ///                    [--calibration out.gif] [--overlay-probe folder]
+///                    [--v6-atlas-probe folder [--v6 root] [--gif file] [--backup folder] [--collection json]
+///                     [--desk rel] [--display rel] [--street rel]]
 /// </summary>
 internal static partial class Program
 {
@@ -36,6 +38,7 @@ internal static partial class Program
         }
         if (Value(args, "--scan") is { } scanRoot) return ScanPenumbra(scanRoot);
         if (Value(args, "--overlay-probe") is { } probe) return OverlayProbe.Run(probe, Fixtures.PicklesRoot, Fixtures.AppBackups);
+        if (Value(args, "--v6-atlas-probe") != null) return V6AtlasProbe.Run(args);
         if (Value(args, "--calibration-formats") is { } calDir) return CalibrationFormats(calDir);
 
         string? only = Value(args, "--only");
@@ -43,6 +46,7 @@ internal static partial class Program
         RegisterGif();
         RegisterMedia();
         RegisterOverlay();
+        RegisterV6Atlas();
 
         int failed = 0, skipped = 0, passed = 0;
         foreach (var test in AllTests)

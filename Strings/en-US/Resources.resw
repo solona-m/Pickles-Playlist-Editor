@@ -150,8 +150,8 @@ Errors:
   <data name="Dlg_OrganizeLibrary_Title" xml:space="preserve"><value>Warning</value></data>
   <data name="Dlg_OrganizeLibrary_Content" xml:space="preserve"><value>This will rename all of your scd files and put them in folders named after your playlists. Backup your mod before continuing!</value></data>
   <data name="RepairLibraryButton.Content" xml:space="preserve"><value>Repair Library</value></data>
-  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>Convert to Stereo</value></data>
-  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>Converting to stereo...</value></data>
+  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>Reapply Preferences</value></data>
+  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>Reapplying preferences...</value></data>
   <data name="Dlg_RepairLibrary_Title" xml:space="preserve"><value>Warning</value></data>
   <data name="Dlg_RepairLibrary_Content" xml:space="preserve"><value>This will:
 
@@ -172,6 +172,9 @@ Nothing has been changed on disk.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>The language change will take full effect after restarting. Restart now?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Playlists</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>This video requires YouTube sign-in. To download age-restricted videos, install the VRCVideoCacher Cookies Exporter extension for Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Update Metadata</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Update Metadata</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Update Metadata, or one of its steps, is already running. Try again when it has finished.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Compute Stats</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>Computing BPM, key and energy...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Stats computation finished</value></data>
@@ -203,6 +206,8 @@ Nothing has been changed on disk.</value></data>
   <data name="Dances_NonePrepped" xml:space="preserve"><value>None of these are set up for a DJ yet, so all {0} mods with dances are listed.</value></data>
   <data name="Dances_AddFiles" xml:space="preserve"><value>Copies {0} animation files ({2:0.#} MB).</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
+  <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -227,7 +232,7 @@ Nothing has been changed on disk.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Changing the sound path...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Enter your DJ name — up to {0} letters or digits.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>New path: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>These other mods also request {0}. Tick the ones that are yours:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>These other mods already ask for {0}, so they already match your songs and need no change. Tick yours only when renaming, so they move to the new path too:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} effect file(s)</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — has songs of its own; select it in Settings and rename it separately</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>Change the sound path from {0} to {1}?</value></data>
@@ -346,6 +351,27 @@ Do you want to proceed?</value></data>
   <data name="FitStretch3.Content" xml:space="preserve"><value>Stretch</value></data>
   <data name="ChooseLidPictureButton.Content" xml:space="preserve"><value>Choose a picture…</value></data>
   <data name="RestoreLidPictureButton.Content" xml:space="preserve"><value>Put the original back</value></data>
+  <data name="V6SectionTitle.Text" xml:space="preserve"><value>V6 booth (Venue Setup and Street Sessions)</value></data>
+  <data name="ScreenCardTitle.Text" xml:space="preserve"><value>Big screen</value></data>
+  <data name="V6LaptopCardTitle.Text" xml:space="preserve"><value>V6 laptop screen</value></data>
+  <data name="FitFill4.Content" xml:space="preserve"><value>Fill</value></data>
+  <data name="FitWhole4.Content" xml:space="preserve"><value>Whole</value></data>
+  <data name="FitStretch4.Content" xml:space="preserve"><value>Stretch</value></data>
+  <data name="FitFill5.Content" xml:space="preserve"><value>Fill</value></data>
+  <data name="FitWhole5.Content" xml:space="preserve"><value>Whole</value></data>
+  <data name="FitStretch5.Content" xml:space="preserve"><value>Stretch</value></data>
+  <data name="ChooseScreenPictureButton.Content" xml:space="preserve"><value>Choose a picture…</value></data>
+  <data name="RestoreScreenPictureButton.Content" xml:space="preserve"><value>Put the original back</value></data>
+  <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Choose a picture…</value></data>
+  <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Put the original back</value></data>
+  <data name="Textures_OptionNeeded" xml:space="preserve"><value>Shows in game only while “{0}” is set to “{1}” in Penumbra. Turning it on replaces the animated front screens with this picture.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>The animated screen drawn over the laptop is switched off on the stages and booths that use this laptop, so this picture shows.</value></data>
+  <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Could not switch off the laptop feed in {0}: {1}</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>This big screen can’t be animated, so the first frame of this animation is used.</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} frames, {1:0.0} s</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>The V6 atlas probe mod is still installed beside this mod; remove it, or switch it off in Penumbra if it is still enabled, so it does not cover this animation.</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>Could not update the animation in {0}: {1}</value></data>
+  <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Already squashed to 2:1 for the mod? Choose Stretch.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>{0}% of your picture is cropped off</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>{0}% of the panel is left black</value></data>
   <data name="Textures_FitSquashed" xml:space="preserve"><value>squashed {0}% to fit</value></data>
@@ -525,6 +551,9 @@ Do you want to proceed?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube asked for a sign-in, so the search stopped and nothing was imported. Try again later.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Waiting for the library scan to finish…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energy</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Blend</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Show only compatible songs after adding a song to the blend</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Expand playlists with compatible songs (needs the option above)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Adds [E1]–[E10]. Turning it off stops new tags; existing tags stay.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Re-rank energy</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Re-rank energy</value></data>
@@ -542,7 +571,7 @@ Do you want to proceed?</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Match beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Swap basslines</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums first</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>On beat-matched transitions, the next song's drums come in first under the current song; halfway through, the current song's drums drop out and the rest of the next song comes in.</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>On beat-matched transitions, the next song's drums come in ahead of its vocals, and ahead of its bass when Swap basslines is on.</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, drums first</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>The songs are mixed DJ-style, in this order, into one new song in the Blends playlist. Your original songs aren't changed.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -598,4 +627,186 @@ Do you want to proceed?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Those songs are already in the blend queue.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" has no BPM or key yet, so the library wasn't filtered.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>The mod folder changed, so the blend queue was cleared.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Library</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Playback &amp; audio</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Downloads</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Backups &amp; maintenance</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Language &amp; appearance</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Pick a mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Looking for music mods…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>No mods with songs were found in your Penumbra folder.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} songs</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 song</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (set when you press OK)</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Separate stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splits each beat-matched transition into drums, bass and vocals with a stem-separation model (HTDemucs) that runs on this computer, so beats and basslines swap cleanly and two vocals never overlap. The model is downloaded once (about {0} MB) the first time it's needed. Blending takes longer.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stem separation</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Download the stem-separation model?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Stem separation splits each transition into drums, bass and vocals with HTDemucs, a model that runs on this computer. It doesn't create or change any music, and your songs never leave this computer.&#10;&#10;The model is downloaded once (about {0} MB) from {2} into {1}. Blending takes longer while the stems are separated. Cancel to use standard transitions; you can turn Separate stems back on in the Blend pane.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Downloading the stem-separation model</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>The stem-separation model wasn't downloaded: {0} This blend uses standard transitions instead.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>There isn't enough free space for the stem-separation model: about {0} MB is needed in {1}. This blend uses standard transitions instead.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>The stem-separation model isn't available for download yet. This blend uses standard transitions instead.</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>Separating stems (transition {0} of {1})…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Separating stems (transition {0} of {1}, about {2} left)…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, separated stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Standard transitions were used instead of separated stems: {0}.</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>the download was declined</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>the download was cancelled</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>the model couldn't be downloaded</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>the model isn't available for download yet</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>there isn't enough disk space for the model</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>there isn't enough disk space for the stems</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>there isn't enough memory</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>the model couldn't be loaded</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>separating the stems failed</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Load Queue</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Load a Cue-cumber queue</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Create</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Cancel</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Saved queue</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Playlist name</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} songs — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} of {1} songs found in this mod</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Enter a playlist name.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>A playlist name can't contain {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>A playlist named '{0}' already exists.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Load Queue</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber has no saved queues in {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Couldn't read Cue-cumber's settings at {0}: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>None of the songs could be copied, so '{0}' wasn't created.</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>None of the songs in '{0}' were found in this mod's playlists, so nothing was created.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>Created '{0}' with {1} of {2} songs.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Not added:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>in another mod ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>not found in your playlists</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>its audio file is missing</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>already in the playlist</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>couldn't be copied: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Copying songs…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>The queue's songs are being copied. Close the window again once it has finished.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Loading the queue failed: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Blend it</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Blend it</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>Blend the {0} songs in '{1}' in groups of {2}, making {3} mixes, and save them in a new playlist '{4}'? This uses the Blend pane's mix settings and can take a while.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} of {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>Saved {0} of {1} mixes in '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Not made:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Blend it stopped. {0} of {1} mixes were saved.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>No mixes were made, so no playlist was created.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>The playlist name '{0}' was taken meanwhile.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' needs at least 2 songs to blend.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Songs per mix for Blend it</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Wait for the blend or queue load that is running to finish.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Drums</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bass</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Vocals</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melody</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>Auto · {0}</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Fade</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Cut at the start</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Cut at the end</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>All Auto</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem settings not used</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Transition from {0} into {1}: {2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Transition to the next song…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Click a pad to cycle Auto, Fade, Cut and Echo; for a cut or an echo, pick its bar. Auto picks a move from the two songs' keys and tempos, Drums first and Swap basslines, and shows it. Stem choices apply only to beat-matched transitions, and only when Separate stems is on. The length applies with or without stems.</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Cut at bar {0}</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Echo out at the start</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Echo out at bar {0}</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>Echo out at the end</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>Cut</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>Echo</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>start</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>end</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>Length</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>Default</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>Transition length: {0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} bars (default)</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>Pads</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>List</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Name new songs from their tags (Title - Artist)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>New imports are named "Title - Artist" from the song file's tags, the order Cue-cumber reads. Songs without a title tag keep the file name. Existing songs are not renamed; use "Rename from tags…" for those.</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Rename from tags…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Rename from tags</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} of {1} songs will be renamed "Title - Artist" from their tags. BPM, key, energy and length stay in the names.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber queues, saved queues and hand-set energy follow song names, so renamed songs drop out of them.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Rename and save tags into the songs" also writes the title, artist and album into the song files, without re-encoding. Those files change, so sync tools upload them again. The originals are backed up first to {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Rename and save tags into the songs</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>None of these songs has a title, artist or album tag, so there is nothing to rename. For songs imported before tags were kept, try "Backfill tags from folder…" first.</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Rename from tags or Backfill tags is already running. Try again when it has finished.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>outside the mod folder, skipped</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Reading song tags…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Saving tags into song {0} of {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} of {1} songs renamed.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} had no usable title tag and kept their names.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} already had their tag name.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} kept their names: another song in the playlist already has that name.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} were renamed, moved or deleted while this ran and were left alone.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags saved into {0} song files.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} song files already had these tags.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} song files are game or older files that can't take tags, and were left as they are.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} song files could not be rewritten without changing the audio or their other tags, and were left as they are.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} song files changed while this ran and were left alone.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>The original song files are backed up in {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>To undo, copy the dated folder's contents back over the mod folder before moving or renaming playlists.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Stopped early: the mod folder changed or the app is closing.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Look up artists…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Look up artists</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Look up artists, Rename from tags or Backfill tags is already running. Try again when it has finished.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>This copy of the app was built without an AcoustID key, so it can't look up artists. Install a released version to use it.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, which makes the audio fingerprints, is missing from the app folder. Reinstall the app to look up artists.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>None of these songs needs an artist: their names already end in " - Artist", their files already have an artist tag, or they have no usable title.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Look up artists online?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>To find artists, the app makes an audio fingerprint of each title-only song and sends it, with the song's length, to AcoustID (acoustid.org). The audio itself, song names and files are not sent. A song gets an artist only when both its fingerprint and its title match a recording. Once you continue, this isn't asked again.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Looking up song {0} of {1}…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} of {1} songs will be renamed "Title - Artist", matched by audio fingerprint. Titles, BPM, key, energy and length stay in the names.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Rename and save artist into the songs" also writes the artist into the song files, without re-encoding. Those files change, so sync tools upload them again. The originals are backed up first to {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Rename and save artist into the songs</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>No artists were found for these songs, so nothing changed.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} of {1} songs renamed.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>The list of renames is saved in {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} are mashups and were not looked up.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} already name the artist in their titles and kept their names.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} matched an artist credit that can't be used in a name.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} matched more than one artist and kept their names.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} matched recordings with a different title and kept their names.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} were not found.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} could not be fingerprinted.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} could not be looked up.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} have no usable title and were not looked up.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Stopped. Nothing was renamed. The songs looked up so far are remembered, so the next run is quicker.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID no longer accepts this version of the app. Update the app to look up artists.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID refused the lookup (error {0}). Update the app to look up artists.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID can't be reached, so nothing was renamed. Check the connection and try again later; the songs looked up so far are remembered.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Other effect mods</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effect packs are often a separate mod from the songs, and a newly installed one may still ask for a stock path. Search for your effects pack's name, tick it, and click Change sound path below.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Search by mod name or path</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>No mods match.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>These mods' effects ask for a different path than {0}. Tick the ones that are yours:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Looking for effect mods…</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>No other mod's effects ask for a stock DJ path.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s) — redirects sound files of its own, so it is left alone</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s) — its animation files name that path, so it cannot be changed safely</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — asks for {1} — {2} effect file(s) — too different in length from {3} to patch safely</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Point ticked mods at {0}</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>Point the effects in these mods at {0}?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Warning: {0} has no songs on {1}, so these effects will play nothing until it does.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} effect file(s) now ask for {1}: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Updating effect mods...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Choose mods ({0} found)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} of {1} ticked</value></data>
 </root>

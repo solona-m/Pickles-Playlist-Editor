@@ -178,20 +178,23 @@ public class SongTagsWiringTests
         }
     }
 
-    [Fact] // [AC-song-tags-tooltip-6] [EDGE-song-tags-tooltip-20]
+    [Fact] // [AC-song-tags-tooltip-6] [EDGE-song-tags-tooltip-20] [AC-name-from-tags-3]
     public void AddFiles_StoresTagsFromEncodedBytes_BothBranches()
     {
         string pl = Src("Playlist.cs");
         int reused = At(pl, "if (reused)\r\n                {");
         int aiForget = At(pl, "AiScoreCache.Default.Forget(targetPath);", reused);
-        int store = At(pl, "try { if (Pickles_Playlist_Editor.Tools.SongTagReader.FromScdBytes(encoded) is { } tags) SongTagCache.Default.Store(targetPath, tags); } catch { }", reused);
+        // read once before the name is chosen, stored after both branches
+        Assert.True(At(pl, "scdTags = Pickles_Playlist_Editor.Tools.SongTagReader.FromScdBytes(encoded);") < reused);
+        int store = At(pl, "try { if (scdTags is { } tags) SongTagCache.Default.Store(targetPath, tags); } catch { }", reused);
         Assert.True(aiForget < store);
         // after the else branch closes, so both branches store
         string between = pl[aiForget..store];
         Assert.True(Count(between, "}") >= 1);
         Assert.True(store < At(pl, "string targetRelative = Path.Combine(playlistScdDirectory", reused));
         // [AC-gh-20-source-tags-ai-marker-1] [AC-gh-20-source-tags-ai-marker-9] the source file's tags, after both branches too
-        int source = At(pl, "try { if (Pickles_Playlist_Editor.Tools.SourceTagReader.ForImport(file, Pickles_Playlist_Editor.Tools.SourceTagReader.Read) is { } src) SongTagCache.Default.StoreSource(targetPath, src); } catch { }", reused);
+        Assert.True(At(pl, "srcTags = Pickles_Playlist_Editor.Tools.SourceTagReader.ForImport(file, Pickles_Playlist_Editor.Tools.SourceTagReader.Read);") < reused);
+        int source = At(pl, "try { if (srcTags is { } src) SongTagCache.Default.StoreSource(targetPath, src); } catch { }", reused);
         Assert.True(store < source);
         Assert.True(Count(pl[aiForget..source], "}") >= 1);
         Assert.True(source < At(pl, "string targetRelative = Path.Combine(playlistScdDirectory", reused));

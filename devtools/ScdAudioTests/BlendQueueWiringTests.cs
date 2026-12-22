@@ -80,8 +80,9 @@ public class BlendQueueWiringTests
         foreach (var n in new[] { "BlendNameError", "BlendBarsBox", "BlendQueueList", "BlendQueueEmptyText", "BlendLengthText", "BlendHint",
                      "BlendClearButton", "BlendGoButton", "BlendPaneCloseButton" })
             Named(pane, n);
-        Assert.Contains("private static readonly int[] BarChoices = { 8, 16, 32 };", Pane());
-        Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, new BlendOptions().Bars);", Method(Pane(), "private void InitBlendPane()"));
+        Assert.Contains("private static readonly int[] BarChoices = { 8, 16, 32, 64 };", Pane()); // [AC-blend-stem-moves-12] 64 added
+        Assert.Contains("private const int DefaultBars = 32;", Pane()); // the pane opens on 32 bars
+        Assert.Contains("BlendBarsBox.SelectedIndex = Array.IndexOf(BarChoices, DefaultBars);", Method(Pane(), "private void InitBlendPane()"));
     }
 
     [Fact] // [AC-blend-queue-1] [EDGE-blend-queue-22] [AC-blend-default-name-3]
@@ -116,7 +117,7 @@ public class BlendQueueWiringTests
     {
         string menu = Src("ui/MainWindow.ContextMenu.cs");
         string build = Method(menu, "private MenuFlyout BuildContextMenu()");
-        int backfill = At(build, "flyout.Items.Add(backfill);");
+        int backfill = At(build, "flyout.Items.Add(updateMetadata);");
         int sep = At(build, "flyout.Items.Add(new MenuFlyoutSeparator());", backfill);
         int item = At(build, "flyout.Items.Add(_addToBlendMenuItem);", sep);
         Assert.True(item < At(build, "return flyout;"));
@@ -164,7 +165,7 @@ public class BlendQueueWiringTests
         int reset = At(add, "ResetIfModRootChanged(", targets);
         int queue = At(add, "_blendQueue.Add(", reset);
         int open = At(add, "SetBlendPaneOpen(true)", queue);
-        At(add, "ApplyCompatibleFilter(added[^1], quiet: reset)", open);
+        At(add, "ApplyCompatibleFilter(added[^1], quiet: reset, expand: Settings.BlendExpandOnAdd);", open);
         Assert.Contains("OptionStatsNaming.BaseName(", add);
         Assert.Contains("Playlist.GetScdPath(", add);
         Assert.Contains("private void AddToBlendMenuItem_Click(object sender, RoutedEventArgs e) => QueueForBlend(BlendTargets());", Pane());
@@ -174,7 +175,7 @@ public class BlendQueueWiringTests
     public void ApplyCompatibleFilter_UsesSearchFilterState()
     {
         string apply = Method(Pane(), "private void ApplyCompatibleFilter(");
-        Assert.Contains("if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged();", apply);
+        Assert.Contains("if (_searchFilter.FilterCompatible(bpm, key)) OnSearchFilterChanged(expand);", apply);
         Assert.Contains("else if (!quiet) ShowStatusNotice(AppStrings.BlendFilterNoStats(", apply);
         string stats = Method(Pane(), "private static (int? Bpm, string? Key) CachedStats(");
         Assert.Contains("BPMDetector.TryGetCachedBpmAt(", stats);
@@ -210,7 +211,7 @@ public class BlendQueueWiringTests
         var flyout = list.Descendants(Ns + "MenuFlyout").Single();
         Assert.Equal("BlendRowMenu_Opening", (string?)flyout.Attribute("Opening"));
         var items = flyout.Elements(Ns + "MenuFlyoutItem").ToList();
-        Assert.Equal(new[] { "Filter", "MoveUp", "MoveDown", "Remove" }, items.Select(i => (string?)i.Attribute("Tag")));
+        Assert.Equal(new[] { "Filter", "MoveUp", "MoveDown", "Stems", "Remove" }, items.Select(i => (string?)i.Attribute("Tag")));
         Assert.All(items, i => Assert.Equal("BlendRowMenuItem_Click", (string?)i.Attribute("Click")));
         Assert.All(items, i => Assert.Null(i.Attribute(X + "Name")));
 

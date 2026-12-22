@@ -64,8 +64,17 @@ jobs:
       - name: Restore
         run: dotnet restore "$env:PROJECT_FILE" -r $env:RID
 
+      - name: Check AcoustID key
+        shell: pwsh
+        env:
+          ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ACOUSTID_KEY)) { Write-Output "::warning::The ACOUSTID_KEY secret is not set: this build can't look up artists." }
+
       - name: Publish application
         shell: pwsh
+        env:
+          ACOUSTID_KEY: ${{ secrets.ACOUSTID_KEY }}
         run: |
           dotnet publish "$env:PROJECT_FILE" `
             -c Release `

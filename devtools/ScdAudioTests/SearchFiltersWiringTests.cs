@@ -219,7 +219,7 @@ public class SearchFiltersWiringTests
         Assert.True(At(sync, "_syncingFilterUi = true;") < At(sync, "try"));
         Assert.Contains("finally { _syncingFilterUi = false; }", sync);
         Assert.DoesNotMatch("<CheckBox[^>]*Checked=", Row1());
-        Assert.Contains("ScheduleSearchRefresh();", Method(Panel, "private void OnSearchFilterChanged()"));
+        Assert.Contains("ScheduleSearchRefresh(expandMatches);", Method(Panel, "private void OnSearchFilterChanged("));
         string setRange = Method(Src("ui/RangeSlider.cs"), "internal void SetRange(");
         Assert.DoesNotContain("RangeChanged", setRange);
         Assert.DoesNotContain("RangeChanging", setRange);
@@ -466,7 +466,7 @@ public class SearchFiltersWiringTests
     [Fact] // [AC-bpm-key-search-filters-11] [EDGE-bpm-key-search-filters-10]
     public void ScheduleSearchRefresh_UsesCombinedActive()
     {
-        string body = Method(Src("ui/MainWindow.cs"), "private void ScheduleSearchRefresh()");
+        string body = Method(Src("ui/MainWindow.cs"), "private void ScheduleSearchRefresh(");
         Assert.True(At(body, "_searchExpansion.OnFilterChanged(IsFilterActive, _playlistExpandedStates, Playlists.Keys);")
             < At(body, "_searchDebounce.Start();"));
         string ui = Path.Combine(RuntimeTargetTests.RepoRoot(), "ui");
@@ -775,7 +775,7 @@ public class SearchFiltersWiringTests
         string sync = Method(Panel, "private void SyncFilterUi()");
         int set = At(sync, "_energyRange?.SetRange(_searchFilter.EnergyMin, _searchFilter.EnergyMax);");
         Assert.True(At(sync, "_syncingFilterUi = true;") < set && set < At(sync, "finally { _syncingFilterUi = false; }"));
-        Assert.Contains("SyncFilterUi();", Method(Panel, "private void OnSearchFilterChanged()"));
+        Assert.Contains("SyncFilterUi();", Method(Panel, "private void OnSearchFilterChanged("));
         foreach (var sig in new[] { "private void FilterEnergyMinBox_ValueChanged", "private void FilterEnergyMaxBox_ValueChanged",
                      "private void FilterResetButton_Click", "private void OnFilterChipClick" })
             Assert.Contains("OnSearchFilterChanged();", Method(Panel, sig));

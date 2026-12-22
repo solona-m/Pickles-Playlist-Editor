@@ -149,8 +149,8 @@ Fel:
   <data name="Dlg_OrganizeLibrary_Title" xml:space="preserve"><value>Varning</value></data>
   <data name="Dlg_OrganizeLibrary_Content" xml:space="preserve"><value>Detta kommer att byta namn på alla dina scd-filer och placera dem i mappar uppkallade efter dina spellistor. Säkerhetskopiera din mod innan du fortsätter!</value></data>
   <data name="RepairLibraryButton.Content" xml:space="preserve"><value>Reparera bibliotek</value></data>
-  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>Konvertera till stereo</value></data>
-  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>Konverterar till stereo...</value></data>
+  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>Tillämpa inställningar igen</value></data>
+  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>Tillämpar inställningar igen...</value></data>
   <data name="Dlg_RepairLibrary_Title" xml:space="preserve"><value>Varning</value></data>
   <data name="Dlg_RepairLibrary_Content" xml:space="preserve"><value>Detta kommer att:
 
@@ -172,6 +172,9 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>Språkändringen träder i kraft fullt ut efter omstart. Starta om nu?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Spellistor</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Den här videon kräver YouTube-inloggning. För att ladda ner åldersbegränsade videor, installera tillägget VRCVideoCacher Cookies Exporter för Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Uppdatera metadata</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Uppdatera metadata</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Uppdatera metadata, eller ett av dess steg, körs redan. Försök igen när det är klart.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Beräkna statistik</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>Beräknar BPM, tonart och energi...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Beräkning av statistik klar</value></data>
@@ -203,6 +206,8 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Dances_NonePrepped" xml:space="preserve"><value>None of these are set up for a DJ yet, so all {0} mods with dances are listed.</value></data>
   <data name="Dances_AddFiles" xml:space="preserve"><value>Copies {0} animation files ({2:0.#} MB).</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
+  <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -227,7 +232,7 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Ändrar ljudsökvägen ...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Ange ditt DJ-namn — upp till {0} bokstäver eller siffror.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>Ny sökväg: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>De här andra moddarna begär också {0}. Kryssa i dem som är dina:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>De här andra moddarna begär redan {0}, så de matchar redan dina låtar och behöver inte ändras. Kryssa bara i dina när du byter namn, så att de också flyttas till den nya sökvägen:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} effektfil(er)</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — har egna låtar; välj den i Inställningar och byt namn på den separat</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>Ändra ljudsökvägen från {0} till {1}?</value></data>
@@ -346,6 +351,27 @@ Vill du fortsätta?</value></data>
   <data name="FitStretch3.Content" xml:space="preserve"><value>Sträck</value></data>
   <data name="ChooseLidPictureButton.Content" xml:space="preserve"><value>Välj en bild…</value></data>
   <data name="RestoreLidPictureButton.Content" xml:space="preserve"><value>Sätt tillbaka originalet</value></data>
+  <data name="V6SectionTitle.Text" xml:space="preserve"><value>V6-båset (Venue Setup och Street Sessions)</value></data>
+  <data name="ScreenCardTitle.Text" xml:space="preserve"><value>Stor skärm</value></data>
+  <data name="V6LaptopCardTitle.Text" xml:space="preserve"><value>V6-laptopskärm</value></data>
+  <data name="FitFill4.Content" xml:space="preserve"><value>Fyll</value></data>
+  <data name="FitWhole4.Content" xml:space="preserve"><value>Hela</value></data>
+  <data name="FitStretch4.Content" xml:space="preserve"><value>Sträck</value></data>
+  <data name="FitFill5.Content" xml:space="preserve"><value>Fyll</value></data>
+  <data name="FitWhole5.Content" xml:space="preserve"><value>Hela</value></data>
+  <data name="FitStretch5.Content" xml:space="preserve"><value>Sträck</value></data>
+  <data name="ChooseScreenPictureButton.Content" xml:space="preserve"><value>Välj en bild…</value></data>
+  <data name="RestoreScreenPictureButton.Content" xml:space="preserve"><value>Sätt tillbaka originalet</value></data>
+  <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Välj en bild…</value></data>
+  <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Sätt tillbaka originalet</value></data>
+  <data name="Textures_OptionNeeded" xml:space="preserve"><value>Syns i spelet bara när ”{0}” är inställd på ”{1}” i Penumbra. Att slå på den ersätter de animerade frontskärmarna med den här bilden.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Den animerade skärmen över laptopen är avstängd på scenerna och båsen som använder den här laptopen, så att den här bilden syns.</value></data>
+  <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>Kunde inte stänga av laptopflödet i {0}: {1}</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>Den här stora skärmen kan inte animeras, så den första bildrutan i den här animationen används.</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} bildrutor, {1:0.0} s</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>Testmodden för V6-atlasen är fortfarande installerad bredvid den här modden; ta bort den, eller stäng av den i Penumbra om den fortfarande är aktiverad, så att den inte täcker animationen.</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>Kunde inte uppdatera animationen i {0}: {1}</value></data>
+  <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Redan ihoptryckt till 2:1 för moddet? Välj Sträck.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>{0}% av din bild beskärs bort</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>{0}% av ytan lämnas svart</value></data>
   <data name="Textures_FitSquashed" xml:space="preserve"><value>förvrängd {0}% för att passa</value></data>
@@ -525,6 +551,9 @@ Vill du fortsätta?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube bad om inloggning, så sökningen stoppades och inget importerades. Försök igen senare.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Väntar på att biblioteksgenomsökningen ska bli klar…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energi</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Visa bara passande låtar när en låt läggs till i mixen</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Expandera spellistor med passande låtar (kräver alternativet ovan)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Lägger till [E1]–[E10]. Avstängt slutar nya taggar; befintliga finns kvar.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Rangordna energi på nytt</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Rangordna energi på nytt</value></data>
@@ -542,7 +571,7 @@ Vill du fortsätta?</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Matcha beats</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Byt baslinjer</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Trummor först</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Vid beatmatchade övergångar kommer nästa låts trummor in först under den aktuella låten; halvvägs försvinner den aktuella låtens trummor och resten av nästa låt kommer in.</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Vid beatmatchade övergångar kommer nästa låts trummor in före dess sång, och före dess bas när ”Byt baslinjer” är på.</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, trummor först</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>Låtarna mixas som en dj gör, i den här ordningen, till en ny låt i spellistan Blends. Dina originallåtar ändras inte.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -598,4 +627,186 @@ Vill du fortsätta?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>De låtarna finns redan i mixkön.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" har ingen BPM eller tonart än, så biblioteket filtrerades inte.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>Modmappen har ändrats, så mixkön tömdes.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Bibliotek</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Uppspelning &amp; ljud</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Nedladdningar</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Säkerhetskopior &amp; underhåll</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Språk &amp; utseende</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Välj en mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Letar efter musikmoddar…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>Inga moddar med låtar hittades i din Penumbra-mapp.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} låtar</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 låt</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (sparas när du trycker på OK)</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Separera stems</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Delar upp varje taktmatchad övergång i trummor, bas och sång med en stemseparationsmodell (HTDemucs) som körs på den här datorn, så att beats och baslinjer byts rent och två sångstämmor aldrig överlappar. Modellen laddas ner en gång (cirka {0} MB) första gången den behövs. Mixningen tar längre tid.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stemseparation</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Ladda ner stemseparationsmodellen?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Stemseparation delar upp varje övergång i trummor, bas och sång med HTDemucs, en modell som körs på den här datorn. Den skapar eller ändrar ingen musik, och dina låtar lämnar aldrig den här datorn.&#10;&#10;Modellen laddas ner en gång (cirka {0} MB) från {2} till {1}. Mixningen tar längre tid medan stemsen separeras. Avbryt för att använda vanliga övergångar; du kan slå på Separera stems igen i Blend-panelen.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Laddar ner stemseparationsmodellen</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Stemseparationsmodellen laddades inte ner: {0} Den här mixen använder vanliga övergångar i stället.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Det finns inte tillräckligt med ledigt utrymme för stemseparationsmodellen: cirka {0} MB behövs i {1}. Den här mixen använder vanliga övergångar i stället.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Stemseparationsmodellen går inte att ladda ner ännu. Den här mixen använder vanliga övergångar i stället.</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>Separerar stems (övergång {0} av {1})…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Separerar stems (övergång {0} av {1}, cirka {2} kvar)…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, separerade stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Vanliga övergångar användes i stället för separerade stems: {0}.</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>nedladdningen avböjdes</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>nedladdningen avbröts</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>modellen kunde inte laddas ner</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>modellen går inte att ladda ner ännu</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>det finns inte tillräckligt med diskutrymme för modellen</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>det finns inte tillräckligt med diskutrymme för stemsen</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>det finns inte tillräckligt med minne</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>modellen kunde inte läsas in</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>det gick inte att separera stemsen</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Läs in kö</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Läs in en Cue-cumber-kö</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Skapa</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Avbryt</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Sparad kö</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Spellistans namn</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} låtar — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} av {1} låtar hittades i den här modden</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Ange ett namn på spellistan.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Ett spellistnamn får inte innehålla {0}</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Det finns redan en spellista som heter '{0}'.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Läs in kö</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber har inga sparade köer i {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Det gick inte att läsa Cue-cumbers inställningar i {0}: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>Ingen av låtarna kunde kopieras, så '{0}' skapades inte.</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Ingen av låtarna i '{0}' hittades i den här moddens spellistor, så inget skapades.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>Skapade '{0}' med {1} av {2} låtar.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Inte tillagda:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>i en annan modd ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>hittades inte i dina spellistor</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>ljudfilen saknas</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>finns redan i spellistan</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>kunde inte kopieras: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Kopierar låtar…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>Köns låtar kopieras. Stäng fönstret igen när det är klart.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Det gick inte att läsa in kön: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Mixa den</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Mixa den</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>Mixa de {0} låtarna i '{1}' i grupper om {2}, vilket blir {3} mixar, och spara dem i en ny spellista '{4}'? Blend-panelens mixinställningar används och det kan ta en stund.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} av {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>Sparade {0} av {1} mixar i '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Inte skapade:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Mixningen stoppades. {0} av {1} mixar sparades.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>Inga mixar skapades, så ingen spellista skapades.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>Spellistnamnet '{0}' togs under tiden.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' behöver minst 2 låtar att mixa.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Låtar per mix för Mixa den</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Vänta tills mixen eller inläsningen av kön som pågår är klar.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Trummor</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bas</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Sång</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melodi</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>Auto · {0}</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Tona över</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Klipp i början</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Klipp i slutet</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>Allt på Auto</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem-inställningar användes inte</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Övergång från {0} till {1}: {2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Övergång till nästa låt…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Klicka på ett pad för att växla mellan Auto, Tona över, Klipp och Eko; välj takt för ett klipp eller eko. Auto väljer ett grepp utifrån båda låtarnas tonart och tempo, ”Trummor först” och ”Byt baslinjer”, och visar det. Stem-valen gäller bara övergångar med matchade beats, och bara när ”Separera stems” är på. Längden gäller med eller utan stems.</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Klipp vid takt {0}</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Eko ut i början</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Eko ut vid takt {0}</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>Eko ut i slutet</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>Klipp</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>Eko</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>början</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>slut</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>Längd</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>Standard</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>Övergångens längd: {0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} takter (standard)</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>Pads</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lista</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Namnge nya låtar efter deras taggar (Titel - Artist)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Nya importer får namnet "Titel - Artist" från filens taggar, den ordning Cue-cumber läser. Låtar utan titeltagg behåller filnamnet. Befintliga låtar byter inte namn; använd "Byt namn från taggar…" för dem.</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Byt namn från taggar…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Byt namn från taggar</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} av {1} låtar får namnet "Titel - Artist" från sina taggar. BPM, tonart, energi och längd finns kvar i namnen.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumbers köer, sparade köer och handsatt energi följer låtnamnen, så låtar som byter namn försvinner ur dem.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Byt namn och spara taggar i låtarna" skriver också titel, artist och album i låtfilerna, utan omkodning. De filerna ändras, så synkverktyg laddar upp dem igen. Originalen säkerhetskopieras först till {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Byt namn</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Byt namn och spara taggar i låtarna</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Ingen av de här låtarna har en titel-, artist- eller albumtagg, så det finns inget att byta namn på. För låtar som importerades innan taggar sparades, prova "Fyll i taggar från mapp…" först.</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Byt namn från taggar eller Fyll i taggar körs redan. Försök igen när det är klart.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>utanför modmappen, hoppades över</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Läser låttaggar…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Sparar taggar i låt {0} av {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} av {1} låtar bytte namn.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} hade ingen användbar titeltagg och behöll sina namn.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} hade redan sitt taggnamn.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} behöll sina namn: en annan låt i spellistan heter redan så.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} bytte namn, flyttades eller togs bort under tiden och lämnades orörda.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Taggar sparade i {0} låtfiler.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} låtfiler hade redan de här taggarna.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} låtfiler är spel- eller äldre filer som inte tar taggar och lämnades som de var.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} låtfiler kunde inte skrivas om utan att ljudet eller deras andra taggar ändrades och lämnades som de var.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} låtfiler ändrades under tiden och lämnades orörda.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>De ursprungliga låtfilerna är säkerhetskopierade i {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>För att ångra: kopiera innehållet i den daterade mappen tillbaka över modmappen innan du flyttar eller byter namn på spellistor.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Stoppades i förtid: modmappen ändrades eller appen stängs.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Slå upp artister…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Slå upp artister</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Slå upp artister, Byt namn från taggar eller Fyll i taggar från mapp körs redan. Försök igen när det är klart.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>Den här kopian av appen byggdes utan AcoustID-nyckel och kan därför inte slå upp artister. Installera en släppt version för att använda det.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, som skapar ljudfingeravtrycken, saknas i appens mapp. Installera om appen för att slå upp artister.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>Ingen av de här låtarna behöver en artist: deras namn slutar redan på " - Artist", deras filer har redan en artisttagg, eller så saknar de en användbar titel.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Slå upp artister online?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>För att hitta artister gör appen ett ljudfingeravtryck av varje låt som bara har en titel och skickar det, med låtens längd, till AcoustID (acoustid.org). Själva ljudet, låtnamn och filer skickas inte. En låt får bara en artist när både fingeravtrycket och titeln stämmer med en inspelning. När du fortsätter frågas det inte igen.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Fortsätt</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Slår upp låt {0} av {1}…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} av {1} låtar får namnet "Titel - Artist", hittade via ljudfingeravtryck. Titlar, BPM, tonart, energi och längd finns kvar i namnen.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Byt namn och spara artisten i låtarna" skriver också artisten i låtfilerna, utan omkodning. Filerna ändras, så synkverktyg laddar upp dem igen. Originalen säkerhetskopieras först till {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Byt namn och spara artisten i låtarna</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>Inga artister hittades för de här låtarna, så inget ändrades.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} av {1} låtar fick nytt namn.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>Listan över namnbyten är sparad i {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} är mashups och slogs inte upp.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} nämner redan artisten i titeln och behöll sina namn.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} matchade en artistangivelse som inte går att använda i ett namn.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} matchade mer än en artist och behöll sina namn.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} matchade inspelningar med en annan titel och behöll sina namn.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} hittades inte.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} kunde inte få något fingeravtryck.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} kunde inte slås upp.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} saknar en användbar titel och slogs inte upp.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Avbrutet. Inget bytte namn. Låtarna som slagits upp hittills kommer ihåg, så nästa körning går snabbare.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID godtar inte längre den här versionen av appen. Uppdatera appen för att slå upp artister.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID avvisade uppslagningen (fel {0}). Uppdatera appen för att slå upp artister.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID går inte att nå, så inget bytte namn. Kontrollera anslutningen och försök igen senare; låtarna som slagits upp hittills kommer ihåg.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Andra effektmoddar</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effektpaket är ofta en egen modd vid sidan av låtarna, och ett nyinstallerat paket kan fortfarande begära en standardsökväg. Sök på namnet på ditt effektpaket, kryssa i det och peka det mot den här moddens sökväg.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Sök på moddnamn eller sökväg</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Inga moddar matchar.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>Effekterna i de här moddarna begär en annan sökväg än {0}. Kryssa i de som är dina:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Letar efter effektmoddar…</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>Inga andra moddars effekter begär en standard-DJ-sökväg.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — omdirigerar egna ljudfiler, så den lämnas orörd</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — dess animationsfiler nämner den sökvägen, så den kan inte ändras säkert</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — begär {1} — {2} effektfil(er) — längden skiljer sig för mycket från {3} för att ändras säkert</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Peka ikryssade moddar mot {0}</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>Peka effekterna i de här moddarna mot {0}?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Varning: {0} har inga låtar på {1}, så de här effekterna spelar ingenting förrän den har det.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} effektfil(er) begär nu {1}: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Uppdaterar effektmoddar...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Välj moddar ({0} hittade)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} av {1} ikryssade</value></data>
 </root>

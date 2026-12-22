@@ -14,6 +14,14 @@ namespace Pickles_Playlist_Editor
     {
         private bool _loading = true;
 
+        // Mod picker: filled once per dialog off the UI thread; nothing is saved before OK or Edit.
+        private List<Utils.MusicModCandidate> _modCandidates = new();
+        private Task<List<Utils.MusicModCandidate>>? _modScan;
+        private readonly Dictionary<string, string> _soundPathByFolder = new(StringComparer.OrdinalIgnoreCase);
+        private bool _syncingModPicker, _modPreselectDone;
+        private string _initialModFolderText = string.Empty;
+        private string? _savedScdDisplay; // cached: Settings.BaselineScdKey can list the Penumbra root
+
         public SettingsDialog()
         {
             this.InitializeComponent();
@@ -26,6 +34,7 @@ namespace Pickles_Playlist_Editor
                         Settings.PenumbraLocation ?? string.Empty,
                         Settings.ModName ?? string.Empty);
                 }
+                _initialModFolderText = DirectoryPathTextBox.Text ?? string.Empty;
                 RefreshBaselineScdDisplay();
                 BackgroundImageTextBox.Text = Settings.BackgroundImagePath;
                 ScdVolumePercentageBox.Value = Settings.ScdVolumePercentage;
@@ -36,6 +45,8 @@ namespace Pickles_Playlist_Editor
                 FadeWithDistanceCheckBox.IsChecked = Settings.FadeWithDistance;
                 AutoReloadCheckBox.IsChecked = Settings.AutoReloadMod;
                 FadeBackgroundMusicCheckBox.IsChecked = Settings.FadeBackgroundMusic;
+                NameFromTagsCheckBox.IsChecked = Settings.NameSongsFromTags;
+                ToolTipService.SetToolTip(NameFromTagsCheckBox, AppStrings.Get("NameFromTags_Tip"));
                 ShowBpmInNameCheckBox.IsChecked = Settings.ShowBpmInName;
                 ShowKeyInNameCheckBox.IsChecked = Settings.ShowKeyInName;
                 ShowCamelotInNameCheckBox.IsChecked = Settings.ShowCamelotInName;
@@ -72,10 +83,21 @@ namespace Pickles_Playlist_Editor
             // Loaded fires with the controls already up, which is what lets the dropdown show its own
             // "loading" state instead of the dialog appearing frozen.
             this.Loaded += async (_, _) => await RefreshBackupsAsync();
+            this.Loaded += async (_, _) => await RefreshModCandidatesAsync();
+
+            // Outside the block above too: these getters never throw, and a skipped load would let OK overwrite them.
+            BlendFilterOnAddCheckBox.IsChecked = Settings.BlendFilterOnAdd;
+            BlendExpandOnAddCheckBox.IsChecked = Settings.BlendExpandOnAdd;
+            BlendItGroupSizeBox.Value = Settings.BlendItGroupSize;
+            SyncBlendExpandEnabled();
 
             _loading = false;
             ValidateFields();
         }
+
+        private void BlendFilterOnAddCheckBox_Click(object sender, RoutedEventArgs e) => SyncBlendExpandEnabled();
+
+        private void SyncBlendExpandEnabled() => BlendExpandOnAddCheckBox.IsEnabled = BlendFilterOnAddCheckBox.IsChecked == true;
 
         private void ValidateFields()
         {
@@ -133,8 +155,151 @@ namespace Pickles_Playlist_Editor
 
         // ---- sound path ------------------------------------------------------------------------
 
-        private void RefreshBaselineScdDisplay() =>
-            BaselineScdValueText.Text = Utils.PenumbraMeta.NormalizeScdKey(Settings.BaselineScdKey);
+        private void RefreshBaselineScdDisplay(string? current = null, bool currentKnown = false)
+        {
+            string? pending = PendingSoundPath(false, current, currentKnown);
+            BaselineScdValueText.Text = pending != null
+                ? AppStrings.BaselineScdPending(pending)
+                : _savedScdDisplay ??= Utils.PenumbraMeta.NormalizeScdKey(Settings.BaselineScdKey);
+        }
+
+        // ---- mod picker ------------------------------------------------------------------------
+
+        private async Task RefreshModCandidatesAsync()
+        {
+            try
+            {
+                if (_modScan == null)
+                {
+                    SetModPickerItems(new(), new List<string> { AppStrings.ModPicker_Loading }, false, 0);
+                    string root = Settings.PenumbraLocation ?? string.Empty;
+                    _modScan = Task.Run(() => Utils.MusicModScan.FindCandidates(root));
+                }
+                var found = await _modScan;
+
+                foreach (var c in found)
+                    _soundPathByFolder[CleanPath(c.FullPath)] = c.SoundPath;
+                if (found.Count > 0) SetModPickerItems(found, ModPickerLabels(found), true, -1);
+                else SetModPickerItems(new(), new List<string> { AppStrings.ModPicker_None }, false, 0);
+
+                // Only an untouched first-run box with no working guess gets the top mod; saved on OK.
+                if (!_modPreselectDone)
+                {
+                    _modPreselectDone = true;
+                    string? pick = Utils.MusicModScan.FirstRunPreselect(Settings.SavedModName, DirectoryPathTextBox.Text, _initialModFolderText, IsModFolder(DirectoryPathTextBox.Text), found);
+                    if (pick != null) DirectoryPathTextBox.Text = pick;
+                }
+                SyncModPicker();
+                RefreshBaselineScdDisplay();
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogWarn("Could not list music mods: {Error}", ex.Message);
+                try { SetModPickerItems(new(), new List<string> { AppStrings.ModPicker_None }, false, 0); } catch { }
+            }
+        }
+
+        // The folder is added only to tell apart mods that share a name; long labels get cut off.
+        private static List<string> ModPickerLabels(List<Utils.MusicModCandidate> found)
+        {
+            var shared = found.GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)
+                .Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return found.Select(c => AppStrings.ModPickerCandidate(shared.Contains(c.Name) ? $"{c.Name} ({c.Folder})" : c.Name, c.SongCount)).ToList();
+        }
+
+        // Every programmatic write goes through here or SyncModPicker, so SelectionChanged can't echo it into the box.
+        private void SetModPickerItems(List<Utils.MusicModCandidate> candidates, List<string> labels, bool enabled, int selectedIndex)
+        {
+            _syncingModPicker = true;
+            try
+            {
+                ModPickerComboBox.SelectedIndex = -1;
+                _modCandidates = candidates;
+                ModPickerComboBox.ItemsSource = labels;
+                ModPickerComboBox.SelectedIndex = selectedIndex;
+                ModPickerComboBox.IsEnabled = enabled;
+            }
+            finally { _syncingModPicker = false; }
+        }
+
+        private void SyncModPicker()
+        {
+            if (_modCandidates.Count == 0) return; // a placeholder is showing
+            _syncingModPicker = true;
+            try
+            {
+                ModPickerComboBox.SelectedIndex = _modCandidates.FindIndex(c => Utils.MusicModScan.SameFolder(c.FullPath, DirectoryPathTextBox.Text));
+            }
+            finally { _syncingModPicker = false; }
+        }
+
+        private void ModPickerComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_syncingModPicker) return;
+            int i = ModPickerComboBox.SelectedIndex;
+            if (i < 0 || i >= _modCandidates.Count) return;
+            DirectoryPathTextBox.Text = _modCandidates[i].FullPath;
+        }
+
+        // The folder the app reads and writes now: the saved mod or this run's guess.
+        private static string? CurrentModFolder()
+        {
+            string? mod = Settings.ModName;
+            return string.IsNullOrWhiteSpace(mod) ? null : Path.Combine(Settings.PenumbraLocation ?? string.Empty, mod);
+        }
+
+        private void QueueSoundPathLookup(string text, string? current)
+        {
+            if (!IsModFolder(text)) return;
+            string folder = CleanPath(text);
+            if (Utils.MusicModScan.SameFolder(folder, current) || _soundPathByFolder.ContainsKey(folder)) return;
+            _ = Task.Run(() =>
+            {
+                string path;
+                try { path = Utils.MusicModScan.Inspect(folder)?.SoundPath ?? string.Empty; }
+                catch (Exception ex)
+                {
+                    Utils.Logger.LogWarn("Could not read the picked mod's sound path: {Error}", ex.Message);
+                    path = string.Empty;
+                }
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    _soundPathByFolder[folder] = path;
+                    if (Utils.MusicModScan.SameFolder(DirectoryPathTextBox.Text, folder)) RefreshBaselineScdDisplay();
+                });
+            });
+        }
+
+        /// <summary>The picked mod's most-used sound path, when OK would switch mods; else null.</summary>
+        private string? PendingSoundPath(bool computeIfMissing, string? current = null, bool currentKnown = false)
+        {
+            string box = DirectoryPathTextBox.Text;
+            if (!IsModFolder(box)) return null;
+            if (!currentKnown) current = CurrentModFolder();
+            string folder = CleanPath(box);
+            if (Utils.MusicModScan.SameFolder(folder, current)) return null;
+            if (!_soundPathByFolder.TryGetValue(folder, out var path))
+            {
+                if (!computeIfMissing) return null;
+                path = Utils.MusicModScan.Inspect(folder)?.SoundPath ?? string.Empty;
+                _soundPathByFolder[folder] = path;
+            }
+            return Utils.MusicModScan.SoundPathToSave(folder, current, path);
+        }
+
+        /// <summary>OK and Edit: saves the folder, then the picked mod's sound path when this switched mods.</summary>
+        private void CommitModFolderAndSoundPath(string modFolder)
+        {
+            string? soundPath = PendingSoundPath(computeIfMissing: true);
+            string? old = soundPath != null ? Settings.BaselineScdKey : null;
+            CommitModFolder(modFolder);
+            _savedScdDisplay = null;
+            if (soundPath != null)
+            {
+                Utils.Logger.LogInfo("Settings: sound path set to '{Path}' for the picked mod (was '{Old}').", soundPath, old);
+                Settings.BaselineScdKey = soundPath;
+            }
+        }
 
         /// <summary>
         /// Opens the sound-path editor.
@@ -166,7 +331,7 @@ namespace Pickles_Playlist_Editor
             var xamlRoot = this.XamlRoot;
             string typed = DirectoryPathTextBox.Text;
             if (IsModFolder(typed))
-                CommitModFolder(typed);
+                CommitModFolderAndSoundPath(typed);
 
             // Read AFTER the commit, so this is the folder the rename half will resolve to as well.
             string modRoot = Utils.PenumbraMeta.ModRoot;
@@ -183,6 +348,7 @@ namespace Pickles_Playlist_Editor
                 Utils.Logger.LogError("Could not open the sound path editor: {Error}", ex.Message);
             }
 
+            _savedScdDisplay = null; // the editor may have renamed the key
             RefreshBaselineScdDisplay();
 
             try
@@ -268,7 +434,15 @@ namespace Pickles_Playlist_Editor
         }
 
         private void DirectoryPathTextBox_TextChanged(object sender, TextChangedEventArgs e)
-            => ValidateFields();
+        {
+            ValidateFields();
+            if (_loading) return;
+            SyncModPicker();
+            if (!IsModFolder(DirectoryPathTextBox.Text)) { RefreshBaselineScdDisplay(); return; }
+            string? current = CurrentModFolder(); // once per keystroke: ModName can list the Penumbra root
+            RefreshBaselineScdDisplay(current, true);
+            QueueSoundPathLookup(DirectoryPathTextBox.Text, current);
+        }
 
         // Bus 1 (Unknown) is intentionally excluded from the UI.
         // ComboBox indices: 0=BGM(0), 1=SoundEffect(2), 2=Voice(3), 3=System(4), 4=Ambient(5)
@@ -438,9 +612,8 @@ namespace Pickles_Playlist_Editor
 
         private void OkButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {
-            CommitModFolder(DirectoryPathTextBox.Text);
-            // The sound path is written by SoundPathDialog, which owns both halves of that change —
-            // the key this app writes AND the effect files that ask for it.
+            CommitModFolderAndSoundPath(DirectoryPathTextBox.Text);
+            // A mod switch also saves the new mod's most-used sound path; renaming it stays with SoundPathDialog.
             Settings.BackgroundImagePath = BackgroundImageTextBox.Text.Trim();
             Settings.ScdVolumePercentage = (int)ScdVolumePercentageBox.Value;
             Settings.NormalizationLoudness = (int)NormalizationLoudnessBox.Value;
@@ -450,6 +623,9 @@ namespace Pickles_Playlist_Editor
             Settings.FadeWithDistance = FadeWithDistanceCheckBox.IsChecked == true;
             Settings.AutoReloadMod = AutoReloadCheckBox.IsChecked == true;
             Settings.FadeBackgroundMusic = FadeBackgroundMusicCheckBox.IsChecked == true;
+            Settings.BlendFilterOnAdd = BlendFilterOnAddCheckBox.IsChecked == true;
+            Settings.BlendExpandOnAdd = BlendExpandOnAddCheckBox.IsChecked == true;
+            if (!double.IsNaN(BlendItGroupSizeBox.Value)) Settings.BlendItGroupSize = (int)Math.Clamp(Math.Round(BlendItGroupSizeBox.Value), 2, 10);
             Settings.BusNumber = IndexToBusNumber(BusNumberComboBox.SelectedIndex);
 
             // Every song's name has to be rewritten when these change, which is a write across the
@@ -462,6 +638,7 @@ namespace Pickles_Playlist_Editor
                 || Settings.ShowLengthInName != (ShowLengthInNameCheckBox.IsChecked == true)
                 || Settings.ShowEnergyInName != (ShowEnergyInNameCheckBox.IsChecked == true);
 
+            Settings.NameSongsFromTags = NameFromTagsCheckBox.IsChecked == true; // new imports only: no library rename
             Settings.ShowBpmInName = ShowBpmInNameCheckBox.IsChecked == true;
             Settings.ShowKeyInName = ShowKeyInNameCheckBox.IsChecked == true;
             Settings.ShowCamelotInName = ShowCamelotInNameCheckBox.IsChecked == true;
@@ -564,7 +741,7 @@ namespace Pickles_Playlist_Editor
                     var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
                     string msg = $"{errors.Count} file(s) could not be updated:\n\n" + string.Join("\n", errors.Take(10));
                     if (errors.Count > 10) msg += $"\n...and {errors.Count - 10} more.";
-                    MessageBox(hwnd, msg, "Convert to Stereo — Errors", 0x00000030); // MB_ICONWARNING
+                    MessageBox(hwnd, msg, "Reapply Preferences — Errors", 0x00000030); // MB_ICONWARNING
                 }
             });
         }

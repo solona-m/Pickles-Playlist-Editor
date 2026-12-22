@@ -338,4 +338,114 @@ public class BlendQueueTests
         g.PickKey("8A");
         Assert.False(g.KeyActive); // the wheel toggles; the filter doesn't
     }
+
+    private static readonly Handover Echo = new(null, default(StemMoves).With(Stem.Vocals, StemMove.EchoAtHalf));
+    private static readonly Handover Long = new(64, default);
+
+    [Fact] // [AC-blend-stem-moves-1] [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-1] [EDGE-blend-stem-moves-11]
+    public void PairAfter_TracksAdjacency()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a"), S("b"), S("c") }, Root);
+        Assert.Equal(("a", "b"), q.PairAfter(q.Items[0]));
+        Assert.Null(q.PairAfter(q.Items[2]));
+        Assert.Equal(new[] { true, true, false }, q.Items.Select(i => i.HasNext));
+        q.Move(q.Items[2], -1); // a c b
+        Assert.Equal(("a", "c"), q.PairAfter(q.Items[0]));
+        Assert.Equal(new[] { true, true, false }, q.Items.Select(i => i.HasNext));
+        Assert.False(q.HasNext(q.Items[2]));
+        Assert.Null(q.PairAfter(new BlendQueueItem(S("x"))));
+    }
+
+    [Fact] // [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-1]
+    public void Handover_FollowsThePair()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a"), S("b"), S("c") }, Root);
+        Assert.True(q.SetHandoverAfter(q.Items[0], Echo));
+        Assert.True(q.SetHandoverAfter(q.Items[1], Long));
+        Assert.False(q.SetHandoverAfter(q.Items[2], Echo)); // the last row has no handover
+        q.Move(q.Items[0], 1);                               // b a c: a→b no longer adjacent
+        Assert.Equal(default, q.HandoverAfter(q.Items[0]));
+        Assert.Empty(q.Handovers());
+        Assert.Equal(new int?[] { null, null }, q.PairBars());
+        q.Move(q.Items[1], -1);                              // a b c again: both come back
+        Assert.Equal(Echo, q.HandoverAfter(q.Items[0]));
+        Assert.Equal(Long, q.HandoverAfter(q.Items[1]));
+        Assert.Equal(2, q.Handovers().Count);
+        Assert.Equal(new int?[] { null, 64 }, q.PairBars());
+    }
+
+    [Fact] // [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-18]
+    public void Clear_And_ModRootReset_DropHandovers()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a"), S("b") }, Root);
+        q.SetHandoverAfter(q.Items[0], Echo);
+        q.Clear();
+        q.Add(new[] { S("a"), S("b") }, Root);
+        Assert.Equal(default, q.HandoverAfter(q.Items[0]));
+        q.SetHandoverAfter(q.Items[0], Echo);
+        Assert.True(q.ResetIfModRootChanged(@"E:\Other"));
+        q.Add(new[] { S("a"), S("b") }, @"E:\Other");
+        Assert.Equal(default, q.HandoverAfter(q.Items[0]));
+    }
+
+    [Fact] // [AC-blend-stem-moves-6] [EDGE-blend-stem-moves-18]
+    public void EmptiedQueue_DropsHandovers()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a"), S("b") }, Root);
+        q.SetHandoverAfter(q.Items[0], Echo);
+        q.Remove(q.Items[1]);
+        q.Add(new[] { S("b") }, Root);                       // still non-empty in between: kept
+        Assert.Equal(Echo, q.HandoverAfter(q.Items[0]));
+        q.Remove(q.Items[0]);
+        q.Remove(q.Items[0]);                                // empty
+        q.Add(new[] { S("a"), S("b") }, Root);
+        Assert.Equal(default, q.HandoverAfter(q.Items[0]));
+    }
+
+    [Fact] // [AC-blend-stem-moves-6]
+    public void MixedCaseLookup()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S(@"Music\A.scd"), S(@"music/b.SCD") }, Root);
+        q.SetHandoverAfter(q.Items[0], Echo);
+        var snap = q.Handovers();
+        Assert.True(snap.ContainsKey((@"MUSIC\a.SCD", @"music\B.scd")));      // keys are ModPath.Key, matched ignoring case
+        Assert.Equal(Echo, q.HandoverAfter(q.Items[0]));
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-13]
+    public void SetDefault_RemovesEntry_ChangedOnlyOnChange()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a"), S("b") }, Root);
+        int changed = 0;
+        q.Changed += () => changed++;
+        q.SetHandoverAfter(q.Items[0], Echo);
+        Assert.Equal(1, changed);
+        q.SetHandoverAfter(q.Items[0], Echo);
+        Assert.Equal(1, changed);                            // unchanged: no signal
+        q.SetHandoverAfter(q.Items[0], Echo with { Bars = 16 });
+        Assert.Equal(2, changed);
+        q.SetHandoverAfter(q.Items[0], default);
+        Assert.Equal(3, changed);
+        Assert.Empty(q.Handovers());
+        q.SetHandoverAfter(q.Items[0], new Handover(null, new StemMoves(StemMove.Auto, StemMove.Auto, StemMove.Auto, StemMove.Auto)));
+        Assert.Equal(3, changed);                            // all Auto is the default
+    }
+
+    [Fact] // [EDGE-blend-stem-moves-10]
+    public void Handovers_SnapshotIndependent()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("a"), S("b") }, Root);
+        q.SetHandoverAfter(q.Items[0], Echo);
+        var snap = q.Handovers();
+        q.SetHandoverAfter(q.Items[0], Long);
+        q.Clear();
+        Assert.Equal(Echo, Assert.Single(snap).Value);
+    }
 }

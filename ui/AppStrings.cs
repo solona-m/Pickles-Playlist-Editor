@@ -126,6 +126,9 @@ namespace Pickles_Playlist_Editor
         public static string Menu_ComputeStats => _r.GetString("Menu_ComputeStats");
         // Backfill tags from folder
         public static string Menu_BackfillTags => _r.GetString("Menu_BackfillTags");
+        public static string Menu_RenameFromTags => _r.GetString("Menu_RenameFromTags");
+        public static string Menu_LookUpArtists => _r.GetString("Menu_LookUpArtists");
+        public static string Summary_LookUpArtists => _r.GetString("Summary_LookUpArtists");
         public static string Menu_MoveToPlaylist => _r.GetString("Menu_MoveToPlaylist");
         public static string Summary_BackfillTags => _r.GetString("Summary_BackfillTags");
         public static string Backfill_PickFolder => _r.GetString("Backfill_PickFolder");
@@ -154,6 +157,43 @@ namespace Pickles_Playlist_Editor
             string.Format(_r.GetString("AiScore_Summary"), scored, noScore, failed, cached);
         public static string AiScore_SummarySkipped => _r.GetString("AiScore_SummarySkipped");
         public static string Summary_AiScore => _r.GetString("Summary_AiScore");
+        public static string Stems_Title => _r.GetString("Stems_Title");
+        public static string Stems_Consent_Title => _r.GetString("Stems_Consent_Title");
+        public static string StemsConsent(long mb, string folder, string sources) => string.Format(_r.GetString("Stems_Consent_Content"), mb, folder, sources);
+        public static string Stems_Downloading_Title => _r.GetString("Stems_Downloading_Title");
+        public static string StemsDownloadFailed(string reason) => string.Format(_r.GetString("Stems_DownloadFailed"), reason);
+        public static string StemsLowDisk(long mb, string folder) => string.Format(_r.GetString("Stems_LowDisk"), mb, folder);
+        public static string Stems_NotFound => _r.GetString("Stems_NotFound");
+        public static string BlendAiStemsTip(long mb) => string.Format(_r.GetString("BlendAiStems_Tip"), mb);
+        public static string BlendSeparating(int i, int n) => string.Format(_r.GetString("Prog_BlendSeparating"), i, n);
+        public static string BlendSeparatingEta(int i, int n, string left) => string.Format(_r.GetString("Prog_BlendSeparatingEta"), i, n, left);
+        public static string BlendAiStems(string reason) => string.Format(_r.GetString("Blend_AiStems"), reason);
+        public static string BlendStemName(Pickles_Playlist_Editor.Utils.Blend.Stem s) => _r.GetString(BlendStemsText.StemKey(s));
+        public static string BlendMoveName(Pickles_Playlist_Editor.Utils.Blend.StemMove m, int bars) => string.Format(_r.GetString(BlendStemsText.MoveKey(m)), BlendStemsText.BarNumber(m, bars));
+        public static string BlendAutoAs(string move) => string.Format(_r.GetString("BlendMove_AutoAs"), move);
+        public static string BlendKindName(Pickles_Playlist_Editor.Utils.Blend.StemMoveKind k) => k switch
+        {
+            Pickles_Playlist_Editor.Utils.Blend.StemMoveKind.Cut => _r.GetString("BlendKind_Cut"),
+            Pickles_Playlist_Editor.Utils.Blend.StemMoveKind.Echo => _r.GetString("BlendKind_Echo"),
+            Pickles_Playlist_Editor.Utils.Blend.StemMoveKind.Fade => _r.GetString("BlendMove_Fade"),
+            _ => _r.GetString("BlendMove_Auto"),
+        };
+        public static string Blend_BarStart => _r.GetString("Blend_BarStart");
+        public static string Blend_BarEnd => _r.GetString("Blend_BarEnd");
+        public static string BlendLength_Default => _r.GetString("BlendLength_Default");
+        public static string BlendLengthButtonName(string length) => string.Format(_r.GetString("Blend_LengthButtonName"), length);
+        public static string BlendLengthDefault(int bars) => string.Format(_r.GetString("Blend_LengthDefault"), bars);
+        public static string BlendHandoverRow(string length, string stems) => string.Format(_r.GetString("Blend_HandoverRow"), length, stems);
+        public static string BlendPadName(string stem, string move) => string.Format(_r.GetString("Blend_PadName"), stem, move);
+        public static string BlendStemsRow(string moves) => string.Format(_r.GetString("Blend_StemsRow"), moves);
+        public static string BlendStemMoveItem(string stem, string move) => string.Format(_r.GetString("Blend_StemMoveItem"), stem, move);
+        public static string BlendStemsRowName(string from, string to, string moves) => string.Format(_r.GetString("Blend_StemsRowName"), from, to, moves);
+        public static string BlendStemsTitle(string from, string to) => string.Format(_r.GetString("Blend_StemsTitle"), from, to);
+        public static string BlendQueue_Stems => _r.GetString("BlendQueue_Stems");
+        public static string BlendStemMoves(string reason, string moves) => string.Format(_r.GetString("Blend_StemMoves"), reason, moves);
+        public static string BlendStemMovesUnused(string reason) => string.Format(_r.GetString("Blend_StemMovesUnused"), reason);
+        public static string BlendStemsFallback(string reason) => string.Format(_r.GetString("Blend_StemsFallback"), reason);
+        public static string StemsReason(string key) => _r.GetString(key);
         public static string ProgAiScoring(int done, int total) => string.Format(_r.GetString("Prog_AiScoring"), done, total);
         public static string Prog_ComputingStats => _r.GetString("Prog_ComputingStats");
         public static string ProgComputingStats(int done, int total) => string.Format(_r.GetString("Prog_ComputingStatsCount"), done, total);
@@ -230,6 +270,8 @@ namespace Pickles_Playlist_Editor
         public static string AddDanceFiles(int files, int paths, double megabytes) =>
             string.Format(_r.GetString(files == 1 ? "Dances_AddFilesOne" : "Dances_AddFiles"),
                 files, paths, megabytes);
+        public static string AddDanceEffects(int files, double megabytes) =>
+            string.Format(_r.GetString(files == 1 ? "Dances_AddEffectsOne" : "Dances_AddEffects"), files, megabytes);
         public static string AddDanceBodies(int bodies) =>
             string.Format(_r.GetString(bodies == 1 ? "Dances_AddBodiesOne" : "Dances_AddBodies"), bodies);
         public static string AddDanceDone(string dance) =>
@@ -278,6 +320,31 @@ namespace Pickles_Playlist_Editor
             string.Format(_r.GetString("SoundPath_Backup"), folder);
         public static string SoundPathKeyOnlyWarning(int count, string oldPath, string newPath) =>
             string.Format(_r.GetString("SoundPath_KeyOnlyWarning"), count, oldPath, newPath);
+        public static string Prog_RepointingSoundPath => _r.GetString("Prog_RepointingSoundPath");
+        public static string SoundPathRepointEmpty => _r.GetString("SoundPath_RepointEmpty");
+        public static string SoundPathRepointScanning => _r.GetString("SoundPath_RepointScanning");
+        public static string SoundPathRepointHeader(string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointHeader"), saved);
+        public static string SoundPathRepointRow(string name, string paths, int count) =>
+            string.Format(_r.GetString("SoundPath_RepointRow"), name, paths, count);
+        public static string SoundPathRepointOwnsSounds(string name, string paths, int count) =>
+            string.Format(_r.GetString("SoundPath_RepointOwnsSounds"), name, paths, count);
+        public static string SoundPathRepointAnimation(string name, string paths, int count) =>
+            string.Format(_r.GetString("SoundPath_RepointAnimation"), name, paths, count);
+        public static string SoundPathRepointLength(string name, string paths, int count, string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointLength"), name, paths, count, saved);
+        public static string SoundPathRepointButton(string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointButton"), saved);
+        public static string SoundPathRepointConfirmHeader(string saved) =>
+            string.Format(_r.GetString("SoundPath_RepointConfirmHeader"), saved);
+        public static string SoundPathRepointNotSupplied(string mod, string path) =>
+            string.Format(_r.GetString("SoundPath_RepointNotSupplied"), mod, path);
+        public static string SoundPathRepointDone(int effects, string path, string names) =>
+            string.Format(_r.GetString("SoundPath_RepointDone"), effects, path, names);
+        public static string ModCheckListSummaryNone(int found) =>
+            string.Format(_r.GetString("ModCheckList_SummaryNone"), found);
+        public static string ModCheckListSummary(int ticked, int found) =>
+            string.Format(_r.GetString("ModCheckList_Summary"), ticked, found);
 
         public static string ErrorAddingSongs(string msg) => string.Format(_r.GetString("Dlg_ErrorAddingSongs"), msg);
         public static string ErrorDeletion(string msg) => string.Format(_r.GetString("Dlg_ErrorDeletion"), msg);
@@ -378,6 +445,11 @@ namespace Pickles_Playlist_Editor
 
         public static string TextureModNoPictures(string mod) =>
             string.Format(_r.GetString("Textures_ModNoPictures"), mod);
+        public static string ModPicker_Loading => _r.GetString("ModPicker_Loading");
+        public static string ModPicker_None => _r.GetString("ModPicker_None");
+        public static string ModPickerCandidate(string mod, int songs) =>
+            string.Format(_r.GetString(songs == 1 ? "ModPicker_CandidateOne" : "ModPicker_Candidate"), mod, songs);
+        public static string BaselineScdPending(string path) => string.Format(_r.GetString("BaselineScd_Pending"), path);
         public static string TextureModCandidate(string mod, int pictures) =>
             string.Format(_r.GetString(pictures == 1 ? "Textures_CandidateOne" : "Textures_Candidate"),
                 mod, pictures);
@@ -428,6 +500,18 @@ namespace Pickles_Playlist_Editor
         public static string TexturesAnimationTrimmed(int seconds) =>
             string.Format(_r.GetString("Textures_AnimTrimmed"), seconds);
         public static string TexturesAnimationTableOnly => _r.GetString("Textures_AnimTableOnly");
+        public static string TexturesAnimationScreenStill => _r.GetString("Textures_AnimScreenStill");
+        public static string TexturesV6Animated(int frames, double seconds) =>
+            string.Format(_r.GetString("Textures_V6Animated"), frames, seconds);
+        public static string TexturesV6ProbeInstalled => _r.GetString("Textures_V6ProbeInstalled");
+        public static string TexturesV6EffectFailed(string file, string error) =>
+            string.Format(_r.GetString("Textures_V6EffectFailed"), file, error);
+        public static string TexturesScreenAlreadySquashed => _r.GetString("Textures_ScreenAlreadySquashed");
+        public static string TexturesOptionNeeded(string group, string option) =>
+            string.Format(_r.GetString("Textures_OptionNeeded"), group, option);
+        public static string TexturesLaptopFeedOff => _r.GetString("Textures_LaptopFeedOff");
+        public static string TexturesLaptopFeedFailed(string file, string error) =>
+            string.Format(_r.GetString("Textures_LaptopFeedFailed"), file, error);
         public static string TexturesYourAnimation(int frames) =>
             string.Format(_r.GetString("Textures_YourAnimation"), frames);
         public static string TexturesAuthorAnimation(int frames) =>
@@ -495,6 +579,42 @@ namespace Pickles_Playlist_Editor
         public static string Blend_WaitSaving => _r.GetString("Blend_WaitSaving");
         public static string BlendSavedHidden(string song) => string.Format(_r.GetString("Blend_SavedHidden"), song);
         public static string ErrorBlend(string error) => string.Format(_r.GetString("Error_Blend"), error);
+
+        // Load Queue (Cue-cumber)
+        public static string CueQueueEntry(string name, int count, string date) => string.Format(_r.GetString("CueQueue_Entry"), name, count, date);
+        public static string CueQueueFound(int found, int total) => string.Format(_r.GetString("CueQueue_Found"), found, total);
+        public static string CueQueue_NameEmpty => _r.GetString("CueQueue_NameEmpty");
+        public static string CueQueueNameInvalid(string chars) => string.Format(_r.GetString("CueQueue_NameInvalid"), chars);
+        public static string CueQueueNameTaken(string name) => string.Format(_r.GetString("CueQueue_NameTaken"), name);
+        public static string Dlg_CueQueue_Title => _r.GetString("Dlg_CueQueue_Title");
+        public static string CueQueueNoQueues(string path) => string.Format(_r.GetString("CueQueue_NoQueues"), path);
+        public static string CueQueueReadFailed(string path, string error) => string.Format(_r.GetString("CueQueue_ReadFailed"), path, error);
+        public static string CueQueueNoneFound(string queue) => string.Format(_r.GetString("CueQueue_NoneFound"), queue);
+        public static string CueQueueNoneCopied(string name) => string.Format(_r.GetString("CueQueue_NoneCopied"), name);
+        public static string CueQueueCreated(string name, int added, int total) => string.Format(_r.GetString("CueQueue_Created"), name, added, total);
+        public static string CueQueue_SkippedHeader => _r.GetString("CueQueue_SkippedHeader");
+        public static string CueQueueSkipOtherMod(string mod) => string.Format(_r.GetString("CueQueue_SkipOtherMod"), mod);
+        public static string CueQueue_SkipNotFound => _r.GetString("CueQueue_SkipNotFound");
+        public static string CueQueue_SkipNoAudio => _r.GetString("CueQueue_SkipNoAudio");
+        public static string CueQueue_SkipRepeat => _r.GetString("CueQueue_SkipRepeat");
+        public static string CueQueueSkipCopyFailed(string error) => string.Format(_r.GetString("CueQueue_SkipCopyFailed"), error);
+        public static string Prog_CueQueueCopying => _r.GetString("Prog_CueQueueCopying");
+        public static string CueQueue_WaitSaving => _r.GetString("CueQueue_WaitSaving");
+        public static string ErrorCueQueue(string error) => string.Format(_r.GetString("Error_CueQueue"), error);
+
+        // Blend it
+        public static string Menu_BlendIt => _r.GetString("Menu_BlendIt");
+        public static string Dlg_BlendIt_Title => _r.GetString("Dlg_BlendIt_Title");
+        public static string BlendItConfirm(int songs, string playlist, int size, int mixes, string target) => string.Format(_r.GetString("BlendIt_Confirm"), songs, playlist, size, mixes, target);
+        public static string ProgBlendIt(int k, int m, string phase) => string.Format(_r.GetString("Prog_BlendIt"), k, m, phase);
+        public static string BlendItDone(int saved, int total, string target) => string.Format(_r.GetString("BlendIt_Done"), saved, total, target);
+        public static string BlendIt_FailedHeader => _r.GetString("BlendIt_FailedHeader");
+        public static string BlendItGroupLine(string group, string reason) => string.Format(_r.GetString("BlendIt_GroupLine"), group, reason);
+        public static string BlendItCancelled(int saved, int total) => string.Format(_r.GetString("BlendIt_Cancelled"), saved, total);
+        public static string BlendIt_Busy => _r.GetString("BlendIt_Busy");
+        public static string BlendIt_NoneSaved => _r.GetString("BlendIt_NoneSaved");
+        public static string BlendItTargetTaken(string name) => string.Format(_r.GetString("BlendIt_TargetTaken"), name);
+        public static string BlendItTooFew(string playlist) => string.Format(_r.GetString("BlendIt_TooFew"), playlist);
         public static string Blend_NotEnoughSongs => _r.GetString("Blend_NotEnoughSongs");
         public static string BlendNoDiskSpace(string needed) => string.Format(_r.GetString("Blend_NoDiskSpace"), needed);
         public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");

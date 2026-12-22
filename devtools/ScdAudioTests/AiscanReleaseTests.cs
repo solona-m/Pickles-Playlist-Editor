@@ -87,6 +87,19 @@ public sealed class AiscanReleaseTests : IDisposable
         Assert.DoesNotContain("-EmitPins", wf);
     }
 
+    [Fact] // [AC-blend-ai-stems-10] a stems-only tag (all manual) stages nothing; the release title is generic
+    public void Workflow_TitleGeneric_ManualOnlyTagStagesNothing()
+    {
+        string wf = Workflow();
+        Assert.Contains("--title \"AI assets ($env:TAG)\"", wf);
+        Assert.DoesNotContain("AI score assets (", wf);
+        string outDir = OutDir();
+        var (code, output) = Ps(Script("Stage-AiscanAssets.ps1"), null, "-Tag", "aiscan-v2", "-OutDir", outDir, "-CacheDir", Path.Combine(_dir, "cache"), "-Offline");
+        Assert.True(code == 0, output);
+        Assert.Contains("pending htdemucs.onnx", output);
+        Assert.True(EmptyOrMissing(outDir));
+    }
+
     [Fact] // [AC-ai-assets-download-3]
     public void Workflow_ActionsPinnedBySha()
     {

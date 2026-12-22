@@ -149,8 +149,8 @@ Fouten:
   <data name="Dlg_OrganizeLibrary_Title" xml:space="preserve"><value>Waarschuwing</value></data>
   <data name="Dlg_OrganizeLibrary_Content" xml:space="preserve"><value>Hiermee worden al je scd-bestanden hernoemd en in mappen geplaatst die naar je afspeellijsten zijn vernoemd. Maak een back-up van je mod voordat je verdergaat!</value></data>
   <data name="RepairLibraryButton.Content" xml:space="preserve"><value>Bibliotheek repareren</value></data>
-  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>Converteren naar stereo</value></data>
-  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>Converteren naar stereo...</value></data>
+  <data name="ConvertToStereoButton.Content" xml:space="preserve"><value>Voorkeuren opnieuw toepassen</value></data>
+  <data name="Prog_ConvertingToStereo" xml:space="preserve"><value>Voorkeuren opnieuw toepassen...</value></data>
   <data name="Dlg_RepairLibrary_Title" xml:space="preserve"><value>Waarschuwing</value></data>
   <data name="Dlg_RepairLibrary_Content" xml:space="preserve"><value>Dit doet het volgende:
 
@@ -172,6 +172,9 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Dlg_RestartRequired_Content" xml:space="preserve"><value>De taalwijziging wordt volledig toegepast na het opnieuw opstarten. Nu opnieuw opstarten?</value></data>
   <data name="Tree_PlaylistsRoot" xml:space="preserve"><value>Afspeellijsten</value></data>
   <data name="Dlg_YTNoCookies" xml:space="preserve"><value>Deze video vereist YouTube-aanmelding. Om leeftijdsbeperkte video's te downloaden, installeer de VRCVideoCacher Cookies Exporter-extensie voor Chrome: https://chromewebstore.google.com/detail/vrcvideocacher-cookies-ex/kfgelknbegappcajiflgfbjbdpbpokge</value></data>
+  <data name="Menu_UpdateMetadata" xml:space="preserve"><value>Metadata bijwerken</value></data>
+  <data name="Summary_UpdateMetadata" xml:space="preserve"><value>Metadata bijwerken</value></data>
+  <data name="UpdateMetadata_AlreadyRunning" xml:space="preserve"><value>Metadata bijwerken, of een van de stappen ervan, loopt al. Probeer het opnieuw als het klaar is.</value></data>
   <data name="Menu_ComputeStats" xml:space="preserve"><value>Statistieken berekenen</value></data>
   <data name="Prog_ComputingStats" xml:space="preserve"><value>BPM, toonsoort en energie berekenen...</value></data>
   <data name="Summary_ComputeStats" xml:space="preserve"><value>Berekening van statistieken voltooid</value></data>
@@ -203,6 +206,8 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Dances_NonePrepped" xml:space="preserve"><value>None of these are set up for a DJ yet, so all {0} mods with dances are listed.</value></data>
   <data name="Dances_AddFiles" xml:space="preserve"><value>Copies {0} animation files ({2:0.#} MB).</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
+  <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -227,7 +232,7 @@ Er is niets op de schijf gewijzigd.</value></data>
   <data name="Prog_RenamingSoundPath" xml:space="preserve"><value>Geluidspad wordt gewijzigd...</value></data>
   <data name="SoundPath_EnterName" xml:space="preserve"><value>Voer je dj-naam in — maximaal {0} letters of cijfers.</value></data>
   <data name="SoundPath_Preview" xml:space="preserve"><value>Nieuw pad: {0}</value></data>
-  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Deze andere mods vragen ook om {0}. Vink aan welke van jou zijn:</value></data>
+  <data name="SoundPath_CompanionHeader" xml:space="preserve"><value>Deze andere mods vragen al om {0}, dus ze passen al bij je nummers en hoeven niet te veranderen. Vink de jouwe alleen aan bij het hernoemen, zodat ze ook naar het nieuwe pad gaan:</value></data>
   <data name="SoundPath_Companion" xml:space="preserve"><value>{0} — {1} effectbestand(en)</value></data>
   <data name="SoundPath_CompanionHasSongs" xml:space="preserve"><value>{0} — heeft eigen nummers; selecteer hem in Instellingen en hernoem hem apart</value></data>
   <data name="SoundPath_ConfirmHeader" xml:space="preserve"><value>Het geluidspad wijzigen van {0} naar {1}?</value></data>
@@ -346,6 +351,27 @@ Wil je doorgaan?</value></data>
   <data name="FitStretch3.Content" xml:space="preserve"><value>Uitrekken</value></data>
   <data name="ChooseLidPictureButton.Content" xml:space="preserve"><value>Afbeelding kiezen…</value></data>
   <data name="RestoreLidPictureButton.Content" xml:space="preserve"><value>Origineel terugzetten</value></data>
+  <data name="V6SectionTitle.Text" xml:space="preserve"><value>V6-booth (Venue Setup en Street Sessions)</value></data>
+  <data name="ScreenCardTitle.Text" xml:space="preserve"><value>Groot scherm</value></data>
+  <data name="V6LaptopCardTitle.Text" xml:space="preserve"><value>V6-laptopscherm</value></data>
+  <data name="FitFill4.Content" xml:space="preserve"><value>Vullen</value></data>
+  <data name="FitWhole4.Content" xml:space="preserve"><value>Geheel</value></data>
+  <data name="FitStretch4.Content" xml:space="preserve"><value>Uitrekken</value></data>
+  <data name="FitFill5.Content" xml:space="preserve"><value>Vullen</value></data>
+  <data name="FitWhole5.Content" xml:space="preserve"><value>Geheel</value></data>
+  <data name="FitStretch5.Content" xml:space="preserve"><value>Uitrekken</value></data>
+  <data name="ChooseScreenPictureButton.Content" xml:space="preserve"><value>Afbeelding kiezen…</value></data>
+  <data name="RestoreScreenPictureButton.Content" xml:space="preserve"><value>Origineel terugzetten</value></data>
+  <data name="ChooseV6LaptopPictureButton.Content" xml:space="preserve"><value>Afbeelding kiezen…</value></data>
+  <data name="RestoreV6LaptopPictureButton.Content" xml:space="preserve"><value>Origineel terugzetten</value></data>
+  <data name="Textures_OptionNeeded" xml:space="preserve"><value>Alleen in de game zichtbaar zolang “{0}” in Penumbra op “{1}” staat. Aanzetten vervangt de geanimeerde voorschermen door deze afbeelding.</value></data>
+  <data name="Textures_LaptopFeedOff" xml:space="preserve"><value>Het geanimeerde scherm over de laptop staat uit op de podia en stands die deze laptop gebruiken, zodat deze afbeelding te zien is.</value></data>
+  <data name="Textures_LaptopFeedFailed" xml:space="preserve"><value>De laptopfeed in {0} kon niet worden uitgezet: {1}</value></data>
+  <data name="Textures_AnimScreenStill" xml:space="preserve"><value>Dit grote scherm kan niet worden geanimeerd, dus het eerste frame van deze animatie wordt gebruikt.</value></data>
+  <data name="Textures_V6Animated" xml:space="preserve"><value>{0} frames, {1:0.0} s</value></data>
+  <data name="Textures_V6ProbeInstalled" xml:space="preserve"><value>De V6-atlas-testmod staat nog naast deze mod; verwijder hem, of zet hem uit in Penumbra als hij nog aanstaat, zodat hij deze animatie niet bedekt.</value></data>
+  <data name="Textures_V6EffectFailed" xml:space="preserve"><value>De animatie in {0} kon niet worden bijgewerkt: {1}</value></data>
+  <data name="Textures_ScreenAlreadySquashed" xml:space="preserve"><value>Al naar 2:1 samengedrukt voor de mod? Kies Uitrekken.</value></data>
   <data name="Textures_FitCropped" xml:space="preserve"><value>{0}% van je afbeelding wordt afgesneden</value></data>
   <data name="Textures_FitLetterboxed" xml:space="preserve"><value>{0}% van het paneel blijft zwart</value></data>
   <data name="Textures_FitSquashed" xml:space="preserve"><value>{0}% vervormd om te passen</value></data>
@@ -525,6 +551,9 @@ Wil je doorgaan?</value></data>
   <data name="TrackList_YouTubeBlocked" xml:space="preserve"><value>YouTube vroeg om in te loggen, dus het zoeken is gestopt en er is niets geïmporteerd. Probeer het later opnieuw.</value></data>
   <data name="Prog_WaitingForLibraryScan" xml:space="preserve"><value>Wachten tot de bibliotheekscan klaar is…</value></data>
   <data name="ShowEnergyInNameCheckBox.Content" xml:space="preserve"><value>Energie</value></data>
+  <data name="BlendSettingsLabel.Text" xml:space="preserve"><value>Mix</value></data>
+  <data name="BlendFilterOnAddCheckBox.Content" xml:space="preserve"><value>Alleen passende nummers tonen na het toevoegen van een nummer aan de mix</value></data>
+  <data name="BlendExpandOnAddCheckBox.Content" xml:space="preserve"><value>Afspeellijsten met passende nummers uitklappen (vereist de optie hierboven)</value></data>
   <data name="ShowEnergyInName_Tip" xml:space="preserve"><value>Voegt [E1]–[E10] toe. Uitzetten stopt nieuwe labels; bestaande blijven staan.</value></data>
   <data name="Menu_RerankEnergy" xml:space="preserve"><value>Energie opnieuw rangschikken</value></data>
   <data name="Dlg_RerankEnergy_Title" xml:space="preserve"><value>Energie opnieuw rangschikken</value></data>
@@ -542,7 +571,7 @@ Wil je doorgaan?</value></data>
   <data name="BlendBeatMatchCheckBox.Content" xml:space="preserve"><value>Beats gelijkzetten</value></data>
   <data name="BlendBassSwapCheckBox.Content" xml:space="preserve"><value>Baslijnen wisselen</value></data>
   <data name="BlendDrumsFirstCheckBox.Content" xml:space="preserve"><value>Drums eerst</value></data>
-  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Bij overgangen met gelijke beats komen eerst de drums van het volgende nummer onder het huidige nummer in; halverwege vallen de drums van het huidige nummer weg en komt de rest van het volgende nummer erbij.</value></data>
+  <data name="BlendDrumsFirst_Tip" xml:space="preserve"><value>Bij overgangen met gelijke beats komen de drums van het volgende nummer eerder in dan de zang, en eerder dan de bas als ‘Baslijnen wisselen’ aan staat.</value></data>
   <data name="Blend_DrumsFirst" xml:space="preserve"><value>{0}, drums eerst</value></data>
   <data name="BlendHint.Text" xml:space="preserve"><value>De nummers worden als door een dj in deze volgorde gemixt tot één nieuw nummer in de afspeellijst Blends. Je originele nummers veranderen niet.</value></data>
   <data name="Blend_TrackEntry" xml:space="preserve"><value>{0}. {1}</value></data>
@@ -598,4 +627,186 @@ Wil je doorgaan?</value></data>
   <data name="Blend_AlreadyQueued" xml:space="preserve"><value>Die nummers staan al in de mixwachtrij.</value></data>
   <data name="Blend_FilterNoStats" xml:space="preserve"><value>"{0}" heeft nog geen BPM of toonsoort, dus de bibliotheek is niet gefilterd.</value></data>
   <data name="Blend_QueueClearedModChanged" xml:space="preserve"><value>De modmap is gewijzigd, dus de mixwachtrij is leeggemaakt.</value></data>
+  <data name="SettingsSection_Library.Text" xml:space="preserve"><value>Bibliotheek</value></data>
+  <data name="SettingsSection_Playback.Text" xml:space="preserve"><value>Afspelen &amp; audio</value></data>
+  <data name="SettingsSection_Downloads.Text" xml:space="preserve"><value>Downloads</value></data>
+  <data name="SettingsSection_Maintenance.Text" xml:space="preserve"><value>Back-ups &amp; onderhoud</value></data>
+  <data name="SettingsSection_General.Text" xml:space="preserve"><value>Taal &amp; uiterlijk</value></data>
+  <data name="ModPickerComboBox.PlaceholderText" xml:space="preserve"><value>Kies een mod</value></data>
+  <data name="ModPicker_Loading" xml:space="preserve"><value>Muziekmods zoeken…</value></data>
+  <data name="ModPicker_None" xml:space="preserve"><value>Er zijn geen mods met nummers gevonden in je Penumbra-map.</value></data>
+  <data name="ModPicker_Candidate" xml:space="preserve"><value>{0} — {1} nummers</value></data>
+  <data name="ModPicker_CandidateOne" xml:space="preserve"><value>{0} — 1 nummer</value></data>
+  <data name="BaselineScd_Pending" xml:space="preserve"><value>{0} (ingesteld als je op OK drukt)</value></data>
+  <data name="BlendAiStemsCheckBox.Content" xml:space="preserve"><value>Stems scheiden</value></data>
+  <data name="BlendAiStems_Tip" xml:space="preserve"><value>Splitst elke beat-gematchte overgang in drums, bas en zang met een stemscheidingsmodel (HTDemucs) dat op deze computer draait, zodat beats en baslijnen netjes wisselen en twee zangpartijen nooit overlappen. Het model wordt eenmalig gedownload (ongeveer {0} MB) zodra het nodig is. Mixen duurt langer.</value></data>
+  <data name="Stems_Title" xml:space="preserve"><value>Stemscheiding</value></data>
+  <data name="Stems_Consent_Title" xml:space="preserve"><value>Het stemscheidingsmodel downloaden?</value></data>
+  <data name="Stems_Consent_Content" xml:space="preserve"><value>Stemscheiding splitst elke overgang in drums, bas en zang met HTDemucs, een model dat op deze computer draait. Het maakt of verandert geen muziek en je nummers verlaten deze computer nooit.&#10;&#10;Het model wordt eenmalig gedownload (ongeveer {0} MB) van {2} naar {1}. Mixen duurt langer terwijl de stems worden gescheiden. Annuleer om standaardovergangen te gebruiken; je kunt Stems scheiden weer aanzetten in het Blend-paneel.</value></data>
+  <data name="Stems_Downloading_Title" xml:space="preserve"><value>Het stemscheidingsmodel downloaden</value></data>
+  <data name="Stems_DownloadFailed" xml:space="preserve"><value>Het stemscheidingsmodel is niet gedownload: {0} Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Stems_LowDisk" xml:space="preserve"><value>Er is niet genoeg vrije ruimte voor het stemscheidingsmodel: ongeveer {0} MB is nodig in {1}. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Stems_NotFound" xml:space="preserve"><value>Het stemscheidingsmodel is nog niet beschikbaar om te downloaden. Deze mix gebruikt in plaats daarvan standaardovergangen.</value></data>
+  <data name="Prog_BlendSeparating" xml:space="preserve"><value>Stems scheiden (overgang {0} van {1})…</value></data>
+  <data name="Prog_BlendSeparatingEta" xml:space="preserve"><value>Stems scheiden (overgang {0} van {1}, nog ongeveer {2})…</value></data>
+  <data name="Blend_AiStems" xml:space="preserve"><value>{0}, gescheiden stems</value></data>
+  <data name="Blend_StemsFallback" xml:space="preserve"><value>Er zijn standaardovergangen gebruikt in plaats van gescheiden stems: {0}.</value></data>
+  <data name="Stems_Reason_Declined" xml:space="preserve"><value>de download is geweigerd</value></data>
+  <data name="Stems_Reason_DownloadCancelled" xml:space="preserve"><value>de download is geannuleerd</value></data>
+  <data name="Stems_Reason_DownloadFailed" xml:space="preserve"><value>het model kon niet worden gedownload</value></data>
+  <data name="Stems_Reason_NotAvailableYet" xml:space="preserve"><value>het model is nog niet beschikbaar om te downloaden</value></data>
+  <data name="Stems_Reason_LowDiskDownload" xml:space="preserve"><value>er is niet genoeg schijfruimte voor het model</value></data>
+  <data name="Stems_Reason_LowDiskTemp" xml:space="preserve"><value>er is niet genoeg schijfruimte voor de stems</value></data>
+  <data name="Stems_Reason_LowMemory" xml:space="preserve"><value>er is niet genoeg geheugen</value></data>
+  <data name="Stems_Reason_ModelLoadFailed" xml:space="preserve"><value>het model kon niet worden geladen</value></data>
+  <data name="Stems_Reason_SeparationFailed" xml:space="preserve"><value>het scheiden van de stems is mislukt</value></data>
+  <data name="LoadQueueButton.Label" xml:space="preserve"><value>Wachtrij laden</value></data>
+  <data name="CueQueueDlg.Title" xml:space="preserve"><value>Een Cue-cumber-wachtrij laden</value></data>
+  <data name="CueQueueDlg.PrimaryButtonText" xml:space="preserve"><value>Maken</value></data>
+  <data name="CueQueueDlg.CloseButtonText" xml:space="preserve"><value>Annuleren</value></data>
+  <data name="CueQueueListLabel.Text" xml:space="preserve"><value>Opgeslagen wachtrij</value></data>
+  <data name="CueQueueNameLabel.Text" xml:space="preserve"><value>Naam van de afspeellijst</value></data>
+  <data name="CueQueue_Entry" xml:space="preserve"><value>{0} — {1} nummers — {2}</value></data>
+  <data name="CueQueue_Found" xml:space="preserve"><value>{0} van {1} nummers gevonden in deze mod</value></data>
+  <data name="CueQueue_NameEmpty" xml:space="preserve"><value>Voer een naam voor de afspeellijst in.</value></data>
+  <data name="CueQueue_NameInvalid" xml:space="preserve"><value>Een afspeellijstnaam mag {0} niet bevatten</value></data>
+  <data name="CueQueue_NameTaken" xml:space="preserve"><value>Er bestaat al een afspeellijst met de naam '{0}'.</value></data>
+  <data name="Dlg_CueQueue_Title" xml:space="preserve"><value>Wachtrij laden</value></data>
+  <data name="CueQueue_NoQueues" xml:space="preserve"><value>Cue-cumber heeft geen opgeslagen wachtrijen in {0}.</value></data>
+  <data name="CueQueue_ReadFailed" xml:space="preserve"><value>Kan de instellingen van Cue-cumber in {0} niet lezen: {1}</value></data>
+  <data name="CueQueue_NoneCopied" xml:space="preserve"><value>Geen van de nummers kon worden gekopieerd, dus '{0}' is niet gemaakt.</value></data>
+  <data name="CueQueue_NoneFound" xml:space="preserve"><value>Geen van de nummers in '{0}' staat in de afspeellijsten van deze mod, dus er is niets gemaakt.</value></data>
+  <data name="CueQueue_Created" xml:space="preserve"><value>'{0}' gemaakt met {1} van {2} nummers.</value></data>
+  <data name="CueQueue_SkippedHeader" xml:space="preserve"><value>Niet toegevoegd:</value></data>
+  <data name="CueQueue_SkipOtherMod" xml:space="preserve"><value>in een andere mod ({0})</value></data>
+  <data name="CueQueue_SkipNotFound" xml:space="preserve"><value>niet gevonden in je afspeellijsten</value></data>
+  <data name="CueQueue_SkipNoAudio" xml:space="preserve"><value>het audiobestand ontbreekt</value></data>
+  <data name="CueQueue_SkipRepeat" xml:space="preserve"><value>staat al in de afspeellijst</value></data>
+  <data name="CueQueue_SkipCopyFailed" xml:space="preserve"><value>kon niet worden gekopieerd: {0}</value></data>
+  <data name="Prog_CueQueueCopying" xml:space="preserve"><value>Nummers kopiëren…</value></data>
+  <data name="CueQueue_WaitSaving" xml:space="preserve"><value>De nummers van de wachtrij worden gekopieerd. Sluit het venster opnieuw zodra dat klaar is.</value></data>
+  <data name="Error_CueQueue" xml:space="preserve"><value>Laden van de wachtrij mislukt: {0}</value></data>
+  <data name="Menu_BlendIt" xml:space="preserve"><value>Mixen</value></data>
+  <data name="Dlg_BlendIt_Title" xml:space="preserve"><value>Mixen</value></data>
+  <data name="BlendIt_Confirm" xml:space="preserve"><value>De {0} nummers in '{1}' mixen in groepen van {2}, wat {3} mixen oplevert, en ze opslaan in een nieuwe afspeellijst '{4}'? Dit gebruikt de mixinstellingen van het Blend-paneel en kan even duren.</value></data>
+  <data name="Prog_BlendIt" xml:space="preserve"><value>Mix {0} van {1}: {2}</value></data>
+  <data name="BlendIt_Done" xml:space="preserve"><value>{0} van {1} mixen opgeslagen in '{2}'.</value></data>
+  <data name="BlendIt_FailedHeader" xml:space="preserve"><value>Niet gemaakt:</value></data>
+  <data name="BlendIt_GroupLine" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="BlendIt_Cancelled" xml:space="preserve"><value>Mixen gestopt. {0} van {1} mixen zijn opgeslagen.</value></data>
+  <data name="BlendIt_NoneSaved" xml:space="preserve"><value>Er zijn geen mixen gemaakt, dus er is geen afspeellijst gemaakt.</value></data>
+  <data name="BlendIt_TargetTaken" xml:space="preserve"><value>De afspeellijstnaam '{0}' is intussen in gebruik genomen.</value></data>
+  <data name="BlendIt_TooFew" xml:space="preserve"><value>'{0}' heeft minstens 2 nummers nodig om te mixen.</value></data>
+  <data name="BlendItGroupSizeLabel.Text" xml:space="preserve"><value>Nummers per mix voor Mixen</value></data>
+  <data name="BlendIt_Busy" xml:space="preserve"><value>Wacht tot de lopende mix of het laden van de wachtrij klaar is.</value></data>
+  <data name="BlendStem_Drums" xml:space="preserve"><value>Drums</value></data>
+  <data name="BlendStem_Bass" xml:space="preserve"><value>Bas</value></data>
+  <data name="BlendStem_Vocals" xml:space="preserve"><value>Zang</value></data>
+  <data name="BlendStem_Other" xml:space="preserve"><value>Melodie</value></data>
+  <data name="BlendMove_Auto" xml:space="preserve"><value>Auto</value></data>
+  <data name="BlendMove_AutoAs" xml:space="preserve"><value>Auto · {0}</value></data>
+  <data name="BlendMove_Fade" xml:space="preserve"><value>Overvloeien</value></data>
+  <data name="BlendMove_CutAtStart" xml:space="preserve"><value>Knip aan het begin</value></data>
+  <data name="BlendMove_CutAtEnd" xml:space="preserve"><value>Knip aan het eind</value></data>
+  <data name="Blend_StemsRow" xml:space="preserve"><value>Stems: {0}</value></data>
+  <data name="Blend_StemMoveItem" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blend_StemsTitle" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="BlendStemsResetButton.Content" xml:space="preserve"><value>Alles Auto</value></data>
+  <data name="Blend_StemMoves" xml:space="preserve"><value>{0}; stems: {1}</value></data>
+  <data name="Blend_StemMovesUnused" xml:space="preserve"><value>{0}; stem-instellingen niet gebruikt</value></data>
+  <data name="Blend_StemsRowName" xml:space="preserve"><value>Overgang van {0} naar {1}: {2}</value></data>
+  <data name="BlendQueue_Stems" xml:space="preserve"><value>Overgang naar het volgende nummer…</value></data>
+  <data name="BlendStemsHint.Text" xml:space="preserve"><value>Klik op een pad om te wisselen tussen Auto, Overvloeien, Knip en Echo; kies voor een knip of echo de maat. Auto kiest een overgang op basis van de toonsoort en het tempo van beide nummers, ‘Drums eerst’ en ‘Baslijnen wisselen’, en toont die. Stem-keuzes gelden alleen voor overgangen met gelijkgezette beats, en alleen als ‘Stems scheiden’ aan staat. De lengte geldt met of zonder stems.</value></data>
+  <data name="BlendMove_CutAtBar" xml:space="preserve"><value>Knip bij maat {0}</value></data>
+  <data name="BlendMove_EchoAtStart" xml:space="preserve"><value>Echo-uitloop aan het begin</value></data>
+  <data name="BlendMove_EchoAtBar" xml:space="preserve"><value>Echo-uitloop bij maat {0}</value></data>
+  <data name="BlendMove_EchoAtEnd" xml:space="preserve"><value>Echo-uitloop aan het eind</value></data>
+  <data name="BlendKind_Cut" xml:space="preserve"><value>Knip</value></data>
+  <data name="BlendKind_Echo" xml:space="preserve"><value>Echo</value></data>
+  <data name="Blend_BarStart" xml:space="preserve"><value>begin</value></data>
+  <data name="Blend_BarEnd" xml:space="preserve"><value>eind</value></data>
+  <data name="BlendStemsLengthLabel.Text" xml:space="preserve"><value>Lengte</value></data>
+  <data name="BlendLength_Default" xml:space="preserve"><value>Standaard</value></data>
+  <data name="Blend_LengthButtonName" xml:space="preserve"><value>Overganglengte: {0}</value></data>
+  <data name="Blend_LengthDefault" xml:space="preserve"><value>{0} maten (standaard)</value></data>
+  <data name="BlendStemsPadsViewButton.Content" xml:space="preserve"><value>Pads</value></data>
+  <data name="BlendStemsListViewButton.Content" xml:space="preserve"><value>Lijst</value></data>
+  <data name="Blend_HandoverRow" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Blend_PadName" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="NameFromTagsCheckBox.Content" xml:space="preserve"><value>Nieuwe nummers naar hun tags noemen (Titel - Artiest)</value></data>
+  <data name="NameFromTags_Tip" xml:space="preserve"><value>Nieuwe imports heten "Titel - Artiest" naar de tags van het bestand, de volgorde die Cue-cumber leest. Nummers zonder titeltag houden de bestandsnaam. Bestaande nummers worden niet hernoemd; gebruik daarvoor "Hernoemen naar tags…".</value></data>
+  <data name="Menu_RenameFromTags" xml:space="preserve"><value>Hernoemen naar tags…</value></data>
+  <data name="Summary_RenameFromTags" xml:space="preserve"><value>Hernoemen naar tags</value></data>
+  <data name="RenameFromTags_Confirm" xml:space="preserve"><value>{0} van {1} nummers worden naar hun tags hernoemd tot "Titel - Artiest". BPM, toonsoort, energie en lengte blijven in de namen.</value></data>
+  <data name="RenameFromTags_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="RenameFromTags_QueuesWarning" xml:space="preserve"><value>Cue-cumber-wachtrijen, opgeslagen wachtrijen en met de hand gezette energie volgen de namen, dus hernoemde nummers vallen daaruit.</value></data>
+  <data name="RenameFromTags_FilesWarning" xml:space="preserve"><value>"Hernoemen en tags in de nummers opslaan" schrijft ook titel, artiest en album in de bestanden, zonder opnieuw te coderen. Die bestanden veranderen, dus synchronisatietools uploaden ze opnieuw. De originelen worden eerst bewaard in {0}</value></data>
+  <data name="RenameFromTags_Rename" xml:space="preserve"><value>Hernoemen</value></data>
+  <data name="RenameFromTags_RenameAndSave" xml:space="preserve"><value>Hernoemen en tags in de nummers opslaan</value></data>
+  <data name="RenameFromTags_NothingToRename" xml:space="preserve"><value>Geen van deze nummers heeft een titel-, artiest- of albumtag, dus er is niets te hernoemen. Probeer voor nummers die zijn geïmporteerd voordat tags werden bewaard eerst "Tags aanvullen uit map…".</value></data>
+  <data name="RenameFromTags_AlreadyRunning" xml:space="preserve"><value>Hernoemen naar tags of Tags aanvullen loopt al. Probeer het opnieuw als het klaar is.</value></data>
+  <data name="RenameFromTags_OutsideMod" xml:space="preserve"><value>buiten de modmap, overgeslagen</value></data>
+  <data name="Prog_RenameFromTagsReading" xml:space="preserve"><value>Tags van nummers lezen…</value></data>
+  <data name="Prog_SavingTags" xml:space="preserve"><value>Tags opslaan in nummer {0} van {1}…</value></data>
+  <data name="RenameFromTags_Renamed" xml:space="preserve"><value>{0} van {1} nummers hernoemd.</value></data>
+  <data name="RenameFromTags_NoTitle" xml:space="preserve"><value>{0} hadden geen bruikbare titeltag en houden hun naam.</value></data>
+  <data name="RenameFromTags_Unchanged" xml:space="preserve"><value>{0} hadden hun tagnaam al.</value></data>
+  <data name="RenameFromTags_NameTaken" xml:space="preserve"><value>{0} houden hun naam: een ander nummer in de afspeellijst heet al zo.</value></data>
+  <data name="RenameFromTags_ChangedMeanwhile" xml:space="preserve"><value>{0} zijn intussen hernoemd, verplaatst of verwijderd en bleven ongemoeid.</value></data>
+  <data name="RenameFromTags_Written" xml:space="preserve"><value>Tags opgeslagen in {0} nummerbestanden.</value></data>
+  <data name="RenameFromTags_AlreadyTagged" xml:space="preserve"><value>{0} nummerbestanden hadden deze tags al.</value></data>
+  <data name="RenameFromTags_CantHold" xml:space="preserve"><value>{0} nummerbestanden zijn spel- of oudere bestanden die geen tags aannemen, en bleven zoals ze waren.</value></data>
+  <data name="RenameFromTags_LayoutChanged" xml:space="preserve"><value>{0} nummerbestanden konden niet worden herschreven zonder de audio of hun andere tags te veranderen, en bleven zoals ze waren.</value></data>
+  <data name="RenameFromTags_FileChangedMeanwhile" xml:space="preserve"><value>{0} nummerbestanden veranderden intussen en bleven ongemoeid.</value></data>
+  <data name="RenameFromTags_Backups" xml:space="preserve"><value>De originele nummerbestanden zijn bewaard in {0}</value></data>
+  <data name="RenameFromTags_Restore" xml:space="preserve"><value>Om het ongedaan te maken: kopieer de inhoud van de gedateerde map terug over de modmap voordat je afspeellijsten verplaatst of hernoemt.</value></data>
+  <data name="RenameFromTags_Stopped" xml:space="preserve"><value>Vroegtijdig gestopt: de modmap is veranderd of de app wordt gesloten.</value></data>
+  <data name="Menu_LookUpArtists" xml:space="preserve"><value>Artiesten opzoeken…</value></data>
+  <data name="Summary_LookUpArtists" xml:space="preserve"><value>Artiesten opzoeken</value></data>
+  <data name="ArtistLookup_AlreadyRunning" xml:space="preserve"><value>Artiesten opzoeken, Hernoemen naar tags of Tags aanvullen uit map is al bezig. Probeer het opnieuw als het klaar is.</value></data>
+  <data name="ArtistLookup_NoKey" xml:space="preserve"><value>Deze kopie van de app is gebouwd zonder AcoustID-sleutel en kan dus geen artiesten opzoeken. Installeer een uitgebrachte versie om het te gebruiken.</value></data>
+  <data name="ArtistLookup_NoFpcalc" xml:space="preserve"><value>fpcalc.exe, dat de audio-vingerafdrukken maakt, ontbreekt in de app-map. Installeer de app opnieuw om artiesten op te zoeken.</value></data>
+  <data name="ArtistLookup_NothingToLookUp" xml:space="preserve"><value>Geen van deze nummers heeft een artiest nodig: hun naam eindigt al op " - Artiest", hun bestand heeft al een artiest-tag, of ze hebben geen bruikbare titel.</value></data>
+  <data name="ArtistLookup_Consent_Title" xml:space="preserve"><value>Artiesten online opzoeken?</value></data>
+  <data name="ArtistLookup_Consent" xml:space="preserve"><value>Om artiesten te vinden maakt de app van elk nummer dat alleen een titel heeft een audio-vingerafdruk en stuurt die, met de lengte van het nummer, naar AcoustID (acoustid.org). Het geluid zelf, namen van nummers en bestanden worden niet verstuurd. Een nummer krijgt alleen een artiest als zowel de vingerafdruk als de titel bij een opname passen. Na doorgaan wordt dit niet meer gevraagd.</value></data>
+  <data name="ArtistLookup_Consent_Continue" xml:space="preserve"><value>Doorgaan</value></data>
+  <data name="Prog_ArtistLookup" xml:space="preserve"><value>Nummer {0} van {1} opzoeken…</value></data>
+  <data name="ArtistLookup_Confirm" xml:space="preserve"><value>{0} van {1} nummers worden hernoemd naar "Titel - Artiest", gevonden via audio-vingerafdruk. Titels, BPM, toonsoort, energie en lengte blijven in de namen.</value></data>
+  <data name="ArtistLookup_Example" xml:space="preserve"><value>{0} → {1}</value></data>
+  <data name="ArtistLookup_FilesWarning" xml:space="preserve"><value>"Hernoemen en artiest in de nummers opslaan" schrijft de artiest ook in de bestanden, zonder opnieuw te coderen. Die bestanden veranderen, dus synchronisatieprogramma's uploaden ze opnieuw. De originelen worden eerst bewaard in {0}</value></data>
+  <data name="ArtistLookup_RenameAndSave" xml:space="preserve"><value>Hernoemen en artiest in de nummers opslaan</value></data>
+  <data name="ArtistLookup_NoMatches" xml:space="preserve"><value>Er zijn geen artiesten gevonden voor deze nummers, er is niets veranderd.</value></data>
+  <data name="ArtistLookup_Renamed" xml:space="preserve"><value>{0} van {1} nummers hernoemd.</value></data>
+  <data name="ArtistLookup_RenameList" xml:space="preserve"><value>De lijst met hernoemingen is opgeslagen in {0}</value></data>
+  <data name="ArtistLookup_Skip_Mashup" xml:space="preserve"><value>{0} zijn mashups en zijn niet opgezocht.</value></data>
+  <data name="ArtistLookup_Skip_NamesArtist" xml:space="preserve"><value>{0} noemen de artiest al in hun titel en houden hun naam.</value></data>
+  <data name="ArtistLookup_Skip_UnusableArtist" xml:space="preserve"><value>{0} kwamen overeen met een artiestvermelding die niet in een naam bruikbaar is.</value></data>
+  <data name="ArtistLookup_Skip_SeveralArtists" xml:space="preserve"><value>{0} kwamen overeen met meer dan één artiest en houden hun naam.</value></data>
+  <data name="ArtistLookup_Skip_NoAgreeingTitle" xml:space="preserve"><value>{0} kwamen overeen met opnames met een andere titel en houden hun naam.</value></data>
+  <data name="ArtistLookup_Skip_NotFound" xml:space="preserve"><value>{0} zijn niet gevonden.</value></data>
+  <data name="ArtistLookup_Skip_FingerprintFailed" xml:space="preserve"><value>{0} konden geen vingerafdruk krijgen.</value></data>
+  <data name="ArtistLookup_Skip_LookupFailed" xml:space="preserve"><value>{0} konden niet worden opgezocht.</value></data>
+  <data name="ArtistLookup_Skip_NoUsableTitle" xml:space="preserve"><value>{0} hebben geen bruikbare titel en zijn niet opgezocht.</value></data>
+  <data name="ArtistLookup_Stopped" xml:space="preserve"><value>Gestopt. Er is niets hernoemd. De tot nu toe opgezochte nummers worden onthouden, dus de volgende keer gaat het sneller.</value></data>
+  <data name="ArtistLookup_InvalidKey" xml:space="preserve"><value>AcoustID accepteert deze versie van de app niet meer. Werk de app bij om artiesten op te zoeken.</value></data>
+  <data name="ArtistLookup_Refused" xml:space="preserve"><value>AcoustID heeft het opzoeken geweigerd (fout {0}). Werk de app bij om artiesten op te zoeken.</value></data>
+  <data name="ArtistLookup_Unreachable" xml:space="preserve"><value>AcoustID is niet bereikbaar, dus er is niets hernoemd. Controleer de verbinding en probeer het later opnieuw; de tot nu toe opgezochte nummers worden onthouden.</value></data>
+  <data name="RepointSectionLabel.Text" xml:space="preserve"><value>Andere effectmods</value></data>
+  <data name="RepointHint.Text" xml:space="preserve"><value>Effectpakketten zijn vaak een aparte mod naast de nummers, en een net geïnstalleerd pakket vraagt misschien nog om een standaardpad. Zoek op de naam van je effectpakket, vink het aan en richt het op het pad van deze mod.</value></data>
+  <data name="ModCheckListSearchBox.PlaceholderText" xml:space="preserve"><value>Zoeken op modnaam of pad</value></data>
+  <data name="ModCheckListNoMatch.Text" xml:space="preserve"><value>Geen mods gevonden.</value></data>
+  <data name="SoundPath_RepointHeader" xml:space="preserve"><value>De effecten van deze mods vragen om een ander pad dan {0}. Vink de mods aan die van jou zijn:</value></data>
+  <data name="SoundPath_RepointScanning" xml:space="preserve"><value>Effectmods zoeken…</value></data>
+  <data name="SoundPath_RepointEmpty" xml:space="preserve"><value>De effecten van geen enkele andere mod vragen om een standaard-DJ-pad.</value></data>
+  <data name="SoundPath_RepointRow" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en)</value></data>
+  <data name="SoundPath_RepointOwnsSounds" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — leidt eigen geluidsbestanden om, dus blijft ongewijzigd</value></data>
+  <data name="SoundPath_RepointAnimation" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — de animatiebestanden noemen dat pad, dus kan niet veilig worden gewijzigd</value></data>
+  <data name="SoundPath_RepointLength" xml:space="preserve"><value>{0} — vraagt om {1} — {2} effectbestand(en) — lengte wijkt te veel af van {3} om veilig aan te passen</value></data>
+  <data name="SoundPath_RepointButton" xml:space="preserve"><value>Aangevinkte mods op {0} richten</value></data>
+  <data name="SoundPath_RepointConfirmHeader" xml:space="preserve"><value>De effecten in deze mods op {0} richten?</value></data>
+  <data name="SoundPath_RepointNotSupplied" xml:space="preserve"><value>Waarschuwing: {0} heeft geen nummers op {1}, dus deze effecten spelen niets af totdat dat wel zo is.</value></data>
+  <data name="SoundPath_RepointDone" xml:space="preserve"><value>{0} effectbestand(en) vragen nu om {1}: {2}</value></data>
+  <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Effectmods bijwerken...</value></data>
+  <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Mods kiezen ({0} gevonden)</value></data>
+  <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} van {1} aangevinkt</value></data>
 </root>

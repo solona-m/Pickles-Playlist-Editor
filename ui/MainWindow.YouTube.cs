@@ -47,6 +47,7 @@ namespace Pickles_Playlist_Editor
                     string playlistName = GetUniquePlaylistName(result.Title, fallbackName);
                     await Task.Run(() => Playlist.Create(playlistName, string.Empty, null));
                     _searchExpansion.Forget(playlistName);
+                    _autoExpand.Release(playlistName);
                     var playlists = Playlist.GetAll();
                     if (playlists.TryGetValue(playlistName, out var pl))
                         await Task.Run(() => pl.Add(toImport, ReportProgress));
@@ -64,6 +65,7 @@ namespace Pickles_Playlist_Editor
                     {
                         await Task.Run(() => Playlist.Create(targetPlaylist, string.Empty, null));
                         _searchExpansion.Forget(targetPlaylist);
+                        _autoExpand.Release(targetPlaylist);
                         playlists = Playlist.GetAll();
                     }
                     if (playlists.TryGetValue(targetPlaylist, out var pl))

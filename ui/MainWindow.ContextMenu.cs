@@ -40,19 +40,16 @@ namespace Pickles_Playlist_Editor
             eq.Click += ApplyEqSettingsMenuItem_Click;
             flyout.Items.Add(eq);
             flyout.Items.Add(new MenuFlyoutSeparator());
-            var computeStats = new MenuFlyoutItem { Text = AppStrings.Menu_ComputeStats };
-            computeStats.Click += ComputeStatsMenuItem_Click;
-            flyout.Items.Add(computeStats);
-            var rerank = new MenuFlyoutItem { Text = AppStrings.Menu_RerankEnergy };
-            rerank.Click += RerankEnergyMenuItem_Click;
-            flyout.Items.Add(rerank);
-            var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
-            backfill.Click += BackfillTagsMenuItem_Click;
-            flyout.Items.Add(backfill);
+            var updateMetadata = new MenuFlyoutItem { Text = AppStrings.Get("Menu_UpdateMetadata") };
+            updateMetadata.Click += UpdateMetadataMenuItem_Click;
+            flyout.Items.Add(updateMetadata);
             flyout.Items.Add(new MenuFlyoutSeparator());
             _addToBlendMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_AddToBlend };
             _addToBlendMenuItem.Click += AddToBlendMenuItem_Click;
             flyout.Items.Add(_addToBlendMenuItem);
+            _blendItMenuItem = new MenuFlyoutItem { Text = AppStrings.Menu_BlendIt };
+            _blendItMenuItem.Click += BlendItMenuItem_Click;
+            flyout.Items.Add(_blendItMenuItem);
             return flyout;
         }
 
@@ -62,15 +59,9 @@ namespace Pickles_Playlist_Editor
             var normalize = new MenuFlyoutItem { Text = AppStrings.Menu_NormalizeAudio };
             normalize.Click += NormalizeAudioMenuItem_Click;
             flyout.Items.Add(normalize);
-            var computeStats = new MenuFlyoutItem { Text = AppStrings.Menu_ComputeStats };
-            computeStats.Click += ComputeStatsMenuItem_Click;
-            flyout.Items.Add(computeStats);
-            var rerank = new MenuFlyoutItem { Text = AppStrings.Menu_RerankEnergy };
-            rerank.Click += RerankEnergyMenuItem_Click;
-            flyout.Items.Add(rerank);
-            var backfill = new MenuFlyoutItem { Text = AppStrings.Menu_BackfillTags };
-            backfill.Click += BackfillTagsMenuItem_Click;
-            flyout.Items.Add(backfill);
+            var updateMetadata = new MenuFlyoutItem { Text = AppStrings.Get("Menu_UpdateMetadata") };
+            updateMetadata.Click += UpdateMetadataMenuItem_Click;
+            flyout.Items.Add(updateMetadata);
             return flyout;
         }
 
@@ -133,6 +124,7 @@ namespace Pickles_Playlist_Editor
                 (s, t, song, i) => MoveSongAcrossPlaylists(s, t, song, i, referenceCounts), p => p.Save());
 
             _playlistExpandedStates[target.Name] = true;
+            _autoExpand.Release(target.Name); // songs moved in by the user
             if (IsFilterActive) LoadPlaylists(SearchTextBox.Text.Trim());
             else
             {

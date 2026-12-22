@@ -151,6 +151,26 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        /// <summary>The mod saved in the registry, never a guess.</summary>
+        internal static string? SavedModName
+        {
+            get
+            {
+                try
+                {
+                    string? v = Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("ModName") as string;
+                    return string.IsNullOrWhiteSpace(v) ? null : v;
+                }
+                catch { return null; }
+            }
+        }
+
+        /// <summary>The DJ music paths the known base mods ship with, in first-seen order.</summary>
+        internal static IReadOnlyList<string> StockBaselineScdKeys { get; } = s_defaultBaselineScdKey.Values
+            .Select(PenumbraMeta.NormalizeScdKey)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         public static string BaselineScdKey
         {
             get
@@ -219,12 +239,74 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        internal const bool BlendAiStemsDefault = true;
+
+        /// <summary>Blend's "AI stems" box. Absent or unreadable reads as ticked; declining the download unticks it.</summary>
+        public static bool BlendAiStems
+        {
+            get
+            {
+                try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("BlendAiStems"), BlendAiStemsDefault); }
+                catch { return BlendAiStemsDefault; }
+            }
+            set
+            {
+                using RegistryKey key = Registry.CurrentUser.CreateSubKey(s_subKey);
+                key.SetValue("BlendAiStems", value ? 1 : 0, RegistryValueKind.DWord);
+            }
+        }
+
+        internal const bool BlendStemsPadsDefault = true;
+
+        /// <summary>The Blend transition panel shows stem pads (else the list). Absent or unreadable reads as pads.</summary>
+        public static bool BlendStemsPads
+        {
+            get { try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("BlendStemsPads"), BlendStemsPadsDefault); } catch { return BlendStemsPadsDefault; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendStemsPads", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
         /// <summary>The startup AI intro got its answer (OK clicked, or an AI choice made in Settings).</summary>
         public static bool AiScoreIntroAnswered
         {
             get { try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("AiScoreIntroAnswered"), false); } catch { return false; } }
             set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("AiScoreIntroAnswered", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
         }
+
+        /// <summary>Look up artists: the user agreed to send fingerprints to AcoustID. A "no" isn't kept, so it asks again.</summary>
+        public static bool ArtistLookupConsented
+        {
+            get { try { return ParseFlag(Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("ArtistLookupConsented"), false); } catch { return false; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("ArtistLookupConsented", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
+        /// <summary>Add to blend filters the library to compatible songs. Default on.</summary>
+        public static bool BlendFilterOnAdd
+        {
+            get { try { using var key = Registry.CurrentUser.OpenSubKey(s_subKey); return ParseFlag(key?.GetValue("BlendFilterOnAdd"), true); } catch { return true; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendFilterOnAdd", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
+        /// <summary>Add to blend expands playlists with matches; only with BlendFilterOnAdd. Default on.</summary>
+        public static bool BlendExpandOnAdd
+        {
+            get { try { using var key = Registry.CurrentUser.OpenSubKey(s_subKey); return ParseFlag(key?.GetValue("BlendExpandOnAdd"), true); } catch { return true; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendExpandOnAdd", value ? 1 : 0, RegistryValueKind.DWord); } catch { } }
+        }
+
+        /// <summary>Songs per mix for Blend it: 2..10, default 3.</summary>
+        public static int BlendItGroupSize
+        {
+            get { try { using var key = Registry.CurrentUser.OpenSubKey(s_subKey); return ParseBlendItGroupSize(key?.GetValue("BlendItGroupSize")); } catch { return 3; } }
+            set { try { using var key = Registry.CurrentUser.CreateSubKey(s_subKey); key?.SetValue("BlendItGroupSize", Math.Clamp(value, 2, 10), RegistryValueKind.DWord); } catch { } }
+        }
+
+        /// <summary>An int or long in 2..10; anything else is the default, 3.</summary>
+        internal static int ParseBlendItGroupSize(object? raw) => raw switch
+        {
+            int i when i is >= 2 and <= 10 => i,
+            long l when l is >= 2 and <= 10 => (int)l,
+            _ => 3,
+        };
 
         /// <summary>AiScoreEnabled has ever been written: only turning the score on or off does that. Unreadable counts as chosen.</summary>
         public static bool AiScoreChosenBefore
@@ -852,6 +934,13 @@ namespace Pickles_Playlist_Editor
         {
             get => ReadNameFlag("ShowEnergyInName");
             set => WriteNameFlag("ShowEnergyInName", value);
+        }
+
+        /// <summary>New imports are named "Title - Artist" from their tags (default on); existing names never change.</summary>
+        public static bool NameSongsFromTags
+        {
+            get => ReadNameFlag("NameSongsFromTags");
+            set => WriteNameFlag("NameSongsFromTags", value);
         }
 
         private static bool ReadNameFlag(string name)

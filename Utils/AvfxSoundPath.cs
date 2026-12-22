@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace Pickles_Playlist_Editor.Utils
@@ -92,9 +93,28 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public static List<SoundRef> FindReferences(byte[] bytes, string path)
         {
-            var found = new List<SoundRef>();
             string wanted = Normalize(path);
-            if (bytes == null || bytes.Length < HeaderBytes || wanted.Length == 0)
+            if (wanted.Length == 0) return new List<SoundRef>();
+            return Scan(bytes, wanted);
+        }
+
+        /// <summary>Every Sound field in <paramref name="bytes"/>, whatever it names. Never throws.</summary>
+        public static List<string> RequestedSounds(byte[] bytes) =>
+            RequestedSoundRefs(bytes)
+                .Select(r => r.Path)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+        /// <summary>Every Sound field with the path it names, in one pass. Never throws.</summary>
+        public static List<(SoundRef Ref, string Path)> RequestedSoundRefs(byte[] bytes) =>
+            Scan(bytes, null)
+                .Select(r => (r, Normalize(Encoding.ASCII.GetString(bytes, r.PathOffset, r.PathLength))))
+                .ToList();
+
+        private static List<SoundRef> Scan(byte[] bytes, string? wanted)
+        {
+            var found = new List<SoundRef>();
+            if (bytes == null || bytes.Length < HeaderBytes)
                 return found;
 
             for (int i = 0; i + ScdExtension.Length <= bytes.Length; i++)
@@ -120,13 +140,13 @@ namespace Pickles_Playlist_Editor.Utils
                 for (int candidate = start; candidate < i; candidate++)
                 {
                     int length = end - candidate;
-                    if (length != wanted.Length)
+                    if (wanted != null && length != wanted.Length)
                         continue;
                     if (BitConverter.ToInt32(bytes, candidate - 4) != length + 1)
                         continue;
                     if (!MatchesTag(bytes, candidate - HeaderBytes))
                         continue;
-                    if (!string.Equals(Encoding.ASCII.GetString(bytes, candidate, length), wanted,
+                    if (wanted != null && !string.Equals(Encoding.ASCII.GetString(bytes, candidate, length), wanted,
                             StringComparison.OrdinalIgnoreCase))
                         continue;
 
@@ -151,11 +171,13 @@ namespace Pickles_Playlist_Editor.Utils
             if (bytes == null || literal.Length == 0)
                 return offsets;
 
-            for (int i = 0; i + literal.Length <= bytes.Length; i++)
+            // Steps one byte past each hit, so overlapping matches are still found.
+            for (int i = 0; i + literal.Length <= bytes.Length;)
             {
-                int j = 0;
-                while (j < literal.Length && bytes[i + j] == literal[j]) j++;
-                if (j == literal.Length) offsets.Add(i);
+                int hit = bytes.AsSpan(i).IndexOf(literal);
+                if (hit < 0) break;
+                offsets.Add(i + hit);
+                i += hit + 1;
             }
             return offsets;
         }

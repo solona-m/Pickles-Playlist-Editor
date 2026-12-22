@@ -59,6 +59,9 @@ namespace Pickles_Playlist_Editor.Tools
         {
             try
             {
+                if (VorbisComments.Read(ogg) is { } all) // keeps a value's later "=", which NVorbis cuts
+                    return SongTags.From(VorbisComments.Get(all, "ARTIST"), VorbisComments.Get(all, "ALBUM"), VorbisComments.Get(all, "TITLE"),
+                        AiGeneratorMarker.Detect(MarkerKeys.SelectMany(k => VorbisComments.Get(all, k).Select(v => new KeyValuePair<string, string>(k, v)))));
                 using var r = new NVorbis.VorbisReader(new MemoryStream(ogg), true);
                 // by name: NVorbis 0.10's Tags.All throws (a failing dictionary cast)
                 var comments = MarkerKeys.SelectMany(k => r.Tags.GetTagMulti(k).Select(v => new KeyValuePair<string, string>(k, v)));

@@ -1,5 +1,6 @@
-Assets for the AI-likelihood score in Pickles Playlist Editor. The app downloads these automatically, once,
-when you turn the AI score on. Do not install them by hand.
+Machine-learning assets for Pickles Playlist Editor. The app downloads these automatically, once, when a feature
+needs them: `aiscan-v1` when you turn the AI-likelihood score on, `aiscan-v2` when Blend first uses AI stems.
+Do not install them by hand.
 
 ## FFmpeg full build (`ffmpeg.exe`)
 - Build: `9.0.2-full_build-www.gyan.dev`, from https://www.gyan.dev/ffmpeg/builds/ (archive: https://github.com/GyanD/codexffmpeg/releases/tag/9.0.2)
@@ -52,4 +53,33 @@ Under the following terms:
 - Additional Restrictions: The dataset may not be used for competing product research with respect to Suno and Udio platforms and services. The usage of this dataset should also comply with terms of services of the Suno and Udio platforms. 
 
 You may not apply legal terms or technological measures that legally restrict others from doing anything the license permits.
+```
+
+## HTDemucs model (`htdemucs.onnx`, tag `aiscan-v2`)
+- Hybrid Transformer Demucs (Demucs v4, 4 stems: drums, bass, other, vocals), by Simon Rouard, Francisco Massa and Alexandre Défossez (Meta). https://github.com/facebookresearch/demucs
+- Weights: `https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th` (sha256 `8726e21a993978c7ba086d3872e7608d7d5bfca646ca4aca459ffda844faa8b4`), demucs 4.1.0, exported to ONNX (opset 17, torch 2.3.1) by `devtools/aiscan/export_htdemucs.py` with the STFT outside the model.
+- Licence of the code and weights (MIT, from https://github.com/facebookresearch/demucs/blob/main/LICENSE):
+
+```
+MIT License
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```

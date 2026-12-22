@@ -17,10 +17,17 @@ namespace Pickles_Playlist_Editor
         {
             if (_closingCts.IsCancellationRequested) { Logger.LogInfo("Backfill: not started, the app is closing"); return; }
             if (_backfillRunning) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Backfill_AlreadyRunning); return; }
-            var targets = GetSongTargets();
-            if (targets.Count == 0) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Dlg_NoSongs); return; }
+            if (_tagRenameRunning) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Get("RenameFromTags_AlreadyRunning")); return; }
+            if (_artistLookupRunning) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Get("ArtistLookup_AlreadyRunning")); return; }
+            await BackfillTagsAsync(GetSongTargets(), quiet: false);
+        }
+
+        // quiet: part of Update Metadata, so "nothing to do" skips the step instead of saying so.
+        private async Task BackfillTagsAsync(List<(Playlist playlist, Option option)> targets, bool quiet)
+        {
+            if (targets.Count == 0) { if (!quiet) await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Dlg_NoSongs); return; }
             string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
-            if (modRoot == null) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Dlg_NoSongs); return; }
+            if (modRoot == null) { if (!quiet) await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Dlg_NoSongs); return; }
 
             // Snapshot on the UI thread: the whole library (name clashes are judged library-wide), scoped untagged songs marked.
             var scoped = new HashSet<string>(StringComparer.Ordinal);
@@ -44,7 +51,7 @@ namespace Pickles_Playlist_Editor
                 library.Add(new BackfillSong(rel, full, SongTagCache.Default.Generation(full), inScope,
                     BPMDetector.TryGetCachedDuration(Playlist.GetScdPath(opt))));
             }
-            if (!library.Exists(s => s.InScope)) { await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Backfill_NothingToFill); return; }
+            if (!library.Exists(s => s.InScope)) { if (!quiet) await ShowDialogAsync(AppStrings.Summary_BackfillTags, AppStrings.Backfill_NothingToFill); return; }
 
             string? folder = await PickFolderAsync(AppStrings.Backfill_PickFolder);
             if (string.IsNullOrWhiteSpace(folder)) return;

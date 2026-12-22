@@ -42,6 +42,7 @@ namespace Pickles_Playlist_Editor
         private void InitializePlaybackTimer()
         {
             _playbackTimer.Tick += (s, e) => UpdatePlaybackProgress();
+            InitializeWaveform();
 
             // The Slider's Thumb captures pointer input and marks it handled before it
             // bubbles up, so XAML-declared PointerPressed/PointerReleased on the Slider
@@ -217,6 +218,7 @@ namespace Pickles_Playlist_Editor
                     DispatcherQueue.TryEnqueue(() => { if (Player.IsCurrent(gen)) PlayNext(isAutoAdvance: true); });
                 });
                 UpdatePlayPauseIcon();
+                StartWaveformFor(songPath);
                 _playbackTimer.Start();
 
                 // A manually chosen song (double-click, Play button) anchors a fresh
@@ -264,18 +266,22 @@ namespace Pickles_Playlist_Editor
             var position = Player.GetPosition();
 
             DurationLabel.Text = FormatTime(duration);
-            ElapsedLabel.Text = FormatTime(position);
+            if (!_waveformDragging) ElapsedLabel.Text = FormatTime(position); // a waveform drag shows its own point
 
             if (!_isSeeking)
             {
                 SeekSlider.Maximum = Math.Max(duration.TotalMilliseconds, 1);
                 SeekSlider.Value = position.TotalMilliseconds;
             }
+            if (duration.TotalSeconds != _waveformBarSeconds) RedrawWaveform();
+            else UpdateWaveformPlayhead();
+            TickWaveform();
         }
 
         private void ResetPlaybackUI()
         {
             _playbackTimer.Stop();
+            ClearWaveform();
             SeekSlider.Value = 0;
             ElapsedLabel.Text = "0:00";
             DurationLabel.Text = "0:00";

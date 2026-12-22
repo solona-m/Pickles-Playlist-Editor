@@ -16,6 +16,9 @@ namespace Pickles_Playlist_Editor.Utils
         public string RelativePath { get; init; } = string.Empty;
 
         public IReadOnlyList<SoundRef> Refs { get; init; } = Array.Empty<SoundRef>();
+
+        /// <summary>File size when scanned, so a later write can tell the file changed.</summary>
+        public long Length { get; init; }
     }
 
     /// <summary>
@@ -256,10 +259,21 @@ namespace Pickles_Playlist_Editor.Utils
         /// reference passing the structural checks — reported, never silently skipped, because for an
         /// authoring tool a missed reference is far worse than a false alarm.
         /// </summary>
-        public static List<AvfxHit> ScanForAvfx(string root, string path, List<string>? suspects = null)
+        public static List<AvfxHit> ScanForAvfx(string root, string path, List<string>? suspects = null) =>
+            ScanForAvfx(root, new[] { path }, suspects, null);
+
+        /// <summary>
+        /// <see cref="ScanForAvfx(string, string, List{string})"/> for several paths at once: each file is
+        /// read and walked once, and its refs to any of them merge into one hit. Paths that had a
+        /// validated ref are added to <paramref name="foundPaths"/>.
+        /// </summary>
+        internal static List<AvfxHit> ScanForAvfx(string root, IReadOnlyCollection<string> paths,
+            List<string>? suspects, ISet<string>? foundPaths)
         {
             var hits = new List<AvfxHit>();
-            if (string.IsNullOrEmpty(AvfxSoundPath.Normalize(path)) || !Directory.Exists(root))
+            var wanted = new HashSet<string>(
+                paths.Select(AvfxSoundPath.Normalize).Where(p => p.Length > 0), StringComparer.OrdinalIgnoreCase);
+            if (wanted.Count == 0 || !Directory.Exists(root))
                 return hits;
 
             foreach (string file in EnumerateFilesSafely(root, AvfxGlob))
@@ -273,8 +287,11 @@ namespace Pickles_Playlist_Editor.Utils
                     continue;
                 }
 
-                var refs = AvfxSoundPath.FindReferences(bytes, path);
-                var literals = AvfxSoundPath.FindLiteralOffsets(bytes, path);
+                // Exact text only, as FindReferences requires: a field with a stray leading '/' or
+                // space normalizes to the same path but must stay a suspect, never a hit.
+                var matched = AvfxSoundPath.RequestedSoundRefs(bytes)
+                    .Where(r => r.Ref.PathLength == r.Path.Length && wanted.Contains(r.Path)).ToList();
+                var refs = matched.Select(r => r.Ref).OrderBy(r => r.PathOffset).ToList();
 
                 if (refs.Count > 0)
                 {
@@ -283,14 +300,24 @@ namespace Pickles_Playlist_Editor.Utils
                         FullPath = file,
                         RelativePath = Path.GetRelativePath(root, file),
                         Refs = refs,
+                        Length = bytes.Length,
                     });
+                    foreach (var r in matched)
+                        foundPaths?.Add(r.Path);
                 }
 
                 // Every textual occurrence has to be accounted for by a validated reference. One that
                 // is not may be a Sound field this scanner failed to recognise, and patching the rest
                 // while leaving it behind is the half-renamed mod this whole operation exists to avoid.
-                if (literals.Any(offset => refs.All(r => r.PathOffset != offset)))
-                    suspects?.Add(file);
+                foreach (string path in wanted)
+                {
+                    var literals = AvfxSoundPath.FindLiteralOffsets(bytes, path);
+                    if (literals.Any(offset => refs.All(r => r.PathOffset != offset)))
+                    {
+                        suspects?.Add(file);
+                        break;
+                    }
+                }
             }
 
             return hits;
@@ -637,7 +664,7 @@ namespace Pickles_Playlist_Editor.Utils
             string backupFolder;
             try
             {
-                backupFolder = BackUp(targets);
+                backupFolder = BackUp(plan.ModName, targets);
             }
             catch (Exception ex)
             {
@@ -648,25 +675,12 @@ namespace Pickles_Playlist_Editor.Utils
                 };
             }
 
-            var written = new List<(string ModName, AvfxHit Hit)>();
-            try
+            string? patchError = PatchAllOrRestore(targets, plan.NewPath, backupFolder, warnings, beforeWrite: null);
+            if (patchError != null)
             {
-                foreach (var (modName, _, hit) in targets)
-                {
-                    byte[] bytes = File.ReadAllBytes(hit.FullPath);
-                    AvfxSoundPath.Patch(bytes, hit.Refs, plan.NewPath);
-                    File.WriteAllBytes(hit.FullPath, bytes);
-                    written.Add((modName, hit));
-                }
-            }
-            catch (Exception ex)
-            {
-                Logger.LogError("Sound path rename: patching '{File}' failed — restoring: {Error}",
-                    written.Count < targets.Count ? targets[written.Count].Hit.RelativePath : "?", ex);
-                RestoreAll(backupFolder, targets, warnings);
                 return new SoundPathRenameResult
                 {
-                    Error = "An effect file could not be updated, so every change was rolled back.\n\n" + ex.Message,
+                    Error = patchError,
                     BackupFolder = backupFolder,
                     Warnings = warnings,
                 };
@@ -733,10 +747,12 @@ namespace Pickles_Playlist_Editor.Utils
         /// <see cref="PenumbraMeta.TrySnapshot"/> covers the manifest and group JSON only — .avfx are
         /// not in it, and this is the only copy of the pre-rename bytes.
         /// </summary>
-        private static string BackUp(IReadOnlyList<(string ModName, string ModRoot, AvfxHit Hit)> targets)
+        /// <param name="backupRoot">Replaces <see cref="Playlist.BackupDir"/>; for tests.</param>
+        internal static string BackUp(string ownerModName,
+            IReadOnlyList<(string ModName, string ModRoot, AvfxHit Hit)> targets, string? backupRoot = null)
         {
-            string folder = Path.Combine(Playlist.BackupDir, "avfx",
-                PenumbraMeta.SnapshotFolderNameForMod(),
+            string folder = Path.Combine(backupRoot ?? Playlist.BackupDir, "avfx",
+                PenumbraMeta.SnapshotFolderNameForMod(ownerModName),
                 DateTime.Now.ToString("yyyyMMdd_HHmmss_fff"));
             Directory.CreateDirectory(folder);
 
@@ -770,6 +786,50 @@ namespace Pickles_Playlist_Editor.Utils
                     Logger.LogError("Sound path rename: could not restore '{File}' from {Folder}: {Error}",
                         hit.FullPath, backupFolder, ex);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Patches every target in order, or restores them all from <paramref name="backupFolder"/>.
+        /// Returns null on success, else the error to show. <paramref name="beforeWrite"/> sees the
+        /// exact bytes about to be patched and may throw to abort.
+        /// </summary>
+        internal static string? PatchAllOrRestore(IReadOnlyList<(string ModName, string ModRoot, AvfxHit Hit)> targets,
+            string newPath, string backupFolder, List<string> warnings, Action<AvfxHit, byte[]>? beforeWrite)
+        {
+            int done = 0;
+            try
+            {
+                foreach (var (_, _, hit) in targets)
+                {
+                    byte[] bytes = File.ReadAllBytes(hit.FullPath);
+                    beforeWrite?.Invoke(hit, bytes);
+                    AvfxSoundPath.Patch(bytes, hit.Refs, newPath);
+                    File.WriteAllBytes(hit.FullPath, bytes);
+                    done++;
+                }
+                return null;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Sound path rename: patching '{File}' failed — restoring: {Error}",
+                    done < targets.Count ? targets[done].Hit.RelativePath : "?", ex);
+                int before = warnings.Count;
+                RestoreAll(backupFolder, targets, warnings);
+                return (warnings.Count > before
+                    ? "An effect file could not be updated. Changes were rolled back except the files listed below; their originals are in the backup folder.\n\n"
+                    : "An effect file could not be updated, so every change was rolled back.\n\n") + ex.Message;
+            }
+        }
+
+        /// <summary>Asks Penumbra to reload each mod; <paramref name="reloadOne"/> returns a warning or null.</summary>
+        internal static void ReloadMods(IEnumerable<string> names, List<string> warnings, Func<string, string?> reloadOne)
+        {
+            foreach (string name in names)
+            {
+                string? warning = reloadOne(name);
+                if (warning != null)
+                    warnings.Add(warning);
             }
         }
 
@@ -887,16 +947,20 @@ namespace Pickles_Playlist_Editor.Utils
             // The debounced path only ever reloads Settings.ModName, so each companion is asked
             // directly. A failure here is a warning, never a rollback: the bytes on disk are already
             // correct and Penumbra picks them up the next time it reloads anyway.
-            foreach (var companion in companions)
+            ReloadMods(companions.Select(c => c.Name), warnings, RenameReload);
+        }
+
+        // The rename ignores the result, as it always has; only a throw becomes a warning.
+        private static string? RenameReload(string name)
+        {
+            try
             {
-                try
-                {
-                    PenumbraApi.ReloadMod(companion.Name, companion.Name).GetAwaiter().GetResult();
-                }
-                catch (Exception ex)
-                {
-                    warnings.Add($"Penumbra could not be asked to reload '{companion.Name}': {ex.Message}");
-                }
+                PenumbraApi.ReloadMod(name, name).GetAwaiter().GetResult();
+                return null;
+            }
+            catch (Exception ex)
+            {
+                return $"Penumbra could not be asked to reload '{name}': {ex.Message}";
             }
         }
 
