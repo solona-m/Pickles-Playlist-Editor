@@ -762,6 +762,13 @@ namespace Pickles_Playlist_Editor
 
         private async void OkButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {
+            // Never close mid-write: a second OK while a change applies just waits.
+            if (_soundPathBusy)
+            {
+                args.Cancel = true;
+                return;
+            }
+
             // A typed DJ name or ticked mods not yet applied are easy to leave behind by pressing OK.
             int pending = AskPendingChanges();
             if (pending == 2) // Cancel: back to the dialog
@@ -796,6 +803,7 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex)
             {
                 Utils.Logger.LogWarn("Sound path OK failed: {Error}", ex.Message);
+                args.Cancel = true; // not saved: stay open
             }
         }
 

@@ -1033,6 +1033,24 @@ public sealed class DjSetupCheckTests : IDisposable
         Assert.True(d.IsCancellationRequested);
     }
 
+    // [EDGE-dj-setup-check-29] [EDGE-dj-setup-check-52]
+    [Fact]
+    public void DjSetupRuns_OlderRunEndingInlineWhileCancelled_NoThrow_DisposedAfter()
+    {
+        var runs = new DjSetupRuns();
+        var (s1, t1) = runs.Start(false, CancellationToken.None);
+        var (s2, t2) = runs.Start(false, CancellationToken.None);
+        t1.Register(() => runs.End(s1)); // finishes on the cancelling thread, as a UI continuation would
+        t2.Register(() => runs.End(s2));
+
+        var (s3, t3) = runs.Start(true, CancellationToken.None);
+
+        Assert.True(t1.IsCancellationRequested && t2.IsCancellationRequested);
+        Assert.False(t3.IsCancellationRequested);
+        runs.End(s3);
+        runs.Start(true, CancellationToken.None); // nothing left to cancel; no throw
+    }
+
     // [AC-dj-setup-check-12] [EDGE-dj-setup-check-36] [EDGE-dj-setup-check-54]
     [Fact]
     public async Task Flow_Choose_DismissOnlyIfApplied_ElseUnanswered_CollectsRenamedFrom()

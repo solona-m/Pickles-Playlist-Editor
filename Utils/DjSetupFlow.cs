@@ -106,25 +106,49 @@ namespace Pickles_Playlist_Editor.Utils
     {
         private readonly object _lock = new();
         private readonly List<(int Seq, CancellationTokenSource Cts)> _runs = new();
+        private readonly HashSet<int> _cancelling = new();
+        private readonly List<CancellationTokenSource> _disposeLater = new();
         private int _seq;
 
         public (int Seq, CancellationToken Token) Start(bool userTriggered, CancellationToken closing)
         {
+            List<(int Seq, CancellationTokenSource Cts)> older;
+            int seq;
+            CancellationTokenSource mine;
             lock (_lock)
             {
-                if (userTriggered)
-                    foreach (var (_, cts) in _runs) cts.Cancel();
-                var mine = CancellationTokenSource.CreateLinkedTokenSource(closing);
-                _runs.Add((++_seq, mine));
-                return (_seq, mine.Token);
+                older = userTriggered ? _runs.ToList() : new();
+                foreach (var r in older) _cancelling.Add(r.Seq);
+                mine = CancellationTokenSource.CreateLinkedTokenSource(closing);
+                seq = ++_seq;
+                _runs.Add((seq, mine));
             }
+
+            // Outside the lock: a cancelled run can finish inline here and call End.
+            foreach (var (_, cts) in older)
+            {
+                try { cts.Cancel(); }
+                catch (ObjectDisposedException) { }
+            }
+
+            lock (_lock)
+            {
+                foreach (var r in older) _cancelling.Remove(r.Seq);
+                foreach (var cts in _disposeLater) cts.Dispose();
+                _disposeLater.Clear();
+            }
+            return (seq, mine.Token);
         }
 
         public void End(int seq)
         {
             lock (_lock)
             {
-                foreach (var (_, cts) in _runs.Where(r => r.Seq == seq)) cts.Dispose();
+                foreach (var (s, cts) in _runs.Where(r => r.Seq == seq))
+                {
+                    if (_cancelling.Contains(s)) _disposeLater.Add(cts); // still being cancelled
+                    else cts.Dispose();
+                }
                 _runs.RemoveAll(r => r.Seq == seq);
             }
         }

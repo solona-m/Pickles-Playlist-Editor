@@ -118,11 +118,13 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>Forgets several folders with one save.</summary>
         public void Forget(IEnumerable<string> folders)
         {
+            var list = folders.ToList();
+            if (list.Count == 0) return;
             lock (_lock)
             {
                 _generation++;
                 var map = Load();
-                foreach (string folder in folders)
+                foreach (string folder in list)
                 {
                     _forgotAt[Key(folder)] = _generation;
                     map.Remove(Key(folder));

@@ -45,10 +45,12 @@ namespace Pickles_Playlist_Editor
         internal async Task<DjSetupOutcome> CheckDjSetupAsync(DjSetupTrigger trigger,
             IReadOnlyCollection<string>? renamedFrom = null, DjSetupDialogScan? finished = null)
         {
-            var (seq, ct) = _djRuns.Start(trigger != DjSetupTrigger.Startup, _closingCts.Token);
+            int seq = -1;
             bool deepStarted = false;
             try
             {
+                var (started, ct) = _djRuns.Start(trigger != DjSetupTrigger.Startup, _closingCts.Token);
+                seq = started;
                 var input = SnapshotDjInput(renamedFrom ?? Array.Empty<string>());
                 if (input == null) return DjSetupOutcome.None;
                 if (trigger == DjSetupTrigger.SoundPath && (!CanPromptDjSetup() || !CanApplyDjSetupFix()))
@@ -93,7 +95,7 @@ namespace Pickles_Playlist_Editor
             }
             finally
             {
-                if (!deepStarted) _djRuns.End(seq);
+                if (!deepStarted && seq >= 0) _djRuns.End(seq);
             }
         }
 

@@ -301,6 +301,7 @@ public class DjSetupCheckWiringTests
     {
         string src = SoundPath();
         string ok = Method(src, "private async void OkButton_Click");
+        Before(ok, "if (_soundPathBusy)", "AskPendingChanges()"); // a second OK mid-apply never closes it
         Before(ok, "AskPendingChanges()", "ConfirmBaselineKeyChange()");
         // Yes applies and keeps the dialog open: Cancel is set before the first await, then it returns.
         string yes = ok[At(ok, "if (pending == 6)")..At(ok, "ConfirmBaselineKeyChange()")];
