@@ -36,6 +36,10 @@
             </Grid>
             <TextBox x:Name="DirectoryPathTextBox"
                      TextChanged="DirectoryPathTextBox_TextChanged"/>
+            <StackPanel x:Name="ModFolderHintPanel" Spacing="4" Visibility="Collapsed">
+                <TextBlock x:Name="ModFolderHintText" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+                <HyperlinkButton x:Name="UseSuggestedModButton" Padding="0" Click="UseSuggestedModButton_Click"/>
+            </StackPanel>
 
             <!-- The picker and the rename live in SoundPathDialog; this shows the path at a glance. -->
             <TextBlock x:Uid="BaselineScdLabel" Text="Sound path" FontWeight="SemiBold"/>

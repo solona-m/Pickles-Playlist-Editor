@@ -22,6 +22,15 @@ namespace Pickles_Playlist_Editor
         private string _initialModFolderText = string.Empty;
         private string? _savedScdDisplay; // cached: Settings.BaselineScdKey can list the Penumbra root
 
+        /// <summary>Set while this dialog has hidden itself for another one and will reopen; the caller skips its closing check.</summary>
+        internal bool SteppedAside { get; private set; }
+
+        // Paths the sound path editor renamed the mod away from this session.
+        private readonly HashSet<string> _renamedFrom = new(StringComparer.OrdinalIgnoreCase);
+
+        private int _modHintGeneration;
+        private string? _modHintUseFolder;
+
         public SettingsDialog()
         {
             this.InitializeComponent();
@@ -142,7 +151,7 @@ namespace Pickles_Playlist_Editor
         /// setters forget cached state only on a REAL change, so committing the same folder twice
         /// costs nothing.
         /// </summary>
-        private static void CommitModFolder(string modFolder)
+        internal static void CommitModFolder(string modFolder)
         {
             string path = CleanPath(modFolder);
             string modName = Path.GetFileName(path);
@@ -191,6 +200,7 @@ namespace Pickles_Playlist_Editor
                 }
                 SyncModPicker();
                 RefreshBaselineScdDisplay();
+                QueueModHint(); // a saved VFX mod shows its hint on open, now with a suggestion
             }
             catch (Exception ex)
             {
@@ -336,12 +346,19 @@ namespace Pickles_Playlist_Editor
             // Read AFTER the commit, so this is the folder the rename half will resolve to as well.
             string modRoot = Utils.PenumbraMeta.ModRoot;
 
+            SteppedAside = true;
             Hide();
 
             try
             {
                 var dialog = new SoundPathDialog(modRoot) { XamlRoot = xamlRoot };
                 await dialog.ShowAsync();
+                _renamedFrom.UnionWith(dialog.RenamedFrom);
+
+                // Check the result now, while Settings is still out of the way; reuses the editor's own scan.
+                var outcome = await App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.SoundPath, _renamedFrom, dialog.FinishedScan);
+                _renamedFrom.UnionWith(outcome.RenamedFrom);
+                if (outcome.Changed) DirectoryPathTextBox.Text = Utils.PenumbraMeta.ModRoot;
             }
             catch (Exception ex)
             {
@@ -351,9 +368,12 @@ namespace Pickles_Playlist_Editor
             _savedScdDisplay = null; // the editor may have renamed the key
             RefreshBaselineScdDisplay();
 
+            bool again = false;
             try
             {
+                SteppedAside = false;
                 await this.ShowAsync();
+                again = SteppedAside; // stepped aside once more: that pass runs the closing check
             }
             catch (Exception ex)
             {
@@ -374,6 +394,9 @@ namespace Pickles_Playlist_Editor
 
             if (UpdateChannelChanged)
                 await App.MainWindow.CheckForUpdatesAsync();
+
+            if (!again)
+                _ = App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom);
         }
 
         private void BrowseButton_Click(object sender, RoutedEventArgs e)
@@ -438,10 +461,66 @@ namespace Pickles_Playlist_Editor
             ValidateFields();
             if (_loading) return;
             SyncModPicker();
+            QueueModHint();
             if (!IsModFolder(DirectoryPathTextBox.Text)) { RefreshBaselineScdDisplay(); return; }
             string? current = CurrentModFolder(); // once per keystroke: ModName can list the Penumbra root
             RefreshBaselineScdDisplay(current, true);
             QueueSoundPathLookup(DirectoryPathTextBox.Text, current);
+        }
+
+        /// <summary>
+        /// Warns under the mod box when it holds a mod with no songs (often the effects mod), a folder
+        /// inside a mod, or the Penumbra folder itself, with a button for the likely right one. Off the UI thread.
+        /// </summary>
+        private void QueueModHint()
+        {
+            int generation = ++_modHintGeneration;
+            string box = CleanPath(DirectoryPathTextBox.Text);
+            string root = Settings.PenumbraLocation ?? string.Empty;
+            var scan = _modScan;
+            string savedKey = Utils.PenumbraMeta.NormalizeScdKey(Settings.BaselineScdKey);
+            _ = Task.Run(async () =>
+            {
+                Utils.ModHint? hint = null;
+                try
+                {
+                    bool isMod = IsModFolder(box);
+                    Utils.ModReadState? state = isMod ? Utils.DjSetupCheck.ReadModStrict(box) : null;
+                    bool needsSuggestion = state == Utils.ModReadState.NoSongs || Utils.MusicModScan.SameFolder(box, root);
+                    Utils.MusicModCandidate? suggested = null;
+                    if (needsSuggestion && scan != null)
+                        suggested = Utils.DjSetupCheck.SuggestMusicMod(await scan, savedKey, box,
+                            c => Utils.PenumbraMeta.CollectScdKeys(c.FullPath)).Mod;
+                    hint = Utils.DjSetupCheck.ModHintFor(box, root, isMod, state,
+                        state == Utils.ModReadState.NoSongs && Utils.DjSetupCheck.LooksLikeVfxMod(box), suggested);
+                }
+                catch (Exception ex)
+                {
+                    Utils.Logger.LogWarn("Could not check the picked mod: {Error}", ex.Message);
+                }
+                DispatcherQueue.TryEnqueue(() => { if (generation == _modHintGeneration) ShowModHint(hint); });
+            });
+        }
+
+        private void ShowModHint(Utils.ModHint? hint)
+        {
+            ModFolderHintPanel.Visibility = hint == null ? Visibility.Collapsed : Visibility.Visible;
+            if (hint == null) return;
+            ModFolderHintText.Text = hint.Kind switch
+            {
+                Utils.ModHintKind.NoSongsVfx => AppStrings.Settings_ModNoSongsVfx,
+                Utils.ModHintKind.NoSongs => AppStrings.Settings_ModNoSongs,
+                Utils.ModHintKind.InsideMod => AppStrings.SettingsInsideMod(hint.UseName ?? string.Empty),
+                _ => AppStrings.Settings_IsPenumbraRoot,
+            };
+            _modHintUseFolder = hint.UseFolder;
+            UseSuggestedModButton.Visibility = hint.UseFolder == null ? Visibility.Collapsed : Visibility.Visible;
+            if (hint.UseFolder != null) UseSuggestedModButton.Content = AppStrings.SettingsUseMod(hint.UseName ?? hint.UseFolder);
+        }
+
+        private void UseSuggestedModButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_modHintUseFolder != null) DirectoryPathTextBox.Text = _modHintUseFolder;
         }
 
         // Bus 1 (Unknown) is intentionally excluded from the UI.
@@ -563,6 +642,7 @@ namespace Pickles_Playlist_Editor
             // user is dumped back to the main window with no confirmation that signing in
             // worked. Capture XamlRoot first — it isn't reliable to read after Hide().
             var xamlRoot = this.XamlRoot;
+            SteppedAside = true;
             Hide();
 
             try
@@ -577,9 +657,12 @@ namespace Pickles_Playlist_Editor
 
             UpdateSoundCloudStatus();
 
+            bool again = false;
             try
             {
+                SteppedAside = false;
                 await this.ShowAsync();
+                again = SteppedAside;
             }
             catch (Exception ex)
             {
@@ -602,6 +685,9 @@ namespace Pickles_Playlist_Editor
 
             if (UpdateChannelChanged)
                 await App.MainWindow.CheckForUpdatesAsync();
+
+            if (!again)
+                _ = App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom);
         }
 
         private void SoundCloudSignOutButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
@@ -728,13 +814,23 @@ namespace Pickles_Playlist_Editor
 
         private void ConvertToStereoButton_Click(object sender, RoutedEventArgs e)
         {
+            // Set before Hide(), so the closing DJ setup check can't apply a fix under the rewrite.
+            App.MainWindow.StereoConversionRunning = true;
+            SteppedAside = true;
             this.Hide();
-            App.MainWindow.DispatcherQueue.TryEnqueue(async () =>
+            bool queued = App.MainWindow.DispatcherQueue.TryEnqueue(async () =>
             {
-                App.MainWindow.SetProgressBarText(AppStrings.Prog_ConvertingToStereo);
                 List<string> errors = null;
-                await Task.Run(() => { errors = Library.ConvertToStereo(App.MainWindow.SetProgressBarPercent); });
-                App.MainWindow.ClearProgressDisplay();
+                try
+                {
+                    App.MainWindow.SetProgressBarText(AppStrings.Prog_ConvertingToStereo);
+                    await Task.Run(() => { errors = Library.ConvertToStereo(App.MainWindow.SetProgressBarPercent); });
+                    App.MainWindow.ClearProgressDisplay();
+                }
+                finally
+                {
+                    App.MainWindow.StereoConversionRunning = false;
+                }
 
                 if (errors != null && errors.Count > 0)
                 {
@@ -744,6 +840,7 @@ namespace Pickles_Playlist_Editor
                     MessageBox(hwnd, msg, "Reapply Preferences — Errors", 0x00000030); // MB_ICONWARNING
                 }
             });
+            if (!queued) App.MainWindow.StereoConversionRunning = false;
         }
 
         // ---- backups ---------------------------------------------------------------------------

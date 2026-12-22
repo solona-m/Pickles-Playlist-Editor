@@ -450,6 +450,38 @@ namespace Pickles_Playlist_Editor
         public static string ModPickerCandidate(string mod, int songs) =>
             string.Format(_r.GetString(songs == 1 ? "ModPicker_CandidateOne" : "ModPicker_Candidate"), mod, songs);
         public static string BaselineScdPending(string path) => string.Format(_r.GetString("BaselineScd_Pending"), path);
+
+        // DJ setup check
+        public static string Btn_OK => _r.GetString("Btn_OK");
+        public static string DjSetup_Title => _r.GetString("DjSetup_Title");
+        public static string DjSetup_MoreInSettings => _r.GetString("DjSetup_MoreInSettings");
+        public static string DjSetup_Choose => _r.GetString("DjSetup_Choose");
+        public static string DjSetup_Checking => _r.GetString("DjSetup_Checking");
+        public static string DjSetup_WaitingToApply => _r.GetString("DjSetup_WaitingToApply");
+        public static string DjSetupNoSongs(bool vfx, string mod, string suggested, int songs) =>
+            string.Format(_r.GetString(vfx ? "DjSetup_NoSongsVfx" : "DjSetup_NoSongs"), mod, suggested, songs);
+        public static string DjSetupPathChange(string oldPath, string newPath) => string.Format(_r.GetString("DjSetup_PathChange"), oldPath, newPath);
+        public static string DjSetupNoSongsNone(string mod) => string.Format(_r.GetString("DjSetup_NoSongsNone"), mod);
+        public static string DjSetupKeyNotUsed(string key, string mod, string suggested) =>
+            string.Format(_r.GetString("DjSetup_KeyNotUsed"), key, mod, suggested);
+        public static string DjSetupRepoint(string target, string list) => string.Format(_r.GetString("DjSetup_Repoint"), target, list);
+        public static string DjSetupRepointLine(string name, string version, string paths) =>
+            version.Length > 0
+                ? string.Format(_r.GetString("DjSetup_RepointLineVersion"), name, version, paths)
+                : string.Format(_r.GetString("DjSetup_RepointLine"), name, paths);
+        public static string DjSetupNothingFound(string key) => string.Format(_r.GetString("DjSetup_NothingFound"), key);
+        public static string Settings_ModNoSongsVfx => _r.GetString("Settings_ModNoSongsVfx");
+        public static string Settings_ModNoSongs => _r.GetString("Settings_ModNoSongs");
+        public static string Settings_IsPenumbraRoot => _r.GetString("Settings_IsPenumbraRoot");
+        public static string SettingsInsideMod(string mod) => string.Format(_r.GetString("Settings_InsideMod"), mod);
+        public static string SettingsUseMod(string mod) => string.Format(_r.GetString("Settings_UseMod"), mod);
+        public static string SoundPathKeyNotUsed(string typed, string suggested) =>
+            string.Format(_r.GetString("SoundPath_KeyNotUsed"), typed, suggested);
+        public static string SoundPathUsePath(string path) => string.Format(_r.GetString("SoundPath_UsePath"), path);
+        public static string SoundPathPendingDjName(string path) => string.Format(_r.GetString("SoundPath_PendingDjName"), path);
+        public static string SoundPathPendingTicked(int count) => string.Format(_r.GetString("SoundPath_PendingTicked"), count);
+        public static string SoundPath_PendingFooter => _r.GetString("SoundPath_PendingFooter");
+        public static string SoundPathRenameNoSongs(string mod) => string.Format(_r.GetString("SoundPath_RenameNoSongs"), mod);
         public static string TextureModCandidate(string mod, int pictures) =>
             string.Format(_r.GetString(pictures == 1 ? "Textures_CandidateOne" : "Textures_Candidate"),
                 mod, pictures);

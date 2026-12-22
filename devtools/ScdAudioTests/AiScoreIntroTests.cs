@@ -326,7 +326,8 @@ public class AiScoreIntroTests
         string loaded = Method(win, "private void PlaylistTreeView_Loaded");
         int updates = At(loaded, "_ = CheckForUpdatesAsync();");
         int setup = At(loaded, "_ = SetupThenAiIntroAsync();");
-        int intro = At(loaded, "_ = MaybeShowAiScoreIntroAsync();");
+        int intro = At(loaded, "_ = StartupIntroThenDjSetupAsync();"); // the intro, then the DJ setup check
+        Assert.Contains("await MaybeShowAiScoreIntroAsync();", Method(Src("ui/MainWindow.DjSetupCheck.cs"), "private async Task StartupIntroThenDjSetupAsync()"));
         Assert.True(updates < setup && setup < intro);
         Assert.True(At(loaded, "else") > setup);
         Assert.DoesNotContain("_ = OpenSettingsAsync();", loaded);

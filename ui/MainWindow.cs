@@ -302,7 +302,7 @@ namespace Pickles_Playlist_Editor
             if (string.IsNullOrWhiteSpace(Settings.PenumbraLocation) || string.IsNullOrWhiteSpace(Settings.ModName))
                 _ = SetupThenAiIntroAsync();
             else
-                _ = MaybeShowAiScoreIntroAsync();
+                _ = StartupIntroThenDjSetupAsync();
         }
 
         /// <summary>First run: the AI intro waits for Settings to close.</summary>
@@ -800,6 +800,7 @@ namespace Pickles_Playlist_Editor
         {
             var dialog = new SettingsDialog { XamlRoot = this.Content.XamlRoot };
             await dialog.ShowAsync();
+            bool steppedAside = dialog.SteppedAside; // the dialog reopens and runs its own check
             RefreshBackground();
             await ApplyAiScoreSettingAsync(dialog);
 
@@ -821,6 +822,9 @@ namespace Pickles_Playlist_Editor
             // swallows that into the log, so the update prompt would silently never appear.
             if (dialog.UpdateChannelChanged)
                 await CheckForUpdatesAsync();
+
+            if (!steppedAside)
+                _ = CheckDjSetupAsync(DjSetupTrigger.Settings);
         }
 
         /// <summary>

@@ -500,6 +500,36 @@ namespace Pickles_Playlist_Editor
             }
         }
 
+        /// <summary>DJ setup issues the user said No to, so they aren't asked again until something changes.</summary>
+        internal static IReadOnlyList<string> DjSetupDismissed
+        {
+            get
+            {
+                try
+                {
+                    return Registry.CurrentUser.OpenSubKey(s_subKey)?.GetValue("DjSetupDismissed") is string[] list
+                        ? list
+                        : Array.Empty<string>();
+                }
+                catch
+                {
+                    return Array.Empty<string>();
+                }
+            }
+            set
+            {
+                try
+                {
+                    using RegistryKey key = Registry.CurrentUser.CreateSubKey(s_subKey);
+                    key?.SetValue("DjSetupDismissed", (value ?? Array.Empty<string>()).ToArray(), RegistryValueKind.MultiString);
+                }
+                catch (Exception ex)
+                {
+                    Logger.LogWarn("Could not save the DJ setup answers: {Error}", ex.Message);
+                }
+            }
+        }
+
         /// <summary>
         /// The option group inside <see cref="DanceModName"/> that holds the dances.
         ///

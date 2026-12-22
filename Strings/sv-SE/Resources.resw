@@ -809,4 +809,40 @@ Vill du fortsätta?</value></data>
   <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Uppdaterar effektmoddar...</value></data>
   <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Välj moddar ({0} hittade)</value></data>
   <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} av {1} ikryssade</value></data>
+  <data name="Btn_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="DjSetup_Title" xml:space="preserve"><value>Kontrollera din DJ-inställning</value></data>
+  <data name="DjSetup_NoSongsVfx" xml:space="preserve"><value>'{0}' har inga låtar. Det ser ut som DJ-effektmoddet (VFX), inte musikmoddet.
+
+Byta till '{1}' ({2} låtar)?</value></data>
+  <data name="DjSetup_NoSongs" xml:space="preserve"><value>'{0}' har inga låtar.
+
+Byta till '{1}' ({2} låtar)?</value></data>
+  <data name="DjSetup_PathChange" xml:space="preserve"><value>Ljudsökvägen ändras från {0} till {1}.</value></data>
+  <data name="DjSetup_NoSongsNone" xml:space="preserve"><value>'{0}' har inga låtar, och inget modd med låtar hittades i din Penumbra-mapp. Välj ditt musikmodd i Inställningar.</value></data>
+  <data name="DjSetup_MoreInSettings" xml:space="preserve"><value>Andra musikmoddar hittades också. Du kan välja ett i Inställningar.</value></data>
+  <data name="DjSetup_KeyNotUsed" xml:space="preserve"><value>Ingen låt i '{1}' använder ljudsökvägen {0}, så nya låtar skulle inte spelas.
+
+Använda {2}, sökvägen som dess låtar använder?</value></data>
+  <data name="DjSetup_Repoint" xml:space="preserve"><value>Din ljudsökväg är {0}, men de här DJ-effektmoddarna ber fortfarande om en annan sökväg, så din musik spelas inte med dem:
+
+{1}
+
+Peka om dem till {0}? Filerna säkerhetskopieras först.</value></data>
+  <data name="DjSetup_RepointLine" xml:space="preserve"><value>• {0} (ber om {1})</value></data>
+  <data name="DjSetup_RepointLineVersion" xml:space="preserve"><value>• {0} {1} (ber om {2})</value></data>
+  <data name="DjSetup_Choose" xml:space="preserve"><value>Välj vilka moddar…</value></data>
+  <data name="DjSetup_NothingFound" xml:space="preserve"><value>Inget hittades som ber om din ljudsökväg {0}, så din musik kanske inte spelas i spelet. Kontrollera att ditt DJ-effektmodd är installerat och använder den här sökvägen. Ljudsökvägsredigeraren i Inställningar kan peka om det dit.</value></data>
+  <data name="DjSetup_Checking" xml:space="preserve"><value>Kontrollerar din DJ-inställning…</value></data>
+  <data name="DjSetup_WaitingToApply" xml:space="preserve"><value>Väntar på att det pågående jobbet blir klart innan din DJ-inställning rättas…</value></data>
+  <data name="Settings_ModNoSongsVfx" xml:space="preserve"><value>Det här moddet har inga låtar. Det ser ut som DJ-effektmoddet (VFX), inte musikmoddet.</value></data>
+  <data name="Settings_ModNoSongs" xml:space="preserve"><value>Det här moddet har inga låtar.</value></data>
+  <data name="Settings_InsideMod" xml:space="preserve"><value>Det här är en mapp i moddet '{0}'.</value></data>
+  <data name="Settings_IsPenumbraRoot" xml:space="preserve"><value>Det här är själva Penumbra-mappen. Välj ett modd i den.</value></data>
+  <data name="Settings_UseMod" xml:space="preserve"><value>Använd {0}</value></data>
+  <data name="SoundPath_KeyNotUsed" xml:space="preserve"><value>Ingen låt i det här moddet använder {0}. Dess låtar använder {1}.</value></data>
+  <data name="SoundPath_UsePath" xml:space="preserve"><value>Använd {0}</value></data>
+  <data name="SoundPath_PendingDjName" xml:space="preserve"><value>Du skrev ett DJ-namn, men ljudsökvägen har inte ändrats till {0} än.</value></data>
+  <data name="SoundPath_PendingTicked" xml:space="preserve"><value>{0} markerade modd har inte pekats om till ljudsökvägen än.</value></data>
+  <data name="SoundPath_PendingFooter" xml:space="preserve"><value>Ja: tillämpa nu. Nej: stäng utan att tillämpa. Avbryt: gå tillbaka.</value></data>
+  <data name="SoundPath_RenameNoSongs" xml:space="preserve"><value>'{0}' har inga låtar. Det kan vara DJ-effektmoddet i stället för ditt musikmodd. Ändra dess ljudsökväg ändå?</value></data>
 </root>
