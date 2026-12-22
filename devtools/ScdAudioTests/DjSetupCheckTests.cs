@@ -1035,7 +1035,7 @@ public sealed class DjSetupCheckTests : IDisposable
 
     // [EDGE-dj-setup-check-29] [EDGE-dj-setup-check-52]
     [Fact]
-    public void DjSetupRuns_OlderRunEndingInlineWhileCancelled_NoThrow_DisposedAfter()
+    public void DjSetupRuns_OlderRunEndingInlineWhileCancelled_NoThrow()
     {
         var runs = new DjSetupRuns();
         var (s1, t1) = runs.Start(false, CancellationToken.None);

@@ -125,17 +125,22 @@ namespace Pickles_Playlist_Editor.Utils
             }
 
             // Outside the lock: a cancelled run can finish inline here and call End.
-            foreach (var (_, cts) in older)
+            try
             {
-                try { cts.Cancel(); }
-                catch (ObjectDisposedException) { }
+                foreach (var (_, cts) in older)
+                {
+                    try { cts.Cancel(); }
+                    catch (ObjectDisposedException) { }
+                }
             }
-
-            lock (_lock)
+            finally
             {
-                foreach (var r in older) _cancelling.Remove(r.Seq);
-                foreach (var cts in _disposeLater) cts.Dispose();
-                _disposeLater.Clear();
+                lock (_lock)
+                {
+                    foreach (var r in older) _cancelling.Remove(r.Seq);
+                    foreach (var cts in _disposeLater) cts.Dispose();
+                    _disposeLater.Clear();
+                }
             }
             return (seq, mine.Token);
         }
