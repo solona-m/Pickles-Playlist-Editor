@@ -45,7 +45,7 @@ public class DjSetupCheckWiringTests
         int show = At(m, "await dialog.ShowAsync();");
         int capture = At(m, "bool steppedAside = dialog.SteppedAside;");
         Assert.DoesNotContain("await", m[(show + "await dialog.ShowAsync();".Length)..capture]);
-        int check = At(m, "CheckDjSetupAsync(DjSetupTrigger.Settings)");
+        int check = At(m, "await CheckDjSetupAsync(DjSetupTrigger.Settings)");
         Assert.True(check > At(m, "CheckForUpdatesAsync()"));
         Assert.Contains("if (!steppedAside)", m[..check]);
     }
@@ -63,7 +63,7 @@ public class DjSetupCheckWiringTests
         Before(m, "SteppedAside = false;", "await this.ShowAsync();");
         Before(m, "await this.ShowAsync();", "again = SteppedAside;");
         Before(m, "CheckForUpdatesAsync()", "if (!again)");
-        Assert.Contains("CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom)", m[At(m, "if (!again)")..]);
+        Assert.Contains("await App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom)", m[At(m, "if (!again)")..]);
     }
 
     // [AC-dj-setup-check-10]
@@ -74,7 +74,7 @@ public class DjSetupCheckWiringTests
         Before(m, "SteppedAside = true;", "Hide();");
         Before(m, "SteppedAside = false;", "await this.ShowAsync();");
         Before(m, "again = SteppedAside;", "if (!again)");
-        Assert.Contains("CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom)", m[At(m, "if (!again)")..]);
+        Assert.Contains("await App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom)", m[At(m, "if (!again)")..]);
     }
 
     // [EDGE-dj-setup-check-33] [EDGE-dj-setup-check-53]
@@ -114,9 +114,8 @@ public class DjSetupCheckWiringTests
         string build = Method(Host(), "private ContentDialog BuildDjSetupDialog");
         Assert.Contains("DefaultButton = ContentDialogButton.None", build);
         string opened = build[At(build, "dialog.Opened +=")..];
-        Before(opened, "if (ct.IsCancellationRequested) { dialog.Hide(); return; }", "Focus(FocusState.Programmatic)");
-        Assert.Contains("\"SecondaryButton\"", opened);
-        Assert.Contains("(Control)content", opened);
+        Before(opened, "if (ct.IsCancellationRequested) { dialog.Hide(); return; }", "content.Focus(FocusState.Programmatic)");
+        Assert.Contains("IsTabStop = true", build); // the text, so a stray Enter or Space is neither Yes nor No
 
         string show = Method(Host(), "public async Task<DjSetupAnswer> ShowAsync");
         Assert.Contains("ct.Register(", show);
@@ -236,8 +235,11 @@ public class DjSetupCheckWiringTests
         string run = Method(src, "private async Task<bool> RunChangeAsync()");
         string fin = run[At(run, "finally")..];
         Before(fin, "if (attempted)", "FinishedScan = null;");
-        Assert.Contains("DjSetupScanCache.Default.Forget(Path.Combine(penumbraRoot, name));", Method(src, "private async Task<(bool Ok, bool Attempted)> RepointTickedAsync"));
-        Assert.Contains("DjSetupScanCache.Default.Forget();", Method(src, "private async Task<(bool Ok, bool Attempted)> RenameAsync"));
+        Assert.Contains("DjSetupScanCache.Default.Forget(names.Select(", Method(src, "private async Task<(bool Ok, bool Attempted)> RepointTickedAsync"));
+        // A rename forgets only the companions it touched, never the whole cache.
+        string rename = Method(src, "private async Task<(bool Ok, bool Attempted)> RenameAsync");
+        Assert.Contains("DjSetupScanCache.Default.Forget(selected.Select(", rename);
+        Assert.DoesNotContain("Forget()", src);
     }
 
     // [AC-dj-setup-check-5] [EDGE-dj-setup-check-50]
@@ -300,8 +302,11 @@ public class DjSetupCheckWiringTests
         string src = SoundPath();
         string ok = Method(src, "private async void OkButton_Click");
         Before(ok, "AskPendingChanges()", "ConfirmBaselineKeyChange()");
-        Before(ok, "args.GetDeferral()", "await RunChangeAsync()");
-        Before(ok, "ConfirmBaselineKeyChange()", "deferral?.Complete();");
+        // Yes applies and keeps the dialog open: Cancel is set before the first await, then it returns.
+        string yes = ok[At(ok, "if (pending == 6)")..At(ok, "ConfirmBaselineKeyChange()")];
+        Before(yes, "args.Cancel = true;", "await RunChangeAsync();");
+        Before(yes, "await RunChangeAsync();", "return;");
+        Before(ok, "if (pending == 2)", "if (pending == 6)");
         string ask = Method(src, "private int AskPendingChanges()");
         Assert.Contains("if (_soundPathBusy) return 7;", ask);
         Assert.Contains("if (_renameReady)", ask);

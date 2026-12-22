@@ -824,7 +824,7 @@ namespace Pickles_Playlist_Editor
                 await CheckForUpdatesAsync();
 
             if (!steppedAside)
-                _ = CheckDjSetupAsync(DjSetupTrigger.Settings);
+                await CheckDjSetupAsync(DjSetupTrigger.Settings);
         }
 
         /// <summary>

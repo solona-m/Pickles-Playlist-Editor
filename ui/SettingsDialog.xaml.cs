@@ -396,7 +396,7 @@ namespace Pickles_Playlist_Editor
                 await App.MainWindow.CheckForUpdatesAsync();
 
             if (!again)
-                _ = App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom);
+                await App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom);
         }
 
         private void BrowseButton_Click(object sender, RoutedEventArgs e)
@@ -687,7 +687,7 @@ namespace Pickles_Playlist_Editor
                 await App.MainWindow.CheckForUpdatesAsync();
 
             if (!again)
-                _ = App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom);
+                await App.MainWindow.CheckDjSetupAsync(DjSetupTrigger.Settings, _renamedFrom);
         }
 
         private void SoundCloudSignOutButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

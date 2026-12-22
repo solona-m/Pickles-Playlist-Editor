@@ -113,10 +113,7 @@ namespace Pickles_Playlist_Editor.Utils
             lock (_lock)
             {
                 if (userTriggered)
-                {
                     foreach (var (_, cts) in _runs) cts.Cancel();
-                    _runs.Clear();
-                }
                 var mine = CancellationTokenSource.CreateLinkedTokenSource(closing);
                 _runs.Add((++_seq, mine));
                 return (_seq, mine.Token);
@@ -125,7 +122,11 @@ namespace Pickles_Playlist_Editor.Utils
 
         public void End(int seq)
         {
-            lock (_lock) _runs.RemoveAll(r => r.Seq == seq);
+            lock (_lock)
+            {
+                foreach (var (_, cts) in _runs.Where(r => r.Seq == seq)) cts.Dispose();
+                _runs.RemoveAll(r => r.Seq == seq);
+            }
         }
     }
 }

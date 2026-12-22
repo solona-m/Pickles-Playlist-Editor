@@ -100,16 +100,29 @@ namespace Pickles_Playlist_Editor.Utils
 
         public void Forget(string? folder = null)
         {
+            if (folder != null)
+            {
+                Forget(new[] { folder });
+                return;
+            }
+            lock (_lock)
+            {
+                _generation++;
+                _forgotAllAt = _generation;
+                var map = Load();
+                map.Clear();
+                Save(map);
+            }
+        }
+
+        /// <summary>Forgets several folders with one save.</summary>
+        public void Forget(IEnumerable<string> folders)
+        {
             lock (_lock)
             {
                 _generation++;
                 var map = Load();
-                if (folder == null)
-                {
-                    _forgotAllAt = _generation;
-                    map.Clear();
-                }
-                else
+                foreach (string folder in folders)
                 {
                     _forgotAt[Key(folder)] = _generation;
                     map.Remove(Key(folder));

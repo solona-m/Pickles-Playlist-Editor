@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using Pickles_Playlist_Editor.Utils;
 using System;
 using System.Collections.Generic;
@@ -220,8 +219,8 @@ namespace Pickles_Playlist_Editor
         }
 
         /// <summary>
-        /// A prompt with no default button and focus on No, so an Enter or Space meant for something else
-        /// can't confirm it. <paramref name="onChoose"/> adds the "Choose…" link, which closes the prompt.
+        /// A prompt with no default button and focus on its text, so an Enter or Space meant for something
+        /// else neither confirms nor dismisses it. <paramref name="onChoose"/> adds the "Choose…" link, which closes the prompt.
         /// </summary>
         private ContentDialog BuildDjSetupDialog(string text, bool yesNo, Action? onChoose, CancellationToken ct)
         {
@@ -246,22 +245,9 @@ namespace Pickles_Playlist_Editor
             dialog.Opened += (_, _) =>
             {
                 if (ct.IsCancellationRequested) { dialog.Hide(); return; }
-                Control target = (yesNo ? FindNamed<Button>(dialog, "SecondaryButton") : null) ?? (Control)content;
-                target.Focus(FocusState.Programmatic);
+                content.Focus(FocusState.Programmatic);
             };
             return dialog;
-        }
-
-        private static T? FindNamed<T>(DependencyObject parent, string name) where T : FrameworkElement
-        {
-            int n = VisualTreeHelper.GetChildrenCount(parent);
-            for (int i = 0; i < n; i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is T t && t.Name == name) return t;
-                if (FindNamed<T>(child, name) is { } found) return found;
-            }
-            return null;
         }
 
         private async Task ShowDjSetupMessageAsync(string text)
@@ -302,7 +288,7 @@ namespace Pickles_Playlist_Editor
         {
             string root = Settings.PenumbraLocation ?? string.Empty, modName = Settings.ModName ?? string.Empty;
             var folders = issue.Mods.Select(m => m.Folder).ToList();
-            void ForgetAll() { foreach (string f in folders) DjSetupScanCache.Default.Forget(Path.Combine(root, f)); }
+            void ForgetAll() => DjSetupScanCache.Default.Forget(folders.Select(f => Path.Combine(root, f)));
 
             RepointPlan plan;
             try { plan = await Task.Run(() => SoundPathRepoint.BuildRepointPlan(root, modName, issue.Target, issue.CandidatePaths, folders)); }

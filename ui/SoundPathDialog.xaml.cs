@@ -439,7 +439,7 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 App.MainWindow.ClearProgressDisplay();
-                Utils.DjSetupScanCache.Default.Forget(); // companions may have changed too
+                Utils.DjSetupScanCache.Default.Forget(selected.Select(n => Path.Combine(Path.GetDirectoryName(_modRoot.TrimEnd('\\', '/')) ?? string.Empty, n)));
             }
 
             if (!result.Succeeded)
@@ -673,8 +673,7 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 App.MainWindow.ClearProgressDisplay();
-                foreach (string name in names)
-                    Utils.DjSetupScanCache.Default.Forget(Path.Combine(penumbraRoot, name));
+                Utils.DjSetupScanCache.Default.Forget(names.Select(name => Path.Combine(penumbraRoot, name)));
             }
 
             if (!result.Succeeded)
@@ -771,16 +770,15 @@ namespace Pickles_Playlist_Editor
                 return;
             }
 
-            // Held until the key is written, so the dialog can't close mid-apply.
-            var deferral = pending == 6 ? args.GetDeferral() : null;
+            if (pending == 6) // Yes: apply now and stay open, so the user sees the result before closing
+            {
+                args.Cancel = true;
+                await RunChangeAsync();
+                return;
+            }
+
             try
             {
-                if (deferral != null && !await RunChangeAsync())
-                {
-                    args.Cancel = true; // stay open if it didn't go through
-                    return;
-                }
-
                 // Setting the key and renaming the path are different operations, and only the second
                 // touches files. A hand-typed key the mod's effects do not ask for leaves the songs on a
                 // path nothing requests — the music stops and the DJ hears whoever won the shared slot.
@@ -795,9 +793,9 @@ namespace Pickles_Playlist_Editor
                 Settings.BaselineScdKey = BaselineScdTextBox.Text;
                 ResultKey = Utils.PenumbraMeta.NormalizeScdKey(BaselineScdTextBox.Text);
             }
-            finally
+            catch (Exception ex)
             {
-                deferral?.Complete();
+                Utils.Logger.LogWarn("Sound path OK failed: {Error}", ex.Message);
             }
         }
 

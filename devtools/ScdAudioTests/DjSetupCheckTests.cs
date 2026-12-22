@@ -480,7 +480,7 @@ public sealed class DjSetupCheckTests : IDisposable
         Assert.True(DjSetupCheck.Recheck(b, Input("Muzik", Mine)));
         Music("Muzik", Mine);
         Assert.False(DjSetupCheck.Recheck(b, Input("Muzik", Mine)));
-        _ = vfx;
+        Assert.True(Directory.Exists(vfx));
     }
 
     // [AC-dj-setup-check-9] [EDGE-dj-setup-check-12]
@@ -689,7 +689,28 @@ public sealed class DjSetupCheckTests : IDisposable
 
     // [EDGE-dj-setup-check-29]
     [Fact]
-    public void Deep_CancelledPerFile_NoPutForCancelledScan()
+    public void Deep_CancelledMidScan_FinishedModsKept_HalfReadModNotPut()
+    {
+        Music("Muzik", Mine);
+        Vfx("DJ A", null, null, ("vfx/a.avfx", Fx(Loop)));
+        Vfx("DJ B", null, null, ("vfx/b1.avfx", Fx(Loop)), ("vfx/b2.avfx", Fx(Loop)));
+        Vfx("DJ C", null, null, ("vfx/c.avfx", Fx(Loop)));
+        using var cts = new CancellationTokenSource();
+        var read = new List<string>();
+
+        Assert.ThrowsAny<OperationCanceledException>(() => DjSetupCheck.Evaluate(Input("Muzik", Mine), None, DjSetupScope.Deep, Cache(), cts.Token,
+            f => { read.Add(Path.GetFileName(f)); if (Path.GetFileName(f) == "b1.avfx") cts.Cancel(); }));
+
+        Assert.Equal(new[] { "a.avfx", "b1.avfx" }, read); // stopped within one file
+        var cache = Cache();
+        Assert.True(cache.TryGet(Dir("DJ A"), out var a) && a.Scanned);
+        Assert.False(cache.TryGet(Dir("DJ B"), out _));
+        Assert.False(cache.TryGet(Dir("DJ C"), out _));
+    }
+
+    // [EDGE-dj-setup-check-29]
+    [Fact]
+    public void Deep_CancelledBeforeStart_NothingPut()
     {
         Music("Muzik", Mine);
         Vfx("DJ A", null, null, ("vfx/a.avfx", Fx(Loop)));
@@ -698,6 +719,37 @@ public sealed class DjSetupCheckTests : IDisposable
         Assert.ThrowsAny<OperationCanceledException>(() =>
             DjSetupCheck.Evaluate(Input("Muzik", Mine), None, DjSetupScope.Deep, Cache(), cts.Token));
         Assert.False(Cache().TryGet(Dir("DJ A"), out _));
+    }
+
+    // [EDGE-dj-setup-check-14]
+    [Fact]
+    public void Deep_ConfiguredModUnreadable_NoNotice_EffectsStillOffered()
+    {
+        string muzik = F.WriteMod(Dir("Muzik"), new[] { ("vfx/game/m.avfx", "vfx/m.avfx", (byte[]?)Fx(Lolo)) },
+            ("Songs", "A", new (string, string, byte[]?)[] { (Mine, "m.scd", new byte[] { 1 }) }));
+        Vfx("DJ A", null, null, ("vfx/a.avfx", Fx(Loop)));
+        using (File.Open(Path.Combine(muzik, "vfx", "m.avfx"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var issue = Assert.Single(Deep(Input("Muzik", Mine)).Issues);
+            Assert.Equal(DjSetupIssueKind.EffectsAskForOtherPath, issue.Kind);
+        }
+        Directory.Delete(Dir("DJ A"), true);
+        using (File.Open(Path.Combine(muzik, "vfx", "m.avfx"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Empty(Deep(Input("Muzik", Mine)).Issues); // unknown counts as asked: no D
+    }
+
+    [Fact]
+    public void Cache_ForgetMany_OneGeneration_OthersKept()
+    {
+        var cache = Cache();
+        foreach (string n in new[] { "A", "B", "C" }) Directory.CreateDirectory(Dir(n));
+        cache.Put(0, new[] { "A", "B", "C" }.Select(n => new DjModEntry { Folder = Dir(n), MetaStamp = "1" }));
+        int start = cache.BeginScan();
+        cache.Forget(new[] { Dir("A"), Dir("B") });
+        Assert.False(cache.TryGet(Dir("A"), out _));
+        Assert.True(cache.TryGet(Dir("C"), out _));
+        cache.Put(start, new[] { new DjModEntry { Folder = Dir("B"), MetaStamp = "1" } });
+        Assert.False(cache.TryGet(Dir("B"), out _));
     }
 
     // ---- repoint fix ---------------------------------------------------------------------------
@@ -931,7 +983,6 @@ public sealed class DjSetupCheckTests : IDisposable
     public async Task Flow_TwoRunsSameIssue_OnePrompt()
     {
         var runs = new DjSetupRuns();
-        var shared = new HashSet<string>();
         var showing = new TaskCompletionSource();
         var (seq1, ct1) = runs.Start(userTriggered: false, CancellationToken.None);
         var host1 = new FakeHost
@@ -962,7 +1013,6 @@ public sealed class DjSetupCheckTests : IDisposable
         host3.Dismissed.UnionWith(host2.Dismissed);
         await DjSetupFlow.RunAsync(FlowInput(), new[] { Issue("a") }, host3, CancellationToken.None);
         Assert.DoesNotContain(host3.Log, l => l.StartsWith("show:"));
-        _ = shared;
     }
 
     // [EDGE-dj-setup-check-29]

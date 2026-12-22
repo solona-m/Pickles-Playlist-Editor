@@ -75,8 +75,9 @@ namespace Pickles_Playlist_Editor.Utils
         private const string MetaFile = "meta.json";
         private static readonly Regex DjWord = new(@"\b(DJ|VFX)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        /// <param name="beforeRead">Called before each .avfx of another mod is read; for tests.</param>
         public static DjSetupResult Evaluate(DjSetupInput input, IReadOnlySet<string> dismissed, DjSetupScope scope,
-            DjSetupScanCache? cache, CancellationToken ct)
+            DjSetupScanCache? cache, CancellationToken ct, Action<string>? beforeRead = null)
         {
             var none = new DjSetupResult(Array.Empty<DjSetupIssue>(), Array.Empty<string>());
             string modFolder = input.ModFolder;
@@ -91,7 +92,7 @@ namespace Pickles_Playlist_Editor.Utils
                 return none;
 
             var rescanned = new List<string>();
-            var deep = Deep(input, cache, rescanned, ct);
+            var deep = Deep(input, cache, rescanned, ct, beforeRead);
             return new DjSetupResult(Filter(deep, dismissed), rescanned);
         }
 
@@ -217,15 +218,27 @@ namespace Pickles_Playlist_Editor.Utils
 
         // ---- deep: C and D ---------------------------------------------------------------------
 
-        private static List<DjSetupIssue> Deep(DjSetupInput input, DjSetupScanCache? cache, List<string> rescanned, CancellationToken ct)
+        private static List<DjSetupIssue> Deep(DjSetupInput input, DjSetupScanCache? cache, List<string> rescanned, CancellationToken ct,
+            Action<string>? beforeRead)
         {
             string modFolder = input.ModFolder;
             string key = PenumbraMeta.NormalizeScdKey(input.SavedKey);
             var candidates = SoundPathRepoint.CandidatePaths(input.StockKeys.Concat(input.ExtraOldPaths), key);
 
             // The configured mod changes with every playlist edit, so it is read live, never cached.
-            bool keyAsked = SoundPathRename.ScanRequestedScd(modFolder, ct).Values.Any(v => HasPath(v.Paths, key))
-                || SoundPathRename.ScanForBlockers(modFolder, new[] { key }, ct)[key].Count > 0;
+            bool keyAsked;
+            try
+            {
+                keyAsked = SoundPathRename.ScanRequestedScd(modFolder, ct).Values.Any(v => HasPath(v.Paths, key))
+                    || SoundPathRename.ScanForBlockers(modFolder, new[] { key }, ct)[key].Count > 0;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                // Unknown counts as asked: no "nothing asks" notice we can't back up; C still runs.
+                Logger.LogWarn("DJ setup check: could not read the music mod's effects: {Error}", ex.Message);
+                keyAsked = true;
+            }
 
             List<string> dirs;
             try { dirs = Directory.EnumerateDirectories(input.PenumbraRoot).Where(d => !MusicModScan.SameFolder(d, modFolder)).ToList(); }
@@ -248,7 +261,7 @@ namespace Pickles_Playlist_Editor.Utils
                     ct.ThrowIfCancellationRequested();
                     var entry = Current(dir, cache, out bool fresh);
                     if (entry == null) continue;
-                    if ((entry.IsDj || IsDance(dir)) && !entry.Scanned && !ScanAvfx(dir, entry, rescanned, ct)) continue;
+                    if ((entry.IsDj || IsDance(dir)) && !entry.Scanned && !ScanAvfx(dir, entry, rescanned, ct, beforeRead)) continue;
                     if (fresh || entry.Scanned && rescanned.Contains(dir)) changed.Add(entry);
                     entries.Add((dir, entry));
                 }
@@ -279,7 +292,7 @@ namespace Pickles_Playlist_Editor.Utils
                 {
                     if (keyAsked) break;
                     ct.ThrowIfCancellationRequested();
-                    if (!ScanAvfx(dir, e, rescanned, ct)) continue;
+                    if (!ScanAvfx(dir, e, rescanned, ct, beforeRead)) continue;
                     Touch(changed, e);
                     keyAsked = e.RequestedScd.ContainsKey(key);
                 }
@@ -352,11 +365,11 @@ namespace Pickles_Playlist_Editor.Utils
             catch { return null; }
         }
 
-        private static bool ScanAvfx(string dir, DjModEntry e, List<string> rescanned, CancellationToken ct)
+        private static bool ScanAvfx(string dir, DjModEntry e, List<string> rescanned, CancellationToken ct, Action<string>? beforeRead)
         {
             try
             {
-                var found = SoundPathRename.ScanRequestedScd(dir, ct);
+                var found = SoundPathRename.ScanRequestedScd(dir, ct, beforeRead);
                 e.RequestedScd = new(StringComparer.OrdinalIgnoreCase);
                 foreach (var hit in found.Values)
                     foreach (string p in hit.Paths)
