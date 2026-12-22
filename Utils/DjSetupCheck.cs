@@ -92,7 +92,7 @@ namespace Pickles_Playlist_Editor.Utils
                 return none;
 
             var rescanned = new List<string>();
-            var deep = Deep(input, cache, rescanned, ct, beforeRead);
+            var deep = Deep(input, dismissed, cache, rescanned, ct, beforeRead);
             return new DjSetupResult(Filter(deep, dismissed), rescanned);
         }
 
@@ -218,8 +218,8 @@ namespace Pickles_Playlist_Editor.Utils
 
         // ---- deep: C and D ---------------------------------------------------------------------
 
-        private static List<DjSetupIssue> Deep(DjSetupInput input, DjSetupScanCache? cache, List<string> rescanned, CancellationToken ct,
-            Action<string>? beforeRead)
+        private static List<DjSetupIssue> Deep(DjSetupInput input, IReadOnlySet<string> dismissed, DjSetupScanCache? cache,
+            List<string> rescanned, CancellationToken ct, Action<string>? beforeRead)
         {
             string modFolder = input.ModFolder;
             string key = PenumbraMeta.NormalizeScdKey(input.SavedKey);
@@ -254,6 +254,7 @@ namespace Pickles_Playlist_Editor.Utils
             int start = cache?.BeginScan() ?? 0;
             var entries = new List<(string Dir, DjModEntry Entry)>();
             var changed = new List<DjModEntry>();
+            bool unknown = false; // a mod we couldn't read might be the one asking for the key
             try
             {
                 foreach (string dir in dirs)
@@ -261,7 +262,11 @@ namespace Pickles_Playlist_Editor.Utils
                     ct.ThrowIfCancellationRequested();
                     var entry = Current(dir, cache, out bool fresh);
                     if (entry == null) continue;
-                    if ((entry.IsDj || IsDance(dir)) && !entry.Scanned && !ScanAvfx(dir, entry, rescanned, ct, beforeRead)) continue;
+                    if ((entry.IsDj || IsDance(dir)) && !entry.Scanned && !ScanAvfx(dir, entry, rescanned, ct, beforeRead))
+                    {
+                        unknown = true;
+                        continue;
+                    }
                     if (fresh || entry.Scanned && rescanned.Contains(dir)) changed.Add(entry);
                     entries.Add((dir, entry));
                 }
@@ -276,7 +281,8 @@ namespace Pickles_Playlist_Editor.Utils
                     if (EnsureTmbPap(dir, e, requested, ct)) Touch(changed, e);
                     int blockers = requested.Sum(p => e.TmbPapHits.GetValueOrDefault(p));
                     if (SoundPathRepoint.Classify(e.ScdKeyCount, blockers, requested, key) != RepointBlock.None) continue;
-                    offered.Add(EffectsMod(Path.GetFileName(dir), e.DisplayName, e.Version, requested, key));
+                    var mod = EffectsMod(Path.GetFileName(dir), e.DisplayName, e.Version, requested, key);
+                    if (!dismissed.Contains(mod.DismissKey)) offered.Add(mod); // a No here still leaves D to warn
                 }
                 if (offered.Count > 0)
                     return new() { EffectsIssue(modFolder, key, candidates, offered) };
@@ -292,11 +298,11 @@ namespace Pickles_Playlist_Editor.Utils
                 {
                     if (keyAsked) break;
                     ct.ThrowIfCancellationRequested();
-                    if (!ScanAvfx(dir, e, rescanned, ct, beforeRead)) continue;
+                    if (!ScanAvfx(dir, e, rescanned, ct, beforeRead)) { unknown = true; continue; }
                     Touch(changed, e);
                     keyAsked = e.RequestedScd.ContainsKey(key);
                 }
-                if (keyAsked)
+                if (keyAsked || unknown)
                     return new();
 
                 return new()
@@ -331,29 +337,71 @@ namespace Pickles_Playlist_Editor.Utils
         {
             fresh = false;
             string meta = Path.Combine(dir, MetaFile);
-            string? stamp = Stamp(meta);
+            string? stamp = ManifestStamp(dir);
             if (stamp == null) return null;
 
             if (cache != null && cache.TryGet(dir, out var cached) && cached.MetaStamp == stamp
-                && (!cached.Scanned || cached.HitStamps.All(h => Stamp(Path.Combine(dir, h.RelPath)) == $"{h.Ticks}|{h.Size}")))
+                && (!cached.Scanned || cached.HitStamps.All(h => Stamp(Path.Combine(dir, h.RelPath)) == $"{h.Ticks}|{h.Size}"))
+                && (!cached.IsDj || cached.ContentStamp == ContentStamp(dir)))
                 return cached;
 
             fresh = true;
             JObject? root = null;
             try { root = JObject.Parse(File.ReadAllText(meta, Encoding.UTF8)); }
             catch { }
-            string name = root?["Name"]?.ToString() is { Length: > 0 } n ? n : Path.GetFileName(dir);
+            string name = Text(root?["Name"]) is { Length: > 0 } n ? n : Path.GetFileName(dir);
             bool isDj = LooksLikeDj(root, name, Path.GetFileName(dir));
             return new DjModEntry
             {
                 Folder = dir,
                 MetaStamp = stamp,
+                ContentStamp = isDj ? ContentStamp(dir) : string.Empty,
                 IsDj = isDj,
                 DisplayName = name,
-                Version = root?["Version"]?.ToString() ?? string.Empty,
+                Version = Text(root?["Version"]) ?? string.Empty,
                 ScdKeyCount = isDj ? PenumbraMeta.CollectScdKeys(dir).Count : 0,
             };
         }
+
+        // meta.json plus v3's default_mod.json and group files, which change without meta.json.
+        private static string? ManifestStamp(string dir)
+        {
+            string? meta = Stamp(Path.Combine(dir, MetaFile));
+            if (meta == null) return null;
+            try
+            {
+                var extra = Directory.EnumerateFiles(dir, "group_*.json", SearchOption.TopDirectoryOnly)
+                    .Append(Path.Combine(dir, PenumbraMeta.LegacyDefaultMod))
+                    .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
+                    .Select(f => Path.GetFileName(f) + "=" + Stamp(f));
+                return meta + ";" + string.Join(";", extra);
+            }
+            catch { return meta; }
+        }
+
+        // Count, newest write and total size of every .avfx/.tmb/.pap: catches files added or changed anywhere.
+        private static string ContentStamp(string dir)
+        {
+            try
+            {
+                long count = 0, newest = 0, size = 0;
+                foreach (var f in new DirectoryInfo(dir).EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true }))
+                {
+                    string ext = f.Extension;
+                    if (!ext.Equals(".avfx", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".tmb", StringComparison.OrdinalIgnoreCase)
+                        && !ext.Equals(".pap", StringComparison.OrdinalIgnoreCase)) continue;
+                    count++;
+                    size += f.Length;
+                    newest = Math.Max(newest, f.LastWriteTimeUtc.Ticks);
+                }
+                return $"{count}|{newest}|{size}";
+            }
+            catch { return string.Empty; }
+        }
+
+        // A meta.json string or number as text; objects and arrays aren't names.
+        private static string? Text(JToken? token) =>
+            token?.Type is JTokenType.String or JTokenType.Integer or JTokenType.Float ? token.ToString() : null;
 
         private static string? Stamp(string file)
         {
@@ -471,7 +519,7 @@ namespace Pickles_Playlist_Editor.Utils
         public static bool LooksLikeDjEffectsMod(string dir)
         {
             var root = ReadMeta(dir);
-            string name = root?["Name"]?.ToString() ?? string.Empty;
+            string name = Text(root?["Name"]) ?? string.Empty;
             return LooksLikeDj(root, name, Path.GetFileName(dir.TrimEnd('\\', '/')));
         }
 
@@ -494,8 +542,8 @@ namespace Pickles_Playlist_Editor.Utils
         private static (string Name, string Version) NameAndVersion(string dir)
         {
             var root = ReadMeta(dir);
-            string name = root?["Name"]?.ToString() is { Length: > 0 } n ? n : Path.GetFileName(dir.TrimEnd('\\', '/'));
-            return (name, root?["Version"]?.ToString() ?? string.Empty);
+            string name = Text(root?["Name"]) is { Length: > 0 } n ? n : Path.GetFileName(dir.TrimEnd('\\', '/'));
+            return (name, Text(root?["Version"]) ?? string.Empty);
         }
 
         /// <summary>The nearest folder holding meta.json at or above <paramref name="path"/>, never the root or above it.</summary>

@@ -131,6 +131,7 @@ namespace Pickles_Playlist_Editor.Utils
                 {
                     try { cts.Cancel(); }
                     catch (ObjectDisposedException) { }
+                    catch (Exception ex) { Logger.LogWarn("DJ setup: cancelling an older check failed: {Error}", ex.Message); }
                 }
             }
             finally

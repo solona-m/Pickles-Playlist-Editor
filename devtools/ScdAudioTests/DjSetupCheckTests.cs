@@ -308,7 +308,8 @@ public sealed class DjSetupCheckTests : IDisposable
         var first = Assert.Single(Deep(Input("Muzik", Mine)).Issues);
         var dismissed = first.DismissKeys.ToHashSet();
 
-        Assert.Empty(Deep(Input("Muzik", Mine), dismissed: dismissed).Issues);
+        // Not offered again; only the "nothing asks for your path" notice is left.
+        Assert.Equal(DjSetupIssueKind.NothingFoundAskingForKey, Assert.Single(Deep(Input("Muzik", Mine), dismissed: dismissed).Issues).Kind);
 
         Vfx("DJ New", "2.0", null, ("vfx/a.avfx", Fx(Loop)));
         Assert.Equal("DJ New", Assert.Single(Assert.Single(Deep(Input("Muzik", Mine), dismissed: dismissed).Issues).Mods).Folder);
@@ -750,6 +751,135 @@ public sealed class DjSetupCheckTests : IDisposable
         Assert.True(cache.TryGet(Dir("C"), out _));
         cache.Put(start, new[] { new DjModEntry { Folder = Dir("B"), MetaStamp = "1" } });
         Assert.False(cache.TryGet(Dir("B"), out _));
+    }
+
+    // ---- QA follow-ups -------------------------------------------------------------------------
+
+    // [EDGE-dj-setup-check-28]
+    [Fact]
+    public void Cache_DjModNewOrChangedEffectOrAnimationFile_Rescanned()
+    {
+        Music("Muzik", Mine);
+        string a = Vfx("DJ A", null, null, ("vfx/quiet.avfx", Fx()), ("vfx/b.avfx", Fx(Mine)));
+        Assert.Empty(Deep(Input("Muzik", Mine), Cache()).Issues);
+
+        File.WriteAllBytes(Path.Combine(a, "vfx", "quiet.avfx"), Fx(Loop)); // a file that asked for nothing now asks
+        Touch(Path.Combine(a, "vfx", "quiet.avfx"));
+        var after = Deep(Input("Muzik", Mine), Cache());
+        Assert.Contains(Dir("DJ A"), after.Rescanned);
+
+        File.WriteAllBytes(Path.Combine(a, "vfx", "new.avfx"), Fx(Loop)); // a new file
+        Assert.Contains(Dir("DJ A"), Deep(Input("Muzik", Mine), Cache()).Rescanned);
+    }
+
+    // [EDGE-dj-setup-check-28]
+    [Fact]
+    public void Cache_DeletedBlockingPap_ReOffered()
+    {
+        Music("Muzik", Mine);
+        string a = Vfx("DJ A", null, null, ("vfx/a.avfx", Fx(Loop)), ("chara/x.pap", F.Tmb(("C063", Loop))));
+        Assert.DoesNotContain(Deep(Input("Muzik", Mine), Cache()).Issues, i => i.Kind == DjSetupIssueKind.EffectsAskForOtherPath);
+
+        File.Delete(Path.Combine(a, "chara", "x.pap"));
+        var issue = Assert.Single(Deep(Input("Muzik", Mine), Cache()).Issues);
+        Assert.Equal(DjSetupIssueKind.EffectsAskForOtherPath, issue.Kind);
+    }
+
+    // [EDGE-dj-setup-check-27] [EDGE-dj-setup-check-28]
+    [Fact]
+    public void Cache_V3DefaultModEdit_Rescanned()
+    {
+        Music("Muzik", Mine);
+        string v3 = Path.Combine(_root, "DJ V3");
+        Directory.CreateDirectory(Path.Combine(v3, "vfx"));
+        File.WriteAllBytes(Path.Combine(v3, "vfx", "a.avfx"), Fx(Loop));
+        File.WriteAllText(Path.Combine(v3, "meta.json"), "{\"FileVersion\":3,\"Name\":\"DJ V3\"}");
+        File.WriteAllText(Path.Combine(v3, "default_mod.json"), "{\"Files\":{\"" + Loop + "\":\"m.scd\"}}");
+        Assert.DoesNotContain(Deep(Input("Muzik", Mine), Cache()).Issues, i => i.Kind == DjSetupIssueKind.EffectsAskForOtherPath);
+
+        File.WriteAllText(Path.Combine(v3, "default_mod.json"), "{\"Files\":{}}");
+        Touch(Path.Combine(v3, "default_mod.json"));
+        Assert.Equal(DjSetupIssueKind.EffectsAskForOtherPath, Assert.Single(Deep(Input("Muzik", Mine), Cache()).Issues).Kind);
+    }
+
+    // [AC-dj-setup-check-8] [AC-dj-setup-check-9]
+    [Fact]
+    public void Deep_RepointDismissed_NothingFoundStillWarns()
+    {
+        Music("Muzik", Mine);
+        Vfx("DJ A", "1", null, ("vfx/a.avfx", Fx(Loop)));
+        var c = Assert.Single(Deep(Input("Muzik", Mine)).Issues);
+        var d = Assert.Single(Deep(Input("Muzik", Mine), dismissed: c.DismissKeys.ToHashSet()).Issues);
+        Assert.Equal(DjSetupIssueKind.NothingFoundAskingForKey, d.Kind);
+    }
+
+    // [EDGE-dj-setup-check-14]
+    [Fact]
+    public void Deep_UnreadableDjMod_NoFalseNothingFound()
+    {
+        Music("Muzik", Mine);
+        string a = Vfx("DJ A", null, null, ("vfx/a.avfx", Fx(Mine)), ("vfx/b.avfx", Fx(Mine)));
+        using (File.Open(Path.Combine(a, "vfx", "b.avfx"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Empty(Deep(Input("Muzik", Mine)).Issues);
+        Assert.Empty(Deep(Input("Muzik", Mine)).Issues);
+    }
+
+    // [EDGE-dj-setup-check-22] [EDGE-dj-setup-check-28]
+    [Fact]
+    public void Cache_DamagedEntry_DroppedAndRescanned()
+    {
+        Music("Muzik", Mine);
+        Vfx("DJ A", null, null, ("vfx/a.avfx", Fx(Loop)));
+        Deep(Input("Muzik", Mine), Cache());
+        var list = JArray.Parse(File.ReadAllText(_cacheFile));
+        list[0]["RequestedScd"] = null;
+        list[0]["HitStamps"] = new JArray(JValue.CreateNull());
+        File.WriteAllText(_cacheFile, list.ToString());
+
+        var result = Deep(Input("Muzik", Mine), Cache());
+        Assert.Contains(Dir("DJ A"), result.Rescanned);
+        Assert.Single(result.Issues);
+    }
+
+    [Fact]
+    public void Cache_TrailingSpaceFolder_KeptAsIs()
+    {
+        string dir = @"\\?\" + Path.Combine(_root, "DJ space ");
+        Directory.CreateDirectory(dir);
+        var cache = Cache();
+        cache.Put(0, new[] { new DjModEntry { Folder = dir, MetaStamp = "1" } });
+        Assert.True(cache.TryGet(dir, out _));
+        Directory.Delete(dir);
+    }
+
+    // [EDGE-dj-setup-check-41]
+    [Fact]
+    public void Meta_NonTextNameOrVersion_FolderNameAndNoVersion()
+    {
+        Music("Muzik", Mine);
+        string a = Vfx("DJ Odd", null, null, ("vfx/a.avfx", Fx(Loop)));
+        PatchMeta(a, m => { m["Name"] = new JObject { ["x"] = "y" }; m["Version"] = new JArray(1, 2); });
+        var mod = Assert.Single(Assert.Single(Deep(Input("Muzik", Mine)).Issues).Mods);
+        Assert.Equal("DJ Odd", mod.DisplayName);
+        Assert.Equal(string.Empty, mod.Version);
+        Assert.DoesNotContain("\n", mod.DismissKey);
+
+        string b = Vfx("Plain", null, null);
+        PatchMeta(b, m => m["Name"] = new JObject { ["n"] = "DJ" });
+        Assert.False(DjSetupCheck.LooksLikeDjEffectsMod(b));
+    }
+
+    // [EDGE-dj-setup-check-29]
+    [Fact]
+    public void DjSetupRuns_ThrowingCancelCallback_OthersStillCancelled()
+    {
+        var runs = new DjSetupRuns();
+        var (_, t1) = runs.Start(false, CancellationToken.None);
+        var (_, t2) = runs.Start(false, CancellationToken.None);
+        t1.Register(() => throw new InvalidOperationException("boom"));
+        var (_, t3) = runs.Start(true, CancellationToken.None);
+        Assert.True(t1.IsCancellationRequested && t2.IsCancellationRequested);
+        Assert.False(t3.IsCancellationRequested);
     }
 
     // ---- repoint fix ---------------------------------------------------------------------------

@@ -13,6 +13,9 @@ namespace Pickles_Playlist_Editor.Utils
     {
         public string Folder { get; set; } = string.Empty;
         public string MetaStamp { get; set; } = string.Empty;
+
+        /// <summary>For DJ mods: every effect and animation file's count, newest write and size.</summary>
+        public string ContentStamp { get; set; } = string.Empty;
         public bool IsDj { get; set; }
         public string DisplayName { get; set; } = string.Empty;
         public string Version { get; set; } = string.Empty;
@@ -28,7 +31,7 @@ namespace Pickles_Playlist_Editor.Utils
 
         public DjModEntry Clone() => new()
         {
-            Folder = Folder, MetaStamp = MetaStamp, IsDj = IsDj, DisplayName = DisplayName, Version = Version,
+            Folder = Folder, MetaStamp = MetaStamp, ContentStamp = ContentStamp, IsDj = IsDj, DisplayName = DisplayName, Version = Version,
             ScdKeyCount = ScdKeyCount, Scanned = Scanned,
             RequestedScd = new(RequestedScd, StringComparer.OrdinalIgnoreCase),
             HitStamps = HitStamps.ToList(),
@@ -133,7 +136,8 @@ namespace Pickles_Playlist_Editor.Utils
             }
         }
 
-        private static string Key(string folder) => folder.Trim().TrimEnd('\\', '/');
+        // Never trims spaces or dots: Windows allows them at the end of a folder name.
+        private static string Key(string folder) => folder.TrimEnd('\\', '/');
 
         private Dictionary<string, DjModEntry> Load()
         {
@@ -144,8 +148,8 @@ namespace Pickles_Playlist_Editor.Utils
                 if (File.Exists(_path))
                 {
                     var list = JsonConvert.DeserializeObject<List<DjModEntry>>(File.ReadAllText(_path)) ?? new();
-                    foreach (var e in list.Where(e => !string.IsNullOrWhiteSpace(e?.Folder)))
-                        _entries[Key(e.Folder)] = e;
+                    foreach (var e in list.Where(Valid))
+                        _entries[Key(e!.Folder)] = e;
                 }
             }
             catch (Exception ex)
@@ -155,6 +159,13 @@ namespace Pickles_Playlist_Editor.Utils
             }
             return _entries;
         }
+
+        // A hand-edited or damaged entry is dropped, so that mod is simply read again.
+        private static bool Valid(DjModEntry? e) =>
+            e != null && !string.IsNullOrWhiteSpace(e.Folder) && e.MetaStamp != null && e.ContentStamp != null
+            && e.DisplayName != null && e.Version != null && e.RequestedScd != null && e.TmbPapScanned != null
+            && e.TmbPapHits != null && e.HitStamps != null && e.HitStamps.All(h => h != null && h.RelPath != null)
+            && e.RequestedScd.Keys.All(k => k != null) && e.TmbPapScanned.All(k => k != null);
 
         private void Save(Dictionary<string, DjModEntry> map)
         {
