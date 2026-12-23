@@ -154,14 +154,20 @@ public class IssueBatchTests
     }
 
     [Theory] // [AC-ple-issue-batch-14] a buzzing tone ripples as hard as the clicks rise
-    [InlineData(82.4)]
-    [InlineData(110)]
-    [InlineData(196)]
-    [InlineData(311.1)]
-    public void SpliceLag_RichTone_StaysNearestTheBeat(double hz)
+    [InlineData(82.4, 0)]
+    [InlineData(110, 0)]
+    [InlineData(196, 0)]
+    [InlineData(311.1, 0)]
+    [InlineData(82.4, 300)]
+    [InlineData(110, 300)]
+    [InlineData(311.1, 300)]
+    [InlineData(82.4, -450)]
+    [InlineData(110, -450)]
+    [InlineData(311.1, -450)]
+    public void SpliceLag_RichTone_FollowsTheAttacks(double hz, int shift)
     {
-        var (s, r) = Beat(0, clicks: true, padAmp: 0.4, sawHz: hz);
-        Assert.InRange(SpliceAlign.SpliceLag(s, r, Rate / 8, Fade, Margin, Rate), -3, 3);
+        var (s, r) = Beat(shift, clicks: true, padAmp: 0.4, sawHz: hz);
+        Assert.InRange(SpliceAlign.SpliceLag(s, r, Rate / 8, Fade, Margin, Rate) - shift, -3, 3);
     }
 
     [Fact] // [EDGE-ple-issue-batch-26]

@@ -50,6 +50,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             foreach (int k in ties)
                 if (corr[k] >= SameRatio * corr[best] && Math.Abs(k - margin) < Math.Abs(pick - margin)) pick = k;
             double top = Match(onsets, Onsets(r, pick, hop)) + OnsetGain;
+            ties.Add(best); // still in the running when a nearer peak leads
             foreach (int k in ties)
             {
                 double m = Match(onsets, Onsets(r, k, hop));
