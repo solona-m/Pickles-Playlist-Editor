@@ -52,9 +52,33 @@ namespace Pickles_Playlist_Editor
         /// <summary>The key as it stands when this dialog closes, for Settings to display.</summary>
         internal string ResultKey { get; private set; } = string.Empty;
 
-        public SoundPathDialog(string modRoot)
+        /// <summary>Every path a rename here moved the mod away from, so later checks still treat it as old.</summary>
+        internal HashSet<string> RenamedFrom { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Whether a rename or repoint here succeeded.</summary>
+        internal bool AppliedChange { get; private set; }
+
+        /// <summary>Folder names of the mods a repoint here changed.</summary>
+        internal List<string> RepointedMods { get; } = new();
+
+        /// <summary>The last repoint scan, while nothing has been written since; the closing DJ setup check reuses it.</summary>
+        internal Utils.DjSetupDialogScan? FinishedScan { get; private set; }
+
+        // Ticked on the first fill of the "other effect mods" list, then left to the user.
+        private IReadOnlyCollection<string>? _preTicked;
+        private readonly IReadOnlyList<string> _extraCandidates;
+
+        // The mod's own .scd paths and the one most songs use, for the key hint.
+        private HashSet<string>? _modKeys;
+        private string _modMostUsedKey = string.Empty;
+
+        public SoundPathDialog(string modRoot) : this(modRoot, null, null) { }
+
+        internal SoundPathDialog(string modRoot, IReadOnlyCollection<string>? preTickedFolders, IReadOnlyCollection<string>? extraCandidates)
         {
             _modRoot = modRoot ?? string.Empty;
+            _preTicked = preTickedFolders is { Count: > 0 } ? preTickedFolders : null;
+            _extraCandidates = extraCandidates?.ToList() ?? new List<string>();
             this.InitializeComponent();
 
             BaselineScdTextBox.Text = Settings.BaselineScdKey ?? string.Empty;
@@ -85,9 +109,11 @@ namespace Pickles_Playlist_Editor
             _ = Task.Run(() =>
             {
                 List<string> scdKeys;
+                string mostUsed = string.Empty;
                 try
                 {
                     scdKeys = Utils.PenumbraMeta.CollectScdKeys(root);
+                    mostUsed = Utils.PenumbraMeta.NormalizeScdKey(Utils.MusicModScan.Inspect(root)?.SoundPath);
                 }
                 catch (Exception ex)
                 {
@@ -96,7 +122,13 @@ namespace Pickles_Playlist_Editor
                     scdKeys = new List<string>();
                 }
 
-                DispatcherQueue.TryEnqueue(() => ShowBaselineScdOptions(scdKeys));
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    _modKeys = scdKeys.Select(Utils.PenumbraMeta.NormalizeScdKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    _modMostUsedKey = mostUsed;
+                    ShowBaselineScdOptions(scdKeys);
+                    RefreshKeyHint();
+                });
             });
         }
 
@@ -139,6 +171,25 @@ namespace Pickles_Playlist_Editor
             SyncBaselineScdSelection();
             IsPrimaryButtonEnabled = !string.IsNullOrWhiteSpace(BaselineScdTextBox.Text)
                 && BaselineScdTextBox.Text.Trim().EndsWith(".scd", StringComparison.OrdinalIgnoreCase);
+            RefreshKeyHint();
+        }
+
+        // A typed path the mod's songs don't use: say which they do use, with a button. Typing stays free.
+        private void RefreshKeyHint()
+        {
+            if (_loading || KeyHintPanel == null) return;
+            string typed = Utils.PenumbraMeta.NormalizeScdKey(BaselineScdTextBox.Text);
+            bool show = _modKeys is { Count: > 0 } && typed.EndsWith(".scd", StringComparison.OrdinalIgnoreCase)
+                && !_modKeys.Contains(typed) && _modMostUsedKey.Length > 0;
+            KeyHintPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show) return;
+            KeyHintText.Text = AppStrings.SoundPathKeyNotUsed(typed, _modMostUsedKey);
+            UseSuggestedKeyButton.Content = AppStrings.SoundPathUsePath(_modMostUsedKey);
+        }
+
+        private void UseSuggestedKeyButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_modMostUsedKey.Length > 0) BaselineScdTextBox.Text = _modMostUsedKey;
         }
 
         // ---- the rename ------------------------------------------------------------------------
@@ -287,12 +338,16 @@ namespace Pickles_Playlist_Editor
         }
 
         // One button: renames when a DJ name is typed, and repoints the ticked other effect mods.
-        private async void ChangeSoundPathButton_Click(object sender, RoutedEventArgs e)
+        private async void ChangeSoundPathButton_Click(object sender, RoutedEventArgs e) => await RunChangeAsync();
+
+        /// <summary>The rename and/or repoint; false when something stopped it.</summary>
+        private async Task<bool> RunChangeAsync()
         {
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
             bool rename = _renameReady;
             bool repoint = RepointModsPicker.TickedNames.Count > 0;
             bool attempted = false;
+            bool ok = true;
             _soundPathBusy = true;
             UpdateChangeButton();
             RefreshSoundPathPreview();
@@ -301,18 +356,24 @@ namespace Pickles_Playlist_Editor
             {
                 if (rename)
                 {
-                    var (ok, tried) = await RenameAsync(hwnd);
+                    var (renamed, tried) = await RenameAsync(hwnd);
                     attempted |= tried;
-                    if (!ok) return;
+                    if (!renamed) return ok = false;
                 }
                 if (repoint)
-                    attempted |= await RepointTickedAsync(hwnd);
+                {
+                    var (repointed, tried) = await RepointTickedAsync(hwnd);
+                    attempted |= tried;
+                    ok = repointed;
+                }
+                return ok;
             }
             finally
             {
                 // Any write attempt, even one rolled back, can leave both cached lists stale.
                 if (attempted)
                 {
+                    FinishedScan = null;
                     _repointGate.Invalidate();
                     _companionGate.Invalidate();
                     QueueRepointScan();
@@ -331,6 +392,14 @@ namespace Pickles_Playlist_Editor
             string newPath = CandidateSoundPath;
             var selected = SelectedCompanionNames();
             bool attempted = false;
+
+            // Renaming the effects mod instead of the music mod is the classic mix-up.
+            string modRoot = _modRoot;
+            if (await Task.Run(() => Utils.DjSetupCheck.ReadModStrict(modRoot)) == Utils.ModReadState.NoSongs
+                && MessageBox(hwnd, AppStrings.SoundPathRenameNoSongs(Path.GetFileName(modRoot.TrimEnd('\\', '/'))),
+                    AppStrings.Dlg_SoundPath_Title, 0x00000001 | 0x00000030) != 1) // MB_OKCANCEL | MB_ICONWARNING, IDOK
+                return (false, attempted);
+
             Utils.SoundPathRenamePlan plan;
             try
             {
@@ -370,6 +439,7 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 App.MainWindow.ClearProgressDisplay();
+                Utils.DjSetupScanCache.Default.Forget(selected.Select(n => Path.Combine(Path.GetDirectoryName(_modRoot.TrimEnd('\\', '/')) ?? string.Empty, n)));
             }
 
             if (!result.Succeeded)
@@ -378,6 +448,9 @@ namespace Pickles_Playlist_Editor
                     0x00000010); // MB_ICONERROR
                 return (false, attempted);
             }
+
+            RenamedFrom.Add(plan.OldPath);
+            AppliedChange = true;
 
             // Apply has already persisted the key; keep the box in step so OK writes the same value.
             BaselineScdTextBox.Text = plan.NewPath;
@@ -461,7 +534,7 @@ namespace Pickles_Playlist_Editor
                 return;
             }
 
-            string key = root + "|" + saved;
+            string key = root + "|" + saved + "|" + string.Join(",", _extraCandidates);
             if (!_repointGate.TryStart(key, out int generation)) return;
 
             // Always shown: say it's looking rather than hide the list until the scan lands.
@@ -472,7 +545,7 @@ namespace Pickles_Playlist_Editor
 
             string penumbraRoot = Path.GetDirectoryName(root.TrimEnd('\\', '/')) ?? string.Empty;
             string modName = Path.GetFileName(root.TrimEnd('\\', '/'));
-            var candidates = Utils.SoundPathRepoint.CandidatePaths(Settings.StockBaselineScdKeys, saved);
+            var candidates = CandidatePathsFor(saved);
 
             _ = Task.Run(() =>
             {
@@ -493,7 +566,10 @@ namespace Pickles_Playlist_Editor
                 {
                     bool current = _repointGate.Complete(generation, key);
                     if (current)
+                    {
                         ShowRepointMods(found, saved);
+                        FinishedScan = new Utils.DjSetupDialogScan(saved, root, found);
+                    }
                     if (!current || _repointGate.TakeRescanWanted())
                         QueueRepointScan();
                 });
@@ -525,8 +601,17 @@ namespace Pickles_Playlist_Editor
                     Count = mod.RefCount,
                 };
             }).ToList());
+            if (_preTicked != null)
+            {
+                RepointModsPicker.Tick(_preTicked);
+                _preTicked = null;
+            }
             UpdateChangeButton();
         }
+
+        // The stock paths plus any this session renamed away from, minus the saved one.
+        private IReadOnlyList<string> CandidatePathsFor(string saved) =>
+            Utils.SoundPathRepoint.CandidatePaths(Settings.StockBaselineScdKeys.Concat(_extraCandidates).Concat(RenamedFrom), saved);
 
         private void RepointModsPicker_TickedChanged(object? sender, EventArgs e) => UpdateChangeButton();
 
@@ -539,7 +624,8 @@ namespace Pickles_Playlist_Editor
         }
 
         // Points the ticked other effect mods at the saved path (the new one, right after a rename).
-        private async Task<bool> RepointTickedAsync(IntPtr hwnd)
+        // Returns whether it succeeded, and whether anything was written.
+        private async Task<(bool Ok, bool Attempted)> RepointTickedAsync(IntPtr hwnd)
         {
             string saved = SavedBaselinePath;
             var names = RepointModsPicker.TickedNames.ToList();
@@ -547,7 +633,7 @@ namespace Pickles_Playlist_Editor
             string penumbraRoot = Path.GetDirectoryName(root.TrimEnd('\\', '/')) ?? string.Empty;
             string modName = Path.GetFileName(root.TrimEnd('\\', '/'));
             bool attempted = false;
-            var candidates = Utils.SoundPathRepoint.CandidatePaths(Settings.StockBaselineScdKeys, saved);
+            var candidates = CandidatePathsFor(saved);
             Utils.RepointPlan plan;
             try
             {
@@ -558,19 +644,19 @@ namespace Pickles_Playlist_Editor
             {
                 Utils.Logger.LogError("Repoint: planning failed: {Error}", ex);
                 MessageBox(hwnd, ex.Message, AppStrings.Dlg_SoundPath_Title, 0x00000010); // MB_ICONERROR
-                return attempted;
+                return (false, attempted);
             }
 
             if (!plan.CanApply)
             {
                 MessageBox(hwnd, string.Join("\n\n", plan.Errors), AppStrings.Dlg_SoundPath_Title,
                     0x00000030); // MB_ICONWARNING
-                return attempted;
+                return (false, attempted);
             }
 
             if (MessageBox(hwnd, BuildRepointConfirmText(plan), AppStrings.Dlg_SoundPath_Title,
                     0x00000001 | 0x00000030) != 1) // MB_OKCANCEL | MB_ICONWARNING, IDOK
-                return attempted;
+                return (false, attempted);
 
             Utils.SoundPathRenameResult result;
             App.MainWindow.SetProgressBarText(AppStrings.Prog_RepointingSoundPath);
@@ -587,22 +673,26 @@ namespace Pickles_Playlist_Editor
             finally
             {
                 App.MainWindow.ClearProgressDisplay();
+                Utils.DjSetupScanCache.Default.Forget(names.Select(name => Path.Combine(penumbraRoot, name)));
             }
 
             if (!result.Succeeded)
             {
                 MessageBox(hwnd, BuildFailureText(result), AppStrings.Dlg_SoundPath_Title,
                     0x00000010); // MB_ICONERROR
-                return attempted;
+                return (false, attempted);
             }
 
+            AppliedChange = true;
+            RepointedMods.AddRange(plan.Mods.Select(m => m.Name));
+            RepointModsPicker.Untick(plan.Mods.Select(m => m.Name));
             MessageBox(hwnd, BuildRepointResultText(plan, result), AppStrings.Dlg_SoundPath_Title,
                 0x00000040); // MB_ICONINFORMATION
-            return attempted;
+            return (true, attempted);
         }
 
         // A failed restore leaves a file changed, so its warning and the backup folder go with the error.
-        private static string BuildFailureText(Utils.SoundPathRenameResult result)
+        internal static string BuildFailureText(Utils.SoundPathRenameResult result)
         {
             var sb = new System.Text.StringBuilder(result.Error ?? string.Empty);
             if (result.Warnings.Count > 0)
@@ -620,7 +710,7 @@ namespace Pickles_Playlist_Editor
             return sb.ToString();
         }
 
-        private static string BuildRepointConfirmText(Utils.RepointPlan plan)
+        internal static string BuildRepointConfirmText(Utils.RepointPlan plan)
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine(AppStrings.SoundPathRepointConfirmHeader(plan.TargetPath));
@@ -647,7 +737,7 @@ namespace Pickles_Playlist_Editor
             return sb.ToString();
         }
 
-        private static string BuildRepointResultText(Utils.RepointPlan plan, Utils.SoundPathRenameResult result)
+        internal static string BuildRepointResultText(Utils.RepointPlan plan, Utils.SoundPathRenameResult result)
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine(AppStrings.SoundPathRepointDone(result.AvfxPatched, plan.TargetPath,
@@ -670,21 +760,65 @@ namespace Pickles_Playlist_Editor
 
         // ---- OK --------------------------------------------------------------------------------
 
-        private void OkButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+        private async void OkButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {
-            // Setting the key and renaming the path are different operations, and only the second
-            // touches files. A hand-typed key the mod's effects do not ask for leaves the songs on a
-            // path nothing requests — the music stops and the DJ hears whoever won the shared slot.
-            // Warn, but honour it: a pack legitimately already on sound/dam.scd or sound/lolo.scd
-            // needs exactly this box to point the app at its real key.
-            if (!ConfirmBaselineKeyChange())
+            // Never close mid-write: a second OK while a change applies just waits.
+            if (_soundPathBusy)
             {
                 args.Cancel = true;
                 return;
             }
 
-            Settings.BaselineScdKey = BaselineScdTextBox.Text;
-            ResultKey = Utils.PenumbraMeta.NormalizeScdKey(BaselineScdTextBox.Text);
+            // A typed DJ name or ticked mods not yet applied are easy to leave behind by pressing OK.
+            int pending = AskPendingChanges();
+            if (pending == 2) // Cancel: back to the dialog
+            {
+                args.Cancel = true;
+                return;
+            }
+
+            if (pending == 6) // Yes: apply now and stay open, so the user sees the result before closing
+            {
+                args.Cancel = true;
+                await RunChangeAsync();
+                return;
+            }
+
+            try
+            {
+                // Setting the key and renaming the path are different operations, and only the second
+                // touches files. A hand-typed key the mod's effects do not ask for leaves the songs on a
+                // path nothing requests — the music stops and the DJ hears whoever won the shared slot.
+                // Warn, but honour it: a pack legitimately already on sound/dam.scd or sound/lolo.scd
+                // needs exactly this box to point the app at its real key.
+                if (!ConfirmBaselineKeyChange())
+                {
+                    args.Cancel = true;
+                    return;
+                }
+
+                Settings.BaselineScdKey = BaselineScdTextBox.Text;
+                ResultKey = Utils.PenumbraMeta.NormalizeScdKey(BaselineScdTextBox.Text);
+            }
+            catch (Exception ex)
+            {
+                Utils.Logger.LogWarn("Sound path OK failed: {Error}", ex.Message);
+                args.Cancel = true; // not saved: stay open
+            }
+        }
+
+        // IDYES (6), IDNO (7) or IDCANCEL (2); IDNO when nothing is pending.
+        private int AskPendingChanges()
+        {
+            if (_soundPathBusy) return 7;
+            var lines = new List<string>();
+            if (_renameReady) lines.Add(AppStrings.SoundPathPendingDjName(CandidateSoundPath));
+            int ticked = RepointModsPicker.TickedNames.Count(n => !RepointedMods.Contains(n, StringComparer.OrdinalIgnoreCase));
+            if (ticked > 0) lines.Add(AppStrings.SoundPathPendingTicked(ticked));
+            if (lines.Count == 0) return 7;
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
+            return MessageBox(hwnd, string.Join("\n\n", lines) + "\n\n" + AppStrings.SoundPath_PendingFooter,
+                AppStrings.Dlg_SoundPath_Title, 0x00000003 | 0x00000030 | 0x00000100); // MB_YESNOCANCEL | MB_ICONWARNING | MB_DEFBUTTON2
         }
 
         private bool ConfirmBaselineKeyChange()

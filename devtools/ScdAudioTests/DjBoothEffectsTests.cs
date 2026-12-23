@@ -13,6 +13,7 @@ namespace ScdAudioTests;
 /// a gear rig and three street booths. Every animating test lives in this class, so the static
 /// collision seam never fires for another class's test.
 /// </summary>
+[Collection("booth effects")]
 public sealed class DjBoothEffectsTests : IDisposable
 {
     private const string RealV645 = @"E:\Penumbradt\DJ Pickles Base DJ Mod for All V6.45";

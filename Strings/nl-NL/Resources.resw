@@ -809,4 +809,40 @@ Wil je doorgaan?</value></data>
   <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Effectmods bijwerken...</value></data>
   <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Mods kiezen ({0} gevonden)</value></data>
   <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} van {1} aangevinkt</value></data>
+  <data name="Btn_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="DjSetup_Title" xml:space="preserve"><value>Controleer je dj-instellingen</value></data>
+  <data name="DjSetup_NoSongsVfx" xml:space="preserve"><value>'{0}' heeft geen nummers. Het lijkt de dj-effectenmod (VFX), niet de muziekmod.
+
+Overschakelen naar '{1}' ({2} nummers)?</value></data>
+  <data name="DjSetup_NoSongs" xml:space="preserve"><value>'{0}' heeft geen nummers.
+
+Overschakelen naar '{1}' ({2} nummers)?</value></data>
+  <data name="DjSetup_PathChange" xml:space="preserve"><value>Het geluidspad verandert van {0} naar {1}.</value></data>
+  <data name="DjSetup_NoSongsNone" xml:space="preserve"><value>'{0}' heeft geen nummers, en er is geen mod met nummers gevonden in je Penumbra-map. Kies je muziekmod in Instellingen.</value></data>
+  <data name="DjSetup_MoreInSettings" xml:space="preserve"><value>Er zijn ook andere muziekmods gevonden. Je kunt er een kiezen in Instellingen.</value></data>
+  <data name="DjSetup_KeyNotUsed" xml:space="preserve"><value>Geen nummer in '{1}' gebruikt het geluidspad {0}, dus nieuwe nummers zouden niet spelen.
+
+{2} gebruiken, het pad van zijn nummers?</value></data>
+  <data name="DjSetup_Repoint" xml:space="preserve"><value>Je geluidspad is {0}, maar deze dj-effectenmods vragen nog een ander pad, dus je muziek speelt niet met ze:
+
+{1}
+
+Ze naar {0} laten wijzen? De bestanden worden eerst geback-upt.</value></data>
+  <data name="DjSetup_RepointLine" xml:space="preserve"><value>• {0} (vraagt {1})</value></data>
+  <data name="DjSetup_RepointLineVersion" xml:space="preserve"><value>• {0} {1} (vraagt {2})</value></data>
+  <data name="DjSetup_Choose" xml:space="preserve"><value>Kies welke mods…</value></data>
+  <data name="DjSetup_NothingFound" xml:space="preserve"><value>Er is niets gevonden dat om je geluidspad {0} vraagt, dus je muziek speelt in het spel misschien niet. Controleer of je dj-effectenmod geïnstalleerd is en dit pad gebruikt. De geluidspad-editor in Instellingen kan hem ernaar laten wijzen.</value></data>
+  <data name="DjSetup_Checking" xml:space="preserve"><value>Je dj-instellingen worden gecontroleerd…</value></data>
+  <data name="DjSetup_WaitingToApply" xml:space="preserve"><value>Wachten tot de huidige taak klaar is voordat je dj-instellingen worden hersteld…</value></data>
+  <data name="Settings_ModNoSongsVfx" xml:space="preserve"><value>Deze mod heeft geen nummers. Het lijkt de dj-effectenmod (VFX), niet de muziekmod.</value></data>
+  <data name="Settings_ModNoSongs" xml:space="preserve"><value>Deze mod heeft geen nummers.</value></data>
+  <data name="Settings_InsideMod" xml:space="preserve"><value>Dit is een map in de mod '{0}'.</value></data>
+  <data name="Settings_IsPenumbraRoot" xml:space="preserve"><value>Dit is de Penumbra-map zelf. Kies een mod daarin.</value></data>
+  <data name="Settings_UseMod" xml:space="preserve"><value>{0} gebruiken</value></data>
+  <data name="SoundPath_KeyNotUsed" xml:space="preserve"><value>Geen nummer in deze mod gebruikt {0}. Zijn nummers gebruiken {1}.</value></data>
+  <data name="SoundPath_UsePath" xml:space="preserve"><value>{0} gebruiken</value></data>
+  <data name="SoundPath_PendingDjName" xml:space="preserve"><value>Je hebt een dj-naam getypt, maar het geluidspad is nog niet veranderd naar {0}.</value></data>
+  <data name="SoundPath_PendingTicked" xml:space="preserve"><value>{0} aangevinkte mod(s) wijzen nog niet naar het geluidspad.</value></data>
+  <data name="SoundPath_PendingFooter" xml:space="preserve"><value>Ja: nu toepassen. Nee: sluiten zonder toepassen. Annuleren: terug.</value></data>
+  <data name="SoundPath_RenameNoSongs" xml:space="preserve"><value>'{0}' heeft geen nummers. Het is misschien de dj-effectenmod en niet je muziekmod. Toch het geluidspad veranderen?</value></data>
 </root>

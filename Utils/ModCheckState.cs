@@ -69,6 +69,22 @@ namespace Pickles_Playlist_Editor.Utils
             TickedChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Unticks the named rows, e.g. once they have been changed.</summary>
+        public void Untick(IEnumerable<string> names)
+        {
+            var set = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+            foreach (var row in _rows.Where(r => set.Contains(r.Name)))
+                row.IsChecked = false;
+        }
+
+        /// <summary>Ticks the named rows that can be ticked.</summary>
+        public void Tick(IEnumerable<string> names)
+        {
+            var set = new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
+            foreach (var row in _rows.Where(r => set.Contains(r.Name)))
+                row.IsChecked = true;
+        }
+
         public IReadOnlyList<ModCheckRow> Visible(string? query) => _rows.Where(r => Matches(r, query)).ToList();
 
         /// <summary>Every word of the query must appear in the name or one of the paths, ignoring case.</summary>

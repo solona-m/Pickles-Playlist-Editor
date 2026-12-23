@@ -35,6 +35,10 @@ namespace Pickles_Playlist_Editor
             UpdateSummary();
         }
 
+        internal void Untick(IEnumerable<string> names) => _state.Untick(names);
+
+        internal void Tick(IEnumerable<string> names) => _state.Tick(names);
+
         private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
 
         // Enter must not press the dialog's OK, and Escape should close only this flyout.

@@ -30,6 +30,10 @@
                       PlaceholderText="Available paths"
                       SelectionChanged="BaselineScdComboBox_SelectionChanged"/>
         </Grid>
+        <StackPanel x:Name="KeyHintPanel" Spacing="4" Visibility="Collapsed">
+            <TextBlock x:Name="KeyHintText" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+            <HyperlinkButton x:Name="UseSuggestedKeyButton" Padding="0" Click="UseSuggestedKeyButton_Click"/>
+        </StackPanel>
         <TextBlock x:Uid="SoundPathKeyHint" Opacity="0.7" TextWrapping="Wrap"
                    Text="This is the path new songs are saved to. Changing it here does not touch the effect files that ask for it — use the rename below for that."/>
 

@@ -121,7 +121,7 @@ public class VfxModRepointWiringTests
     public void RepointButton_NoDjName()
     {
         string update = Method(Dialog(), "private void UpdateChangeButton(");
-        string click = Method(Dialog(), "private async Task<bool> RepointTickedAsync(");
+        string click = Method(Dialog(), "private async Task<(bool Ok, bool Attempted)> RepointTickedAsync(");
         foreach (string body in new[] { update, click })
         {
             Assert.DoesNotContain("DjNameTextBox", body);
@@ -137,7 +137,7 @@ public class VfxModRepointWiringTests
     public void Repoint_UsesSavedKeyNotTextBox()
     {
         foreach (string sig in new[] { "private void QueueRepointScan(", "private void ShowRepointMods(",
-                     "private async Task<bool> RepointTickedAsync(" })
+                     "private async Task<(bool Ok, bool Attempted)> RepointTickedAsync(" })
             Assert.DoesNotContain("BaselineScdTextBox.Text", Method(Dialog(), sig));
     }
 
@@ -146,8 +146,9 @@ public class VfxModRepointWiringTests
     public void QueueRepointScan_OffThreadCachedAndTimed()
     {
         string repoint = Method(Dialog(), "private void QueueRepointScan(");
-        foreach (string s in new[] { "Task.Run", "_repointGate.TryStart(", "Settings.StockBaselineScdKeys", "Stopwatch", "Logger.LogInfo" })
+        foreach (string s in new[] { "Task.Run", "_repointGate.TryStart(", "CandidatePathsFor(saved)", "Stopwatch", "Logger.LogInfo" })
             Assert.Contains(s, repoint);
+        Assert.Contains("Settings.StockBaselineScdKeys", Dialog()[Dialog().IndexOf("private IReadOnlyList<string> CandidatePathsFor(", StringComparison.Ordinal)..]);
         string companion = Method(Dialog(), "private void QueueCompanionScan(");
         foreach (string s in new[] { "Task.Run", "_companionGate.TryStart(", "Stopwatch", "Logger.LogInfo" })
             Assert.Contains(s, companion);
@@ -174,10 +175,10 @@ public class VfxModRepointWiringTests
     [Fact]
     public void AfterRepointOrRename_BothScansRequeued()
     {
-        foreach (string sig in new[] { "private async Task<(bool Ok, bool Attempted)> RenameAsync(", "private async Task<bool> RepointTickedAsync(" })
+        foreach (string sig in new[] { "private async Task<(bool Ok, bool Attempted)> RenameAsync(", "private async Task<(bool Ok, bool Attempted)> RepointTickedAsync(" })
             At(Method(Dialog(), sig), "Task.Run(", At(Method(Dialog(), sig), "attempted = true"));
         {
-            string fin = FinallyOf(Method(Dialog(), "private async void ChangeSoundPathButton_Click("));
+            string fin = FinallyOf(Method(Dialog(), "private async Task<bool> RunChangeAsync("));
             int guard = At(fin, "if (attempted)");
             int a = At(fin, "_repointGate.Invalidate()", guard);
             At(fin, "_companionGate.Invalidate()", guard);
@@ -200,9 +201,9 @@ public class VfxModRepointWiringTests
     [Fact]
     public void FailureMessage_CarriesWarningsAndBackup()
     {
-        foreach (string sig in new[] { "private async Task<(bool Ok, bool Attempted)> RenameAsync(", "private async Task<bool> RepointTickedAsync(" })
+        foreach (string sig in new[] { "private async Task<(bool Ok, bool Attempted)> RenameAsync(", "private async Task<(bool Ok, bool Attempted)> RepointTickedAsync(" })
             Assert.Contains("BuildFailureText(result)", Method(Dialog(), sig));
-        string text = Method(Dialog(), "private static string BuildFailureText(");
+        string text = Method(Dialog(), "internal static string BuildFailureText(");
         Assert.Contains("result.Warnings", text);
         Assert.Contains("SoundPathBackup(result.BackupFolder)", text);
     }
@@ -211,7 +212,7 @@ public class VfxModRepointWiringTests
     [Fact]
     public void SharedBusyFlag_DisablesBothButtons()
     {
-        foreach (string sig in new[] { "private async void ChangeSoundPathButton_Click(" })
+        foreach (string sig in new[] { "private async Task<bool> RunChangeAsync(" })
         {
             string m = Method(Dialog(), sig);
             Assert.True(At(m, "_soundPathBusy = true") < At(m, "await "));
@@ -220,6 +221,7 @@ public class VfxModRepointWiringTests
             Assert.Contains("UpdateChangeButton()", fin);
             Assert.Contains("RefreshSoundPathPreview()", fin);
         }
+        Assert.Contains("private async void ChangeSoundPathButton_Click(object sender, RoutedEventArgs e) => await RunChangeAsync();", Dialog());
         Assert.Contains("!_soundPathBusy", Method(Dialog(), "private void UpdateChangeButton("));
         Assert.Contains("UpdateChangeButton()", Method(Dialog(), "private void RefreshSoundPathPreview("));
     }
@@ -240,14 +242,14 @@ public class VfxModRepointWiringTests
     [Fact]
     public void ConfirmText_IncludesCompanionsSuspectsNotSupplied()
     {
-        string confirm = Method(Dialog(), "private static string BuildRepointConfirmText(");
+        string confirm = Method(Dialog(), "internal static string BuildRepointConfirmText(");
         Assert.Contains("SoundPathConfirmCompanion", confirm);
         Assert.Contains("SoundPathConfirmSuspects", confirm);
         int guard = At(confirm, "!plan.TargetSupplied");
         At(confirm, "SoundPathRepointNotSupplied", guard);
         Assert.Contains("SoundPathConfirmFooter", confirm);
 
-        string result = Method(Dialog(), "private static string BuildRepointResultText(");
+        string result = Method(Dialog(), "internal static string BuildRepointResultText(");
         Assert.Contains("SoundPathRepointDone", result);
         Assert.Contains("SoundPathBackup", result);
     }
