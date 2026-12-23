@@ -50,7 +50,7 @@ public sealed class WaveformStoreTests : IDisposable
         string d = seconds.ToString(CultureInfo.InvariantCulture);
         AdpcmScdFixture.RunFfmpeg($"-y -v error -f lavfi -i \"sine=frequency={freq}:sample_rate=44100:duration={d}\" -ac 2 -c:a libvorbis -q:a 5 \"{ogg}\"");
         var (scd, old) = AdpcmScdFixture.LoadDefault();
-        scd.Replace(old, ScdVorbis.ImportOgg(ogg, old));
+        scd.Replace(old, ScdVorbis.ImportOgg(ogg, old, normalize: false)); // not the machine's own Normalize setting
         return WriteScd(scd);
     }
 
@@ -103,7 +103,7 @@ public sealed class WaveformStoreTests : IDisposable
         Assert.Equal(1024, env.Count);
         Assert.Equal(44100, env.SampleRate);
         Assert.Equal(CountDecodedFrames(scd), env.Frames);
-        Assert.Contains(env.Peak, p => p > 100);
+        Assert.InRange(env.Peak.Max(), 20, 26); // ffmpeg's sine is 1/8 of full scale, 3 dB less per channel in stereo
         Assert.Empty(Directory.GetFiles(TempDir));
     }
 

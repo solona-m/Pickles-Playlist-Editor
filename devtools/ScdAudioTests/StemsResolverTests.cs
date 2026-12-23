@@ -52,6 +52,10 @@ public sealed class StemsResolverTests
         public void Dispose() => _q.CompleteAdding();
     }
 
+    // Not Task.Run: on a small, busy machine the thread pool can take seconds to start it.
+    private static Task<T> OwnThread<T>(Func<T> work) =>
+        Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
     private sealed class Host
     {
         public long Total = 16L << 30;
@@ -136,7 +140,7 @@ public sealed class StemsResolverTests
         var gate = new TaskCompletionSource<AiOptInOutcome>();
         var h = new Host { OptIn = () => gate.Task };
         using var cts = new CancellationTokenSource();
-        var job = Task.Run(() => h.Resolver().Resolve(cts.Token));
+        var job = OwnThread(() => h.Resolver().Resolve(cts.Token));
         SpinWait.SpinUntil(() => h.Overlay.Count == 1, 5000);
         cts.Cancel();
         var ex = Record.Exception(() => job.Wait(5000));
@@ -159,7 +163,7 @@ public sealed class StemsResolverTests
         bool optInRan = false;
         h.OptIn = () => { optInRan = true; return Task.FromResult(AiOptInOutcome.Enabled); };
         using var cts = new CancellationTokenSource();
-        var job = Task.Run(() => h.Resolver().Resolve(cts.Token));
+        var job = OwnThread(() => h.Resolver().Resolve(cts.Token));
         SpinWait.SpinUntil(() => h.Ui.Posted == 2, 5000);
         cts.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => { try { job.Wait(5000); } catch (AggregateException a) { throw a.InnerException!; } });
