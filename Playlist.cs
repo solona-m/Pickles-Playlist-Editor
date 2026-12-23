@@ -1865,7 +1865,7 @@ namespace Pickles_Playlist_Editor
             foreach (var source in sources)
                 foreach (var song in MergeSongs(source.Options ?? new()))
                 {
-                    bool keepOff = string.Equals(song.Name, "Off", StringComparison.OrdinalIgnoreCase) && GetScdKey(song) != null;
+                    bool keepOff = string.Equals(MergeKey(song), "Off", StringComparison.OrdinalIgnoreCase) && GetScdKey(song) != null;
                     if (seen.Add(MergeKey(song)) || keepOff) moving.Add((source, song));
                     else discarded.Add(song);
                 }

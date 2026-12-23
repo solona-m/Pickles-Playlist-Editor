@@ -50,11 +50,11 @@ public class PlaylistOffSongTests
     [Fact] // [AC-ple-issue-batch-3] [EDGE-ple-issue-batch-5] [EDGE-ple-issue-batch-40]
     public void PlanMerge_NeverDiscardsAnOffWithAudio_DropsOtherDuplicates()
     {
-        Option silent = O("Off", "silent.scd"), real = O("OFF", "real.scd"), other = O("off", "other.scd"), a2 = O("a", "a2.scd"), b = O("B", "b.scd");
-        var one = new Playlist { Name = "1", Options = new() { silent, real, a2, b } };
+        Option silent = O("Off", "silent.scd"), real = O("OFF", "real.scd"), other = O("off", "other.scd"), stats = O("off (128 BPM) [Am] (00:03:41)", "stats.scd"), a2 = O("a", "a2.scd"), b = O("B", "b.scd");
+        var one = new Playlist { Name = "1", Options = new() { silent, real, stats, a2, b } };
         var two = new Playlist { Name = "2", Options = new() { O("Off"), other, O("b", "b2.scd") } };
         var (moving, discarded) = Playlist.PlanMerge(new() { O("Off"), O("A", "a.scd") }, new[] { one, two });
-        Assert.Equal(new[] { silent, real, b, other }, moving.Select(m => m.song));
+        Assert.Equal(new[] { silent, real, stats, b, other }, moving.Select(m => m.song));
         Assert.Equal(new[] { "a", "b" }, discarded.Select(s => s.Name)); // these keep their old path, so a queued one shows as missing
     }
 
