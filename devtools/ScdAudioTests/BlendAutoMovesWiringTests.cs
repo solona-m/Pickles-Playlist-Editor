@@ -45,7 +45,8 @@ public sealed class BlendAutoMovesWiringTests
     public void Run_AlwaysResolvesAuto()
     {
         string run = Job();
-        Assert.Contains("ApplyAuto(ApplyMoves(BlendPlanner.Plan(", run);
+        Assert.Contains("basePlan = BlendPlanner.Plan(", run);
+        Assert.Contains("ApplyAuto(ApplyMoves(basePlan, choices)", run);
         Assert.Contains("AutoContexts(analysed.Select(x => (x.Src, x.Bpm, x.A.CamelotCode)).ToList(), req.Options)", run);
         Assert.Contains("analysed.Add((x.Src, x.Path, a, x.Bpm));", run);
         Assert.Contains("_moves = t.Rendered;", Src("Utils/Blend/StemWeights.cs"));

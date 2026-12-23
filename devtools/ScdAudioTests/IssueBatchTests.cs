@@ -133,7 +133,10 @@ public class IssueBatchTests
     public void SpliceLag_NoAttacks_KeepsTheBestCorrelation()
     {
         var (s, r) = Beat(40, clicks: false, padAmp: 0.4);
-        Assert.InRange(SpliceAlign.SpliceLag(s, r, Rate / 8, Fade, Margin, Rate) % 200.4545, 38, 42);
+        // Any whole number of pad periods from the true shift is as good.
+        const double period = Rate / 220.0;
+        double off = (SpliceAlign.SpliceLag(s, r, Rate / 8, Fade, Margin, Rate) - 40) / period;
+        Assert.InRange(off - Math.Round(off), -0.01, 0.01);
         Assert.Equal(0, SpliceAlign.SpliceLag(new float[s.Length], new float[r.Length], Rate / 8, Fade, Margin, Rate));
     }
 }
