@@ -1,0 +1,28 @@
+{
+  "Files": [
+    {
+      "Relative": "sizing\\display\\display.avfx",
+      "OriginalSha": "086DCEAD33B8274B7FE40FB8D5BB009C99457EF79FF96F3EF3C1FBD917343B25",
+      "AppliedSha": "5D182D722258C844ECC267C62005064CDA1DF29ECA6B8E8D8379257E4865C358",
+      "Laptop": "Animated",
+      "LaptopGen": 1,
+      "ScreenGen": null
+    },
+    {
+      "Relative": "street\\both.avfx",
+      "OriginalSha": "97624DE077E1923F93B527ACA793581726D9165135C9D2482E0435DBBB8DADF7",
+      "AppliedSha": "89F46190EE54377BE6A74879173284FC457D5F48F18D2BBAC3BC065CEE6531C8",
+      "Laptop": "Animated",
+      "LaptopGen": 1,
+      "ScreenGen": 2
+    },
+    {
+      "Relative": "sizing\\desk\\desk.avfx",
+      "OriginalSha": "DEBA73124800FEEE2D861D712EE6B9C97B6DCF4098A63348925D86C4FC8152D7",
+      "AppliedSha": "BEDA9A6EE610803F11BDEE7E1AB8080D4B24872EA4F9EBA08D60772BC571FEE1",
+      "Laptop": "None",
+      "LaptopGen": null,
+      "ScreenGen": 2
+    }
+  ]
+}
