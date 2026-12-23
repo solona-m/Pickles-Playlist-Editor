@@ -1,0 +1,20 @@
+{
+  "Files": [
+    {
+      "Relative": "sizing\\display\\display.avfx",
+      "OriginalSha": "086DCEAD33B8274B7FE40FB8D5BB009C99457EF79FF96F3EF3C1FBD917343B25",
+      "AppliedSha": "9D1E579FBEFEE1B61D831EC9A8B511B895BCCC1D1525977FA0497095F57F8B83",
+      "Laptop": "Hidden",
+      "LaptopGen": null,
+      "ScreenGen": null
+    },
+    {
+      "Relative": "street\\both.avfx",
+      "OriginalSha": "97624DE077E1923F93B527ACA793581726D9165135C9D2482E0435DBBB8DADF7",
+      "AppliedSha": "DA29A3879CCDE4DF0EFEEA90D52AAD874A330FA29067D2DBA900F152D6C84063",
+      "Laptop": "Hidden",
+      "LaptopGen": null,
+      "ScreenGen": null
+    }
+  ]
+}
