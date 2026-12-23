@@ -10,6 +10,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         internal const double TieRatio = 0.8;
         // How much better a tied peak's attacks must match before it replaces the best one.
         internal const double OnsetGain = 0.1;
+        // A rise counts as an attack only beyond this many times the beat's mean rise: a sustained tone ripples steadily.
+        internal const double AttackFloor = 3;
 
         /// <summary>
         /// The lag within ±margin with S(t) ≈ R(t + lag): the best correlation over the splice fade, with ties settled by
@@ -52,12 +54,12 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             return pick - margin;
         }
 
-        // Rises in high-frequency level per hop, spread one hop either way so near misses still count.
+        // Attacks: rises in high-frequency level per hop above the steady ripple, spread one hop either way so near misses still count.
         private static double[] Onsets(float[] x, int from, int hop)
         {
             int n = Math.Max(0, (x.Length / 2 - from) / hop);
             var rise = new double[n];
-            double prevLevel = 0;
+            double prevLevel = 0, total = 0;
             for (int h = 0; h < n; h++)
             {
                 double e = 0;
@@ -68,9 +70,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     e += d * d;
                 }
                 double level = Math.Sqrt(e / hop);
-                if (h > 0) rise[h] = Math.Max(0, level - prevLevel);
+                if (h > 0) total += rise[h] = Math.Max(0, level - prevLevel);
                 prevLevel = level;
             }
+            double floor = n == 0 ? 0 : AttackFloor * total / n;
+            for (int h = 0; h < n; h++) rise[h] = Math.Max(0, rise[h] - floor);
             var wide = new double[n];
             for (int h = 0; h < n; h++)
                 wide[h] = rise[h] + 0.5 * ((h > 0 ? rise[h - 1] : 0) + (h < n - 1 ? rise[h + 1] : 0));

@@ -466,7 +466,7 @@ public class BlendQueueTests
         Assert.Equal(8, q.PairBars()[0]);
     }
 
-    [Fact] // [EDGE-ple-issue-batch-23] [EDGE-ple-issue-batch-40]
+    [Fact] // [EDGE-ple-issue-batch-23]
     public void Remap_CaseAndSlashMatch_UnrelatedRaisesNothing()
     {
         var q = new BlendQueue();

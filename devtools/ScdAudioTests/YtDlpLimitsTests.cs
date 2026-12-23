@@ -526,7 +526,7 @@ public class YtDlpLimitsTests : IDisposable
         Assert.False(outcome.StoppedEarly);
     }
 
-    [Fact] // [EDGE-ytdlp-limits-stop-deno-14]
+    [Fact] // [EDGE-ytdlp-limits-stop-deno-14] [EDGE-ple-issue-batch-12]
     public async Task StallResume_CapReached()
     {
         var script = new Script(Stall(1));
@@ -674,6 +674,11 @@ public class YtDlpLimitsTests : IDisposable
         Touch("00002 - half.ogg", DateTime.UtcNow.AddMinutes(2));
         await YtDlpService.RunWithStallResumeAsync(new Script(Stall(1, converting: true)).Run, "", true, 5, _dir, CancellationToken.None, nested: true);
         Assert.Equal(new[] { "00001 - finished.ogg" }, Directory.GetFiles(_dir).Select(Path.GetFileName));
+
+        File.Delete(Path.Combine(_dir, "00001 - finished.ogg"));
+        var none = await YtDlpService.RunWithStallResumeAsync(new Script(Stall(1)).Run, "", true, 5, _dir, CancellationToken.None, nested: true);
+        Assert.True(none.AnyStalled);
+        InOrder(Service(), "if (files.Count == 0)", "if (outcome.AnyStalled && fallbacks.Count == 0)", "throw new TimeoutException(");
     }
 
     [Fact] // [AC-ple-issue-batch-9]

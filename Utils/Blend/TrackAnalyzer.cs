@@ -73,12 +73,13 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             float thr = (float)Math.Pow(10, SilenceDb / 20);
             int first = peaks.FindIndex(p => p > thr), last = peaks.FindLastIndex(p => p > thr);
             if (first < 0) throw new InvalidOperationException("no audio");
+            var whole = (first, last);
             (first, last) = LongestPart(peaks, thr, first, last, (int)Math.Round(SilentGapSec / 0.01));
             double contentStart = Math.Max(0, first * 0.01 - 0.01);
             double contentEnd = Math.Min(totalFrames / (double)outRate, (last + 1) * 0.01 + 0.01);
 
             double lufs = meter.IntegratedLufs;
-            var (phraseStart, phraseEnd) = PhraseWindow(meter.SubBlocks, lufs, contentStart, contentEnd);
+            var (phraseStart, phraseEnd) = PhraseWindow(meter.SubBlocks, lufs, contentStart, contentEnd, cut: (first, last) != whole);
 
             var onsetN = Normalize(onset, hopSec);
             var lowN = Normalize(low, hopSec);
@@ -108,15 +109,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         }
 
         /// <summary>First and last points where 3 s short-term loudness reaches integrated − 15 LU, walked out to the nearest 1 s quiet run.</summary>
-        internal static (double Start, double End) PhraseWindow(IReadOnlyList<double> sub, double lufs, double contentStart, double contentEnd)
+        internal static (double Start, double End) PhraseWindow(IReadOnlyList<double> sub, double lufs, double contentStart, double contentEnd, bool cut = false)
         {
             if (sub.Count < 2 || double.IsNegativeInfinity(lufs)) return (contentStart, contentEnd);
             double thr = lufs - PhraseBelowLu, quiet = thr; // an ambient intro under the threshold is outside the phrase
             int run = (int)Math.Round(QuietRunSec / 0.1);
 
-            // Only the content's own blocks: the rest of the file may hold a part that was left out.
-            int lo = Math.Clamp((int)Math.Floor(contentStart / 0.1), 0, sub.Count - 1);
-            int hi = Math.Clamp((int)Math.Ceiling(contentEnd / 0.1), lo + 1, sub.Count);
+            // After a cut, only the content's own blocks: the rest of the file holds the part that was left out.
+            int lo = cut ? Math.Clamp((int)Math.Floor(contentStart / 0.1), 0, sub.Count - 1) : 0;
+            int hi = cut ? Math.Clamp((int)Math.Ceiling(contentEnd / 0.1), lo + 1, sub.Count) : sub.Count;
 
             int j = -1;
             for (int i = lo; i < hi; i++) if (LoudnessMeter.ShortTerm(sub, i) >= thr) { j = i; break; }

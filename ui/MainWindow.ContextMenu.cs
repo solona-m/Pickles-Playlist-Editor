@@ -362,6 +362,7 @@ namespace Pickles_Playlist_Editor
                 // Normalized here whatever the "Normalize volume" setting says, so the import must not do it again.
                 FFMpeg.NormalizeVolume(ogg);
                 ReplaceSongAudio(fullScdPath, ogg);
+                ForgetBpmAndKey(option, modRoot!);
             }
             finally { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); }
         }
@@ -386,6 +387,7 @@ namespace Pickles_Playlist_Editor
                 ScdOggExtractor.ExtractOgg(fullScdPath, ogg);
                 FFMpeg.Equalize(ogg, filterChain);
                 ReplaceSongAudio(fullScdPath, ogg);
+                ForgetBpmAndKey(option, modRoot!);
             }
             finally { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); }
         }
@@ -400,9 +402,15 @@ namespace Pickles_Playlist_Editor
             using (var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None)))
                 scd.Write(w);
             EnergyDetector.Forget(fullScdPath); // new audio, new measurement
-            // Older versions measured surround songs from noise, and the value outlives the conversion to stereo.
-            BPMDetector.Forget(fullScdPath);
-            KeyDetector.Forget(fullScdPath);
+        }
+
+        // Older versions measured surround songs from noise, and the value outlives the conversion to stereo.
+        // These caches are keyed by the path as the mod spells it, which can hold "/".
+        private static void ForgetBpmAndKey(Option option, string modRoot)
+        {
+            string key = Path.Combine(modRoot, Playlist.GetScdPath(option));
+            BPMDetector.Forget(key);
+            KeyDetector.Forget(key);
         }
 
         private static string SanitizeFileName(string value)

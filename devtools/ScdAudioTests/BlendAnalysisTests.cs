@@ -52,15 +52,42 @@ public sealed class BlendAnalysisTests : IDisposable
         Assert.Equal((10, 109), Part((10, false), (100, true), (50, false)));
     }
 
+    [Fact] // [EDGE-ple-issue-batch-21]
+    public void PhraseWindow_Uncut_SoftEdgesJoinTheSilence()
+    {
+        // 1 s silence, 0.7 s soft, 60 s loud, 0.7 s soft, 2 s silence: the soft edges stay outside the phrase.
+        var sub = new[] { (10, 0.0), (7, 1e-4), (600, 0.1), (7, 1e-4), (20, 0.0) }.SelectMany(r => Enumerable.Repeat(r.Item2, r.Item1)).ToList();
+        var (start, end) = TrackAnalyzer.PhraseWindow(sub, LoudnessMeter.Lufs(0.1), 0.99, 62.41);
+        Assert.Equal(1.7, start, 6);
+        Assert.Equal(61.7, end, 6);
+    }
+
+    [Fact] // [AC-ple-issue-batch-12]
+    public void Analyze_LongGap_KeepsTheLongestPart()
+    {
+        float[] body = new BlendTrack { Bpm = 128, Seconds = 30 }.Render(), hidden = new BlendTrack { Bpm = 128, Seconds = 12 }.Render();
+        string path = Path.Combine(_dir, "gap.wav");
+        using (var w = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(44100, 16, 2)))
+        {
+            w.WriteSamples(body, 0, body.Length);
+            w.WriteSamples(new float[44100 * 10 * 2], 0, 44100 * 10 * 2);
+            w.WriteSamples(hidden, 0, hidden.Length);
+        }
+        var a = TrackAnalyzer.Analyze(path, "gap", 44100, 128, null, 4, CancellationToken.None);
+        Assert.InRange(a.ContentStartSec, 0, 0.1);
+        Assert.InRange(a.ContentEndSec, 28, 30.2);
+        Assert.InRange(a.PhraseEndSec, 25, 30.2);
+    }
+
     [Fact] // [AC-ple-issue-batch-12] [EDGE-ple-issue-batch-21]
     public void PhraseWindow_StaysInsideTheKeptPart()
     {
         // 20 s loud, 5 s silent, 30 s loud: only the second part is content.
         var sub = Enumerable.Repeat(0.1, 200).Concat(Enumerable.Repeat(0.0, 50)).Concat(Enumerable.Repeat(0.1, 300)).ToList();
-        var (start, end) = TrackAnalyzer.PhraseWindow(sub, LoudnessMeter.Lufs(0.1), 25, 55);
+        var (start, end) = TrackAnalyzer.PhraseWindow(sub, LoudnessMeter.Lufs(0.1), 25, 55, cut: true);
         Assert.InRange(start, 25, 25.2);
         Assert.InRange(end, 54.8, 55);
-        (start, end) = TrackAnalyzer.PhraseWindow(sub, LoudnessMeter.Lufs(0.1), 0, 20);
+        (start, end) = TrackAnalyzer.PhraseWindow(sub, LoudnessMeter.Lufs(0.1), 0, 20, cut: true);
         Assert.InRange(start, 0, 0.2);
         Assert.InRange(end, 19.8, 20);
     }

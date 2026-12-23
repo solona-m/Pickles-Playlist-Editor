@@ -340,7 +340,7 @@ namespace Pickles_Playlist_Editor
             // for the same space leaves both unusable — the source list ended up a few rows tall at
             // the very bottom of the window.
             ShowAddPane(true);
-            if (_sourcesLoaded) return;
+            if (_sourcesLoaded) { RefreshAddPreview(); return; } // Cancel stopped the last check
 
             _sourcesLoaded = true;
             StatusText.Text = AppStrings.DanceScanRunning;
@@ -476,10 +476,17 @@ namespace Pickles_Playlist_Editor
                 CancelPlan();
                 _planCts = new CancellationTokenSource();
                 _planFor = wanted;
-                AddPreviewText.Text = AppStrings.Dances_CheckingEffects;
+                _ = ShowCheckingAsync(_planCts);
             }
             _planTask = BuildAddPlanAsync(_planTask, version, wanted, DanceNameBox.Text?.Trim() ?? string.Empty,
                 _dances.ToList(), _bundle, _djStrings, _planCts.Token);
+        }
+
+        // Only for checks that take a moment, so small dances don't flicker.
+        private async Task ShowCheckingAsync(CancellationTokenSource check)
+        {
+            await Task.Delay(200);
+            if (_planCts == check && !_planTask.IsCompleted) AddPreviewText.Text = AppStrings.Dances_CheckingEffects;
         }
 
         private void CancelPlan()
@@ -554,7 +561,7 @@ namespace Pickles_Playlist_Editor
             {
                 string why = _group == null ? "no group is selected"
                     : _bundle == null ? "this mod has no DJ effect block to copy"
-                    : _addPlan == null ? "no dance is selected"
+                    : _addPlan == null ? (SelectedSource() == null ? "no dance is selected" : AddPreviewText.Text)
                     : string.Join(" ", _addPlan.Errors);
                 Logger.LogWarn("Add dance did nothing: {Reason}", why);
                 MessageBox(OwnerWindow(), why, AppStrings.Dlg_Dances_Title, 0x00000030);

@@ -124,7 +124,10 @@ namespace Pickles_Playlist_Editor.Tools {
                 var left = timeLeft();
                 if (left < limit) limit = left > TimeSpan.FromMilliseconds(1) ? left : TimeSpan.FromMilliseconds(1);
             }
-            FFMpeg.CapToStereo(oggPath, limit, quietFfmpegLog);
+            try { FFMpeg.CapToStereo(oggPath, limit, quietFfmpegLog); }
+            catch (Exception ex) when (ex is InvalidOperationException or TimeoutException) {
+                throw new InvalidOperationException("Couldn't convert this surround track: " + ex.Message, ex);
+            }
         }
 
         // An unreadable file is not surround: whoever decodes it reports the real error.

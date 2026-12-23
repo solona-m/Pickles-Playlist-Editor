@@ -417,7 +417,10 @@ public sealed class SurroundToStereoTests : IDisposable
         InOrder(Method(menu, "private static void ApplyEqualizerSettingsToSongAudio("), "FFMpeg.Equalize(ogg, filterChain)", "ReplaceSongAudio(fullScdPath, ogg)");
         // [AC-ple-issue-batch-8] [EDGE-ple-issue-batch-30] encoded once, and BPM and key are measured again
         string replace = Method(menu, "private static void ReplaceSongAudio(");
-        InOrder(replace, "ScdVorbis.ImportOgg(ogg, old, normalize: false)", "EnergyDetector.Forget(", "BPMDetector.Forget(", "KeyDetector.Forget(");
+        InOrder(replace, "ScdVorbis.ImportOgg(ogg, old, normalize: false)", "EnergyDetector.Forget(");
+        foreach (var helper in new[] { "private static void NormalizeSongAudio(", "private static void ApplyEqualizerSettingsToSongAudio(" })
+            InOrder(Method(menu, helper), "ReplaceSongAudio(fullScdPath, ogg);", "ForgetBpmAndKey(option, modRoot!);");
+        InOrder(Method(menu, "private static void ForgetBpmAndKey("), "Path.Combine(modRoot, Playlist.GetScdPath(option))", "BPMDetector.Forget(key)", "KeyDetector.Forget(key)");
         Assert.DoesNotContain("Settings.NormalizeVolume", menu);
     }
 
@@ -510,6 +513,7 @@ public sealed class SurroundToStereoTests : IDisposable
 
         string copy = Path.Combine(_fx.Dir, "slow.scd");
         File.Copy(SurroundScd("slow-src", 20), copy);
-        Assert.Throws<TimeoutException>(() => ScdOggExtractor.WithExtractedOggFromCopy(copy, _ => 0, () => TimeSpan.FromMilliseconds(1), quietFfmpegLog: true));
+        var ex = Assert.Throws<InvalidOperationException>(() => ScdOggExtractor.WithExtractedOggFromCopy(copy, _ => 0, () => TimeSpan.FromMilliseconds(1), quietFfmpegLog: true));
+        Assert.IsType<TimeoutException>(ex.InnerException); // what the waveform pass recognises as "out of time"
     }
 }

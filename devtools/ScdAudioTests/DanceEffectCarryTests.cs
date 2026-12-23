@@ -1502,6 +1502,8 @@ public sealed class DanceEffectCarryTests : IDisposable
         string add = Method(dialog, "private async Task AddSelectedDanceAsync(");
         Assert.True(At(add, "while (!_planTask.IsCompleted) await _planTask;") < At(add, "_addPlan == null"));
         Assert.Contains("_planFor != asked) return;", add);
+        Assert.Contains("SelectedSource() == null ? \"no dance is selected\" : AddPreviewText.Text", add);
+        Assert.Contains("if (_sourcesLoaded) { RefreshAddPreview(); return; }", Method(dialog, "private void AddDanceButton_Click("));
         Assert.Contains("Closed += (_, _) => CancelPlan();", dialog);
     }
 }

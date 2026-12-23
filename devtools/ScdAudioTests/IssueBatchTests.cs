@@ -43,8 +43,19 @@ public class PlaylistOffSongTests
         Assert.Equal(options, Playlist.MergeSongs(options));
         Assert.Equal(new[] { a }, Playlist.MergeSongs(new List<Option> { O("Off"), a }));
         string root = RuntimeTargetTests.RepoRoot();
-        Assert.Contains("foreach (var song in MergeSongs(source.Options))", File.ReadAllText(Path.Combine(root, "Playlist.cs")));
-        Assert.Contains("Playlist.MergeSongs(", File.ReadAllText(Path.Combine(root, "ui/MergePlaylistsDialog.xaml.cs")));
+        Assert.Contains("PlanMerge(Options, sources)", File.ReadAllText(Path.Combine(root, "Playlist.cs")));
+        Assert.Contains("Playlist.PlanMerge(_target.Options, sources)", File.ReadAllText(Path.Combine(root, "ui/MergePlaylistsDialog.xaml.cs")));
+    }
+
+    [Fact] // [AC-ple-issue-batch-3] [EDGE-ple-issue-batch-5] [EDGE-ple-issue-batch-40]
+    public void PlanMerge_NeverDiscardsAnOffWithAudio_DropsOtherDuplicates()
+    {
+        Option silent = O("Off", "silent.scd"), real = O("OFF", "real.scd"), other = O("off", "other.scd"), a2 = O("a", "a2.scd"), b = O("B", "b.scd");
+        var one = new Playlist { Name = "1", Options = new() { silent, real, a2, b } };
+        var two = new Playlist { Name = "2", Options = new() { O("Off"), other, O("b", "b2.scd") } };
+        var (moving, discarded) = Playlist.PlanMerge(new() { O("Off"), O("A", "a.scd") }, new[] { one, two });
+        Assert.Equal(new[] { silent, real, b, other }, moving.Select(m => m.song));
+        Assert.Equal(new[] { "a", "b" }, discarded.Select(s => s.Name)); // these keep their old path, so a queued one shows as missing
     }
 
     [Fact] // [EDGE-ple-issue-batch-4]

@@ -74,8 +74,8 @@ namespace Pickles_Playlist_Editor
         }
 
         /// <summary>
-        /// Recomputes the summary from the current ticks. This mirrors the first-wins de-duplication
-        /// in <see cref="Playlist.MergeFrom"/> so the counts shown are the counts that will happen.
+        /// Recomputes the summary from the current ticks. Uses the plan
+        /// <see cref="Playlist.MergeFrom"/> follows, so the counts shown are the counts that will happen.
         /// </summary>
         private void ValidateFields()
         {
@@ -89,16 +89,9 @@ namespace Pickles_Playlist_Editor
                 return;
             }
 
-            var seen = new HashSet<string>(
-                Songs(_target).Select(Playlist.MergeKey), StringComparer.OrdinalIgnoreCase);
-
-            int moving = 0;
-            var discarded = new List<string>();
-            foreach (var song in sources.SelectMany(s => Playlist.MergeSongs(s.Options ?? new List<Option>())))
-            {
-                if (seen.Add(Playlist.MergeKey(song))) moving++;
-                else discarded.Add(song.Name ?? string.Empty);
-            }
+            var plan = Playlist.PlanMerge(_target.Options, sources);
+            int moving = plan.moving.Count;
+            var discarded = plan.discarded.Select(s => s.Name ?? string.Empty).ToList();
 
             SummaryText.Text = AppStrings.MergeSummary(moving, sources.Count, _target.Name);
 
@@ -115,9 +108,6 @@ namespace Pickles_Playlist_Editor
                 DiscardWarningText.Visibility = Visibility.Visible;
             }
         }
-
-        private static IEnumerable<Option> Songs(Playlist playlist) =>
-            Playlist.SplitOff(playlist.Options ?? new List<Option>()).songs;
 
         private void MergeButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {

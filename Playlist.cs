@@ -1242,31 +1242,13 @@ namespace Pickles_Playlist_Editor
 
             var (off, targetSongs) = SplitOff(Options);
 
-            // First-wins de-duplication, seeded with what this playlist already holds.
-            //
             // Matched on the name with its stats suffix stripped: BackfillStatsFromCacheIfNeeded folds
             // " (128 BPM) [Am] (00:03:41)" into the in-memory names, and only sometimes persists it, so
             // a raw comparison would keep both "Epic" and "Epic (128 BPM)" as separate songs. Casing is
             // ignored too, so "Epic" and "epic" collapse.
-            var seenNames = new HashSet<string>(
-                targetSongs.Select(MergeKey), StringComparer.OrdinalIgnoreCase);
+            var (plan, dropped) = PlanMerge(Options, sources);
+            var discarded = dropped.Select(s => s.Name ?? string.Empty).ToList();
             var usedIds = new HashSet<Guid>(Options.Select(s => s.Id).Where(id => id != Guid.Empty));
-
-            var plan = new List<(Playlist source, Option song)>();
-            var discarded = new List<string>();
-
-            foreach (var source in sources)
-            {
-                foreach (var song in MergeSongs(source.Options))
-                {
-                    if (!seenNames.Add(MergeKey(song)))
-                    {
-                        discarded.Add(song.Name ?? string.Empty);
-                        continue;
-                    }
-                    plan.Add((source, song));
-                }
-            }
 
             // Penumbra caps some group types. Check now, while nothing has been written and nothing
             // has moved, so an over-cap merge costs the user nothing.
@@ -1868,6 +1850,26 @@ namespace Pickles_Playlist_Editor
             var named = options.Where(o => string.Equals(o?.Name, "Off", StringComparison.OrdinalIgnoreCase)).ToList();
             var off = named.FirstOrDefault(o => GetScdKey(o) == null) ?? named.FirstOrDefault();
             return (off, options.Where(o => off == null || !ReferenceEquals(o, off)).ToList());
+        }
+
+        /// <summary>
+        /// The songs a merge moves and the duplicates it discards. First wins, seeded with the target's songs. An "Off" with
+        /// audio always moves: a silent placeholder must not make a real song with that name count as its duplicate.
+        /// </summary>
+        internal static (List<(Playlist source, Option song)> moving, List<Option> discarded) PlanMerge(
+            List<Option> target, IEnumerable<Playlist> sources)
+        {
+            var seen = new HashSet<string>(SplitOff(target ?? new()).songs.Select(MergeKey), StringComparer.OrdinalIgnoreCase);
+            var moving = new List<(Playlist source, Option song)>();
+            var discarded = new List<Option>();
+            foreach (var source in sources)
+                foreach (var song in MergeSongs(source.Options ?? new()))
+                {
+                    bool keepOff = string.Equals(song.Name, "Off", StringComparison.OrdinalIgnoreCase) && GetScdKey(song) != null;
+                    if (seen.Add(MergeKey(song)) || keepOff) moving.Add((source, song));
+                    else discarded.Add(song);
+                }
+            return (moving, discarded);
         }
 
         // What a merge takes from a source: its songs, and an "Off" that has audio, which would otherwise be deleted.
