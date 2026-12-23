@@ -541,9 +541,10 @@ namespace Pickles_Playlist_Editor
             if (!_planTask.IsCompleted)
             {
                 _adding = true;
+                var asked = _planFor;
                 try { while (!_planTask.IsCompleted) await _planTask; }
                 finally { _adding = false; }
-                if (AddSection.Visibility != Visibility.Visible || !IsLoaded) return; // backed out meanwhile
+                if (AddSection.Visibility != Visibility.Visible || !IsLoaded || _planFor != asked) return; // backed out or picked another dance meanwhile
             }
 
             // Say why nothing happened rather than returning in silence. An enabled button that does

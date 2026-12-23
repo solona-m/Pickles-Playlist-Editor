@@ -1067,7 +1067,7 @@ namespace Pickles_Playlist_Editor
                         new StatsDetectHooks(Note: (rel, elapsed, kind) => Utils.Logger.LogWarn("Sort: {Rel} {Kind} after {Seconds} s", rel, kind, (int)elapsed.TotalSeconds),
                             Stopped: stop => skipped = stop.Skipped));
                 }
-                catch (OperationCanceledException) when (!_closingCts.IsCancellationRequested) { failed = new(); } // the user's Cancel, handled below
+                catch (OperationCanceledException) when (cts.IsCancellationRequested && !_closingCts.IsCancellationRequested) { failed = new(); } // the user's Cancel, handled below
                 catch (OperationCanceledException) { return; }
                 finally
                 {

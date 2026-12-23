@@ -396,16 +396,13 @@ namespace Pickles_Playlist_Editor
             var scd = ScdFile.Import(fullScdPath);
             if (scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
             var old = scd.Audio[0];
-            bool surround = old.NumChannels > 2;
             scd.Replace(old, ScdVorbis.ImportOgg(ogg, old, normalize: false));
             using (var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None)))
                 scd.Write(w);
             EnergyDetector.Forget(fullScdPath); // new audio, new measurement
-            if (surround) // older versions measured these from noise
-            {
-                BPMDetector.Forget(fullScdPath);
-                KeyDetector.Forget(fullScdPath);
-            }
+            // Older versions measured surround songs from noise, and the value outlives the conversion to stereo.
+            BPMDetector.Forget(fullScdPath);
+            KeyDetector.Forget(fullScdPath);
         }
 
         private static string SanitizeFileName(string value)

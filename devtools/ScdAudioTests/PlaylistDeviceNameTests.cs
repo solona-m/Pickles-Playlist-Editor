@@ -132,7 +132,7 @@ public sealed class PlaylistDeviceNameTests : IDisposable
         // The one call is AvoidDeviceName's (expression-bodied, so read up to its end).
         string pl = Src("Playlist.cs");
         Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(pl, @"IsReservedDeviceName\(").Count);
-        int avoid = pl.IndexOf("private static string AvoidDeviceName(string dir) =>", StringComparison.Ordinal);
+        int avoid = pl.IndexOf("internal static string AvoidDeviceName(string dir) =>", StringComparison.Ordinal);
         Assert.True(avoid >= 0);
         Assert.Contains("ModPath.IsReservedDeviceName(dir)", pl[avoid..pl.IndexOf(';', avoid)]);
     }
@@ -178,5 +178,27 @@ public sealed class PlaylistDeviceNameTests : IDisposable
         var pl = Pl("CON", Song("a", "CON\\a.scd"));
         Assert.Equal("CON", pl.GetObservedScdDirectory());
         Assert.Equal("CON_", pl.GetScdDirectoryForNewFiles());
+    }
+
+    [Theory] // [AC-ple-issue-batch-4] [EDGE-ple-issue-batch-6] [EDGE-ple-issue-batch-8]
+    [InlineData("nul", "nul_")]
+    [InlineData("AUX", "AUX_")]
+    [InlineData("nul.mix", "nul_.mix")]
+    [InlineData("nul_", "nul_")]
+    [InlineData("Song", "Song")]
+    public void AvoidDeviceName_SongAndExtension(string name, string expected) => Assert.Equal(expected, Playlist.AvoidDeviceName(name));
+
+    [Theory] // [AC-ple-issue-batch-4] [EDGE-ple-issue-batch-7]
+    [InlineData("nul.mp3", "nul_")]
+    [InlineData("aux.ogg", "aux_")]
+    [InlineData("Song.ogg", "Song")]
+    public void SongStem_DeviceName_Suffixed(string file, string expected) => Assert.Equal(expected, Playlist.ImportScdStem(file));
+
+    [Fact] // [AC-ple-issue-batch-4]
+    public void Cleanup_SafeName_AvoidsDeviceNames()
+    {
+        string pl = Src("Playlist.cs");
+        int name = pl.IndexOf("var safeName = SanitizeFileName(OptionStatsNaming.BaseName(song.Name));", StringComparison.Ordinal);
+        Assert.True(name >= 0 && pl.IndexOf("safeName = AvoidDeviceName(safeName);", name, StringComparison.Ordinal) > name);
     }
 }

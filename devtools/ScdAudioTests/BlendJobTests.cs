@@ -247,4 +247,38 @@ public sealed class BlendJobTests : IDisposable
         Assert.True(File.Exists(lockedFile));
         Assert.Equal(0, BlendTemp.PurgeStale(now, BlendTemp.StaleAge, fx.PathFor("missing")));
     }
+
+    [Fact] // [AC-ple-issue-batch-11] [EDGE-ple-issue-batch-19]
+    public void TooShortSongs_Skipped_RestBlended_HandoversRebuilt()
+    {
+        var a = Song("a", new BlendTrack { Bpm = 128, Seconds = 35 });
+        var tiny = Song("tiny", new BlendTrack { Bpm = 128, Seconds = 0.05 });
+        var b = Song("b", new BlendTrack { Bpm = 128, Seconds = 35 });
+        var tiny2 = Song("tiny2", new BlendTrack { Bpm = 128, Seconds = 0.05 });
+        var c = Song("c", new BlendTrack { Bpm = 128, Seconds = 35 });
+        var pairs = new Dictionary<(string From, string To), Handover> { [BlendJob.PairKey(a, b)] = new Handover { Bars = 8 } };
+        var req = new BlendRequest("Mix", new[] { a, tiny, b, tiny2, c }, new BlendOptions(Bars: 4)) { Handovers = pairs };
+        using var render = BlendJob.Run(req, _mod, new SyncProgress(), default, _ => long.MaxValue, new LibraryReadGate());
+        Assert.Equal(new[] { "tiny", "tiny2" }, render.Skipped.Select(s => s.Name).OrderBy(n => n));
+        Assert.All(render.Skipped, s => Assert.Equal(BlendSkipReason.TooShort, s.Reason));
+        Assert.Equal(new[] { ("a", "b"), ("b", "c") }, render.Transitions.Select(t => (t.From, t.To)));
+        Assert.Equal(new[] { 8, 4 }, render.Transitions.Select(t => t.T.Bars));
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-18]
+    public void TwoSongs_OneTooShort_Throws()
+    {
+        var a = Song("a", new BlendTrack { Bpm = 128, Seconds = 35 });
+        var tiny = Song("tiny", new BlendTrack { Bpm = 128, Seconds = 0.05 });
+        Assert.Equal("tiny", Assert.Throws<BlendTrackTooShortException>(() => Run(new[] { a, tiny })).Track);
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-36] wiring: the live stat caches are never touched from tests
+    public void SurroundSource_IgnoresCachedBpmAndKey()
+    {
+        string job = File.ReadAllText(Path.Combine(RuntimeTargetTests.RepoRoot(), "Utils/Blend/BlendJob.cs"));
+        Assert.Contains("out surround)", job);
+        Assert.Contains("prepared.Add(surround ? (src, path, null, null)", job);
+        Assert.Contains(": (src, path, BPMDetector.TryGetCachedBpmAt(cacheKey), Camelot.Code(KeyDetector.TryGetCachedKeyAt(cacheKey))));", job);
+    }
 }

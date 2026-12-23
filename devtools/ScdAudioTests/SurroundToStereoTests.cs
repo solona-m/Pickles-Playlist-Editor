@@ -413,8 +413,12 @@ public sealed class SurroundToStereoTests : IDisposable
     public void ContextMenuHandlers_ReimportThroughImportOgg()
     {
         string menu = Src("ui/MainWindow.ContextMenu.cs");
-        InOrder(Method(menu, "private static void NormalizeSongAudio("), "FFMpeg.NormalizeVolume(ogg)", "ScdVorbis.ImportOgg(ogg, old)");
-        InOrder(Method(menu, "private static void ApplyEqualizerSettingsToSongAudio("), "FFMpeg.Equalize(ogg, filterChain)", "ScdVorbis.ImportOgg(ogg, old)");
+        InOrder(Method(menu, "private static void NormalizeSongAudio("), "FFMpeg.NormalizeVolume(ogg)", "ReplaceSongAudio(fullScdPath, ogg)");
+        InOrder(Method(menu, "private static void ApplyEqualizerSettingsToSongAudio("), "FFMpeg.Equalize(ogg, filterChain)", "ReplaceSongAudio(fullScdPath, ogg)");
+        // [AC-ple-issue-batch-8] [EDGE-ple-issue-batch-30] encoded once, and BPM and key are measured again
+        string replace = Method(menu, "private static void ReplaceSongAudio(");
+        InOrder(replace, "ScdVorbis.ImportOgg(ogg, old, normalize: false)", "EnergyDetector.Forget(", "BPMDetector.Forget(", "KeyDetector.Forget(");
+        Assert.DoesNotContain("Settings.NormalizeVolume", menu);
     }
 
     // ---- Placement ----
@@ -460,4 +464,52 @@ public sealed class SurroundToStereoTests : IDisposable
 
     [Fact] // [EDGE-surround-to-stereo-7]
     public void DownloadArgs_FallbackChain() => Assert.Contains("<=?2]/bestaudio/best\"", Args());
+
+    private string SurroundScd(string name, double seconds = 1)
+    {
+        var (scd, old) = AdpcmScdFixture.LoadDefault();
+        scd.Replace(old, ScdVorbis.ImportOggAsIs(_fx.MakeChannelOgg("5.1", "FL", seconds), old));
+        string path = Path.Combine(_fx.Dir, name + ".scd");
+        using (var w = new BinaryWriter(File.Create(path))) scd.Write(w);
+        return path;
+    }
+
+    [Fact] // [AC-ple-issue-batch-15] [EDGE-ple-issue-batch-28]
+    public void StoredSurround_ExtractedAsStereo_StoredBytesUntouched()
+    {
+        string scd = SurroundScd("sur");
+        void LeftOnly(string ogg)
+        {
+            Assert.Equal(2, AudioFixtures.Channels(ogg));
+            var rms = AudioFixtures.ChannelRms(ogg);
+            Assert.True(Db(rms[0], rms[1]) > 20, "FL should land on the left");
+        }
+        ScdOggExtractor.WithExtractedOgg(scd, ogg => { LeftOnly(ogg); return 0; });
+        string copy = Path.Combine(_fx.Dir, "sur-copy.scd");
+        File.Copy(scd, copy);
+        ScdOggExtractor.WithExtractedOggFromCopy(copy, ogg => { LeftOnly(ogg); return 0; });
+
+        string wav = ScdOggExtractor.ExtractForDecode(scd, Path.Combine(_fx.Dir, "dec"), out bool surround);
+        Assert.True(surround);
+        Assert.Equal(".wav", Path.GetExtension(wav));
+        using (var r = new WaveFileReader(wav)) Assert.Equal(2, r.WaveFormat.Channels);
+        Assert.False(File.Exists(Path.Combine(_fx.Dir, "dec.ogg")));
+
+        using var stored = new NVorbis.VorbisReader(new MemoryStream(ScdOggExtractor.GetOggBytes(scd)), true);
+        Assert.Equal(6, stored.Channels);
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-29] [EDGE-ple-issue-batch-39]
+    public void CapToStereo_Timeout_KeepsOriginal_NoTempLeft()
+    {
+        string ogg = _fx.MakeChannelOgg("5.1", "FL", 20);
+        byte[] before = File.ReadAllBytes(ogg);
+        Assert.Throws<TimeoutException>(() => FFMpeg.CapToStereo(ogg, TimeSpan.FromMilliseconds(1)));
+        Assert.Equal(before, File.ReadAllBytes(ogg));
+        Assert.False(File.Exists(Path.Combine(Path.GetDirectoryName(ogg)!, "tmp_" + Path.GetFileName(ogg))));
+
+        string copy = Path.Combine(_fx.Dir, "slow.scd");
+        File.Copy(SurroundScd("slow-src", 20), copy);
+        Assert.Throws<TimeoutException>(() => ScdOggExtractor.WithExtractedOggFromCopy(copy, _ => 0, () => TimeSpan.FromMilliseconds(1), quietFfmpegLog: true));
+    }
 }
