@@ -263,6 +263,7 @@ public class BlendWiringTests
         Assert.Contains("BlendSkipReason.Silent => AppStrings.Blend_SkipSilent", skipped);
         Assert.DoesNotMatch(@"""The song|outside the mod folder", Src("Utils/Blend/BlendJob.cs"));
         Assert.Contains("SkippedText(render.Skipped)", summary);
+        Assert.Contains("ShortenedText(render.Shortened)", summary);
         Assert.Contains("AppStrings.Blend_SkippedHeader", Method(Blend(), "private static string SkippedText("));
         string reason = Method(Src("ui/AppStrings.cs"), "private static string BlendReasonText(");
         foreach (var (r, key) in new[] { ("BarPhaseUncertain", "Blend_Reason_BarPhase"), ("KeyClashShortened", "Blend_Reason_KeyClash"),

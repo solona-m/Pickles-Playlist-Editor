@@ -415,4 +415,32 @@ public class SortAnalysisWiringTests
         Assert.DoesNotContain("SortWithAnalysisAsync", stats);
         Assert.DoesNotContain("ProgSortAnalysing", stats);
     }
+
+    [Fact] // [AC-ple-issue-batch-10] [EDGE-ple-issue-batch-15] [EDGE-ple-issue-batch-16]
+    public void Sort_CancelButton_LinkedToken_NoReorder()
+    {
+        string m = SortMethod();
+        Assert.True(At(m, "CreateLinkedTokenSource(_closingCts.Token)") < At(m, "ShowBusyCancel("));
+        Assert.Contains("_sortReadGate, cts.Token,", m);
+        int mine = At(m, "catch (OperationCanceledException) when (cts.IsCancellationRequested && !_closingCts.IsCancellationRequested)");
+        Assert.True(mine < At(m, "catch (OperationCanceledException) { return; }"));
+        int cleared = At(m, "ClearProgressDisplay()", mine);
+        int closing = At(m, "if (_closingCts.IsCancellationRequested) return;", cleared);
+        int cancelled = At(m, "if (cts.IsCancellationRequested)", closing); // read after the loop, so a cancel on the last song counts
+        int undo = At(m, "_undoSortDirection?.Invoke();", cancelled);
+        int notice = At(m, "ShowStatusNotice(AppStrings.Sort_Cancelled);", undo);
+        Assert.True(At(m, "return;", notice) < At(m, "RunPlaylistReorder(names, reorder);", notice));
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-17]
+    public void Cancel_UndoesTheRightDirection()
+    {
+        foreach (var (sig, field) in new[] { ("private void SortByBPM_Click", "_currentSortDirection"),
+                     ("private void SortByBPMZigZag_Click", "_zigZagSortDirection"), ("private void SortByCamelot_Click", "_currentSortDirection") })
+        {
+            string h = Method(Main(), sig);
+            Assert.True(At(h, $"var before = {field};") < At(h, $"{field} = direction;"), sig);
+            Assert.True(At(h, $"_undoSortDirection = () => {field} = before;") < At(h, "SortWithAnalysisAsync("), sig);
+        }
+    }
 }

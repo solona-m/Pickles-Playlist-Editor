@@ -145,8 +145,12 @@ namespace Pickles_Playlist_Editor
             }
             AppendStemsFallback(sb, render);
             sb.Append(SkippedText(render.Skipped));
+            sb.Append(ShortenedText(render.Shortened));
             return sb.ToString().TrimEnd();
         }
+
+        private static string ShortenedText(IReadOnlyList<string> songs) =>
+            songs.Count == 0 ? "" : new StringBuilder().AppendLine().AppendLine().AppendLine(AppStrings.BlendLongPause(string.Join(", ", songs))).ToString();
 
         private static string SkippedText(IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped)
         {
@@ -157,6 +161,7 @@ namespace Pickles_Playlist_Editor
                 {
                     BlendSkipReason.OutsideMod => AppStrings.Blend_SkipOutsideMod,
                     BlendSkipReason.Silent => AppStrings.Blend_SkipSilent,
+                    BlendSkipReason.TooShort => AppStrings.Blend_SkipTooShort,
                     _ => error,
                 });
             return sb.ToString();

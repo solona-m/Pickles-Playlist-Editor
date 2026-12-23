@@ -114,17 +114,13 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         public static BgraImage FitTo(BgraImage source, int width, int height, FitMode mode)
         {
             if (mode == FitMode.Stretch) return Resize(source, width, height);
+            if (mode == FitMode.Fill) return Resize(CoverCrop(source, width, height), width, height);
 
-            double scale = mode == FitMode.Fill
-                ? Math.Max((double)width / source.Width, (double)height / source.Height)
-                : Math.Min((double)width / source.Width, (double)height / source.Height);
+            double scale = Math.Min((double)width / source.Width, (double)height / source.Height);
 
             int scaledWidth = Math.Max(1, (int)Math.Round(source.Width * scale));
             int scaledHeight = Math.Max(1, (int)Math.Round(source.Height * scale));
             var scaled = Resize(source, scaledWidth, scaledHeight);
-
-            if (mode == FitMode.Fill)
-                return Crop(scaled, (scaledWidth - width) / 2, (scaledHeight - height) / 2, width, height);
 
             // Fit: centred on opaque black, which is what the unlit parts of these panels already are.
             var padded = new BgraImage(width, height);
@@ -142,6 +138,16 @@ namespace Pickles_Playlist_Editor.Utils.Tex
             return padded;
         }
 
+        // The centred part of the source with the target's shape. Cropped before any resample, so a very
+        // narrow picture is never scaled up whole.
+        private static BgraImage CoverCrop(BgraImage source, int width, int height)
+        {
+            double cover = Math.Max((double)width / source.Width, (double)height / source.Height);
+            int cropWidth = Math.Clamp((int)Math.Round(width / cover), 1, source.Width);
+            int cropHeight = Math.Clamp((int)Math.Round(height / cover), 1, source.Height);
+            return Crop(source, (source.Width - cropWidth) / 2, (source.Height - cropHeight) / 2, cropWidth, cropHeight);
+        }
+
         /// <summary>
         /// Fits at one shape and stores at another, resampling once: the crop or letterbox is worked
         /// out at shownWidth x shownHeight, then the result is drawn straight at outWidth x outHeight.
@@ -154,16 +160,7 @@ namespace Pickles_Playlist_Editor.Utils.Tex
             if (mode == FitMode.Stretch) return Resize(source, outWidth, outHeight);
 
             double sx = (double)outWidth / shownWidth, sy = (double)outHeight / shownHeight;
-            if (mode == FitMode.Fill)
-            {
-                // The part of the source that covers the shown shape, then one resample to the output.
-                double cover = Math.Max((double)shownWidth / source.Width, (double)shownHeight / source.Height);
-                int cropWidth = Math.Clamp((int)Math.Round(shownWidth / cover), 1, source.Width);
-                int cropHeight = Math.Clamp((int)Math.Round(shownHeight / cover), 1, source.Height);
-                var window = Crop(source, (source.Width - cropWidth) / 2, (source.Height - cropHeight) / 2,
-                    cropWidth, cropHeight);
-                return Resize(window, outWidth, outHeight);
-            }
+            if (mode == FitMode.Fill) return Resize(CoverCrop(source, shownWidth, shownHeight), outWidth, outHeight);
 
             double contain = Math.Min((double)shownWidth / source.Width, (double)shownHeight / source.Height);
             int scaledWidth = Math.Clamp((int)Math.Round(source.Width * contain * sx), 1, outWidth);

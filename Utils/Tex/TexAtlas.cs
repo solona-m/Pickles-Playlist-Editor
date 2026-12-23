@@ -114,19 +114,8 @@ namespace Pickles_Playlist_Editor.Utils.Tex
         public static List<BgraImage> FitCells(IReadOnlyList<BgraImage> frames, AtlasGrid grid, FitMode fit)
         {
             var cells = new List<BgraImage>(frames.Count);
-            foreach (var frame in frames) cells.Add(Opaque(FitCell(frame, grid.CellWidth, grid.CellHeight, fit)));
+            foreach (var frame in frames) cells.Add(Opaque(ImageOps.FitTo(frame, grid.CellWidth, grid.CellHeight, fit)));
             return cells;
-        }
-
-        // Fill crops the source before resampling, so a very narrow frame is never scaled up whole.
-        private static BgraImage FitCell(BgraImage frame, int width, int height, FitMode fit)
-        {
-            if (fit != FitMode.Fill) return ImageOps.FitTo(frame, width, height, fit);
-            double cover = Math.Max((double)width / frame.Width, (double)height / frame.Height);
-            int cropWidth = Math.Clamp((int)Math.Round(width / cover), 1, frame.Width);
-            int cropHeight = Math.Clamp((int)Math.Round(height / cover), 1, frame.Height);
-            var window = ImageOps.Crop(frame, (frame.Width - cropWidth) / 2, (frame.Height - cropHeight) / 2, cropWidth, cropHeight);
-            return ImageOps.Resize(window, width, height);
         }
 
         /// <summary>Straight alpha flattened onto black: the screens draw opaque.</summary>

@@ -275,16 +275,16 @@ public class BlendQueueTests
         f.PickKey("5B");
         Assert.True(f.FilterCompatible(100, null));
         Assert.Equal((85, 115), (f.BpmMin, f.BpmMax));
-        Assert.Equal("5B", f.PickedKey);
+        Assert.Null(f.PickedKey); // the previous song's key doesn't linger [AC-ple-issue-batch-7]
 
         var g = new SearchFilterState();
         g.SetBpmRange(90, 100);
         Assert.True(g.FilterCompatible(null, "Am"));
         Assert.Equal("8A", g.PickedKey);
-        Assert.Equal((90, 100), (g.BpmMin, g.BpmMax));
+        Assert.Equal((SearchFilterState.BpmFloor, SearchFilterState.BpmCeiling), (g.BpmMin, g.BpmMax));
     }
 
-    [Theory] // [AC-blend-queue-4] [EDGE-blend-queue-3] [AC-blend-queue-6]
+    [Theory] // [AC-blend-queue-4] [EDGE-blend-queue-3] [AC-blend-queue-6] [EDGE-ple-issue-batch-11]
     [InlineData(null, null)]
     [InlineData(0, "garbage")]
     public void FilterCompatible_NoStats_ReturnsFalseNoChange(int? bpm, string? key)
@@ -447,5 +447,46 @@ public class BlendQueueTests
         q.SetHandoverAfter(q.Items[0], Long);
         q.Clear();
         Assert.Equal(Echo, Assert.Single(snap).Value);
+    }
+
+    private static string Full(string rel) => Path.Combine(Root, rel);
+
+    [Fact] // [AC-ple-issue-batch-13] [EDGE-ple-issue-batch-22] [EDGE-ple-issue-batch-24]
+    public void Remap_FollowsMovedFile_WithHandovers_AndRollsBack()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S(@"old\a.scd"), S("b.scd"), S("c.scd") }, Root);
+        q.SetHandoverAfter(q.Items[0], new Handover { Bars = 8 });
+        q.SetHandoverAfter(q.Items[1], new Handover { Bars = 32 });
+        Assert.True(q.Remap(Full(@"old\a.scd"), Full(@"new\a_1.scd")));
+        Assert.Equal(@"new\a_1.scd", q.Items[0].Source.ScdRel);
+        Assert.Equal(new int?[] { 8, 32 }, q.PairBars());
+        Assert.True(q.Remap(Full(@"new\a_1.scd"), Full(@"old\a.scd")));
+        Assert.Equal(@"old\a.scd", q.Items[0].Source.ScdRel);
+        Assert.Equal(8, q.PairBars()[0]);
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-23]
+    public void Remap_CaseAndSlashMatch_UnrelatedRaisesNothing()
+    {
+        var q = new BlendQueue();
+        q.Add(new[] { S("Sound/A.scd"), S("b.scd") }, Root);
+        int changed = 0;
+        q.Changed += () => changed++;
+        Assert.False(q.Remap(Full("x.scd"), Full("y.scd")));
+        Assert.False(q.Remap(@"E:\Other\b.scd", @"E:\Other\c.scd"));
+        Assert.Equal(0, changed);
+        Assert.True(q.Remap("e:/mods/dj/sound/a.SCD", Full(@"z\a.scd")));
+        Assert.Equal(1, changed);
+        Assert.Equal(new[] { @"z\a.scd", "b.scd" }, q.Sources().Select(s => s.ScdRel));
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-37]
+    public void SongFileMoves_ThrowingHandler_Swallowed()
+    {
+        Action<string, string> bad = (_, _) => throw new InvalidOperationException("x");
+        Pickles_Playlist_Editor.Utils.SongFileMoves.Moved += bad;
+        try { Pickles_Playlist_Editor.Utils.SongFileMoves.Report(@"C:\none\a.scd", @"C:\none\b.scd"); }
+        finally { Pickles_Playlist_Editor.Utils.SongFileMoves.Moved -= bad; }
     }
 }

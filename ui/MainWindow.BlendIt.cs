@@ -75,6 +75,7 @@ namespace Pickles_Playlist_Editor
             int savedInTarget = 0;
             var savedNames = new List<string>();
             var skipped = new List<(string Name, BlendSkipReason Reason, string Error)>();
+            var shortened = new List<string>();
             int m = groups.Count;
 
             Exception? TooLong(IReadOnlyList<BlendSource> group)
@@ -151,6 +152,7 @@ namespace Pickles_Playlist_Editor
                 savedInTarget++;
                 savedNames.Add(songName);
                 skipped.AddRange(render.Skipped);
+                shortened.AddRange(render.Shortened);
                 return songName;
             }
 
@@ -165,7 +167,7 @@ namespace Pickles_Playlist_Editor
                 }
                 ClearProgressDisplay();
                 if (result.Cancelled) ShowStatusNotice(AppStrings.BlendItCancelled(result.Saved, m));
-                await ShowDialogAsync(AppStrings.Dlg_BlendIt_Title, BlendItSummary(result, m, target, skipped));
+                await ShowDialogAsync(AppStrings.Dlg_BlendIt_Title, BlendItSummary(result, m, target, skipped, shortened));
             }
             catch (Exception ex)
             {
@@ -188,7 +190,7 @@ namespace Pickles_Playlist_Editor
         }
 
         private static string BlendItSummary(BlendItResult result, int total, string? target,
-            IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped)
+            IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> skipped, IReadOnlyList<string> shortened)
         {
             var sb = new StringBuilder(result.Saved > 0 && target != null ? AppStrings.BlendItDone(result.Saved, total, target) : AppStrings.BlendIt_NoneSaved);
             var failed = result.Groups.Where(g => g.Error != null).ToList();
@@ -196,6 +198,7 @@ namespace Pickles_Playlist_Editor
             foreach (var g in failed)
                 sb.AppendLine(AppStrings.BlendItGroupLine(string.Join(", ", g.Songs.Select(s => s.DisplayName)), BlendItFailureText(g.Error!)));
             sb.Append(SkippedText(skipped));
+            sb.Append(ShortenedText(shortened));
             return sb.ToString().TrimEnd();
         }
 

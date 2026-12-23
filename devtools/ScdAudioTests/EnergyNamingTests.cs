@@ -153,7 +153,7 @@ public sealed class EnergyNamingTests
         Assert.Contains("var safeName = SanitizeFileName(OptionStatsNaming.BaseName(song.Name));", playlist);
         Assert.Contains("string currentBase = OptionStatsNaming.BaseName(", playlist);
         Assert.Contains("OptionStatsNaming.BaseName(song?.Name ?? string.Empty).Trim();", playlist);
-        Assert.Contains("SanitizeFileName(OptionStatsNaming.BaseName(option.Name)), \".ogg\")", Src("ui/MainWindow.ContextMenu.cs"));
+        Assert.Contains("Playlist.AvoidDeviceName(SanitizeFileName(OptionStatsNaming.BaseName(option.Name))), \".ogg\")", Src("ui/MainWindow.ContextMenu.cs"));
         // These two compare against what the stats strip leaves, so they keep StripSuffix.
         Assert.Contains("if (OptionStatsNaming.StripSuffix(option.Name) != option.Name) continue;", Src("ui/MainWindowCore.cs"));
         Assert.Contains("o.Name == OptionStatsNaming.StripSuffix(e.Name)", Src("Tools/StatsRename.cs"));

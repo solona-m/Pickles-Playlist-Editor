@@ -198,6 +198,7 @@ namespace Pickles_Playlist_Editor
         public static string Prog_ComputingStats => _r.GetString("Prog_ComputingStats");
         public static string ProgComputingStats(int done, int total) => string.Format(_r.GetString("Prog_ComputingStatsCount"), done, total);
         public static string ProgSortAnalysing(int done, int total) => string.Format(_r.GetString("Prog_SortAnalysingCount"), done, total);
+        public static string Sort_Cancelled => _r.GetString("Sort_Cancelled");
         public static string SortSongsNotAnalysed(int count) => string.Format(_r.GetString("Sort_SongsNotAnalysed"), count);
         public static string Prog_StatsWaitingToApply => _r.GetString("Prog_StatsWaitingToApply");
         public static string StatsAnalyseFailed(string song) => string.Format(_r.GetString("Stats_AnalyseFailed"), song);
@@ -270,6 +271,9 @@ namespace Pickles_Playlist_Editor
         public static string AddDanceFiles(int files, int paths, double megabytes) =>
             string.Format(_r.GetString(files == 1 ? "Dances_AddFilesOne" : "Dances_AddFiles"),
                 files, paths, megabytes);
+        public static string Dances_CheckingEffects => _r.GetString("Dances_CheckingEffects");
+        public static string DanceEffectsTooBig(double megabytes, long limit) =>
+            string.Format(_r.GetString("Dances_EffectsTooBig"), megabytes, limit);
         public static string AddDanceEffects(int files, double megabytes) =>
             string.Format(_r.GetString(files == 1 ? "Dances_AddEffectsOne" : "Dances_AddEffects"), files, megabytes);
         public static string AddDanceBodies(int bodies) =>
@@ -651,6 +655,8 @@ namespace Pickles_Playlist_Editor
         public static string BlendNoDiskSpace(string needed) => string.Format(_r.GetString("Blend_NoDiskSpace"), needed);
         public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");
         public static string Blend_SkipOutsideMod => _r.GetString("Blend_SkipOutsideMod");
+        public static string Blend_SkipTooShort => _r.GetString("Blend_SkipTooShort");
+        public static string BlendLongPause(string songs) => string.Format(_r.GetString("Blend_LongPause"), songs);
         public static string Blend_SkipSilent => _r.GetString("Blend_SkipSilent");
         public static string BlendTrackTooShort(string song) => string.Format(_r.GetString("Blend_TrackTooShort"), song);
 

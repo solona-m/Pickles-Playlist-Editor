@@ -208,6 +208,8 @@
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>正在计算 BPM、调性和能量 {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>正在分析歌曲以便排序 {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} 首歌曲无法读取，已按未知排序。</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>已取消排序。顺序没有改变。</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>统计已完成，等待更新歌曲名称...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>“计算统计”已在后台运行。请在底部进度条完成后重试。</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}：无法分析音频</value></data>
@@ -608,6 +611,8 @@
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>踩拍切换（歌曲太短）</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>文件不在模组文件夹内</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>歌曲没有声音</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>歌曲太短，无法混音</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>歌曲中有 4 秒或更长的静音，因此只使用了最长的一段：{0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>“{0}”太短，无法混音。请去掉它后重试。</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}；小节相位不确定</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>加入串烧</value></data>

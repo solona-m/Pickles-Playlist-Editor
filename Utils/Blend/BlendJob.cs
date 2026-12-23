@@ -26,6 +26,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> Skipped { get; }
         public BlendPlan Plan { get; }
 
+        /// <summary>Songs with a long silence inside, of which only the longest part was used.</summary>
+        public IReadOnlyList<string> Shortened { get; init; } = Array.Empty<string>();
+
         /// <summary>Indexes of the transitions rendered with AI stems.</summary>
         public IReadOnlySet<int> StemTransitions { get; }
 
@@ -144,12 +147,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     try
                     {
                         string path;
+                        bool surround;
                         if (!gate.IsFree) p.Report(new BlendProgress(BlendPhase.Preparing, i, total, i * 10 / Math.Max(1, total), true, Waiting: true));
                         gate.Enter(ct, "blend");
-                        try { path = ScdOggExtractor.ExtractForDecode(full, Path.Combine(jobDir, $"src-{i:00}")); }
+                        try { path = ScdOggExtractor.ExtractForDecode(full, Path.Combine(jobDir, $"src-{i:00}"), out surround); }
                         finally { gate.Exit(); }
                         string cacheKey = Path.Combine(modRoot, src.ScdRel);
-                        prepared.Add((src, path, BPMDetector.TryGetCachedBpmAt(cacheKey), Camelot.Code(KeyDetector.TryGetCachedKeyAt(cacheKey))));
+                        // Older versions measured surround songs from noise, so their cached stats can't be trusted.
+                        prepared.Add(surround ? (src, path, null, null)
+                            : (src, path, BPMDetector.TryGetCachedBpmAt(cacheKey), Camelot.Code(KeyDetector.TryGetCachedKeyAt(cacheKey))));
                     }
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex) { skipped.Add((src.DisplayName, BlendSkipReason.Unreadable, ex.Message)); }
@@ -173,9 +179,32 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
-                var choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
-                var plan = ApplyAuto(ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
-                    req.Handovers == null ? null : choices.Select(c => c.Bars).ToList()), choices),
+                IReadOnlyList<Handover> choices;
+                BlendPlan basePlan;
+                while (true)
+                {
+                    choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
+                    try
+                    {
+                        basePlan = BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
+                            req.Handovers == null ? null : choices.Select(c => c.Bars).ToList());
+                        break;
+                    }
+                    catch (BlendTrackTooShortException e) when (analysed.Count > 2 && e.Index >= 0 && e.Index < analysed.Count)
+                    {
+                        // Leave it out and join its neighbours instead of failing the whole mix.
+                        skipped.Add((analysed[e.Index].Src.DisplayName, BlendSkipReason.TooShort, ""));
+                        TryDelete(analysed[e.Index].Path);
+                        analysed.RemoveAt(e.Index);
+                    }
+                    catch (BlendTrackTooShortException e) when (skipped.Any(s => s.Reason == BlendSkipReason.TooShort))
+                    {
+                        // Name every short song, not just the last one.
+                        skipped.Add((e.Track, BlendSkipReason.TooShort, ""));
+                        throw new BlendNotEnoughSongsException(skipped);
+                    }
+                }
+                var plan = ApplyAuto(ApplyMoves(basePlan, choices),
                     AutoContexts(analysed.Select(x => (x.Src, x.Bpm, x.A.CamelotCode)).ToList(), req.Options));
                 var paths = analysed.Select(x => x.Path).ToList();
                 StemPhaseResult? stems = null;
@@ -209,7 +238,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var transitions = plan.Transitions.Select(t => (analysed[t.From].Src.DisplayName, analysed[t.To].Src.DisplayName, t)).ToList();
                 var fallback = stems?.Fallback ?? StemsFallback.None;
                 return new BlendRender(jobDir, wav, transitions, skipped, plan, stems?.Stems.Keys.ToHashSet(), fallback,
-                    silent && fallback != StemsFallback.None && stems?.Entered != true);
+                    silent && fallback != StemsFallback.None && stems?.Entered != true)
+                {
+                    Shortened = analysed.Where(x => x.A.Shortened).Select(x => x.Src.DisplayName).ToList(),
+                };
             }
             catch
             {

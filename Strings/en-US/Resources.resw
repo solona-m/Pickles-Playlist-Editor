@@ -208,6 +208,8 @@ Nothing has been changed on disk.</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@ Do you want to proceed?</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Computing BPM, key and energy {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analysing songs for sorting {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} song(s) could not be read and were sorted as unknown.</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>Sort cancelled. The order wasn't changed.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Stats ready, waiting to update song names...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Compute Stats is already running in the background. Try again when the progress bar at the bottom has finished.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: audio could not be analysed</value></data>
@@ -608,6 +611,8 @@ Do you want to proceed?</value></data>
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>cut on the beat (song too short)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>the file is outside the mod folder</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>the song is silent</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>the song is too short to blend</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Only the longest part was used, because of a silence of 4 seconds or more inside the song: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>"{0}" is too short to blend. Leave it out and try again.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; bar phase uncertain</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Add to blend</value></data>

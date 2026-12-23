@@ -1427,10 +1427,12 @@ public sealed class DanceEffectCarryTests : IDisposable
     [Fact] // [AC-dance-vfx-carry-6]
     public void DancesDialog_Wiring_PreviewShowsCarriedEffectsLine()
     {
-        string preview = Method(SrcText("ui/DancesDialog.xaml.cs"), "private void RefreshAddPreview(");
+        string dialog = SrcText("ui/DancesDialog.xaml.cs");
+        string preview = Method(dialog, "private void ShowAddPlan(");
         Assert.Contains("_addPlan.Carry.Files.Count > 0", preview);
         Assert.Contains("AppStrings.AddDanceEffects(", preview);
-        Assert.Contains("_carryCache", preview);
+        Assert.Contains("AppStrings.DanceEffectsTooBig(", preview); // [AC-ple-issue-batch-16]
+        Assert.Contains("_carryCache", Method(dialog, "private async Task BuildAddPlanAsync("));
     }
 
     [Fact] // [AC-dance-vfx-carry-6]
@@ -1445,5 +1447,63 @@ public sealed class DanceEffectCarryTests : IDisposable
             Assert.Contains("Dances_AddEffects", names);
             Assert.Contains("Dances_AddEffectsOne", names);
         }
+    }
+
+    [Theory] // [AC-ple-issue-batch-16] [EDGE-ple-issue-batch-31]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void TotalLimit_Boundary(int over, bool carried)
+    {
+        byte[] avfx = F.Avfx(tex: new[] { "vfx/custom/t.atex" });
+        var tex = new byte[DanceEffectCarry.MaxTotalBytes - avfx.Length + over];
+        // The target has another copy of the texture, which would be a conflict if it were carried.
+        Target(Array.Empty<(string, string, byte[]?)>(), ("Other", "On", new[] { E("vfx/custom/t.atex") }));
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[] { E("vfx/custom/a.avfx", avfx), E("vfx/custom/t.atex", tex) });
+        var d = Discover(s, pap);
+        Assert.Equal(carried ? 2 : 0, d.Files.Count);
+        Assert.Equal(carried ? 0 : DanceEffectCarry.MaxTotalBytes + 1, d.OverLimitBytes);
+        Assert.Equal(carried ? 1 : 0, d.Conflicts.Count);
+        Assert.Equal(carried ? Array.Empty<string>() : new[] { "vfx/custom/a.avfx" }, d.SkippedRoots);
+        Assert.Equal(d.OverLimitBytes, DanceEffectCarry.Place(d, Dst, "dances\\x").OverLimitBytes);
+    }
+
+    [Fact] // [AC-ple-issue-batch-17]
+    public void Discover_StopsOnCancel_CacheKeepsNothing()
+    {
+        Target();
+        var (s, pap) = Source(new[] { ("C173", "vfx/custom/a.avfx") }, own: new[] { E("vfx/custom/a.avfx", F.Avfx()) });
+        var cache = new EffectCarryCache();
+        var cancelled = new CancellationToken(true);
+        Assert.Throws<OperationCanceledException>(() => cache.GetOrAdd("k", () => DanceEffectCarry.Discover(s, new[] { pap }, Dst, NoDj, null, cancelled)));
+        Assert.Single(cache.GetOrAdd("k", () => Discover(s, pap)).Files);
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-32] [EDGE-ple-issue-batch-38]
+    public void CarryCache_TwoThreads_OneDiscovery()
+    {
+        var cache = new EffectCarryCache();
+        int made = 0;
+        Parallel.For(0, 4, _ => cache.GetOrAdd("k", () => { Interlocked.Increment(ref made); Thread.Sleep(50); return new EffectDiscovery(); }));
+        Assert.Equal(1, made);
+    }
+
+    [Fact] // [AC-ple-issue-batch-17] [EDGE-ple-issue-batch-32] [EDGE-ple-issue-batch-33] [EDGE-ple-issue-batch-38]
+    public void DancesDialog_Wiring_BackgroundPreview_NewestWins_AddWaits()
+    {
+        string dialog = SrcText("ui/DancesDialog.xaml.cs").Replace("\r\n", "\n");
+        string refresh = Method(dialog, "private void RefreshAddPreview(");
+        Assert.DoesNotContain("PlanAdd(", refresh);
+        Assert.True(At(refresh, "if (_planCts == null || _planFor != wanted)") < At(refresh, "_planCts = new CancellationTokenSource();")); // a name edit keeps the running check
+        string build = Method(dialog, "private async Task BuildAddPlanAsync(");
+        Assert.True(At(build, "await previous;") < At(build, "if (version != _planVersion) return;"));
+        Assert.Contains("await Task.Run(() => DanceModWrites.PlanAdd(", build);
+        Assert.Contains("if (version == _planVersion && !ct.IsCancellationRequested) ShowAddPlan(plan);", build);
+        Assert.Contains("AddPreviewText.Text = AppStrings.DanceCannotAdd", build);
+        string add = Method(dialog, "private async Task AddSelectedDanceAsync(");
+        Assert.True(At(add, "while (!_planTask.IsCompleted) await _planTask;") < At(add, "_addPlan == null"));
+        Assert.Contains("_planFor != asked) return;", add);
+        Assert.Contains("SelectedSource() == null ? \"no dance is selected\" : AddPreviewText.Text", add);
+        Assert.Contains("if (_sourcesLoaded) { RefreshAddPreview(); return; }", Method(dialog, "private void AddDanceButton_Click("));
+        Assert.Contains("Closed += (_, _) => CancelPlan();", dialog);
     }
 }

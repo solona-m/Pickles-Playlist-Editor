@@ -20,7 +20,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
     internal sealed record TrackAnalysis(string Name, int SampleRate, long TotalFrames,
         double ContentStartSec, double ContentEndSec, double PhraseStartSec, double PhraseEndSec,
-        double LoudnessLufs, double SamplePeakDb, string? CamelotCode, BeatGridResult? Head, BeatGridResult? Tail);
+        double LoudnessLufs, double SamplePeakDb, string? CamelotCode, BeatGridResult? Head, BeatGridResult? Tail)
+    {
+        /// <summary>A long silence split the song and only its longest part is used.</summary>
+        public bool Shortened { get; init; }
+    }
 
     /// <summary>The raw (native tempo) stretch of a track. Source and output frames are at the plan's rate.</summary>
     internal sealed record TrackSpan(int Track, double GainDb, long SoloSrcStart, long SoloSrcEnd, long SoloOutStart);
@@ -149,7 +153,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed record BlendProgress(BlendPhase Phase, int Done, int Total, int Percent, bool CanCancel, bool Waiting = false, TimeSpan? Eta = null);
 
     /// <summary>Why a song was left out; the UI words the first two, Unreadable shows the error.</summary>
-    internal enum BlendSkipReason { Unreadable, OutsideMod, Silent }
+    internal enum BlendSkipReason { Unreadable, OutsideMod, Silent, TooShort }
 
     internal enum BlendNameError { None, Empty, Invalid, TrailingDot, TooLong, Taken }
 
@@ -169,7 +173,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal sealed class BlendTrackTooShortException : InvalidOperationException
     {
         public string Track { get; }
-        public BlendTrackTooShortException(string track) : base($"'{track}' is too short to blend.") => Track = track;
+        /// <summary>The track's place in the planned list; -1 when unknown.</summary>
+        public int Index { get; }
+        public BlendTrackTooShortException(string track, int index = -1) : base($"'{track}' is too short to blend.") => (Track, Index) = (track, index);
     }
 
     internal sealed class BlendNoDiskSpaceException : System.IO.IOException

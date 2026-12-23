@@ -56,6 +56,7 @@ namespace Pickles_Playlist_Editor.Tools {
             string oggPath = Path.Combine(Path.GetTempPath(), $"pickles-ogg-{Guid.NewGuid():N}.ogg");
             try {
                 ExtractEntry(scd, oggPath, 0, transcodeTimeLeft, quietFfmpegLog);
+                CapSurround(oggPath, transcodeTimeLeft, quietFfmpegLog);
                 return use(oggPath);
             }
             finally {
@@ -116,6 +117,30 @@ namespace Pickles_Playlist_Editor.Tools {
             }
         }
 
+        private static void CapSurround(string oggPath, Func<TimeSpan>? timeLeft = null, bool quietFfmpegLog = false) {
+            if (!IsSurround(oggPath, out var length)) return;
+            var limit = FFMpeg.TranscodeTimeoutFor(length);
+            if (timeLeft != null) {
+                var left = timeLeft();
+                if (left < limit) limit = left > TimeSpan.FromMilliseconds(1) ? left : TimeSpan.FromMilliseconds(1);
+            }
+            try { FFMpeg.CapToStereo(oggPath, limit, quietFfmpegLog); }
+            catch (Exception ex) when (ex is InvalidOperationException or TimeoutException) {
+                throw new InvalidOperationException("Couldn't convert this surround track: " + ex.Message, ex);
+            }
+        }
+
+        // An unreadable file is not surround: whoever decodes it reports the real error.
+        private static bool IsSurround(string oggPath, out TimeSpan length) {
+            length = TimeSpan.Zero;
+            try {
+                using var probe = new NVorbis.VorbisReader(oggPath);
+                length = probe.TotalTime;
+                return probe.Channels > 2;
+            }
+            catch { return false; }
+        }
+
         private static void CreateParentDirectory(string path) {
             var dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
@@ -123,12 +148,14 @@ namespace Pickles_Playlist_Editor.Tools {
 
         /// <summary>
         /// Extracts to a temp .ogg unique to this call, hands its path to <paramref name="use"/>, then deletes it.
+        /// More than 2 channels come out as stereo: the callers decode with NVorbis, which reads those as noise.
         /// Unique because an ADPCM transcode takes seconds, and a shared name lets concurrent callers collide.
         /// </summary>
         public static T WithExtractedOgg<T>(string scdPath, Func<string, T> use, int audioIndex = 0) {
             string oggPath = Path.Combine(Path.GetTempPath(), $"pickles-ogg-{Guid.NewGuid():N}.ogg");
             try {
                 ExtractOgg(scdPath, oggPath, audioIndex);
+                CapSurround(oggPath);
                 return use(oggPath);
             }
             finally {
@@ -170,9 +197,13 @@ namespace Pickles_Playlist_Editor.Tools {
 
         /// <summary>
         /// Writes the first audio entry for decoding, with no lossy step: Vorbis as its stored bytes (<c>destNoExt.ogg</c>),
-        /// ADPCM decoded to 16-bit PCM by ffmpeg (<c>destNoExt.wav</c>). Returns the path; throws for any other format.
+        /// ADPCM decoded to 16-bit PCM by ffmpeg (<c>destNoExt.wav</c>). Vorbis with more than 2 channels becomes a stereo
+        /// WAV and sets <paramref name="surround"/>. Returns the path; throws for any other format.
         /// </summary>
-        internal static string ExtractForDecode(string scdPath, string destNoExt) {
+        internal static string ExtractForDecode(string scdPath, string destNoExt) => ExtractForDecode(scdPath, destNoExt, out _);
+
+        internal static string ExtractForDecode(string scdPath, string destNoExt, out bool surround) {
+            surround = false;
             if (string.IsNullOrWhiteSpace(scdPath)) throw new ArgumentNullException(nameof(scdPath));
             if (!File.Exists(scdPath)) throw new FileNotFoundException("SCD file not found", scdPath);
             string copy = destNoExt + ".scd";
@@ -193,6 +224,13 @@ namespace Pickles_Playlist_Editor.Tools {
                 }
                 string ogg = destNoExt + ".ogg";
                 WriteEntryAsOgg(entry, ogg); // Vorbis only: anything else throws before a transcode
+                if (IsSurround(ogg, out var length)) {
+                    surround = true;
+                    string stereo = destNoExt + ".wav";
+                    FFMpeg.DecodeToStereoWav(ogg, stereo, FFMpeg.TranscodeTimeoutFor(length));
+                    try { File.Delete(ogg); } catch { }
+                    return stereo;
+                }
                 return ogg;
             }
             finally {
@@ -202,9 +240,17 @@ namespace Pickles_Playlist_Editor.Tools {
         }
 
         /// <summary>
-        /// Returns the OGG bytes for the specified audio entry.
+        /// Returns the OGG bytes for the specified audio entry: Vorbis exactly as stored, whatever its channels.
         /// </summary>
-        public static byte[] GetOggBytes(string scdPath, int audioIndex = 0) =>
-            WithExtractedOgg(scdPath, File.ReadAllBytes, audioIndex);
+        public static byte[] GetOggBytes(string scdPath, int audioIndex = 0) {
+            string oggPath = Path.Combine(Path.GetTempPath(), $"pickles-ogg-{Guid.NewGuid():N}.ogg");
+            try {
+                ExtractOgg(scdPath, oggPath, audioIndex);
+                return File.ReadAllBytes(oggPath);
+            }
+            finally {
+                try { if (File.Exists(oggPath)) File.Delete(oggPath); } catch { }
+            }
+        }
     }
 }

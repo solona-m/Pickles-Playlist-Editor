@@ -404,8 +404,9 @@ public sealed class ModPathContainmentTests : IDisposable
             Assert.DoesNotContain("Path.Combine(Settings.PenumbraLocation, Settings.ModName, Playlist.GetScdPath(", body);
             Assert.Contains("string? modRoot", body);
             Assert.True(At(body, "ContainedScdPath(option, modRoot)") < At(body, "File.Exists("));
-            Assert.True(At(body, "ContainedScdPath(option, modRoot)") < At(body, "FileMode.Create"));
+            Assert.True(At(body, "ContainedScdPath(option, modRoot)") < At(body, "ReplaceSongAudio(fullScdPath, ogg);"));
         }
+        Assert.Equal(2, Regex.Matches(menu, @"(?<!void )ReplaceSongAudio\(").Count); // only the two checked callers write
 
         string convert = Method(Src("Library.cs"), "public static List<string> ConvertToStereo(");
         Assert.DoesNotContain("Path.Combine(Settings.PenumbraLocation, Settings.ModName, rel)", convert);

@@ -107,6 +107,12 @@ namespace Pickles_Playlist_Editor.Utils
             catch { } // a lost entry is only a re-analysis
         }
 
+        internal static void Forget(string fullPath)
+        {
+            try { StatsCacheWrites.Write(() => keyCache.Remove(fullPath)); }
+            catch { }
+        }
+
         internal static void UpdateCacheForSCD(string oldFullPath, string newFullPath)
         {
             try

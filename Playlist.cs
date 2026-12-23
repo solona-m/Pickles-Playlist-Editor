@@ -215,7 +215,7 @@ namespace Pickles_Playlist_Editor
         internal static string ImportScdStem(string file)
         {
             string s = SanitizeFileName(Path.GetFileName(ImportSongName(file)));
-            return string.IsNullOrWhiteSpace(s) ? "" : s;
+            return string.IsNullOrWhiteSpace(s) ? "" : AvoidDeviceName(s);
         }
 
         private static EnergyImportContext EnergyContext() =>
@@ -430,7 +430,7 @@ namespace Pickles_Playlist_Editor
         }
 
         // "nul" would resolve to the NUL device, not a folder: "nul_", "nul_.mix".
-        private static string AvoidDeviceName(string dir) =>
+        internal static string AvoidDeviceName(string dir) =>
             ModPath.IsReservedDeviceName(dir) ? dir.Insert(ModPath.DeviceStem(dir).Length, "_") : dir;
 
         internal static string NormalizeRelativeModPath(string? path) =>
@@ -512,6 +512,7 @@ namespace Pickles_Playlist_Editor
                         var safeName = SanitizeFileName(OptionStatsNaming.BaseName(song.Name));
                         if (string.IsNullOrWhiteSpace(safeName))
                             safeName = "audio";
+                        safeName = AvoidDeviceName(safeName);
 
                         // Ensure extension is .scd
                         string fileName = safeName.EndsWith(".scd", StringComparison.OrdinalIgnoreCase) ? safeName : safeName + ".scd";
@@ -559,6 +560,7 @@ namespace Pickles_Playlist_Editor
                             AiScoreCache.Default.UpdateCacheForSCD(oldPath, newPath);
                             SongTagCache.Default.UpdateCacheForSCD(oldPath, newPath);
                             EnergyDetector.UpdateCacheForSCD(oldPath, newPath);
+                            SongFileMoves.Report(oldPath, newPath);
                             foreach (var (key, _) in keys)
                                 song.Files[key] = newRel;
                             renamed.Add((song, keys, oldPath, newPath));
@@ -611,6 +613,7 @@ namespace Pickles_Playlist_Editor
                             AiScoreCache.Default.UpdateCacheForSCD(newPath, oldPath);
                             SongTagCache.Default.UpdateCacheForSCD(newPath, oldPath);
                             EnergyDetector.UpdateCacheForSCD(newPath, oldPath);
+                            SongFileMoves.Report(newPath, oldPath);
                         }
                         foreach (var (key, oldRel) in keys)
                             song.Files[key] = oldRel;
@@ -637,6 +640,9 @@ namespace Pickles_Playlist_Editor
             AiScoreCache.Default.UpdateCacheForSCD(oldFull, newFull);
             SongTagCache.Default.UpdateCacheForSCD(oldFull, newFull);
             EnergyDetector.UpdateCacheForSCD(oldFull, newFull);
+            // Contained paths: a leading slash in the mod's JSON would otherwise drop the mod folder.
+            string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            SongFileMoves.Report(ModPath.ResolveInside(modRoot, oldRel) ?? oldFull, ModPath.ResolveInside(modRoot, newRel) ?? newFull);
         }
 
         internal static string GetNonCollidingPath(string path)
@@ -1238,32 +1244,13 @@ namespace Pickles_Playlist_Editor
 
             var (off, targetSongs) = SplitOff(Options);
 
-            // First-wins de-duplication, seeded with what this playlist already holds.
-            //
             // Matched on the name with its stats suffix stripped: BackfillStatsFromCacheIfNeeded folds
             // " (128 BPM) [Am] (00:03:41)" into the in-memory names, and only sometimes persists it, so
             // a raw comparison would keep both "Epic" and "Epic (128 BPM)" as separate songs. Casing is
             // ignored too, so "Epic" and "epic" collapse.
-            var seenNames = new HashSet<string>(
-                targetSongs.Select(MergeKey), StringComparer.OrdinalIgnoreCase);
+            var (plan, dropped) = PlanMerge(Options, sources);
+            var discarded = dropped.Select(s => s.Name ?? string.Empty).ToList();
             var usedIds = new HashSet<Guid>(Options.Select(s => s.Id).Where(id => id != Guid.Empty));
-
-            var plan = new List<(Playlist source, Option song)>();
-            var discarded = new List<string>();
-
-            foreach (var source in sources)
-            {
-                var (_, songs) = SplitOff(source.Options);
-                foreach (var song in songs)
-                {
-                    if (!seenNames.Add(MergeKey(song)))
-                    {
-                        discarded.Add(song.Name ?? string.Empty);
-                        continue;
-                    }
-                    plan.Add((source, song));
-                }
-            }
 
             // Penumbra caps some group types. Check now, while nothing has been written and nothing
             // has moved, so an over-cap merge costs the user nothing.
@@ -1858,12 +1845,43 @@ namespace Pickles_Playlist_Editor
             }
         }
 
-        // "Off" is a fixed first entry, not a song — every reorder keeps it pinned at the top.
-        private static (Option off, List<Option> songs) SplitOff(List<Option> options)
+        // "Off" is a fixed first entry, not a song — every reorder keeps it pinned at the top. Only one is
+        // pinned, the one without audio if there is one; any other "Off" is a song with that name.
+        internal static (Option off, List<Option> songs) SplitOff(List<Option> options)
         {
-            var off = options.FirstOrDefault(o => o.Name.Equals("Off", StringComparison.OrdinalIgnoreCase));
-            var songs = options.Where(o => !o.Name.Equals("Off", StringComparison.OrdinalIgnoreCase)).ToList();
-            return (off, songs);
+            var named = options.Where(o => string.Equals(o?.Name, "Off", StringComparison.OrdinalIgnoreCase)).ToList();
+            var off = named.FirstOrDefault(o => GetScdKey(o) == null) ?? named.FirstOrDefault();
+            return (off, options.Where(o => off == null || !ReferenceEquals(o, off)).ToList());
+        }
+
+        /// <summary>
+        /// The songs a merge moves and the duplicates it discards. First wins, seeded with the target's songs. An "Off" or
+        /// unnamed song with audio always moves: those names don't say two songs are the same.
+        /// </summary>
+        internal static (List<(Playlist source, Option song)> moving, List<Option> discarded) PlanMerge(
+            List<Option> target, IEnumerable<Playlist> sources)
+        {
+            var seen = new HashSet<string>(SplitOff(target ?? new()).songs.Select(MergeKey), StringComparer.OrdinalIgnoreCase);
+            var moving = new List<(Playlist source, Option song)>();
+            var discarded = new List<Option>();
+            foreach (var source in sources)
+                foreach (var song in MergeSongs(source.Options ?? new()))
+                {
+                    string key = MergeKey(song);
+                    bool keep = (key.Length == 0 || key.Equals("Off", StringComparison.OrdinalIgnoreCase)) && GetScdKey(song) != null;
+                    if (seen.Add(key) || keep) moving.Add((source, song));
+                    else discarded.Add(song);
+                }
+            return (moving, discarded);
+        }
+
+        // What a merge takes from a source: its songs, and an "Off" that has audio, which would otherwise be deleted.
+        internal static List<Option> MergeSongs(List<Option> options)
+        {
+            var (off, songs) = SplitOff(options);
+            songs.RemoveAll(o => string.Equals(o?.Name, "Off", StringComparison.OrdinalIgnoreCase) && GetScdKey(o) == null); // spare placeholders
+            if (off != null && GetScdKey(off) != null) songs.Insert(0, off);
+            return songs;
         }
 
         private static List<Option> Rejoin(Option off, IEnumerable<Option> songs)

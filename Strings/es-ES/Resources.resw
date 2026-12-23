@@ -208,6 +208,8 @@ No se ha modificado nada en el disco.</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calculando BPM, tonalidad y energía {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analizando canciones para ordenar {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>No se pudieron leer {0} canción(es); se ordenaron como desconocidas.</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>Ordenación cancelada. El orden no ha cambiado.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Estadísticas listas, esperando para actualizar los nombres...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Calcular estadísticas ya se está ejecutando en segundo plano. Inténtalo de nuevo cuando termine la barra de progreso de abajo.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: no se pudo analizar el audio</value></data>
@@ -608,6 +611,8 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>corte en el beat (canción demasiado corta)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>el archivo está fuera de la carpeta del mod</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>la canción está en silencio</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>la canción es demasiado corta para mezclarla</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Solo se usó la parte más larga, porque la canción contiene un silencio de 4 segundos o más: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>«{0}» es demasiado corta para mezclarla. Quítala y vuelve a intentarlo.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; fase de compás dudosa</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Añadir al mix</value></data>
