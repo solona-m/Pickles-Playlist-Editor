@@ -612,6 +612,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>le fichier est hors du dossier du mod</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>le morceau est silencieux</value></data>
   <data name="Blend_SkipTooShort" xml:space="preserve"><value>le morceau est trop court pour être mixé</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Seule la partie la plus longue a été utilisée, car le morceau contient un silence d'au moins 4 secondes : {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>« {0} » est trop court pour être mixé. Retirez-le et réessayez.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0} ; phase de mesure incertaine</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Ajouter au mix</value></data>

@@ -656,6 +656,7 @@ namespace Pickles_Playlist_Editor
         public static string Blend_BlendsNotPlaylist => _r.GetString("Blend_BlendsNotPlaylist");
         public static string Blend_SkipOutsideMod => _r.GetString("Blend_SkipOutsideMod");
         public static string Blend_SkipTooShort => _r.GetString("Blend_SkipTooShort");
+        public static string BlendLongPause(string songs) => string.Format(_r.GetString("Blend_LongPause"), songs);
         public static string Blend_SkipSilent => _r.GetString("Blend_SkipSilent");
         public static string BlendTrackTooShort(string song) => string.Format(_r.GetString("Blend_TrackTooShort"), song);
 

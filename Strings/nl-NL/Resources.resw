@@ -612,6 +612,7 @@ Wil je doorgaan?</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>het bestand staat buiten de modmap</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>het nummer is stil</value></data>
   <data name="Blend_SkipTooShort" xml:space="preserve"><value>het nummer is te kort om te mixen</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Alleen het langste deel is gebruikt, omdat het nummer een stilte van 4 seconden of langer bevat: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>'{0}' is te kort om te mixen. Laat het weg en probeer het opnieuw.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; maatfase onzeker</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Toevoegen aan mix</value></data>

@@ -612,6 +612,7 @@ Do you want to proceed?</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>the file is outside the mod folder</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>the song is silent</value></data>
   <data name="Blend_SkipTooShort" xml:space="preserve"><value>the song is too short to blend</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Only the longest part was used, because of a silence of 4 seconds or more inside the song: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>"{0}" is too short to blend. Leave it out and try again.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; bar phase uncertain</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Add to blend</value></data>

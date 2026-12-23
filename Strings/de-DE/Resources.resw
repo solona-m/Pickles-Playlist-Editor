@@ -612,6 +612,7 @@ Möchtest du fortfahren?</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>die Datei liegt außerhalb des Mod-Ordners</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>der Song ist stumm</value></data>
   <data name="Blend_SkipTooShort" xml:space="preserve"><value>der Song ist zu kurz zum Mischen</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Nur der längste Teil wurde verwendet, weil der Song eine Stille von mindestens 4 Sekunden enthält: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>„{0}“ ist zu kurz zum Mischen. Lass ihn weg und versuche es erneut.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; Taktphase unsicher</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Zum Mix hinzufügen</value></data>

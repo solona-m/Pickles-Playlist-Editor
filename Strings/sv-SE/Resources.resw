@@ -612,6 +612,7 @@ Vill du fortsätta?</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>filen ligger utanför moddens mapp</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>låten är tyst</value></data>
   <data name="Blend_SkipTooShort" xml:space="preserve"><value>låten är för kort för att mixas</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Bara den längsta delen användes, eftersom låten innehåller en tystnad på minst 4 sekunder: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>”{0}” är för kort för att mixas. Ta bort den och försök igen.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; taktfasen osäker</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Lägg till i mix</value></data>

@@ -8,6 +8,8 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     {
         // On a steady tone several lags correlate about as well; peaks this close to the best are ties.
         internal const double TieRatio = 0.8;
+        // Peaks this close to the best are whole periods of a steady tone: none is really better, so the nearest to 0 leads.
+        internal const double SameRatio = 0.98;
         // How much better a tied peak's attacks must match before it replaces the best one.
         internal const double OnsetGain = 0.1;
         // A rise counts as an attack only beyond this many times the beat's mean rise: a sustained tone ripples steadily.
@@ -45,7 +47,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             int hop = Math.Max(1, rate / 1000);
             var onsets = Onsets(s, 0, hop);
             int pick = best;
-            double top = Match(onsets, Onsets(r, best, hop)) + OnsetGain;
+            foreach (int k in ties)
+                if (corr[k] >= SameRatio * corr[best] && Math.Abs(k - margin) < Math.Abs(pick - margin)) pick = k;
+            double top = Match(onsets, Onsets(r, pick, hop)) + OnsetGain;
             foreach (int k in ties)
             {
                 double m = Match(onsets, Onsets(r, k, hop));

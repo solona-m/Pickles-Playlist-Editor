@@ -20,7 +20,11 @@ namespace Pickles_Playlist_Editor.Utils.Blend
 
     internal sealed record TrackAnalysis(string Name, int SampleRate, long TotalFrames,
         double ContentStartSec, double ContentEndSec, double PhraseStartSec, double PhraseEndSec,
-        double LoudnessLufs, double SamplePeakDb, string? CamelotCode, BeatGridResult? Head, BeatGridResult? Tail);
+        double LoudnessLufs, double SamplePeakDb, string? CamelotCode, BeatGridResult? Head, BeatGridResult? Tail)
+    {
+        /// <summary>A long silence split the song and only its longest part is used.</summary>
+        public bool Shortened { get; init; }
+    }
 
     /// <summary>The raw (native tempo) stretch of a track. Source and output frames are at the plan's rate.</summary>
     internal sealed record TrackSpan(int Track, double GainDb, long SoloSrcStart, long SoloSrcEnd, long SoloOutStart);

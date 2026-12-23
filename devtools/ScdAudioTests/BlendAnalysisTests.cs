@@ -77,6 +77,27 @@ public sealed class BlendAnalysisTests : IDisposable
         Assert.InRange(a.ContentStartSec, 0, 0.1);
         Assert.InRange(a.ContentEndSec, 28, 30.2);
         Assert.InRange(a.PhraseEndSec, 25, 30.2);
+        Assert.True(a.Shortened);
+    }
+
+    [Fact] // [AC-ple-issue-batch-12] the level comes from the part that plays, not a louder one that was left out
+    public void Analyze_LongGap_LevelsOnlyThePartUsed()
+    {
+        TrackAnalysis Of(bool hidden)
+        {
+            float[] quiet = new BlendTrack { Bpm = 128, Seconds = 20 }.Render().Select(v => v * 0.05f).ToArray(), loud = new BlendTrack { Bpm = 128, Seconds = 12 }.Render();
+            string path = Path.Combine(_dir, $"level{hidden}.wav");
+            using (var w = new NAudio.Wave.WaveFileWriter(path, new NAudio.Wave.WaveFormat(44100, 16, 2)))
+            {
+                w.WriteSamples(quiet, 0, quiet.Length);
+                if (hidden) { w.WriteSamples(new float[44100 * 5 * 2], 0, 44100 * 5 * 2); w.WriteSamples(loud, 0, loud.Length); }
+            }
+            return TrackAnalyzer.Analyze(path, "level", 44100, 128, null, 4, CancellationToken.None);
+        }
+        TrackAnalysis alone = Of(false), cut = Of(true);
+        Assert.False(alone.Shortened);
+        Assert.InRange(cut.LoudnessLufs - alone.LoudnessLufs, -0.5, 0.5);
+        Assert.InRange(cut.SamplePeakDb - alone.SamplePeakDb, -0.1, 0.1);
     }
 
     [Fact] // [AC-ple-issue-batch-12] [EDGE-ple-issue-batch-21]

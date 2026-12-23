@@ -78,8 +78,17 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             double contentStart = Math.Max(0, first * 0.01 - 0.01);
             double contentEnd = Math.Min(totalFrames / (double)outRate, (last + 1) * 0.01 + 0.01);
 
-            double lufs = meter.IntegratedLufs;
-            var (phraseStart, phraseEnd) = PhraseWindow(meter.SubBlocks, lufs, contentStart, contentEnd, cut: (first, last) != whole);
+            bool cut = (first, last) != whole;
+            double lufs = meter.IntegratedLufs, peakDb = meter.SamplePeakDb;
+            if (cut)
+            {
+                // Level the part that plays, not the one that was left out.
+                int from = (int)(contentStart / 0.1), to = (int)Math.Ceiling(contentEnd / 0.1);
+                double partLufs = LoudnessMeter.Integrated(meter.SubBlocks.Skip(from).Take(to - from).ToList());
+                if (!double.IsNegativeInfinity(partLufs)) lufs = partLufs;
+                peakDb = 20 * Math.Log10(peaks.Skip(first).Take(last - first + 1).Max());
+            }
+            var (phraseStart, phraseEnd) = PhraseWindow(meter.SubBlocks, lufs, contentStart, contentEnd, cut);
 
             var onsetN = Normalize(onset, hopSec);
             var lowN = Normalize(low, hopSec);
@@ -91,7 +100,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             var tail = Grid(onsetN, lowN, onsetT0, hopSec, phraseEnd - w, phraseEnd, bpmHint);
 
             return new TrackAnalysis(name, outRate, totalFrames, contentStart, contentEnd, phraseStart, phraseEnd,
-                lufs, meter.SamplePeakDb, camelot, head, tail);
+                lufs, peakDb, camelot, head, tail) { Shortened = cut };
         }
 
         /// <summary>The longest stretch between silences of at least <paramref name="gapBlocks"/>, so a hidden track's gap never plays. Ties keep the first.</summary>

@@ -266,6 +266,16 @@ public sealed class BlendJobTests : IDisposable
     }
 
     [Fact] // [EDGE-ple-issue-batch-18]
+    public void OnlyOneLongEnough_NamesEveryShortSong()
+    {
+        var tiny = Song("tiny", new BlendTrack { Bpm = 128, Seconds = 0.05 });
+        var a = Song("a", new BlendTrack { Bpm = 128, Seconds = 35 });
+        var tiny2 = Song("tiny2", new BlendTrack { Bpm = 128, Seconds = 0.05 });
+        var ex = Assert.Throws<BlendNotEnoughSongsException>(() => Run(new[] { tiny, a, tiny2 }));
+        Assert.Equal(new[] { "tiny", "tiny2" }, ex.Skipped.Select(s => s.Name).OrderBy(n => n));
+    }
+
+    [Fact] // [EDGE-ple-issue-batch-18]
     public void TwoSongs_OneTooShort_Throws()
     {
         var a = Song("a", new BlendTrack { Bpm = 128, Seconds = 35 });

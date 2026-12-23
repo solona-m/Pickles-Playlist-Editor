@@ -26,6 +26,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
         public IReadOnlyList<(string Name, BlendSkipReason Reason, string Error)> Skipped { get; }
         public BlendPlan Plan { get; }
 
+        /// <summary>Songs with a long silence inside, of which only the longest part was used.</summary>
+        public IReadOnlyList<string> Shortened { get; init; } = Array.Empty<string>();
+
         /// <summary>Indexes of the transitions rendered with AI stems.</summary>
         public IReadOnlySet<int> StemTransitions { get; }
 
@@ -194,6 +197,12 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                         TryDelete(analysed[e.Index].Path);
                         analysed.RemoveAt(e.Index);
                     }
+                    catch (BlendTrackTooShortException e) when (skipped.Any(s => s.Reason == BlendSkipReason.TooShort))
+                    {
+                        // Name every short song, not just the last one.
+                        skipped.Add((e.Track, BlendSkipReason.TooShort, ""));
+                        throw new BlendNotEnoughSongsException(skipped);
+                    }
                 }
                 var plan = ApplyAuto(ApplyMoves(basePlan, choices),
                     AutoContexts(analysed.Select(x => (x.Src, x.Bpm, x.A.CamelotCode)).ToList(), req.Options));
@@ -229,7 +238,10 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var transitions = plan.Transitions.Select(t => (analysed[t.From].Src.DisplayName, analysed[t.To].Src.DisplayName, t)).ToList();
                 var fallback = stems?.Fallback ?? StemsFallback.None;
                 return new BlendRender(jobDir, wav, transitions, skipped, plan, stems?.Stems.Keys.ToHashSet(), fallback,
-                    silent && fallback != StemsFallback.None && stems?.Entered != true);
+                    silent && fallback != StemsFallback.None && stems?.Entered != true)
+                {
+                    Shortened = analysed.Where(x => x.A.Shortened).Select(x => x.Src.DisplayName).ToList(),
+                };
             }
             catch
             {

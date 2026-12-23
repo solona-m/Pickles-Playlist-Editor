@@ -612,6 +612,7 @@
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>文件不在模组文件夹内</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>歌曲没有声音</value></data>
   <data name="Blend_SkipTooShort" xml:space="preserve"><value>歌曲太短，无法混音</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>歌曲中有 4 秒或更长的静音，因此只使用了最长的一段：{0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>“{0}”太短，无法混音。请去掉它后重试。</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}；小节相位不确定</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>加入串烧</value></data>

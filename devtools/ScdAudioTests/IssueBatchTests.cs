@@ -58,6 +58,16 @@ public class PlaylistOffSongTests
         Assert.Equal(new[] { "a", "b" }, discarded.Select(s => s.Name)); // these keep their old path, so a queued one shows as missing
     }
 
+    [Fact] // [AC-ple-issue-batch-3] [EDGE-ple-issue-batch-5]
+    public void PlanMerge_KeepsUnnamedSongs_DropsSparePlaceholders()
+    {
+        Option x = O("", "x.scd"), y = O("   ", "y.scd"), z = O(" (128 BPM)", "z.scd");
+        var source = new Playlist { Name = "1", Options = new() { O("Off"), O("off"), x, y, z } };
+        var (moving, discarded) = Playlist.PlanMerge(new() { O("Off") }, new[] { source });
+        Assert.Equal(new[] { x, y, z }, moving.Select(m => m.song));
+        Assert.Empty(discarded);
+    }
+
     [Fact] // [EDGE-ple-issue-batch-4]
     public void NoOff_NullNames_NothingLost()
     {
@@ -79,6 +89,8 @@ public class IssueBatchTests
         Assert.Equal("Song; Part 2", tags.Title);
         Assert.Equal("Love; Love", tags.Album);
         Assert.Equal("A, B", tags.Artist);
+        var twice = SourceTagReader.FromFields(new[] { F("title", "Love;Love"), F("album", "Best Of;best of"), F("artist", "X") });
+        Assert.Equal(("Love", "Best Of"), (twice.Title, twice.Album)); // a repeated tag, joined by ffmpeg
         var one = SourceTagReader.FromFields(new[] { F("title", "Song; Part 2"), F("artist", "X") });
         Assert.Equal("Song; Part 2 - X", Playlist.ImportOptionName(null, true, one, null, "file", []));
     }
@@ -111,12 +123,13 @@ public class IssueBatchTests
     private const int Rate = 44100, Margin = 661, Fade = 1323;
 
     // Half a second of 220 Hz pad with optional clicks; "raw" is the same sound `shift` frames later.
-    private static (float[] S, float[] R) Beat(int shift, bool clicks, double padAmp)
+    private static (float[] S, float[] R) Beat(int shift, bool clicks, double padAmp, double sawHz = 0)
     {
         int n = Rate / 2;
         double V(double t)
         {
-            double v = padAmp * Math.Sin(2 * Math.PI * 220 * t / Rate);
+            double v = sawHz == 0 ? padAmp * Math.Sin(2 * Math.PI * 220 * t / Rate) : 0;
+            for (int h = 1; sawHz > 0 && h * sawHz < 12000; h++) v += padAmp * 0.6 / h * Math.Sin(2 * Math.PI * h * sawHz * t / Rate);
             if (clicks)
                 foreach (double at in new[] { 0.0, n / 2.0, n })
                     if (t >= at && t < at + 900) v += 0.8 * Math.Exp(-(t - at) / 200) * Math.Sin(2 * Math.PI * 3000 * (t - at) / Rate);
@@ -138,6 +151,17 @@ public class IssueBatchTests
         var (s, r) = Beat(shift, clicks: true, padAmp: 0.4);
         int splice = Rate / 8;
         Assert.InRange(SpliceAlign.SpliceLag(s, r, splice, Fade, Margin, Rate) - shift, -3, 3);
+    }
+
+    [Theory] // [AC-ple-issue-batch-14] a buzzing tone ripples as hard as the clicks rise
+    [InlineData(82.4)]
+    [InlineData(110)]
+    [InlineData(196)]
+    [InlineData(311.1)]
+    public void SpliceLag_RichTone_StaysNearestTheBeat(double hz)
+    {
+        var (s, r) = Beat(0, clicks: true, padAmp: 0.4, sawHz: hz);
+        Assert.InRange(SpliceAlign.SpliceLag(s, r, Rate / 8, Fade, Margin, Rate), -3, 3);
     }
 
     [Fact] // [EDGE-ple-issue-batch-26]
@@ -178,11 +202,14 @@ public class IssueBatchWiringTests
         foreach (var (file, count) in new[] { ("Library.cs", 1), ("Playlist.cs", 3), ("ui/MainWindow.DragDrop.cs", 2) })
         {
             string src = Src(file);
-            var pairs = Regex.Matches(src, @"EnergyDetector\.UpdateCacheForSCD\((\w+), (\w+)\);\s*(?:Utils\.)?SongFileMoves\.Report\(\1, \2\);");
-            Assert.Equal(count, pairs.Count);
+            int pairs = Regex.Matches(src, @"EnergyDetector\.UpdateCacheForSCD\((\w+), (\w+)\);\s*(?:Utils\.)?SongFileMoves\.Report\(\1, \2\);").Count;
+            // The playlist's own helper reports contained paths, so a leading slash in the JSON keeps the mod folder.
+            if (file == "Playlist.cs" && src.Contains("SongFileMoves.Report(ModPath.ResolveInside(modRoot, oldRel) ?? oldFull, ModPath.ResolveInside(modRoot, newRel) ?? newFull);")) pairs++;
+            Assert.Equal(count, pairs);
             Assert.Equal(count, Regex.Matches(src, @"EnergyDetector\.UpdateCacheForSCD\(").Count);
         }
         Assert.Contains("SongFileMoves.Moved += (from, to) => _uiDispatcherQueue.TryEnqueue(() => _blendQueue.Remap(from, to));", Src("ui/MainWindow.BlendQueue.cs"));
+        Assert.Contains("Shortened = analysed.Where(x => x.A.Shortened)", Src("Utils/Blend/BlendJob.cs"));
         Assert.Contains("Path.GetFileName(newFull)", Src("Utils/SongFileMoves.cs"));
     }
 
@@ -191,7 +218,7 @@ public class IssueBatchWiringTests
     {
         var expected = new Dictionary<string, string[]>
         {
-            ["Sort_Cancelled"] = [], ["Blend_SkipTooShort"] = [], ["Dances_CheckingEffects"] = [], ["Dances_EffectsTooBig"] = ["{0:0.#}", "{1}"],
+            ["Sort_Cancelled"] = [], ["Blend_SkipTooShort"] = [], ["Blend_LongPause"] = ["{0}"], ["Dances_CheckingEffects"] = [], ["Dances_EffectsTooBig"] = ["{0:0.#}", "{1}"],
         };
         var dirs = Directory.GetDirectories(Path.Combine(RuntimeTargetTests.RepoRoot(), "Strings"));
         Assert.Equal(7, dirs.Length);

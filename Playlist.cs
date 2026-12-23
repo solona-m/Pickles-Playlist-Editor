@@ -640,7 +640,9 @@ namespace Pickles_Playlist_Editor
             AiScoreCache.Default.UpdateCacheForSCD(oldFull, newFull);
             SongTagCache.Default.UpdateCacheForSCD(oldFull, newFull);
             EnergyDetector.UpdateCacheForSCD(oldFull, newFull);
-            SongFileMoves.Report(oldFull, newFull);
+            // Contained paths: a leading slash in the mod's JSON would otherwise drop the mod folder.
+            string? modRoot = SongTagCache.ModRootOrNull(Settings.PenumbraLocation, Settings.ModName);
+            SongFileMoves.Report(ModPath.ResolveInside(modRoot, oldRel) ?? oldFull, ModPath.ResolveInside(modRoot, newRel) ?? newFull);
         }
 
         internal static string GetNonCollidingPath(string path)
@@ -1853,8 +1855,8 @@ namespace Pickles_Playlist_Editor
         }
 
         /// <summary>
-        /// The songs a merge moves and the duplicates it discards. First wins, seeded with the target's songs. An "Off" with
-        /// audio always moves: a silent placeholder must not make a real song with that name count as its duplicate.
+        /// The songs a merge moves and the duplicates it discards. First wins, seeded with the target's songs. An "Off" or
+        /// unnamed song with audio always moves: those names don't say two songs are the same.
         /// </summary>
         internal static (List<(Playlist source, Option song)> moving, List<Option> discarded) PlanMerge(
             List<Option> target, IEnumerable<Playlist> sources)
@@ -1865,8 +1867,9 @@ namespace Pickles_Playlist_Editor
             foreach (var source in sources)
                 foreach (var song in MergeSongs(source.Options ?? new()))
                 {
-                    bool keepOff = string.Equals(MergeKey(song), "Off", StringComparison.OrdinalIgnoreCase) && GetScdKey(song) != null;
-                    if (seen.Add(MergeKey(song)) || keepOff) moving.Add((source, song));
+                    string key = MergeKey(song);
+                    bool keep = (key.Length == 0 || key.Equals("Off", StringComparison.OrdinalIgnoreCase)) && GetScdKey(song) != null;
+                    if (seen.Add(key) || keep) moving.Add((source, song));
                     else discarded.Add(song);
                 }
             return (moving, discarded);
@@ -1876,6 +1879,7 @@ namespace Pickles_Playlist_Editor
         internal static List<Option> MergeSongs(List<Option> options)
         {
             var (off, songs) = SplitOff(options);
+            songs.RemoveAll(o => string.Equals(o?.Name, "Off", StringComparison.OrdinalIgnoreCase) && GetScdKey(o) == null); // spare placeholders
             if (off != null && GetScdKey(off) != null) songs.Insert(0, off);
             return songs;
         }
