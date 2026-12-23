@@ -144,12 +144,15 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                     try
                     {
                         string path;
+                        bool surround;
                         if (!gate.IsFree) p.Report(new BlendProgress(BlendPhase.Preparing, i, total, i * 10 / Math.Max(1, total), true, Waiting: true));
                         gate.Enter(ct, "blend");
-                        try { path = ScdOggExtractor.ExtractForDecode(full, Path.Combine(jobDir, $"src-{i:00}")); }
+                        try { path = ScdOggExtractor.ExtractForDecode(full, Path.Combine(jobDir, $"src-{i:00}"), out surround); }
                         finally { gate.Exit(); }
                         string cacheKey = Path.Combine(modRoot, src.ScdRel);
-                        prepared.Add((src, path, BPMDetector.TryGetCachedBpmAt(cacheKey), Camelot.Code(KeyDetector.TryGetCachedKeyAt(cacheKey))));
+                        // Older versions measured surround songs from noise, so their cached stats can't be trusted.
+                        prepared.Add(surround ? (src, path, null, null)
+                            : (src, path, BPMDetector.TryGetCachedBpmAt(cacheKey), Camelot.Code(KeyDetector.TryGetCachedKeyAt(cacheKey))));
                     }
                     catch (OperationCanceledException) { throw; }
                     catch (Exception ex) { skipped.Add((src.DisplayName, BlendSkipReason.Unreadable, ex.Message)); }
@@ -173,9 +176,26 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 }
                 if (analysed.Count < 2) throw new BlendNotEnoughSongsException(skipped);
 
-                var choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
-                var plan = ApplyAuto(ApplyMoves(BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
-                    req.Handovers == null ? null : choices.Select(c => c.Bars).ToList()), choices),
+                IReadOnlyList<Handover> choices;
+                BlendPlan basePlan;
+                while (true)
+                {
+                    choices = PairChoices(analysed.Select(x => x.Src).ToList(), req.Handovers);
+                    try
+                    {
+                        basePlan = BlendPlanner.Plan(analysed.Select(x => x.A).ToList(), req.Options, rate,
+                            req.Handovers == null ? null : choices.Select(c => c.Bars).ToList());
+                        break;
+                    }
+                    catch (BlendTrackTooShortException e) when (analysed.Count > 2 && e.Index >= 0 && e.Index < analysed.Count)
+                    {
+                        // Leave it out and join its neighbours instead of failing the whole mix.
+                        skipped.Add((analysed[e.Index].Src.DisplayName, BlendSkipReason.TooShort, ""));
+                        TryDelete(analysed[e.Index].Path);
+                        analysed.RemoveAt(e.Index);
+                    }
+                }
+                var plan = ApplyAuto(ApplyMoves(basePlan, choices),
                     AutoContexts(analysed.Select(x => (x.Src, x.Bpm, x.A.CamelotCode)).ToList(), req.Options));
                 var paths = analysed.Select(x => x.Path).ToList();
                 StemPhaseResult? stems = null;

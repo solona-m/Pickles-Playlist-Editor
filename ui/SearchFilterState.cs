@@ -56,13 +56,15 @@ namespace Pickles_Playlist_Editor
 
         /// <summary>
         /// Songs that mix with this one: the beat-matchable BPM range when it has a BPM, its key plus compatible keys when it has a key.
-        /// Every other filter stays. False and no change when it has neither.
+        /// A part it lacks is cleared, so the previous song's range doesn't linger. Every other filter stays. False and no change when it has neither.
         /// </summary>
         internal bool FilterCompatible(int? bpm, string? key)
         {
             if (!CanFilterCompatible(bpm, key)) return false;
             if (bpm is int b && b > 0) { var (lo, hi) = CompatibleBpmBounds(b); SetBpmRange(lo, hi); }
+            else ResetBpm();
             if (Camelot.Code(key) is string code) SelectKey(code);
+            else ClearKeys();
             return true;
         }
 

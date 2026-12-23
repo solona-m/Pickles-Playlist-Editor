@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace Pickles_Playlist_Editor.Utils
 {
@@ -30,6 +31,8 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>Timeline roots the source ships but that are not carried (sound, size, cap).</summary>
         public IReadOnlyList<string> SkippedRoots { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> Conflicts { get; init; } = Array.Empty<string>();
+        /// <summary>What the effects add up to when that is over the limit and none are carried; else 0.</summary>
+        public long OverLimitBytes { get; init; }
         public IReadOnlyList<string> UnshippedDependencies { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
     }
@@ -44,6 +47,7 @@ namespace Pickles_Playlist_Editor.Utils
         public IReadOnlyList<string> NotShipped { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> SkippedRoots { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
+        public long OverLimitBytes { get; init; }
 
         /// <summary>Every spelling a timeline may use for a carried path.</summary>
         public IReadOnlySet<string> Spellings =>
@@ -59,21 +63,26 @@ namespace Pickles_Playlist_Editor.Utils
             NotShipped = NotShipped,
             SkippedRoots = SkippedRoots,
             Warnings = Warnings,
+            OverLimitBytes = OverLimitBytes,
         };
     }
 
     /// <summary>Holds the last discovery, so typing a dance name doesn't redo the file reads.</summary>
     internal sealed class EffectCarryCache
     {
+        private readonly object _lock = new();
         private string? _key;
         private EffectDiscovery? _value;
 
         public EffectDiscovery GetOrAdd(string key, Func<EffectDiscovery> make)
         {
-            if (_value != null && _key == key) return _value;
-            _value = make();
-            _key = key;
-            return _value;
+            lock (_lock)
+            {
+                if (_value != null && _key == key) return _value;
+                _value = make(); // a cancelled discovery throws and leaves the last one in place
+                _key = key;
+                return _value;
+            }
         }
     }
 
@@ -85,6 +94,7 @@ namespace Pickles_Playlist_Editor.Utils
     {
         public const int MaxFiles = 256;
         public const long MaxAvfxBytes = 16L * 1024 * 1024;
+        public const long MaxTotalBytes = 64L * 1024 * 1024;
 
         private static readonly Regex PathShape = new(@"^[a-z0-9_\-./]+\.(avfx|atex|tex|mdl|scd)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -130,7 +140,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// can't be read.
         /// </summary>
         public static EffectDiscovery Discover(DanceSource source, IReadOnlyCollection<string> sourcePaps,
-            string targetModRoot, ISet<string> djPaths, string? danceGroup = null)
+            string targetModRoot, ISet<string> djPaths, string? danceGroup = null, CancellationToken ct = default)
         {
             if (string.IsNullOrWhiteSpace(source.ModRoot) || !Directory.Exists(source.ModRoot))
                 return EffectDiscovery.None;
@@ -196,6 +206,7 @@ namespace Pickles_Playlist_Editor.Utils
 
             while (queue.Count > 0)
             {
+                ct.ThrowIfCancellationRequested();
                 var node = queue.Dequeue();
                 bool isRoot = rootSpellings.ContainsKey(node.Path);
                 bool isAvfx = node.Path.EndsWith(".avfx", StringComparison.OrdinalIgnoreCase);
@@ -309,6 +320,7 @@ namespace Pickles_Playlist_Editor.Utils
             var carried = new Dictionary<string, Node>(StringComparer.OrdinalIgnoreCase);
             var spellingsFor = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             var skipped = new List<string>();
+            var carriedRoots = new List<string>();
             var notShipped = new List<string>();
 
             foreach (var (root, spellings) in rootSpellings)
@@ -333,6 +345,7 @@ namespace Pickles_Playlist_Editor.Utils
                     continue;
                 }
 
+                carriedRoots.Add(root);
                 foreach (var reached in closure.Where(n => n.Kind == NodeKind.Carry))
                 {
                     carried.TryAdd(reached.Path, reached);
@@ -340,6 +353,14 @@ namespace Pickles_Playlist_Editor.Utils
                 }
                 foreach (string spelling in spellings)
                     if (!spellingsFor[root].Contains(spelling, StringComparer.Ordinal)) spellingsFor[root].Add(spelling);
+            }
+
+            long total = carried.Values.Sum(n => n.Bytes), overLimit = 0;
+            if (total > MaxTotalBytes)
+            {
+                overLimit = total;
+                carried.Clear();
+                skipped.AddRange(carriedRoots);
             }
 
             if (truncated)
@@ -371,6 +392,7 @@ namespace Pickles_Playlist_Editor.Utils
                     spellingsFor[n.Path], n.SoundStripped)).ToList(),
                 NotShipped = notShipped,
                 SkippedRoots = skipped,
+                OverLimitBytes = overLimit,
                 Conflicts = carriedConflicts,
                 UnshippedDependencies = unshippedDeps.Where(p => !DanceRepair.IsStockPath(p)).ToList(),
                 Warnings = warnings,
@@ -521,6 +543,7 @@ namespace Pickles_Playlist_Editor.Utils
                 Files = files,
                 NotShipped = discovery.NotShipped,
                 SkippedRoots = discovery.SkippedRoots,
+                OverLimitBytes = discovery.OverLimitBytes,
                 Warnings = warnings,
             };
         }

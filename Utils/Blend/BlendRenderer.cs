@@ -273,10 +273,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 stA.Read(sA);
                 var rA = new float[extraA * 2];
                 a.ReadAt(aExtraStart + _rawLag[t.From], rA);
-                int splice = QuietestPoint(rA, (int)extraA);
-                int lag = BestLag(sA, rA, splice, margin);   // S(t) ≈ R(t + lag)
+                int splice = QuietestPoint(rA, (int)extraA), fade = (int)Frames(SpliceFadeSec);
+                int lag = SpliceAlign.SpliceLag(sA, Wide(a, aExtraStart + _rawLag[t.From], (int)extraA, margin), splice, fade, margin, _rate);   // S(t) ≈ R(t + lag)
                 var outA = new float[extraA * 2];
-                int fade = (int)Frames(SpliceFadeSec);
                 for (int f = 0; f < extraA; f++)
                 {
                     int si = f - lag;
@@ -344,7 +343,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var rBView = new float[extraB * 2];
                 Array.Copy(rB, margin * 2, rBView, 0, rBView.Length);
                 int spliceB = QuietestPoint(rBView, (int)extraB);
-                int lagB = BestLag(sB, rBView, spliceB, margin);   // S(t) ≈ R(t + lagB)
+                int lagB = SpliceAlign.SpliceLag(sB, rB, spliceB, fade, margin, _rate);   // S(t) ≈ R(t + lagB)
                 var outB = new float[extraB * 2];
                 for (int f = 0; f < extraB; f++)
                 {
@@ -380,10 +379,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var xA = Full(sA);
                 var rA = new float[extraA * 2];
                 a.ReadAt(aExtraStart + _rawLag[t.From], rA);
-                int splice = QuietestPoint(rA, (int)extraA);
-                int lag = BestLag(xA, rA, splice, margin);
+                int splice = QuietestPoint(rA, (int)extraA), fade = (int)Frames(SpliceFadeSec);
+                int lag = SpliceAlign.SpliceLag(xA, Wide(a, aExtraStart + _rawLag[t.From], (int)extraA, margin), splice, fade, margin, _rate);
                 var outA = new float[extraA * 2];
-                int fade = (int)Frames(SpliceFadeSec);
                 for (int f = 0; f < extraA; f++)
                 {
                     int si = f - lag;
@@ -446,7 +444,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var rBView = new float[extraB * 2];
                 Array.Copy(rB, margin * 2, rBView, 0, rBView.Length);
                 int spliceB = QuietestPoint(rBView, (int)extraB);
-                int lagB = BestLag(sB, rBView, spliceB, margin);
+                int lagB = SpliceAlign.SpliceLag(sB, rB, spliceB, fade, margin, _rate);
                 var outB = new float[extraB * 2];
                 for (int f = 0; f < extraB; f++)
                 {
@@ -485,10 +483,9 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var xA = Pair(sA, stA.Channels);
                 var rA = new float[extraA * 2];
                 a.ReadAt(aExtraStart + _rawLag[t.From], rA);
-                int splice = QuietestPoint(rA, (int)extraA);
-                int lag = BestLag(xA, rA, splice, margin);
+                int splice = QuietestPoint(rA, (int)extraA), fade = (int)Frames(SpliceFadeSec);
+                int lag = SpliceAlign.SpliceLag(xA, Wide(a, aExtraStart + _rawLag[t.From], (int)extraA, margin), splice, fade, margin, _rate);
                 var outA = new float[extraA * 2];
-                int fade = (int)Frames(SpliceFadeSec);
                 for (int f = 0; f < extraA; f++)
                 {
                     int si = f - lag;
@@ -543,7 +540,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 var rBView = new float[extraB * 2];
                 Array.Copy(rB, margin * 2, rBView, 0, rBView.Length);
                 int spliceB = QuietestPoint(rBView, (int)extraB);
-                int lagB = BestLag(sB, rBView, spliceB, margin);
+                int lagB = SpliceAlign.SpliceLag(sB, rB, spliceB, fade, margin, _rate);
                 var outB = new float[extraB * 2];
                 for (int f = 0; f < extraB; f++)
                 {
@@ -601,24 +598,12 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 return arg;
             }
 
-            // Lag within ±margin maximising Σ S[t]·R[t+lag] over the splice fade.
-            private int BestLag(float[] s, float[] r, int splice, int margin)
+            // The raw beat with a margin either side.
+            private static float[] Wide(AudioSource src, long from, int frames, int margin)
             {
-                int fade = (int)Frames(SpliceFadeSec);
-                int sFrames = s.Length / 2, rFrames = r.Length / 2;
-                double best = double.NegativeInfinity; int arg = 0;
-                for (int lag = -margin; lag <= margin; lag++)
-                {
-                    double acc = 0;
-                    for (int i = splice; i < splice + fade; i++)
-                    {
-                        int ri = i + lag;
-                        if (i < 0 || i >= sFrames || ri < 0 || ri >= rFrames) continue;
-                        acc += s[i * 2] * r[ri * 2] + s[i * 2 + 1] * r[ri * 2 + 1];
-                    }
-                    if (acc > best + 1e-12 || (Math.Abs(acc - best) <= 1e-12 && Math.Abs(lag) < Math.Abs(arg))) { best = acc; arg = lag; }
-                }
-                return best > 0 ? arg : 0;
+                var w = new float[(frames + 2 * margin) * 2];
+                src.ReadAt(from - margin, w);
+                return w;
             }
 
             private static void Scale(Span<float> s, float g)

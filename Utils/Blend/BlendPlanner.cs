@@ -67,7 +67,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             }
 
             if (FirstMisfit(tracks, pairs, sampleRate) is int misfit and >= 0)
-                throw new BlendTrackTooShortException(tracks[misfit].Name);
+                throw new BlendTrackTooShortException(tracks[misfit].Name, misfit);
 
             var transitions = new List<TransitionPlan>();
             var spans = new List<TrackSpan>();

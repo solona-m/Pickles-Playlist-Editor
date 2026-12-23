@@ -56,9 +56,9 @@ namespace Pickles_Playlist_Editor
         internal List<Playlist> SelectedSources { get; private set; } = new();
 
         // "Off" is a placeholder Penumbra needs, not a song, so it never counts towards anything the
-        // user is shown.
+        // user is shown. One with audio does: the merge carries it.
         private static int SongCount(Playlist playlist) =>
-            playlist.Options?.Count(o => !string.Equals(o.Name, "Off", StringComparison.OrdinalIgnoreCase)) ?? 0;
+            playlist.Options == null ? 0 : Playlist.MergeSongs(playlist.Options).Count;
 
         private List<Playlist> TickedSources()
         {
@@ -94,7 +94,7 @@ namespace Pickles_Playlist_Editor
 
             int moving = 0;
             var discarded = new List<string>();
-            foreach (var song in sources.SelectMany(Songs))
+            foreach (var song in sources.SelectMany(s => Playlist.MergeSongs(s.Options ?? new List<Option>())))
             {
                 if (seen.Add(Playlist.MergeKey(song))) moving++;
                 else discarded.Add(song.Name ?? string.Empty);
@@ -117,8 +117,7 @@ namespace Pickles_Playlist_Editor
         }
 
         private static IEnumerable<Option> Songs(Playlist playlist) =>
-            (playlist.Options ?? new List<Option>())
-                .Where(o => !string.Equals(o.Name, "Off", StringComparison.OrdinalIgnoreCase));
+            Playlist.SplitOff(playlist.Options ?? new List<Option>()).songs;
 
         private void MergeButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {

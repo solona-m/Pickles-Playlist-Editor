@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace Pickles_Playlist_Editor.Utils
 {
@@ -84,7 +85,8 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public static AddDancePlan PlanAdd(DanceGroupRef group, IReadOnlyList<DanceEntry> existing,
             DanceSource source, IReadOnlyList<string> races, string danceName, bool includeStart,
-            TmbTrackBundle bundle, ISet<string> djStrings, EffectCarryCache? carryCache = null)
+            TmbTrackBundle bundle, ISet<string> djStrings, EffectCarryCache? carryCache = null,
+            CancellationToken ct = default)
         {
             var errors = new List<string>();
             var warnings = new List<string>();
@@ -159,7 +161,7 @@ namespace Pickles_Playlist_Editor.Utils
                 var sourcePaps = writes.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 EffectDiscovery Discover()
                 {
-                    var found = DanceEffectCarry.Discover(source, sourcePaps, group.ModRoot, djPaths, group.Name);
+                    var found = DanceEffectCarry.Discover(source, sourcePaps, group.ModRoot, djPaths, group.Name, ct);
                     // Mostly game textures outside the known stock roots: one line, not one per path.
                     if (found.UnshippedDependencies.Count > 0)
                         Logger.LogInfo("{Count} effect dependencies of a dance in {Mod} are not in that mod (game files or missing), e.g. {Path}",

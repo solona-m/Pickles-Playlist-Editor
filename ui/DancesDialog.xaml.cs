@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Pickles_Playlist_Editor
@@ -57,6 +58,7 @@ namespace Pickles_Playlist_Editor
             DanceSortCombo.SelectedIndex = 0;   // mod order
             _ready = true;
 
+            Closed += (_, _) => CancelPlan();
             LoadDanceMod();
         }
 
@@ -448,22 +450,68 @@ namespace Pickles_Playlist_Editor
         private AddDancePlan? _addPlan;
         private readonly EffectCarryCache _carryCache = new();
 
+        private Task _planTask = Task.CompletedTask;   // the newest preview, still running or done
+        private int _planVersion;                      // only the newest preview is shown
+        private CancellationTokenSource? _planCts;     // one per checked dance; a name edit keeps it
+        private (DanceSource Source, DanceGroupRef Group, bool Start)? _planFor;
+
+        /// <summary>Rebuilds the plan off the UI thread: a big mod's effects take seconds to read.</summary>
         private void RefreshAddPreview()
         {
+            int version = ++_planVersion;
+            _addPlan = null;
             var source = SelectedSource();
             if (source == null || _group == null || _bundle == null)
             {
+                CancelPlan();
                 AddPreviewText.Text = source != null && _bundle == null
                     ? AppStrings.DanceNoBundle
                     : string.Empty;
-                    _addPlan = null;
                 return;
             }
 
-            _addPlan = DanceModWrites.PlanAdd(_group, _dances, source, source.Races,
-                DanceNameBox.Text?.Trim() ?? string.Empty,
-                IncludeStartCheckBox.IsChecked == true, _bundle, _djStrings, _carryCache);
+            var wanted = (source, _group, IncludeStartCheckBox.IsChecked == true);
+            if (_planCts == null || _planFor != wanted)
+            {
+                CancelPlan();
+                _planCts = new CancellationTokenSource();
+                _planFor = wanted;
+                AddPreviewText.Text = AppStrings.Dances_CheckingEffects;
+            }
+            _planTask = BuildAddPlanAsync(_planTask, version, wanted, DanceNameBox.Text?.Trim() ?? string.Empty,
+                _dances.ToList(), _bundle, _djStrings, _planCts.Token);
+        }
 
+        private void CancelPlan()
+        {
+            _planCts?.Cancel();
+            _planCts = null;
+            _planFor = null;
+        }
+
+        // One at a time, so typing a name waits for the running check and reuses its result. Never throws.
+        private async Task BuildAddPlanAsync(Task previous, int version, (DanceSource Source, DanceGroupRef Group, bool Start) wanted,
+            string name, List<DanceEntry> dances, TmbTrackBundle bundle, HashSet<string> djStrings, CancellationToken ct)
+        {
+            try
+            {
+                await previous;
+                if (version != _planVersion) return;
+                var plan = await Task.Run(() => DanceModWrites.PlanAdd(wanted.Group, dances, wanted.Source, wanted.Source.Races,
+                    name, wanted.Start, bundle, djStrings, _carryCache, ct), ct);
+                if (version == _planVersion && !ct.IsCancellationRequested) ShowAddPlan(plan);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                Logger.LogError("Checking a dance failed: {Error}", ex);
+                if (version == _planVersion) AddPreviewText.Text = AppStrings.DanceCannotAdd + "\n" + ex.Message;
+            }
+        }
+
+        private void ShowAddPlan(AddDancePlan plan)
+        {
+            _addPlan = plan;
             AddPreviewText.Text = _addPlan.CanApply
                 ? AppStrings.AddDancePreview(_addPlan.OldAnimationName, PapFile.DanceAnimationName,
                       _addPlan.SoundPathsRemoved.Count, _addPlan.Tracks, _addPlan.Effects.Count)
@@ -472,6 +520,9 @@ namespace Pickles_Playlist_Editor
                       _addPlan.Files.Count - _addPlan.Carry.Files.Count, _addPlan.Bytes / 1048576.0)
                   + (_addPlan.Carry.Files.Count > 0
                       ? "\n" + AppStrings.AddDanceEffects(_addPlan.Carry.Files.Count, _addPlan.Carry.Bytes / 1048576.0)
+                      : string.Empty)
+                  + (_addPlan.Carry.OverLimitBytes > 0
+                      ? "\n" + AppStrings.DanceEffectsTooBig(_addPlan.Carry.OverLimitBytes / 1048576.0, DanceEffectCarry.MaxTotalBytes / 1048576)
                       : string.Empty)
                   + (_addPlan.Warnings.Count > 0 ? "\n\n" + string.Join("\n", _addPlan.Warnings) : string.Empty)
                 : AppStrings.DanceCannotAdd + "\n" + string.Join("\n", _addPlan.Errors);
@@ -486,6 +537,15 @@ namespace Pickles_Playlist_Editor
 
         private async Task AddSelectedDanceAsync()
         {
+            // A check still running: wait for the newest one, then add once.
+            if (!_planTask.IsCompleted)
+            {
+                _adding = true;
+                try { while (!_planTask.IsCompleted) await _planTask; }
+                finally { _adding = false; }
+                if (AddSection.Visibility != Visibility.Visible || !IsLoaded) return; // backed out meanwhile
+            }
+
             // Say why nothing happened rather than returning in silence. An enabled button that does
             // nothing when clicked is the single most confusing failure this dialog can produce, and
             // it already happened once.
@@ -598,6 +658,7 @@ namespace Pickles_Playlist_Editor
         private void SecondaryButton_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args)
         {
             args.Cancel = true;
+            CancelPlan();
             ShowAddPane(false);
         }
 

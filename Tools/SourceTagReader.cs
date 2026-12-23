@@ -47,9 +47,10 @@ namespace Pickles_Playlist_Editor.Tools
             var list = fields.ToList();
             IEnumerable<string> Values(string key) => list
                 .Where(f => f.Key.Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
-                .SelectMany(f => f.Value.Split(';')); // ffmpeg joins repeated tags with ";"
+                .Select(f => f.Value);
+            // ffmpeg joins repeated artists with ";"; in a title or album it is just punctuation.
             string marker = AiGeneratorMarker.MarkerText(list);
-            return SongTags.From(Values("artist"), Values("album"), Values("title"), AiGeneratorMarker.DetectText(marker), marker);
+            return SongTags.From(Values("artist").SelectMany(v => v.Split(';')), Values("album"), Values("title"), AiGeneratorMarker.DetectText(marker), marker);
         }
 
         /// <summary>Tags worth storing for an import; null for .ogg/.scd (their SCD keeps its own tags), on failure, or when empty.</summary>

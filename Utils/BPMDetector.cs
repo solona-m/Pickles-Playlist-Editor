@@ -118,6 +118,13 @@ namespace Pickles_Playlist_Editor.Utils
             catch { } // a lost entry is only a re-analysis
         }
 
+        /// <summary>Drops the BPM so the next read measures it again; the duration stays.</summary>
+        internal static void Forget(string fullPath)
+        {
+            try { StatsCacheWrites.Write(() => bpmCache.Remove(fullPath)); }
+            catch { }
+        }
+
         public static int GetBPMFromSCD(string scdFile)
         {
             try

@@ -978,7 +978,9 @@ namespace Pickles_Playlist_Editor
             var direction = _currentSortDirection == SortDirection.Ascending
                 ? SortDirection.Descending
                 : SortDirection.Ascending;
+            var before = _currentSortDirection;
             _currentSortDirection = direction;
+            _undoSortDirection = () => _currentSortDirection = before;
             _ = SortWithAnalysisAsync(SortStat.Bpm, pl => pl.Sort(direction));
         }
 
@@ -993,7 +995,9 @@ namespace Pickles_Playlist_Editor
             var direction = _zigZagSortDirection == SortDirection.Ascending
                 ? SortDirection.Descending
                 : SortDirection.Ascending;
+            var before = _zigZagSortDirection;
             _zigZagSortDirection = direction;
+            _undoSortDirection = () => _zigZagSortDirection = before;
             _ = SortWithAnalysisAsync(SortStat.Bpm, pl => pl.SortByBpmZigZag(direction));
         }
 
@@ -1009,11 +1013,14 @@ namespace Pickles_Playlist_Editor
             var direction = _currentSortDirection == SortDirection.Ascending
                 ? SortDirection.Descending
                 : SortDirection.Ascending;
+            var before = _currentSortDirection;
             _currentSortDirection = direction;
+            _undoSortDirection = () => _currentSortDirection = before;
             _ = SortWithAnalysisAsync(SortStat.Key, pl => pl.SortByCamelot(direction));
         }
 
         private bool _sortAnalysisRunning; // UI thread only
+        private Action? _undoSortDirection; // set by each sort click, run when that sort is cancelled
         private readonly LibraryReadGate _sortReadGate = new(); // not Shared: the AI pass and tag scan hold that
         private readonly SortFailureMemory _sortFailures = new(); // UI thread only
 
@@ -1041,14 +1048,16 @@ namespace Pickles_Playlist_Editor
 
                 List<string> failed;
                 int skipped = 0;
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(_closingCts.Token);
                 try
                 {
                     _sortAnalysisRunning = true;
                     Utils.Logger.LogInfo("Sort: analysing {Count} song(s) first", toDetect.Count);
                     SetProgressBarText(AppStrings.ProgSortAnalysing(0, toDetect.Count));
+                    ShowBusyCancel(() => { try { cts.Cancel(); } catch (ObjectDisposedException) { } });
                     // Awaited on the UI context: progress and what follows touch the UI.
                     failed = await StatsDetectLoop.RunAsync(toDetect, SortAnalysis.Detector(stat), () => true, _ => Task.CompletedTask,
-                        _sortReadGate, _closingCts.Token,
+                        _sortReadGate, cts.Token,
                         (done, total) =>
                         {
                             SetProgressBarText(AppStrings.ProgSortAnalysing(done, total));
@@ -1058,6 +1067,7 @@ namespace Pickles_Playlist_Editor
                         new StatsDetectHooks(Note: (rel, elapsed, kind) => Utils.Logger.LogWarn("Sort: {Rel} {Kind} after {Seconds} s", rel, kind, (int)elapsed.TotalSeconds),
                             Stopped: stop => skipped = stop.Skipped));
                 }
+                catch (OperationCanceledException) when (!_closingCts.IsCancellationRequested) { failed = new(); } // the user's Cancel, handled below
                 catch (OperationCanceledException) { return; }
                 finally
                 {
@@ -1066,6 +1076,12 @@ namespace Pickles_Playlist_Editor
                     catch (Exception ex) { Utils.Logger.LogWarn("Sort: clearing progress failed: {Error}", ex.Message); }
                 }
                 if (_closingCts.IsCancellationRequested) return;
+                if (cts.IsCancellationRequested)
+                {
+                    _undoSortDirection?.Invoke(); // so the next click sorts the way this one would have
+                    ShowStatusNotice(AppStrings.Sort_Cancelled);
+                    return;
+                }
 
                 var tried = SortAnalysis.TriedFailures(failed, skipped);
                 var added = _sortFailures.Remember(modKey, stat, tried);

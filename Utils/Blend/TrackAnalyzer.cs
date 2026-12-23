@@ -9,7 +9,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal static class TrackAnalyzer
     {
         internal const int FftSize = 1024, Hop = 256;
-        internal const double SilenceDb = -50, PhraseBelowLu = 15, QuietRunSec = 1.0;
+        internal const double SilenceDb = -50, PhraseBelowLu = 15, QuietRunSec = 1.0, SilentGapSec = 4.0;
 
         public static TrackAnalysis Analyze(string path, string name, int outRate, int? bpmHint, string? camelot, int bars, CancellationToken ct)
         {
@@ -73,6 +73,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             float thr = (float)Math.Pow(10, SilenceDb / 20);
             int first = peaks.FindIndex(p => p > thr), last = peaks.FindLastIndex(p => p > thr);
             if (first < 0) throw new InvalidOperationException("no audio");
+            (first, last) = LongestPart(peaks, thr, first, last, (int)Math.Round(SilentGapSec / 0.01));
             double contentStart = Math.Max(0, first * 0.01 - 0.01);
             double contentEnd = Math.Min(totalFrames / (double)outRate, (last + 1) * 0.01 + 0.01);
 
@@ -92,6 +93,20 @@ namespace Pickles_Playlist_Editor.Utils.Blend
                 lufs, meter.SamplePeakDb, camelot, head, tail);
         }
 
+        /// <summary>The longest stretch between silences of at least <paramref name="gapBlocks"/>, so a hidden track's gap never plays. Ties keep the first.</summary>
+        internal static (int First, int Last) LongestPart(IReadOnlyList<float> peaks, float thr, int first, int last, int gapBlocks)
+        {
+            int bestFirst = first, bestLast = first, start = first, lastLoud = first;
+            for (int i = first; i <= last; i++)
+            {
+                if (peaks[i] <= thr) continue;
+                if (i - lastLoud - 1 >= gapBlocks) start = i;
+                lastLoud = i;
+                if (i - start > bestLast - bestFirst) (bestFirst, bestLast) = (start, i);
+            }
+            return (bestFirst, bestLast);
+        }
+
         /// <summary>First and last points where 3 s short-term loudness reaches integrated − 15 LU, walked out to the nearest 1 s quiet run.</summary>
         internal static (double Start, double End) PhraseWindow(IReadOnlyList<double> sub, double lufs, double contentStart, double contentEnd)
         {
@@ -99,28 +114,32 @@ namespace Pickles_Playlist_Editor.Utils.Blend
             double thr = lufs - PhraseBelowLu, quiet = thr; // an ambient intro under the threshold is outside the phrase
             int run = (int)Math.Round(QuietRunSec / 0.1);
 
+            // Only the content's own blocks: the rest of the file may hold a part that was left out.
+            int lo = Math.Clamp((int)Math.Floor(contentStart / 0.1), 0, sub.Count - 1);
+            int hi = Math.Clamp((int)Math.Ceiling(contentEnd / 0.1), lo + 1, sub.Count);
+
             int j = -1;
-            for (int i = 0; i < sub.Count; i++) if (LoudnessMeter.ShortTerm(sub, i) >= thr) { j = i; break; }
+            for (int i = lo; i < hi; i++) if (LoudnessMeter.ShortTerm(sub, i) >= thr) { j = i; break; }
             double start = contentStart;
             if (j >= 0)
             {
                 int quietCount = 0, s = j;
-                for (int i = j; i >= 0; i--)
+                for (int i = j; i >= lo; i--)
                 {
                     if (LoudnessMeter.Lufs(sub[i]) < quiet) { if (++quietCount >= run) { s = i + run; break; } }
                     else quietCount = 0;
-                    if (i == 0) s = 0;
+                    if (i == lo) s = lo;
                 }
                 start = Math.Max(contentStart, s * 0.1);
             }
 
             int k = -1;
-            for (int i = sub.Count - 1; i >= 0; i--) if (LeadingShortTerm(sub, i) >= thr) { k = i; break; }
+            for (int i = hi - 1; i >= lo; i--) if (LeadingShortTerm(sub, i) >= thr) { k = i; break; }
             double end = contentEnd;
             if (k >= 0)
             {
-                int quietCount = 0, e = sub.Count;
-                for (int i = k; i < sub.Count; i++)
+                int quietCount = 0, e = hi;
+                for (int i = k; i < hi; i++)
                 {
                     if (LoudnessMeter.Lufs(sub[i]) < quiet) { if (++quietCount >= run) { e = i - run + 1; break; } }
                     else quietCount = 0;

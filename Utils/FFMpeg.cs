@@ -165,11 +165,19 @@ namespace Pickles_Playlist_Editor.Utils
             File.Move(tmp, oggName, true);
         }
 
-        public static void CapToStereo(string oggName)
+        public static void CapToStereo(string oggName, TimeSpan? timeout = null, bool quietLog = false)
         {
             string tmp = Path.Combine(Path.GetDirectoryName(oggName), "tmp_" + Path.GetFileName(oggName));
-            Run($"-y -i \"{oggName}\" -af \"{StereoCap}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"");
-            File.Move(tmp, oggName, true);
+            try
+            {
+                Run($"-y -i \"{oggName}\" -af \"{StereoCap}\" -vn -acodec libvorbis -q:a 7 \"{tmp}\"", timeout, quietLog: quietLog);
+                File.Move(tmp, oggName, true);
+            }
+            catch
+            {
+                try { File.Delete(tmp); } catch { }
+                throw;
+            }
         }
 
         /// <summary>Lossless PCM decode (for ADPCM sources a blend reads), bounded by <paramref name="timeout"/>.</summary>

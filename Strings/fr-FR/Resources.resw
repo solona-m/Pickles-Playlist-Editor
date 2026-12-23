@@ -208,6 +208,8 @@ Rien n'a été modifié sur le disque.</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calcul du BPM, de la tonalité et de l'énergie {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analyse des morceaux pour le tri {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} morceau(x) illisible(s), trié(s) comme inconnu(s).</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>Tri annulé. L’ordre n’a pas changé.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistiques prêtes, mise à jour des noms en attente...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Calculer les statistiques est déjà en cours en arrière-plan. Réessayez quand la barre de progression en bas sera terminée.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0} : l'audio n'a pas pu être analysé</value></data>
@@ -608,6 +611,7 @@ Voulez-vous continuer ?</value></data>
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>coupe sur le temps (morceau trop court)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>le fichier est hors du dossier du mod</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>le morceau est silencieux</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>le morceau est trop court pour être mixé</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>« {0} » est trop court pour être mixé. Retirez-le et réessayez.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0} ; phase de mesure incertaine</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Ajouter au mix</value></data>

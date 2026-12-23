@@ -157,6 +157,7 @@ namespace Pickles_Playlist_Editor
                 {
                     BlendSkipReason.OutsideMod => AppStrings.Blend_SkipOutsideMod,
                     BlendSkipReason.Silent => AppStrings.Blend_SkipSilent,
+                    BlendSkipReason.TooShort => AppStrings.Blend_SkipTooShort,
                     _ => error,
                 });
             return sb.ToString();

@@ -208,6 +208,8 @@ Ingenting har ändrats på disken.</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@ Vill du fortsätta?</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Beräknar BPM, tonart och energi {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analyserar låtar för sortering {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} låt(ar) kunde inte läsas och sorterades som okända.</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>Sorteringen avbröts. Ordningen ändrades inte.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Statistiken är klar, väntar på att uppdatera låtnamnen...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Beräkna statistik körs redan i bakgrunden. Försök igen när förloppsindikatorn längst ned är klar.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: ljudet kunde inte analyseras</value></data>
@@ -608,6 +611,7 @@ Vill du fortsätta?</value></data>
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>klipp på beatet (låten är för kort)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>filen ligger utanför moddens mapp</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>låten är tyst</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>låten är för kort för att mixas</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>”{0}” är för kort för att mixas. Ta bort den och försök igen.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; taktfasen osäker</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Lägg till i mix</value></data>

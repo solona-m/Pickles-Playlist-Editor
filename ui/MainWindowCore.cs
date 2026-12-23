@@ -38,7 +38,12 @@ namespace Pickles_Playlist_Editor
             DeselectHiddenChildren(node);
         }
 
-        public void LoadPlaylists() => LoadPlaylists(string.Empty);
+        // Keeps the typed search. The box is only read on the UI thread.
+        public void LoadPlaylists()
+        {
+            if (!_uiDispatcherQueue.HasThreadAccess) { _uiDispatcherQueue.TryEnqueue(() => LoadPlaylists()); return; }
+            LoadPlaylists(SearchText);
+        }
 
         // Keeps the search text, so a rename or create doesn't drop half of an active filter.
         public void LoadPlaylistsAndExpand(string playlistName) => LoadPlaylists(SearchText, playlistName);
