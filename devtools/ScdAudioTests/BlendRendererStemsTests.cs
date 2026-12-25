@@ -181,7 +181,18 @@ public sealed class BlendRendererStemsTests : IDisposable
         }
     }
 
-    [Fact] // [AC-blend-ai-stems-8]
+    [Fact] // [AC-ple-issue-batch-14]
+    public void EarlyBeats_OnGrid_WithPad_Stems()
+    {
+        StemTrack Low(StemTrack t) => new() { Bpm = t.Bpm, Seconds = t.Seconds, TickHz = t.TickHz, BassHz = t.BassHz, VoxHz = t.VoxHz, PadHz = 220 };
+        var r = Render(new BlendOptions(Bars: 8, BassSwap: false, DrumsFirst: true), [Low(A()), Low(B())]);
+        var t = Assert.Single(r.Plan.Transitions);
+        var late = BlendRendererTests.EarlyLateness(r.Mix, t, 1000);
+        _out.WriteLine("beats 0-2 ms: " + string.Join(", ", late.Select(x => (x * 1000).ToString("0.0"))));
+        Assert.All(late, x => Assert.InRange(x, -0.004, 0.004));
+    }
+
+    [Fact] // [AC-blend-ai-stems-8] [EDGE-ple-issue-batch-27]
     public void TimelineSplicesAndSolosMatch()
     {
         var o = new BlendOptions(Bars: 4, BassSwap: true, DrumsFirst: true);

@@ -300,6 +300,7 @@ namespace Pickles_Playlist_Editor
                 Utils.AiScoreCache.Default.UpdateCacheForSCD(oldFull, newPath);
                 Utils.SongTagCache.Default.UpdateCacheForSCD(oldFull, newPath);
                 Utils.EnergyDetector.UpdateCacheForSCD(oldFull, newPath);
+                Utils.SongFileMoves.Report(oldFull, newPath);
                 string newRel = Path.Combine(targetScdDirectory, Path.GetFileName(newPath));
                 foreach (var (key, _) in keys)
                     song.Files[key] = newRel;
@@ -327,6 +328,7 @@ namespace Pickles_Playlist_Editor
                         Utils.AiScoreCache.Default.UpdateCacheForSCD(newPath, oldFull);
                         Utils.SongTagCache.Default.UpdateCacheForSCD(newPath, oldFull);
                         Utils.EnergyDetector.UpdateCacheForSCD(newPath, oldFull);
+                        Utils.SongFileMoves.Report(newPath, oldFull);
                     }
                     catch (Exception moveBack)
                     {

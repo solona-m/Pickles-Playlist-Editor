@@ -13,8 +13,7 @@ public sealed partial class BlendRendererTests
     private static BlendTrack PadA(double bpm = 124, double seconds = 50) => new() { Bpm = bpm, Seconds = seconds, TickHz = 1000, PadHz = 1500 };
     private static BlendTrack PadB(double bpm = 124, double seconds = 50) => new() { Bpm = bpm, Seconds = seconds, TickHz = 3000, PadHz = 2200 };
 
-    // Tick level near a beat: the loudest 12 ms Hann window starting 20 ms either side of it. (A's first beats after
-    // the raw/stretched splice can land up to ~14 ms late, either path: #70.)
+    // Tick level near a beat: the loudest 12 ms Hann window starting 20 ms either side of it.
     private static double TickDb(float[] mix, double hz, long beat)
     {
         double best = double.NegativeInfinity;
@@ -104,6 +103,31 @@ public sealed partial class BlendRendererTests
         }
     }
 
+    /// <summary>How late A's ticks land on transition beats 0-2, against where the same detector puts them in A's solo.</summary>
+    internal static double[] EarlyLateness(float[] mix, TransitionPlan t, double hz)
+    {
+        double beat = 60 / t.TempoFrom * R;
+        var solo = Enumerable.Range(3, 6).Select(m => LocalOnset(mix, hz, (long)Math.Round(t.OutStart - m * beat))).ToList();
+        Assert.DoesNotContain(null, solo);
+        double zero = Median(solo.Select(x => x!.Value));
+        return Enumerable.Range(0, 3).Select(k => (LocalOnset(mix, hz, Beat(t, k)) ?? double.NaN) - zero).ToArray();
+    }
+
+    [Theory] // [AC-ple-issue-batch-14] the repro of #70: ticks over a sustained 220 Hz pad
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EarlyBeats_OnGrid_WithPad(bool drumsFirst)
+    {
+        var a = new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 1000, PadHz = 220 };
+        var b = new BlendTrack { Bpm = 124, Seconds = 50, TickHz = 3000, PadHz = 220 };
+        var (plan, mix, _, _) = Render(new BlendOptions(Bars: 8, BassSwap: false, DrumsFirst: drumsFirst), a, b);
+        var t = Assert.Single(plan.Transitions);
+        Assert.Equal(TransitionMode.BeatMatched, t.Mode);
+        var late = EarlyLateness(mix, t, 1000);
+        _out.WriteLine("beats 0-2 ms: " + string.Join(", ", late.Select(x => (x * 1000).ToString("0.0"))));
+        Assert.All(late, x => Assert.InRange(x, -0.004, 0.004));
+    }
+
     [Fact] // [AC-blend-drums-first-2] [EDGE-blend-drums-first-22]
     public void DrumsFirst_FirstHalf_BDrumsOnly()
     {
@@ -126,7 +150,6 @@ public sealed partial class BlendRendererTests
             Assert.InRange(ta - solo.TickA, -1.5, 1.5);
             Assert.InRange(pa - solo.PadA, -1.0, 1.0);
             Assert.True(pb <= solo.PadB - 15, $"B pad on beat {k}");
-            if (k < 3) continue; // A is still settling from the splice lag above; GlideAligns covers early alignment
             double? oa = LocalOnset(mix, 1000, Beat(t, k)), ob = LocalOnset(mix, 3000, Beat(t, k));
             Assert.True(oa != null && ob != null, $"beat {k}: ticks not found");
             Assert.True(Math.Abs(oa!.Value - ob!.Value) <= 0.010, $"beat {k}: B tick {(ob - oa) * 1000:0.0} ms off A's");

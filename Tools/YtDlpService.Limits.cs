@@ -62,6 +62,19 @@ public static partial class YtDlpService
         return int.TryParse(m.Groups[1].Value, out item) && item > 0;
     }
 
+    /// <summary>True when a flat probe lists whole sets (a user's sets page, a channel's playlists or tabs) rather than tracks.</summary>
+    internal static bool HasNestedEntries(JObject probe) =>
+        probe["entries"] is JArray entries && entries.OfType<JObject>().Any(e =>
+            string.Equals(e.Value<string>("_type"), "playlist", StringComparison.OrdinalIgnoreCase)
+            || e["entries"] is JArray
+            || string.Equals(e.Value<string>("ie_key"), "YoutubeTab", StringComparison.OrdinalIgnoreCase)
+            || IsSetUrl(e["url"]?.Type == JTokenType.String ? e.Value<string>("url") : null));
+
+    private static bool IsSetUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u)
+        && (u.AbsolutePath.Contains("/sets/", StringComparison.OrdinalIgnoreCase)
+            || u.AbsolutePath.TrimEnd('/').Equals("/playlist", StringComparison.OrdinalIgnoreCase));
+
     internal static string? ProbeTitleAt(JObject probe, int index)
     {
         if (probe["entries"] is JArray entries)
@@ -121,9 +134,11 @@ public static partial class YtDlpService
     /// <summary>
     /// Runs a download; when a run stalls, skips the stuck item and resumes from the next one
     /// (at most <see cref="MaxStallResumes"/> times, and only when its position is known).
+    /// With <paramref name="nested"/> sets the printed position belongs to an inner set, so nothing is
+    /// deleted or resumed by number: what finished is kept and the download is reported as stopped early.
     /// </summary>
     internal static async Task<DownloadRunOutcome> RunWithStallResumeAsync(Func<string, int, Task<YtDlpRunResult>> runOnce,
-        string firstItemsArg, bool numbered, int totalItems, string outputDirectory, CancellationToken ct)
+        string firstItemsArg, bool numbered, int totalItems, string outputDirectory, CancellationToken ct, bool nested = false)
     {
         int start = 1, resumes = 0, exitCode = 0;
         string itemsArg = firstItemsArg;
@@ -146,7 +161,7 @@ public static partial class YtDlpService
             if (!run.Stalled) break;
 
             anyStalled = true;
-            int? abs = run.LastItem is { } i ? start - 1 + i : (numbered ? null : 1);
+            int? abs = nested && numbered ? null : run.LastItem is { } i ? start - 1 + i : (numbered ? null : 1);
             await Task.Run(() => DeleteStalledFiles(outputDirectory, numbered, abs, run.ConvertingAtStall, runStart, excluded)).ConfigureAwait(false);
             if (abs is { } a) timedOut.Add(a);
             if (!numbered || abs == null || abs >= totalItems || resumes >= MaxStallResumes)

@@ -97,7 +97,7 @@ public sealed class ScdOggExtractorTests : IDisposable
         File.Copy(adpcmScd, copy);
         var scd = ScdFile.Import(copy);
         var old = scd.Audio[0];
-        newEntry = ScdVorbis.ImportOgg(ogg, old);
+        newEntry = ScdVorbis.ImportOgg(ogg, old, normalize: false);
         scd.Replace(old, newEntry);
         string result = fx.PathFor($"result-{Guid.NewGuid():N}.scd");
         using (var fs = File.Create(result))
@@ -114,7 +114,7 @@ public sealed class ScdOggExtractorTests : IDisposable
 
         string ogg = fx.PathFor($"check-{Guid.NewGuid():N}.ogg");
         ScdOggExtractor.ExtractOgg(scdPath, ogg);
-        Assert.InRange(Probe(ogg).Seconds, 2.5, 9.0); // ImportOgg may normalize; duration stays near 3 s
+        Assert.InRange(Probe(ogg).Seconds, 2.5, 9.0);
     }
 
     [Fact]

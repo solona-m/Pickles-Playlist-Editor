@@ -336,7 +336,8 @@ public sealed class AiAssetDownloadTests : IDisposable
         File.WriteAllBytes(Dest(0), new byte[10]);
         var held = new FileStream(Dest(0), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         using var svc = Service((req, _) => Serve(req));
-        var release = Task.Delay(300).ContinueWith(_ => held.Dispose());
+        // Its own thread: a busy thread pool could hold the lock past the retries.
+        var release = Task.Factory.StartNew(() => { Thread.Sleep(300); held.Dispose(); }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         var r = await svc.EnsureAsync(null, CancellationToken.None);
         await release;
         Assert.True(r.Ok, r.Detail);

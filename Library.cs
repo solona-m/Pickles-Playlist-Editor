@@ -453,6 +453,7 @@ namespace Pickles_Playlist_Editor
                             Utils.AiScoreCache.Default.UpdateCacheForSCD(oldFull, newFull);
                             Utils.SongTagCache.Default.UpdateCacheForSCD(oldFull, newFull);
                             Utils.EnergyDetector.UpdateCacheForSCD(oldFull, newFull);
+                            Utils.SongFileMoves.Report(oldFull, newFull);
                         }
 
                         if (currentRel != rel)

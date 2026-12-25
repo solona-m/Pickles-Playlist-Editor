@@ -48,6 +48,8 @@ namespace Pickles_Playlist_Editor
             InitBlendStems();
             InitBlendStemMoves();
             _blendQueue.Changed += RefreshBlendPane;
+            // Always queued, even from the UI thread, so a move and its rollback arrive in order.
+            SongFileMoves.Moved += (from, to) => _uiDispatcherQueue.TryEnqueue(() => _blendQueue.Remap(from, to));
             BlendPaneDropArea.AddHandler(UIElement.DragOverEvent, new DragEventHandler(BlendPane_DragOver), true);
             BlendPaneDropArea.AddHandler(UIElement.DropEvent, new DragEventHandler(BlendPane_Drop), true);
             _blendPaneReady = true;

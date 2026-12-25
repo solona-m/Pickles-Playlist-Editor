@@ -208,6 +208,8 @@ Nothing has been changed on disk.</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@ Do you want to proceed?</value></data>
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Computing BPM, key and energy {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analysing songs for sorting {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>{0} song(s) could not be read and were sorted as unknown.</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>Sort cancelled. The order wasn't changed.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Stats ready, waiting to update song names...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Compute Stats is already running in the background. Try again when the progress bar at the bottom has finished.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: audio could not be analysed</value></data>
@@ -608,6 +611,8 @@ Do you want to proceed?</value></data>
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>cut on the beat (song too short)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>the file is outside the mod folder</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>the song is silent</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>the song is too short to blend</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Only the longest part was used, because of a silence of 4 seconds or more inside the song: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>"{0}" is too short to blend. Leave it out and try again.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; bar phase uncertain</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Add to blend</value></data>
@@ -809,4 +814,40 @@ Do you want to proceed?</value></data>
   <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Updating effect mods...</value></data>
   <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Choose mods ({0} found)</value></data>
   <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} of {1} ticked</value></data>
+  <data name="Btn_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="DjSetup_Title" xml:space="preserve"><value>Check your DJ setup</value></data>
+  <data name="DjSetup_NoSongsVfx" xml:space="preserve"><value>'{0}' has no songs. It looks like the DJ effects (VFX) mod, not the music mod.
+
+Switch to '{1}' ({2} songs)?</value></data>
+  <data name="DjSetup_NoSongs" xml:space="preserve"><value>'{0}' has no songs.
+
+Switch to '{1}' ({2} songs)?</value></data>
+  <data name="DjSetup_PathChange" xml:space="preserve"><value>The sound path will change from {0} to {1}.</value></data>
+  <data name="DjSetup_NoSongsNone" xml:space="preserve"><value>'{0}' has no songs, and no mod with songs was found in your Penumbra folder. Pick your music mod in Settings.</value></data>
+  <data name="DjSetup_MoreInSettings" xml:space="preserve"><value>Other music mods were found too. You can pick one in Settings.</value></data>
+  <data name="DjSetup_KeyNotUsed" xml:space="preserve"><value>No song in '{1}' uses the sound path {0}, so new songs would not play.
+
+Use {2}, the path its songs use?</value></data>
+  <data name="DjSetup_Repoint" xml:space="preserve"><value>Your sound path is {0}, but these DJ effects mods still ask for another path, so your music won't play with them:
+
+{1}
+
+Point them at {0}? The files are backed up first.</value></data>
+  <data name="DjSetup_RepointLine" xml:space="preserve"><value>• {0} (asks for {1})</value></data>
+  <data name="DjSetup_RepointLineVersion" xml:space="preserve"><value>• {0} {1} (asks for {2})</value></data>
+  <data name="DjSetup_Choose" xml:space="preserve"><value>Choose which mods…</value></data>
+  <data name="DjSetup_NothingFound" xml:space="preserve"><value>Nothing was found that asks for your sound path {0}, so your music may not play in game. Check that your DJ effects mod is installed and uses this path. The Sound Path editor in Settings can point it there.</value></data>
+  <data name="DjSetup_Checking" xml:space="preserve"><value>Checking your DJ setup…</value></data>
+  <data name="DjSetup_WaitingToApply" xml:space="preserve"><value>Waiting for the current job to finish before fixing your DJ setup…</value></data>
+  <data name="Settings_ModNoSongsVfx" xml:space="preserve"><value>This mod has no songs. It looks like the DJ effects (VFX) mod, not the music mod.</value></data>
+  <data name="Settings_ModNoSongs" xml:space="preserve"><value>This mod has no songs.</value></data>
+  <data name="Settings_InsideMod" xml:space="preserve"><value>This is a folder inside the mod '{0}'.</value></data>
+  <data name="Settings_IsPenumbraRoot" xml:space="preserve"><value>This is the Penumbra folder itself. Pick a mod inside it.</value></data>
+  <data name="Settings_UseMod" xml:space="preserve"><value>Use {0}</value></data>
+  <data name="SoundPath_KeyNotUsed" xml:space="preserve"><value>No song in this mod uses {0}. Its songs use {1}.</value></data>
+  <data name="SoundPath_UsePath" xml:space="preserve"><value>Use {0}</value></data>
+  <data name="SoundPath_PendingDjName" xml:space="preserve"><value>You typed a DJ name, but the sound path hasn't been changed to {0} yet.</value></data>
+  <data name="SoundPath_PendingTicked" xml:space="preserve"><value>{0} ticked mod(s) haven't been pointed at the sound path yet.</value></data>
+  <data name="SoundPath_PendingFooter" xml:space="preserve"><value>Yes: apply now. No: close without applying. Cancel: go back.</value></data>
+  <data name="SoundPath_RenameNoSongs" xml:space="preserve"><value>'{0}' has no songs. It may be the DJ effects mod rather than your music mod. Change its sound path anyway?</value></data>
 </root>

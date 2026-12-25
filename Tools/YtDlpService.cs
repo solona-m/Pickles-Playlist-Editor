@@ -619,7 +619,7 @@ public static partial class YtDlpService
         var outcome = await RunWithStallResumeAsync((items, start) =>
                 RunYtDlpWithProgressAsync(BuildDownloadArgs(url, mode, items, outputArg, denoArg, ffmpegArg, cookiesArg), totalItems - start + 1,
                     onProgress == null ? null : p => onProgress(OffsetProgress(p, start, totalItems)), ct),
-            itemsArg, numbered, totalItems, outputDirectory, ct).ConfigureAwait(false);
+            itemsArg, numbered, totalItems, outputDirectory, ct, HasNestedEntries(parsed)).ConfigureAwait(false);
 
         // Tracks SoundCloud won't serve get a matching YouTube upload, slotted in before the
         // files are collected so the ordering prefix places them.

@@ -208,6 +208,8 @@ No se ha modificado nada en el disco.</value></data>
   <data name="Dances_AddFilesOne" xml:space="preserve"><value>Copies 1 animation file ({2:0.#} MB).</value></data>
   <data name="Dances_AddEffects" xml:space="preserve"><value>Also copies {0} effect files from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
+  <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
+  <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
@@ -463,6 +465,7 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Prog_ComputingStatsCount" xml:space="preserve"><value>Calculando BPM, tonalidad y energía {0}/{1}...</value></data>
   <data name="Prog_SortAnalysingCount" xml:space="preserve"><value>Analizando canciones para ordenar {0}/{1}...</value></data>
   <data name="Sort_SongsNotAnalysed" xml:space="preserve"><value>No se pudieron leer {0} canción(es); se ordenaron como desconocidas.</value></data>
+  <data name="Sort_Cancelled" xml:space="preserve"><value>Ordenación cancelada. El orden no ha cambiado.</value></data>
   <data name="Prog_StatsWaitingToApply" xml:space="preserve"><value>Estadísticas listas, esperando para actualizar los nombres...</value></data>
   <data name="Stats_AlreadyRunning" xml:space="preserve"><value>Calcular estadísticas ya se está ejecutando en segundo plano. Inténtalo de nuevo cuando termine la barra de progreso de abajo.</value></data>
   <data name="Stats_AnalyseFailed" xml:space="preserve"><value>{0}: no se pudo analizar el audio</value></data>
@@ -608,6 +611,8 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Blend_Reason_CutTooShort" xml:space="preserve"><value>corte en el beat (canción demasiado corta)</value></data>
   <data name="Blend_SkipOutsideMod" xml:space="preserve"><value>el archivo está fuera de la carpeta del mod</value></data>
   <data name="Blend_SkipSilent" xml:space="preserve"><value>la canción está en silencio</value></data>
+  <data name="Blend_SkipTooShort" xml:space="preserve"><value>la canción es demasiado corta para mezclarla</value></data>
+  <data name="Blend_LongPause" xml:space="preserve"><value>Solo se usó la parte más larga, porque la canción contiene un silencio de 4 segundos o más: {0}</value></data>
   <data name="Blend_TrackTooShort" xml:space="preserve"><value>«{0}» es demasiado corta para mezclarla. Quítala y vuelve a intentarlo.</value></data>
   <data name="Blend_BarPhaseNote" xml:space="preserve"><value>{0}; fase de compás dudosa</value></data>
   <data name="Menu_AddToBlend" xml:space="preserve"><value>Añadir al mix</value></data>
@@ -809,4 +814,40 @@ Lo que hay ahora se guarda antes, así que después puedes cargar otra copia. Tu
   <data name="Prog_RepointingSoundPath" xml:space="preserve"><value>Actualizando los mods de efectos...</value></data>
   <data name="ModCheckList_SummaryNone" xml:space="preserve"><value>Elegir mods ({0} encontrados)</value></data>
   <data name="ModCheckList_Summary" xml:space="preserve"><value>{0} de {1} marcados</value></data>
+  <data name="Btn_OK" xml:space="preserve"><value>Aceptar</value></data>
+  <data name="DjSetup_Title" xml:space="preserve"><value>Revisa tu configuración de DJ</value></data>
+  <data name="DjSetup_NoSongsVfx" xml:space="preserve"><value>'{0}' no tiene canciones. Parece el mod de efectos de DJ (VFX), no el mod de música.
+
+¿Cambiar a '{1}' ({2} canciones)?</value></data>
+  <data name="DjSetup_NoSongs" xml:space="preserve"><value>'{0}' no tiene canciones.
+
+¿Cambiar a '{1}' ({2} canciones)?</value></data>
+  <data name="DjSetup_PathChange" xml:space="preserve"><value>La ruta de sonido cambiará de {0} a {1}.</value></data>
+  <data name="DjSetup_NoSongsNone" xml:space="preserve"><value>'{0}' no tiene canciones y no se encontró ningún mod con canciones en tu carpeta de Penumbra. Elige tu mod de música en Ajustes.</value></data>
+  <data name="DjSetup_MoreInSettings" xml:space="preserve"><value>También se encontraron otros mods de música. Puedes elegir uno en Ajustes.</value></data>
+  <data name="DjSetup_KeyNotUsed" xml:space="preserve"><value>Ninguna canción de '{1}' usa la ruta de sonido {0}, así que las canciones nuevas no sonarían.
+
+¿Usar {2}, la ruta que usan sus canciones?</value></data>
+  <data name="DjSetup_Repoint" xml:space="preserve"><value>Tu ruta de sonido es {0}, pero estos mods de efectos de DJ aún piden otra ruta, así que tu música no sonará con ellos:
+
+{1}
+
+¿Apuntarlos a {0}? Antes se hace una copia de los archivos.</value></data>
+  <data name="DjSetup_RepointLine" xml:space="preserve"><value>• {0} (pide {1})</value></data>
+  <data name="DjSetup_RepointLineVersion" xml:space="preserve"><value>• {0} {1} (pide {2})</value></data>
+  <data name="DjSetup_Choose" xml:space="preserve"><value>Elegir qué mods…</value></data>
+  <data name="DjSetup_NothingFound" xml:space="preserve"><value>No se encontró nada que pida tu ruta de sonido {0}, así que puede que tu música no suene en el juego. Comprueba que tu mod de efectos de DJ esté instalado y use esta ruta. El editor de ruta de sonido en Ajustes puede apuntarlo ahí.</value></data>
+  <data name="DjSetup_Checking" xml:space="preserve"><value>Revisando tu configuración de DJ…</value></data>
+  <data name="DjSetup_WaitingToApply" xml:space="preserve"><value>Esperando a que termine la tarea actual antes de corregir tu configuración de DJ…</value></data>
+  <data name="Settings_ModNoSongsVfx" xml:space="preserve"><value>Este mod no tiene canciones. Parece el mod de efectos de DJ (VFX), no el mod de música.</value></data>
+  <data name="Settings_ModNoSongs" xml:space="preserve"><value>Este mod no tiene canciones.</value></data>
+  <data name="Settings_InsideMod" xml:space="preserve"><value>Es una carpeta dentro del mod '{0}'.</value></data>
+  <data name="Settings_IsPenumbraRoot" xml:space="preserve"><value>Es la propia carpeta de Penumbra. Elige un mod dentro de ella.</value></data>
+  <data name="Settings_UseMod" xml:space="preserve"><value>Usar {0}</value></data>
+  <data name="SoundPath_KeyNotUsed" xml:space="preserve"><value>Ninguna canción de este mod usa {0}. Sus canciones usan {1}.</value></data>
+  <data name="SoundPath_UsePath" xml:space="preserve"><value>Usar {0}</value></data>
+  <data name="SoundPath_PendingDjName" xml:space="preserve"><value>Escribiste un nombre de DJ, pero la ruta de sonido aún no se ha cambiado a {0}.</value></data>
+  <data name="SoundPath_PendingTicked" xml:space="preserve"><value>{0} mod(s) marcado(s) aún no apuntan a la ruta de sonido.</value></data>
+  <data name="SoundPath_PendingFooter" xml:space="preserve"><value>Sí: aplicar ahora. No: cerrar sin aplicar. Cancelar: volver.</value></data>
+  <data name="SoundPath_RenameNoSongs" xml:space="preserve"><value>'{0}' no tiene canciones. Puede que sea el mod de efectos de DJ y no tu mod de música. ¿Cambiar su ruta de sonido de todos modos?</value></data>
 </root>

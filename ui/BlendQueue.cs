@@ -21,7 +21,7 @@ namespace Pickles_Playlist_Editor
 
         internal BlendQueueItem(BlendSource source) => Source = source;
 
-        internal BlendSource Source { get; }
+        internal BlendSource Source { get; set; } // replaced when its file moves
 
         public int Position { get => _position; internal set => Set(ref _position, value, nameof(Position)); }
         public string Label { get => _label; internal set => Set(ref _label, value, nameof(Label)); }
@@ -95,6 +95,31 @@ namespace Pickles_Playlist_Editor
             if (Items.Count == 0 || SameRoot(ModRoot, modRoot)) return false;
             Clear();
             return true;
+        }
+
+        /// <summary>Points queued songs at their moved file and keeps their handovers. Full paths; false when nothing matched.</summary>
+        public bool Remap(string oldFull, string newFull)
+        {
+            if (ModRoot == null) return false;
+            string? from = RelUnder(ModRoot, oldFull), to = RelUnder(ModRoot, newFull);
+            if (from == null || to == null) return false;
+            bool Same(string rel) => string.Equals(PathKey(rel), from, StringComparison.OrdinalIgnoreCase);
+            var hits = Items.Where(i => Same(i.Source.ScdRel)).ToList();
+            var pairs = _handovers.Where(kv => Same(kv.Key.From) || Same(kv.Key.To)).ToList();
+            if (hits.Count == 0 && pairs.Count == 0) return false;
+            Batch(() =>
+            {
+                foreach (var item in hits) item.Source = item.Source with { ScdRel = to };
+                foreach (var kv in pairs) _handovers.Remove(kv.Key);
+                foreach (var kv in pairs) _handovers[(Same(kv.Key.From) ? to : kv.Key.From, Same(kv.Key.To) ? to : kv.Key.To)] = kv.Value;
+            });
+            return true;
+        }
+
+        private static string? RelUnder(string root, string full)
+        {
+            string r = Norm(root) + "\\", f = full.Replace('/', '\\');
+            return f.StartsWith(r, StringComparison.OrdinalIgnoreCase) ? PathKey(f[r.Length..]) : null;
         }
 
         public void Remove(BlendQueueItem item) => Batch(() => Items.Remove(item));

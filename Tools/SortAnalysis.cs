@@ -10,7 +10,7 @@ namespace Pickles_Playlist_Editor.Tools
     /// <summary>What a BPM or key sort must analyse first, off the UI thread, so the sort itself reads only the caches.</summary>
     internal static class SortAnalysis
     {
-        // The wait is modal with no Cancel, so a hang is cut short and ends the run.
+        // The wait is modal and Cancel lets the current song finish, so a hang is cut short and ends the run.
         public static StatsDetectLimits Limits { get; } = new(TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(60), 1);
 
         public static bool IsCached(SortStat stat, string rel) => stat == SortStat.Bpm
@@ -31,16 +31,16 @@ namespace Pickles_Playlist_Editor.Tools
 
         public static Func<string, bool> Detector(SortStat stat) => ForegroundPriority(rel => Analyse(stat, rel));
 
-        /// <summary>Distinct exact rels in first-seen order, skipping "Off", empty rels and those <paramref name="skip"/> accepts.</summary>
+        /// <summary>Distinct exact rels in first-seen order, skipping the pinned "Off", empty rels and those <paramref name="skip"/> accepts.</summary>
         public static List<string> UncachedRels(IEnumerable<Playlist> playlists, Func<Option, string> relOf, Func<string, bool> skip)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var result = new List<string>();
             foreach (var pl in playlists)
             {
-                foreach (var o in pl?.Options ?? Enumerable.Empty<Option>())
+                foreach (var o in pl?.Options == null ? new List<Option>() : Playlist.SplitOff(pl.Options).songs)
                 {
-                    if (o?.Name == null || o.Name.Equals("Off", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (o?.Name == null) continue;
                     string rel = relOf(o);
                     if (string.IsNullOrEmpty(rel) || !seen.Add(rel)) continue;
                     if (!skip(rel)) result.Add(rel);

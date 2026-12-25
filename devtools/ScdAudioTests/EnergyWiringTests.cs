@@ -66,8 +66,10 @@ public sealed class EnergyWiringTests
         foreach (var helper in new[] { "private static void NormalizeSongAudio", "private static void ApplyEqualizerSettingsToSongAudio" })
         {
             string body = Method(menu, helper);
-            Assert.True(At(body, "scd.Write(w);") < At(body, "EnergyDetector.Forget(fullScdPath);"), helper);
+            Assert.Contains("ReplaceSongAudio(fullScdPath, ogg);", body);
         }
+        string replace = Method(menu, "private static void ReplaceSongAudio(");
+        Assert.True(At(replace, "scd.Write(w);") < At(replace, "EnergyDetector.Forget(fullScdPath);"));
     }
 
     [Fact] // [EDGE-energy-score-37]

@@ -181,10 +181,10 @@ namespace Pickles_Playlist_Editor
                     try
                     {
                         string outputDir = foldersPerPlaylist
-                            ? Path.Combine(outputFolder, SanitizeFileName(playlist.Name))
+                            ? Path.Combine(outputFolder, Playlist.AvoidDeviceName(SanitizeFileName(playlist.Name)))
                             : outputFolder;
                         // Base name only — the stats suffix is for display, not for filenames.
-                        string outPath = GetUniquePath(outputDir, SanitizeFileName(OptionStatsNaming.BaseName(option.Name)), ".ogg");
+                        string outPath = GetUniquePath(outputDir, Playlist.AvoidDeviceName(SanitizeFileName(OptionStatsNaming.BaseName(option.Name))), ".ogg");
                         string fullScdPath = Path.Combine(Settings.PenumbraLocation, Settings.ModName, Playlist.GetScdPath(option));
                         ScdOggExtractor.ExtractOgg(fullScdPath, outPath);
                         extracted++;
@@ -359,23 +359,10 @@ namespace Pickles_Playlist_Editor
             try
             {
                 ScdOggExtractor.ExtractOgg(fullScdPath, ogg);
-                // Normalize explicitly so the right-click action works regardless of the
-                // "Normalize volume" setting, then suppress ImportOgg's implicit pass so
-                // we don't normalize twice when that setting happens to be enabled.
+                // Normalized here whatever the "Normalize volume" setting says, so the import must not do it again.
                 FFMpeg.NormalizeVolume(ogg);
-                bool oldNorm = Settings.NormalizeVolume;
-                Settings.NormalizeVolume = false;
-                try
-                {
-                    var scd = ScdFile.Import(fullScdPath);
-                    if (scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
-                    var old = scd.Audio[0];
-                    scd.Replace(old, ScdVorbis.ImportOgg(ogg, old));
-                    using var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None));
-                    scd.Write(w);
-                    EnergyDetector.Forget(fullScdPath); // new audio, new measurement
-                }
-                finally { Settings.NormalizeVolume = oldNorm; }
+                ReplaceSongAudio(fullScdPath, ogg);
+                ForgetBpmAndKey(option, modRoot!);
             }
             finally { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); }
         }
@@ -399,18 +386,31 @@ namespace Pickles_Playlist_Editor
             {
                 ScdOggExtractor.ExtractOgg(fullScdPath, ogg);
                 FFMpeg.Equalize(ogg, filterChain);
-                bool oldNorm = Settings.NormalizeVolume;
-                Settings.NormalizeVolume = false;
-                var scd = ScdFile.Import(fullScdPath);
-                Settings.NormalizeVolume = oldNorm;
-                if (scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
-                var old = scd.Audio[0];
-                scd.Replace(old, ScdVorbis.ImportOgg(ogg, old));
-                using var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None));
-                scd.Write(w);
-                EnergyDetector.Forget(fullScdPath); // new audio, new measurement
+                ReplaceSongAudio(fullScdPath, ogg);
+                ForgetBpmAndKey(option, modRoot!);
             }
             finally { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); }
+        }
+
+        // The ogg is already encoded, so it goes in as it is: no second encode, whatever "Normalize volume" says.
+        private static void ReplaceSongAudio(string fullScdPath, string ogg)
+        {
+            var scd = ScdFile.Import(fullScdPath);
+            if (scd.Audio.Count == 0) throw new InvalidOperationException("No audio entries in SCD.");
+            var old = scd.Audio[0];
+            scd.Replace(old, ScdVorbis.ImportOgg(ogg, old, normalize: false));
+            using (var w = new BinaryWriter(new FileStream(fullScdPath, FileMode.Create, FileAccess.Write, FileShare.None)))
+                scd.Write(w);
+            EnergyDetector.Forget(fullScdPath); // new audio, new measurement
+        }
+
+        // Older versions measured surround songs from noise, and the value outlives the conversion to stereo.
+        // These caches are keyed by the path as the mod spells it, which can hold "/".
+        private static void ForgetBpmAndKey(Option option, string modRoot)
+        {
+            string key = Path.Combine(modRoot, Playlist.GetScdPath(option));
+            BPMDetector.Forget(key);
+            KeyDetector.Forget(key);
         }
 
         private static string SanitizeFileName(string value)
