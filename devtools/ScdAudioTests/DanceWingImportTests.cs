@@ -178,6 +178,20 @@ public sealed class DanceWingImportTests : IDisposable
         Assert.Contains(W.Start("c0101"), plan.Plan.Files.Keys);
     }
 
+    [Fact] // [EDGE-dance-shared-wings-15] [EDGE-dance-shared-wings-18]
+    public void Add_StartGainedWingsSincePlan_WritesNothing()
+    {
+        Target();
+        var plan = Plan(Source(W.Pap(Ordinary()), W.Pap(Ordinary())), start: true);
+        File.WriteAllBytes(Path.Combine(Src, "start.pap"), W.Pap(Ordinary(W.Wing)));
+        byte[] meta = File.ReadAllBytes(Path.Combine(Dst, "meta.json"));
+        var result = Add(plan);
+        Assert.False(result.Succeeded);
+        Assert.Contains("intro animation", result.Error);
+        Assert.Equal(meta, File.ReadAllBytes(Path.Combine(Dst, "meta.json")));
+        Assert.False(Directory.Exists(Path.Combine(Dst, plan.Plan.DanceFolder)));
+    }
+
     [Theory] // [EDGE-dance-shared-wings-16]
     [InlineData("root")]
     [InlineData("dependency")]

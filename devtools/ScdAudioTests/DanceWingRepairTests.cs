@@ -80,6 +80,7 @@ public sealed class DanceWingRepairTests : IDisposable
     [InlineData("default data", "bad\\l.pap")]
     [InlineData("container", "bad\\l.pap")]
     [InlineData("other slot", "bad\\l.pap")]
+    [InlineData("other extension", "bad\\l.bin")]
     [InlineData("missing", "bad\\2.pap")]
     [InlineData("unreadable", "bad\\2.pap")]
     [InlineData("outside", "..\\2.pap")]
@@ -92,6 +93,7 @@ public sealed class DanceWingRepairTests : IDisposable
         var files = new List<(string, string, byte[]?)> { (W.Loop("c0101"), "bad\\l.pap", OldPap) };
         switch (kind)
         {
+            case "other extension": files[0] = (W.Loop("c0101"), named, OldPap); break;
             case "other slot": files.Add(("chara/human/c0101/animation/a0001/bt_common/emote/dance01_loop.pap", "bad\\l.pap", null)); break;
             case "missing": files.Add((W.Loop("c0801"), named, null)); break;
             case "unreadable": files.Add((W.Loop("c0801"), named, new byte[] { 1 })); break;
@@ -101,10 +103,10 @@ public sealed class DanceWingRepairTests : IDisposable
         }
         W.WriteMod(Mod, m =>
         {
-            var use = new JObject { [W.Loop("c0201")] = "bad/L.pap" };
+            var use = new JObject { [W.Loop("c0201")] = kind == "other extension" ? "bad/L.bin" : "bad/L.pap" };
             var groups = (JArray)m["Groups"]!;
             if (kind == "default data") m["DefaultData"]!["Files"]![W.Loop("c0201")] = "bad/L.pap";
-            else if (kind == "other option") groups.Add(new JObject { ["Name"] = "V5 Dances", ["Options"] = new JArray(new JObject { ["Name"] = "x", ["Files"] = use }) });
+            else if (kind is "other option" or "other extension") groups.Add(new JObject { ["Name"] = "V5 Dances", ["Options"] = new JArray(new JObject { ["Name"] = "x", ["Files"] = use }) });
             else if (kind == "container") groups.Add(new JObject { ["Name"] = "c", ["Options"] = new JArray(new JObject { ["Name"] = "t" }), ["Containers"] = new JArray(new JObject(), new JObject { ["Files"] = use }) });
         }, ("Bad", files.ToArray()), Good);
 
@@ -113,7 +115,7 @@ public sealed class DanceWingRepairTests : IDisposable
         var blocked = Assert.Single(result.Blocked);
         Assert.Equal("Bad", blocked.Name);
         Assert.Contains($"'{named}'", blocked.Problem);
-        Assert.Equal(OldPap, File.ReadAllBytes(Full("bad\\l.pap")));
+        Assert.Equal(OldPap, File.ReadAllBytes(Full(kind == "other extension" ? named : "bad\\l.pap")));
         Assert.Equal(0, Wings("good\\l.pap"));
     }
 

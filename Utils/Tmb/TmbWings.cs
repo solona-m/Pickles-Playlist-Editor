@@ -27,8 +27,8 @@ namespace Pickles_Playlist_Editor.Utils.Tmb
         public const string EffectPath = "vfx/pickles18.avfx";
 
         /// <summary>The whole path, whatever its slashes and case. Never a substring.</summary>
-        public static bool IsWingPath(string? path) => string.Equals(
-            (path ?? string.Empty).Replace('\\', '/').TrimStart('/'), EffectPath, StringComparison.OrdinalIgnoreCase);
+        public static bool IsWingPath(string path) => string.Equals(
+            path.Replace('\\', '/').TrimStart('/'), EffectPath, StringComparison.OrdinalIgnoreCase);
 
         public static bool FiresWings(TmbLayout layout) => WingEvents(layout).Count > 0;
 

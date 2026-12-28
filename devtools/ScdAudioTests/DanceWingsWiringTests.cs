@@ -45,7 +45,7 @@ public sealed class DanceWingsWiringTests
     [Fact] // [EDGE-dance-shared-wings-7]
     public void Dialog_NullBundle_ShowsLoadSharedBundleProblem()
     {
-        Assert.Contains("(_bundle, _djStrings, problem) = DanceMod.LoadSharedBundle(", Refresh);
+        Assert.Contains("if (_wings.KeepOut) (_bundle, _djStrings, problem) = DanceMod.LoadSharedBundle(", Refresh); // [AC-dance-shared-wings-6]
         Assert.Contains("StatusText.Text = _bundle == null ? problem", Refresh);
     }
 
@@ -57,6 +57,8 @@ public sealed class DanceWingsWiringTests
         Assert.True(scan < stale && stale < yes && yes < apply);
         Assert.True(apply < At(Click, "RefreshDances();")); // [AC-dance-shared-wings-10]
         Assert.Equal(2, Dialog.Split("DanceWingRepair.").Length - 1);
+        Assert.True(At(Click, "foreach (var dance in found)") < yes); // every name is logged before the question
+        Assert.Contains("StatusText.Text = status;", Click[At(Click, "catch (Exception ex)")..]);
     }
 
     [Fact] // [AC-dance-shared-wings-10]

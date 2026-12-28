@@ -333,8 +333,8 @@ namespace Pickles_Playlist_Editor
 
                 var blocked = found.Where(d => d.Problem != null).ToList();
                 var ready = found.Where(d => d.Problem == null).ToList();
-                foreach (var dance in blocked)
-                    Logger.LogWarn("Dance '{Dance}' in {Mod} has old wings that can't be removed: {Problem}", dance.Name, group.ModName, dance.Problem ?? "");
+                foreach (var dance in found) // the box below lists only the first few
+                    Logger.LogInfo("Dance '{Dance}' in {Mod} has old wings: {Problem}", dance.Name, group.ModName, dance.Problem ?? "can be removed");
 
                 if (found.Count == 0) { StatusText.Text = AppStrings.DanceWingsNone; return; }
                 StatusText.Text = status;
@@ -362,6 +362,7 @@ namespace Pickles_Playlist_Editor
             catch (Exception ex)
             {
                 Logger.LogError("Checking {Mod} for old wings failed: {Error}", group.ModName, ex);
+                if (StatusText.Text == AppStrings.DanceWingsChecking) StatusText.Text = status;
                 MessageBox(OwnerWindow(), ex.Message, AppStrings.Dlg_Dances_Title, 0x00000010);
             }
             finally

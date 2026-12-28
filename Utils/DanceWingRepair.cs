@@ -40,7 +40,6 @@ namespace Pickles_Playlist_Editor.Utils
             foreach (var option in PenumbraOptions.Read(root))
                 foreach (var (gamePath, relative) in option.Files)
                 {
-                    if (!relative.EndsWith(".pap", StringComparison.OrdinalIgnoreCase)) continue;
                     if (ModPath.FullUnder(group.ModRoot, relative) is not { } full) continue;
                     if (!uses.TryGetValue(full, out var list)) uses[full] = list = new();
                     list.Add((option, gamePath));
