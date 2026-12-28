@@ -95,6 +95,11 @@ namespace Pickles_Playlist_Editor.Utils
         public static JArray ReadOptions(DanceGroupRef group) =>
             Load(group)?["Options"] as JArray ?? new JArray();
 
+        /// <summary>The same from an already parsed manifest, which a v3 group doesn't use.</summary>
+        public static JArray ReadOptions(DanceGroupRef group, JObject? root) =>
+            group.Format == ModFormat.V3 ? ReadOptions(group)
+                : (root == null ? null : Resolve(root, group))?["Options"] as JArray ?? new JArray();
+
         /// <summary>
         /// Reads the group, hands it to <paramref name="edit"/>, and writes it back.
         ///

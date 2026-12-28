@@ -272,6 +272,15 @@ namespace Pickles_Playlist_Editor
             string.Format(_r.GetString(files == 1 ? "Dances_AddFilesOne" : "Dances_AddFiles"),
                 files, paths, megabytes);
         public static string Dances_CheckingEffects => _r.GetString("Dances_CheckingEffects");
+        public static string DanceWingsIncomplete => _r.GetString("Dances_WingsIncomplete");
+        public static string DanceWingsChecking => _r.GetString("Dances_WingsChecking");
+        public static string DanceWingsNone => _r.GetString("Dances_WingsNone");
+        public static string DanceWingsConfirm(string dances) =>
+            string.Format(_r.GetString("Dances_WingsConfirm"), dances);
+        public static string DanceWingsBlocked(string dances) =>
+            string.Format(_r.GetString("Dances_WingsBlocked"), dances);
+        public static string DanceWingsRepaired(int count, string backup) =>
+            string.Format(_r.GetString(count == 1 ? "Dances_WingsRepairedOne" : "Dances_WingsRepaired"), count, backup);
         public static string DanceEffectsTooBig(double megabytes, long limit) =>
             string.Format(_r.GetString("Dances_EffectsTooBig"), megabytes, limit);
         public static string AddDanceEffects(int files, double megabytes) =>
