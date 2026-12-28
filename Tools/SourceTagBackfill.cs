@@ -27,7 +27,7 @@ namespace Pickles_Playlist_Editor.Tools
     {
         public static readonly string[] Extensions = [".mp3", ".m4a", ".flac", ".wav"];
         public const int MaxCandidates = 8, FlushEvery = 100, MaxDepth = 64;
-        // Import pads 5 s; Trim Silence (with normalize) shortens; cached durations are whole seconds.
+        // Older imports padded 5 s; Trim Silence (with normalize) shortens; cached durations are whole seconds.
         public static readonly TimeSpan MinDelta = TimeSpan.FromSeconds(-3), MaxDelta = TimeSpan.FromSeconds(7);
         public const string PhaseScanning = "scan", PhaseReading = "read";
 

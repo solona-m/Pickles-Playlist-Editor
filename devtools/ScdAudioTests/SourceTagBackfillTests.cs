@@ -525,7 +525,7 @@ public sealed class SourceTagBackfillFfmpegTests : IDisposable
         string lib = _fx.PathFor("mod");
         Directory.CreateDirectory(lib);
         string scd = Path.Combine(lib, "Holy Crit_1.scd");
-        File.Copy(TaggedScd.Wrap(_fx, TaggedScd.Ogg(_fx, "ten", seconds: 10), "ten"), scd); // 10 s: a 5 s source plus import's 5 s pad
+        File.Copy(TaggedScd.Wrap(_fx, TaggedScd.Ogg(_fx, "ten", seconds: 10), "ten"), scd); // 10 s: a 5 s source plus an older import's 5 s pad
         Assert.InRange(SourceTagBackfill.ScdDuration(new BackfillSong("Holy Crit_1.scd", scd, 0, true, null))!.Value.TotalSeconds, 9.5, 10.5);
         double srcSecs = 5;
 

@@ -7,17 +7,15 @@ namespace Pickles_Playlist_Editor.Utils
 {
     internal static class FFMpeg
     {
-        // One encode: padding and (optionally) normalization share the same filter chain.
+        // One encode: the stereo cap and (optionally) normalization share the same filter chain.
         // Tags are dropped: large ones (e.g. Serato DJ data) bloat the Vorbis header and play silent in game.
         // Only a cleaned, byte-capped title, artist and album go back in, through an ffmetadata file; comment-type
         // tags are read into SongTagCache instead (#20). The loop tags ImportOgg reads are carried over.
         // allowTrimSilence=false: the caller has already trimmed (a blend), so skip the whole-stream areverse pass.
         public static void ConvertToOgg(string sourcePath, string oggName, bool normalize, bool allowTrimSilence = true)
         {
-            // Padding goes last, or Trim Silence strips it straight back off.
-            string filter = "apad=pad_dur=5";
-            if (normalize) filter = BuildNormalizeFilter(sourcePath, allowTrimSilence) + "," + filter;
-            filter = StereoCap + "," + filter;
+            string filter = StereoCap;
+            if (normalize) filter += "," + BuildNormalizeFilter(sourcePath, allowTrimSilence);
             var fields = SourceFields(sourcePath);
             var (input, map, tagFile) = TagInputArgs(fields);
             try
