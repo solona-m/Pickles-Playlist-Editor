@@ -45,6 +45,9 @@ namespace Pickles_Playlist_Editor.Utils
         /// <summary>Source effect files copied into the dance folder; exactly the non-.pap entries of <see cref="Files"/>.</summary>
         public EffectCarryPlan Carry { get; init; } = EffectCarryPlan.None;
 
+        /// <summary>How the mod supplied its wings when this was planned; <c>Add</c> checks it still does.</summary>
+        public WingSupport Wings { get; init; } = WingSupport.None;
+
         public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
         public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
         public bool CanApply => Errors.Count == 0;
@@ -74,9 +77,12 @@ namespace Pickles_Playlist_Editor.Utils
     internal static class DanceModWrites
     {
         /// <summary>Where a dance's files and the manifest go before anything is changed.</summary>
-        private static string BackupFolder(string modName) => Path.Combine(
+        internal static string BackupFolder(string modName) => Path.Combine(
             Playlist.BackupDir, "dances", PenumbraMeta.SnapshotFolderNameForMod(modName),
             DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+
+        /// <summary>Held while animations already in a mod are rewritten, so two repairs can't undo each other.</summary>
+        internal static readonly object AnimationGate = new();
 
         // ---- adding ------------------------------------------------------------------------------
 
@@ -86,10 +92,13 @@ namespace Pickles_Playlist_Editor.Utils
         public static AddDancePlan PlanAdd(DanceGroupRef group, IReadOnlyList<DanceEntry> existing,
             DanceSource source, IReadOnlyList<string> races, string danceName, bool includeStart,
             TmbTrackBundle bundle, ISet<string> djStrings, EffectCarryCache? carryCache = null,
-            CancellationToken ct = default)
+            CancellationToken ct = default, WingSupport? wings = null)
         {
+            wings ??= WingSupport.None;
             var errors = new List<string>();
             var warnings = new List<string>();
+            if (wings.Problem.Length > 0)
+                warnings.Add($"This mod's wings are incomplete: {wings.Problem}. Reinstall the mod if they don't show.");
             var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string oldName = string.Empty;
             var removedSounds = new List<string>();
@@ -158,6 +167,7 @@ namespace Pickles_Playlist_Editor.Utils
             if (supplied != null)
             {
                 var djPaths = new HashSet<string>(bundle.EffectPaths.Concat(djStrings), StringComparer.OrdinalIgnoreCase);
+                if (wings.KeepOut) djPaths.UnionWith(DanceWings.ReservedPaths);
                 var sourcePaps = writes.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 EffectDiscovery Discover()
                 {
@@ -189,7 +199,7 @@ namespace Pickles_Playlist_Editor.Utils
                 try
                 {
                     var papPlan = DancePap.Inspect(File.ReadAllBytes(sourceFile), bundle, djStrings,
-                        PapFile.DanceAnimationName, effective);
+                        PapFile.DanceAnimationName, effective, wings.KeepOut);
                     if (oldName.Length == 0) oldName = papPlan.OldAnimationName;
                     foreach (string path in papPlan.SoundPathsToBlank)
                         if (!removedSounds.Contains(path)) removedSounds.Add(path);
@@ -206,6 +216,21 @@ namespace Pickles_Playlist_Editor.Utils
                     errors.Add($"{Path.GetFileName(sourceFile)}: {ex.Message}");
                 }
             }
+
+            // The intro is only renamed, so whatever it fires is installed with it.
+            if (wings.KeepOut)
+                foreach (string start in writes.Where(w => w.Key.EndsWith("_start.pap", StringComparison.OrdinalIgnoreCase))
+                             .Select(w => w.Value))
+                {
+                    string? problem = null;
+                    try
+                    {
+                        if (TmbWings.FiresWings(TmbBinary.Walk(PapFile.ReadTimeline(start))))
+                            problem = $"fires the wing effect '{TmbWings.EffectPath}', which this mod does itself";
+                    }
+                    catch (Exception ex) { problem = $"can't be checked for wings ({ex.Message})"; }
+                    if (problem != null) errors.Add($"The dance's intro animation {problem}. Untick the intro to add the dance without it.");
+                }
 
             // Not fatal, but the dance will animate and do nothing else if the effects it fires are
             // not supplied by this mod — which is exactly the failure that is hardest to diagnose.
@@ -256,6 +281,7 @@ namespace Pickles_Playlist_Editor.Utils
                 Effects = bundle.EffectPaths,
                 Tracks = bundle.TrackCount,
                 Carry = carry,
+                Wings = wings,
                 Errors = errors,
                 Warnings = warnings,
             };
@@ -292,7 +318,8 @@ namespace Pickles_Playlist_Editor.Utils
         /// broken mod. If the manifest write fails, the folder is removed again.
         /// </summary>
         public static DanceWriteResult Add(DanceGroupRef group, AddDancePlan plan,
-            TmbTrackBundle bundle, ISet<string> djStrings)
+            TmbTrackBundle bundle, ISet<string> djStrings, Func<PenumbraApi.ApiResult>? reload = null,
+            string? backupFolder = null)
         {
             if (!plan.CanApply)
                 return new DanceWriteResult { Error = string.Join(" ", plan.Errors) };
@@ -307,7 +334,15 @@ namespace Pickles_Playlist_Editor.Utils
             if (danceFolder == null || targets.Values.Any(t => t == null) || !carriedInside)
                 return new DanceWriteResult { Error = PathsOutsideMod(modRoot, plan.DanceFolder, plan.Writes.Keys).FirstOrDefault()
                     ?? "This mod's dances are stored outside its folder, so a new dance can't be added safely." };
-            string backup = BackupFolder(group.ModName);
+            try
+            {
+                var wings = DanceWings.Detect(group, group.Format == ModFormat.V3 ? null : PenumbraMeta.Read(modRoot));
+                if (wings.Mode != plan.Wings.Mode)
+                    return new DanceWriteResult { Error = "This mod's wings changed since the dance was checked, so nothing was added. Check the preview and try again." };
+            }
+            catch (PenumbraMetaException ex) { return new DanceWriteResult { Error = ex.Message }; }
+
+            string backup = backupFolder ?? BackupFolder(group.ModName);
             var warnings = new List<string>();
 
             try
@@ -325,10 +360,11 @@ namespace Pickles_Playlist_Editor.Utils
                     byte[] prepared = isStart
                         // The intro carries no effect block in any real dance; it only needs the
                         // animation name the mod's option expects.
-                        ? Rename(File.ReadAllBytes(sourceFile), PapFile.StartAnimationName)
+                        ? Rename(File.ReadAllBytes(sourceFile), PapFile.StartAnimationName, plan.Wings.KeepOut)
                         : DancePap.Prepare(File.ReadAllBytes(sourceFile), bundle, djStrings,
                             PapFile.DanceAnimationName,
-                            DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot, group.Name), plan.Carry));
+                            DanceEffectCarry.WithCarried(DanceRepair.SuppliedPaths(modRoot, group.Name), plan.Carry),
+                            plan.Wings.KeepOut);
 
                     string target = targets[relative]!;
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -363,7 +399,7 @@ namespace Pickles_Playlist_Editor.Utils
             // load-time pass will have run already in the normal case; this catches a mod that went
             // bad while the dialog was open, and the dance just written if it somehow came out wrong.
             warnings.AddRange(CleanBrokenDances(modRoot, backup).Warnings);
-            warnings.AddRange(Settle(group, plan.DanceName, shouldExist: true));
+            warnings.AddRange(Settle(group, plan.DanceName, shouldExist: true, reload));
 
             // Logged on success too, not only on failure: "it said it worked and nothing appeared"
             // is otherwise indistinguishable from "the click did nothing at all".
@@ -414,9 +450,11 @@ namespace Pickles_Playlist_Editor.Utils
             return backupIndex;
         }
 
-        private static byte[] Rename(byte[] pap, string animationName)
+        private static byte[] Rename(byte[] pap, string animationName, bool keepWingsOut)
         {
             var file = PapFile.Parse((byte[])pap.Clone());
+            if (keepWingsOut && TmbWings.FiresWings(TmbBinary.Walk(file.GetTimeline())))
+                throw new PapFormatException("The intro animation now fires wings of its own; add the dance again.");
             file.SetAnimationName(0, animationName);
             return file.ToBytes();
         }
@@ -489,6 +527,11 @@ namespace Pickles_Playlist_Editor.Utils
         /// not fail — or roll back — whatever they actually requested.
         /// </summary>
         private static RepairOutcome CleanBrokenDances(string modRoot, string backupFolder)
+        {
+            lock (AnimationGate) return CleanBrokenDancesLocked(modRoot, backupFolder);
+        }
+
+        private static RepairOutcome CleanBrokenDancesLocked(string modRoot, string backupFolder)
         {
             var warnings = new List<string>();
 
@@ -567,9 +610,14 @@ namespace Pickles_Playlist_Editor.Utils
         private static void Backup(byte[] original, string relative, string backupFolder)
         {
             Directory.CreateDirectory(backupFolder);
+            File.WriteAllBytes(Path.Combine(backupFolder, "broken-" + FlatName(relative)), original);
+        }
+
+        internal static string FlatName(string relative)
+        {
             string name = relative.Replace('\\', '-').Replace('/', '-');
             foreach (char c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '-');
-            File.WriteAllBytes(Path.Combine(backupFolder, "broken-" + name), original);
+            return name;
         }
 
         // ---- plumbing ----------------------------------------------------------------------------
@@ -582,13 +630,14 @@ namespace Pickles_Playlist_Editor.Utils
         /// its handler returns 200 for a mod it has never heard of, so the only real confirmation is
         /// reading the manifest back off disk.
         /// </summary>
-        private static List<string> Settle(DanceGroupRef group, string? danceName, bool? shouldExist)
+        internal static List<string> Settle(DanceGroupRef group, string? danceName, bool? shouldExist,
+            Func<PenumbraApi.ApiResult>? reload = null)
         {
             var warnings = new List<string>();
 
             try
             {
-                var result = PenumbraApi.ReloadMod(group.ModName, group.ModName)
+                var result = reload != null ? reload() : PenumbraApi.ReloadMod(group.ModName, group.ModName)
                     .ConfigureAwait(false).GetAwaiter().GetResult();
                 if (result == PenumbraApi.ApiResult.Failed)
                     warnings.Add("Penumbra refused to reload the mod. Reload it yourself before " +

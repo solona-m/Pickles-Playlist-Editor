@@ -210,6 +210,14 @@ Auf der Festplatte wurde nichts geändert.</value></data>
   <data name="Dances_AddEffectsOne" xml:space="preserve"><value>Also copies 1 effect file from the source mod ({1:0.#} MB).</value></data>
   <data name="Dances_EffectsTooBig" xml:space="preserve"><value>This dance's effect files add up to {0:0.#} MB, over the {1} MB limit, so they were not copied. The dance plays without them.</value></data>
   <data name="Dances_CheckingEffects" xml:space="preserve"><value>Checking the dance's effect files...</value></data>
+  <data name="CheckWingsButton.Content" xml:space="preserve"><value>Check for old wings…</value></data>
+  <data name="Dances_WingsIncomplete" xml:space="preserve"><value>Some of this mod’s wing settings are missing, so wings may not show. Reinstall the mod to fix that.</value></data>
+  <data name="Dances_WingsChecking" xml:space="preserve"><value>Checking the dances for old wings...</value></data>
+  <data name="Dances_WingsNone" xml:space="preserve"><value>No dance in this group has old wings.</value></data>
+  <data name="Dances_WingsConfirm" xml:space="preserve"><value>These dances have old built-in wings, which show as a second pair you can’t move or resize:&#10;&#10;{0}&#10;&#10;Remove the old wings from them? The originals are backed up first.</value></data>
+  <data name="Dances_WingsBlocked" xml:space="preserve"><value>These dances have old wings but were left as they are:&#10;&#10;{0}</value></data>
+  <data name="Dances_WingsRepaired" xml:space="preserve"><value>Removed the old wings from {0} dances. The originals are in:&#10;{1}</value></data>
+  <data name="Dances_WingsRepairedOne" xml:space="preserve"><value>Removed the old wings from 1 dance. The original is in:&#10;{1}</value></data>
   <data name="Dances_AddBodies" xml:space="preserve"><value>Installs for all {0} bodies this dance supports.</value></data>
   <data name="Dances_AddBodiesOne" xml:space="preserve"><value>Installs for the 1 body this dance supports.</value></data>
   <data name="Dances_CannotAdd" xml:space="preserve"><value>This dance cannot be added:</value></data>
