@@ -432,7 +432,7 @@ public sealed class SurroundToStereoTests : IDisposable
         string ffmpeg = Src("Utils/FFMpeg.cs");
         string convert = Method(ffmpeg, "public static void ConvertToOgg(");
         Assert.Equal(1, Count(convert, "StereoCap"));
-        Assert.Contains("filter = StereoCap + \",\" + filter;", convert);
+        Assert.Contains("string filter = StereoCap;", convert);
         Assert.Contains("-af \\\"{filter}\\\"", convert);
         Assert.Equal(1, Count(convert, "Run("));
         Assert.Equal(1, Count(convert, "libvorbis"));

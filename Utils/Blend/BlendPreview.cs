@@ -9,6 +9,7 @@ namespace Pickles_Playlist_Editor.Utils.Blend
     internal static class BlendPreview
     {
         internal const int MaxNameLength = 120; // keeps typical paths (mod folder + playlist folder + name + .scd) under 260
+        // Songs imported by older versions end in 5 s of silence; newer ones estimate slightly short.
         internal const double ImportPaddingSec = 5;
 
         private static HashSet<string> Taken(IEnumerable<string> names) =>
