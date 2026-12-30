@@ -74,7 +74,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// </summary>
         public static DancePapPlan Inspect(byte[] sourcePap, TmbTrackBundle bundle,
             ISet<string> djStrings, string animationName = PapFile.DanceAnimationName,
-            ISet<string>? modSupplies = null)
+            ISet<string>? modSupplies = null, bool keepWingsOut = false)
         {
             var errors = new List<string>();
             var warnings = new List<string>();
@@ -99,13 +99,20 @@ namespace Pickles_Playlist_Editor.Utils
 
                 var timeline = TmbBinary.Walk(pap.GetTimeline());
 
-                if (TmbTrackBundle.IsAlreadyPrepped(timeline, djStrings))
+                // First: an old wing event also hides the rest of its block from the check below.
+                var wings = keepWingsOut ? TmbWings.Examine(timeline, djStrings) : null;
+                if (wings?.Kind == WingTrigger.LegacyDjBlock)
+                    errors.Add("This dance was already set up for a DJ mod, with its wings built in. " + AddTheOriginal);
+                else if (wings?.Kind == WingTrigger.Unrecognised)
+                    errors.Add($"This dance {wings.Problem}. This mod uses that path for its own wings, so check the dance by hand.");
+                else if (TmbTrackBundle.IsAlreadyPrepped(timeline, djStrings))
                 {
                     int carried = TmbTrackBundle.CoverageOf(timeline, djStrings).Count;
                     errors.Add(carried >= djStrings.Count
                         ? "This dance has already been set up for a DJ mod."
                         : $"This dance already carries part of a DJ effect block ({carried} of " +
                           $"{djStrings.Count} effects). Adding another would make it fire some twice.");
+                    if (keepWingsOut) errors[^1] += " " + AddTheOriginal;
                 }
 
                 bool sawAnimationEntry = false;
@@ -169,6 +176,8 @@ namespace Pickles_Playlist_Editor.Utils
             };
         }
 
+        private const string AddTheOriginal = "Add the original dance, from before it was set up for a DJ mod.";
+
         /// <summary>The effect paths this timeline fires (C012/C173), as written, skipping unreadable ones.</summary>
         public static List<string> OwnEffectPaths(TmbLayout layout)
         {
@@ -195,9 +204,10 @@ namespace Pickles_Playlist_Editor.Utils
         /// applied to this one.
         /// </summary>
         public static byte[] Prepare(byte[] sourcePap, TmbTrackBundle bundle, ISet<string> djStrings,
-            string animationName = PapFile.DanceAnimationName, ISet<string>? modSupplies = null)
+            string animationName = PapFile.DanceAnimationName, ISet<string>? modSupplies = null,
+            bool keepWingsOut = false)
         {
-            var plan = Inspect(sourcePap, bundle, djStrings, animationName, modSupplies);
+            var plan = Inspect(sourcePap, bundle, djStrings, animationName, modSupplies, keepWingsOut);
             if (!plan.CanApply)
                 throw new PapFormatException(string.Join(" ", plan.Errors));
 
@@ -226,7 +236,7 @@ namespace Pickles_Playlist_Editor.Utils
             timeline = DropUnsuppliedAsyncEffects(timeline, modSupplies, out var dropped);
 
             byte[] result = pap.WithTimeline(timeline);
-            Verify(result, bundle, djStrings, animationName, modSupplies, dropped);
+            Verify(result, bundle, djStrings, animationName, modSupplies, dropped, keepWingsOut);
             return result;
         }
 
@@ -358,7 +368,7 @@ namespace Pickles_Playlist_Editor.Utils
         /// the transformation was subtly wrong, and only the result can show that.
         /// </summary>
         private static void Verify(byte[] produced, TmbTrackBundle bundle, ISet<string> djStrings,
-            string animationName, ISet<string>? modSupplies, ISet<string> droppedEffects)
+            string animationName, ISet<string>? modSupplies, ISet<string> droppedEffects, bool keepWingsOut)
         {
             var pap = PapFile.Parse(produced);
 
@@ -400,6 +410,10 @@ namespace Pickles_Playlist_Editor.Utils
                     throw new PapFormatException(
                         "The prepared dance still carries a sound entry; it was not written.");
             }
+
+            if (keepWingsOut && TmbWings.FiresWings(timeline))
+                throw new PapFormatException(
+                    "The prepared dance fires wings of its own, which this mod already does; it was not written.");
 
             var carried = TmbTrackBundle.CoverageOf(timeline, djStrings);
             foreach (string effect in bundle.EffectPaths)

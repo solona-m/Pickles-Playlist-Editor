@@ -66,12 +66,16 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="DancesHeader" Grid.Column="0" VerticalAlignment="Center"
                            FontWeight="SemiBold"/>
+                <!-- Only for a mod whose wings come from a shared timeline. -->
+                <Button x:Uid="CheckWingsButton" x:Name="CheckWingsButton" Grid.Column="1" Margin="0,0,8,0"
+                        Visibility="Collapsed" Content="Check for old wings…" Click="CheckWingsButton_Click"/>
                 <!-- Accented: it is the reason this dialog exists, and the only other button on
                      screen is Close, which had been the one drawing the eye. -->
-                <Button x:Uid="AddDanceButton" x:Name="AddDanceButton" Grid.Column="1"
+                <Button x:Uid="AddDanceButton" x:Name="AddDanceButton" Grid.Column="2"
                         Style="{StaticResource AccentButtonStyle}"
                         Content="Add a dance…" Click="AddDanceButton_Click"/>
             </Grid>

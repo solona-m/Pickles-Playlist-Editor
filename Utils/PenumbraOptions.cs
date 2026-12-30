@@ -88,16 +88,7 @@ namespace Pickles_Playlist_Editor.Utils
 
             var root = TryParse(Path.Combine(modDirectory, MetaFile));
 
-            if (root != null)
-            {
-                AddDefaultData(root["DefaultData"] as JObject, options);
-
-                if (root["Groups"] is JArray groups)
-                {
-                    foreach (var group in groups.OfType<JObject>())
-                        AddGroup(group, options);
-                }
-            }
+            if (root != null) options.AddRange(Read(root));
 
             // v3 keeps its groups in sibling files and its defaults in default_mod.json. Branch on the
             // detected FORMAT rather than on whether a Groups array is present: Penumbra omits that key
@@ -111,6 +102,20 @@ namespace Pickles_Playlist_Editor.Utils
                     AddGroup(TryParse(file), options);
             }
 
+            return options;
+        }
+
+        /// <summary>The options an already parsed manifest holds itself, without a v3 mod's group files.</summary>
+        public static List<ModOption> Read(JObject root)
+        {
+            var options = new List<ModOption>();
+            AddDefaultData(root["DefaultData"] as JObject, options);
+
+            if (root["Groups"] is JArray groups)
+            {
+                foreach (var group in groups.OfType<JObject>())
+                    AddGroup(group, options);
+            }
             return options;
         }
 

@@ -33,6 +33,10 @@ namespace Pickles_Playlist_Editor
         private List<DanceSourceMod> _sources = new();
         private TmbTrackBundle? _bundle;
         private HashSet<string> _djStrings = new(StringComparer.OrdinalIgnoreCase);
+        private WingSupport _wings = WingSupport.None;
+
+        /// <summary>True while old wings are being looked for or removed.</summary>
+        private bool _wingBusy;
 
         private bool _sourcesLoaded;
 
@@ -267,16 +271,31 @@ namespace Pickles_Playlist_Editor
         {
             if (_group == null) return;
 
-            _dances = DanceMod.ReadDances(_group);
+            // Read once for everything below: the newest DJ Pickles manifest takes about a second.
+            var root = _group.Format == ModFormat.V3 ? null : PenumbraMeta.Read(_group.ModRoot);
+            _dances = DanceMod.ReadDances(_group, root);
             RefreshDanceList();
 
             // The effect block is read from the mod's own dances, so it has to be reloaded whenever
             // the list changes — and its absence is what makes Add impossible rather than merely
             // unwise.
+            _bundle = null;
+            _djStrings = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // never cleared in place: running work may hold it
+            _wings = WingSupport.None;
             try
             {
-                (_bundle, _djStrings) = DanceMod.LoadBundle(_dances, _group.ModRoot);
-                StatusText.Text = AppStrings.DanceBundle(_bundle.TrackCount, _bundle.EffectPaths.Count);
+                _wings = DanceWings.Detect(_group, root);
+                string problem = string.Empty;
+                if (_wings.KeepOut) (_bundle, _djStrings, problem) = DanceMod.LoadSharedBundle(_dances, _group.ModRoot);
+                else (_bundle, _djStrings) = DanceMod.LoadBundle(_dances, _group.ModRoot);
+
+                StatusText.Text = _bundle == null ? problem
+                    : AppStrings.DanceBundle(_bundle.TrackCount, _bundle.EffectPaths.Count);
+                if (_wings.Problem.Length > 0)
+                {
+                    Logger.LogWarn("The shared wings of {Mod} are incomplete: {Problem}", _group.ModName, _wings.Problem);
+                    StatusText.Text += "\n" + AppStrings.DanceWingsIncomplete;
+                }
             }
             catch (Exception ex)
             {
@@ -284,7 +303,82 @@ namespace Pickles_Playlist_Editor
                 StatusText.Text = ex.Message;
             }
 
-            AddDanceButton.IsEnabled = _bundle != null;
+            UpdateDanceButtons();
+        }
+
+        private void UpdateDanceButtons()
+        {
+            AddDanceButton.IsEnabled = _bundle != null && !_wingBusy;
+            CheckWingsButton.IsEnabled = !_wingBusy;
+            CheckWingsButton.Visibility = _wings.Mode == WingMode.Shared && _djStrings.Count > 0
+                ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        // ---- old wings ---------------------------------------------------------------------------
+
+        private async void CheckWingsButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (_wingBusy || _adding || _group == null) return;
+            var group = _group;
+            var djStrings = _djStrings;
+            _wingBusy = true;
+            UpdateDanceButtons();
+            string status = StatusText.Text;
+            StatusText.Text = AppStrings.DanceWingsChecking;
+
+            try
+            {
+                var found = await Task.Run(() => DanceWingRepair.Scan(group, djStrings));
+                if (_group != group || !IsLoaded) return; // another mod or group was picked meanwhile
+
+                var blocked = found.Where(d => d.Problem != null).ToList();
+                var ready = found.Where(d => d.Problem == null).ToList();
+                foreach (var dance in found) // the box below lists only the first few
+                    Logger.LogInfo("Dance '{Dance}' in {Mod} has old wings: {Problem}", dance.Name, group.ModName, dance.Problem ?? "can be removed");
+
+                if (found.Count == 0) { StatusText.Text = AppStrings.DanceWingsNone; return; }
+                StatusText.Text = status;
+                string skipped = blocked.Count == 0 ? string.Empty : AppStrings.DanceWingsBlocked(WingLines(blocked));
+                if (ready.Count == 0)
+                {
+                    MessageBox(OwnerWindow(), skipped, AppStrings.Dlg_Dances_Title, 0x00000030);
+                    return;
+                }
+
+                string confirm = AppStrings.DanceWingsConfirm(WingLines(ready)) + (skipped.Length > 0 ? "\n\n" + skipped : string.Empty);
+                const uint YesNo = 0x00000004 | 0x00000020;  // MB_YESNO | MB_ICONQUESTION
+                if (MessageBox(OwnerWindow(), confirm, AppStrings.Dlg_Dances_Title, YesNo) != 6) return; // IDYES
+
+                var result = await Task.Run(() => DanceWingRepair.Apply(group, ready, djStrings));
+                RefreshDances();
+
+                var lines = new List<string>();
+                if (result.Repaired.Count > 0) lines.Add(AppStrings.DanceWingsRepaired(result.Repaired.Count, result.BackupFolder ?? string.Empty));
+                if (result.Blocked.Count > 0) lines.Add(AppStrings.DanceWingsBlocked(WingLines(result.Blocked)));
+                lines.AddRange(result.Warnings);
+                MessageBox(OwnerWindow(), string.Join("\n\n", lines), AppStrings.Dlg_Dances_Title,
+                    result.Blocked.Count + result.Warnings.Count > 0 ? 0x00000030u : 0x00000040u); // MB_ICONWARNING, MB_ICONINFORMATION
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError("Checking {Mod} for old wings failed: {Error}", group.ModName, ex);
+                if (StatusText.Text == AppStrings.DanceWingsChecking) StatusText.Text = status;
+                MessageBox(OwnerWindow(), ex.Message, AppStrings.Dlg_Dances_Title, 0x00000010);
+            }
+            finally
+            {
+                _wingBusy = false;
+                UpdateDanceButtons();
+            }
+        }
+
+        /// <summary>One line per dance, the first ten of them; the log has the rest.</summary>
+        private static string WingLines(IReadOnlyList<WingDance> dances)
+        {
+            const int Shown = 10;
+            var lines = dances.Take(Shown).Select(d => "• " + d.Name + (d.Problem == null ? string.Empty : ": " + d.Problem)).ToList();
+            if (dances.Count > Shown) lines.Add($"… +{dances.Count - Shown}");
+            return string.Join("\n", lines);
         }
 
         /// <summary>Rebuilds the visible rows from the current filter and sort.</summary>
@@ -479,7 +573,7 @@ namespace Pickles_Playlist_Editor
                 _ = ShowCheckingAsync(_planCts);
             }
             _planTask = BuildAddPlanAsync(_planTask, version, wanted, DanceNameBox.Text?.Trim() ?? string.Empty,
-                _dances.ToList(), _bundle, _djStrings, _planCts.Token);
+                _dances.ToList(), _bundle, _djStrings, _wings, _planCts.Token);
         }
 
         // Only for checks that take a moment, so small dances don't flicker.
@@ -498,14 +592,14 @@ namespace Pickles_Playlist_Editor
 
         // One at a time, so typing a name waits for the running check and reuses its result. Never throws.
         private async Task BuildAddPlanAsync(Task previous, int version, (DanceSource Source, DanceGroupRef Group, bool Start) wanted,
-            string name, List<DanceEntry> dances, TmbTrackBundle bundle, HashSet<string> djStrings, CancellationToken ct)
+            string name, List<DanceEntry> dances, TmbTrackBundle bundle, HashSet<string> djStrings, WingSupport wings, CancellationToken ct)
         {
             try
             {
                 await previous;
                 if (version != _planVersion) return;
                 var plan = await Task.Run(() => DanceModWrites.PlanAdd(wanted.Group, dances, wanted.Source, wanted.Source.Races,
-                    name, wanted.Start, bundle, djStrings, _carryCache, ct), ct);
+                    name, wanted.Start, bundle, djStrings, _carryCache, ct, wings), ct);
                 if (version == _planVersion && !ct.IsCancellationRequested) ShowAddPlan(plan);
             }
             catch (OperationCanceledException) { }
@@ -613,6 +707,7 @@ namespace Pickles_Playlist_Editor
                 // the same frame and never rendered — and since the success popup was deliberately
                 // removed, that left a successful add with no confirmation at all.
                 RefreshDances();
+                if (!result.Succeeded) RefreshAddPreview(); // or a retry would use the plan that just failed
                 Report(result, AppStrings.AddDanceDone(plan.DanceName));
             }
             catch (Exception ex)
